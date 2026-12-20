@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT credential_id FROM passkey WHERE user_id = ? ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "credential_id",
+        "ordinal": 0,
+        "type_info": "Blob",
+        "origin": {
+          "Table": {
+            "table": "passkey",
+            "name": "credential_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "3a59780701eb7d76c4c6f93eb41d4bdce20aa41217c36e5ce127c07ce4a4d087"
+}

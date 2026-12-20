@@ -52,7 +52,7 @@ async fn healthz_reports_ok() {
     assert_eq!(response.status(), 200);
     assert_eq!(
         response.json::<Value>().await.unwrap(),
-        json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION"), "schema_version": 1 })
+        json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION"), "schema_version": 2 })
     );
 }
 
@@ -95,7 +95,7 @@ async fn front_page_is_rendered_on_the_server() {
         "Version",
         ">0.1.0<",
         "Schemaversion",
-        ">1<",
+        ">2<",
         "Databasen skapades",
         "Senast kontrollerad",
         "Igång",

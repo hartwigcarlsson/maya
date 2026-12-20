@@ -6,10 +6,15 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 jiff.workspace = true
+rand.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 uuid.workspace = true
 webauthn-rs.workspace = true
 webauthn-rs-proto.workspace = true
@@ -21,7 +26,6 @@ passkey-client = { workspace = true, optional = true }
 passkey-crypto = { workspace = true, optional = true }
 passkey-types = { workspace = true, optional = true }
 public-suffix = { workspace = true, optional = true }
-serde_json = { workspace = true, optional = true }
 
 [features]
 test-support = [
@@ -31,7 +35,6 @@ test-support = [
     "dep:passkey-crypto",
     "dep:passkey-types",
     "dep:public-suffix",
-    "dep:serde_json",
 ]
 
 [dev-dependencies]
@@ -41,5 +44,4 @@ passkey-client.workspace = true
 passkey-crypto.workspace = true
 passkey-types.workspace = true
 public-suffix.workspace = true
-serde_json.workspace = true
 tempfile.workspace = true

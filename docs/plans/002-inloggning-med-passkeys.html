@@ -291,7 +291,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-20 23:18",
+  "updated": "2026-12-20 23:28",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -300,7 +300,18 @@
     "1.5": "done",
     "1.6": "done",
     "1.7": "done",
-    "1.8": "done"
+    "1.8": "done",
+    "2.1": "done",
+    "2.2": "done",
+    "2.3": "done",
+    "2.4": "done",
+    "2.5": "done",
+    "2.6": "done",
+    "2.7": "done",
+    "2.8": "done",
+    "2.9": "done",
+    "2.10": "done",
+    "2.11": "done"
   },
   "proofs": {
     "P7.1": {
@@ -501,6 +512,186 @@
         "at": "2026-12-20 23:17",
         "out": "$ cargo tree --workspace -e normal,dev | grep -E ' (openssl|openssl-sys|aws-lc-rs|aws-lc-sys) v'\n(felkod 1, inga träffar)\n$ cargo tree -p maya-server -e features -i webauthn-rs-proto\nwebauthn-rs-proto v0.6.3\n├── webauthn-rs-proto feature \"default\"\n│   ├── maya-app v0.1.0 (/home/arthur/Projects/maya2/crates/maya-app)\n│   │   ├── maya-app feature \"default\"\n│   │   │   └── maya-server v0.1.0 (/home/arthur/Projects/maya2/crates/maya-server)\n│   │   │       └── maya-server feature \"default\" (command-line)\n│   │   └── maya-app feature \"ssr\"\n│   │       └── maya-server v0.1.0 (/home/arthur/Projects/maya2/crates/maya-server) (*)\n\n$ cargo tree -p maya-server -e features -i webauthn-rs-proto | grep -c \"feature \\\"wasm\\\"\"\n0"
       }
+    },
+    "P2.15": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "Körd utan migrationen 0002 och utan de nya modulerna:\n$ cargo test -p maya-core schema_has_only_strict_tables\nthread 'db::tests::schema_has_only_strict_tables' (460630) panicked at crates/maya-core/src/db.rs:280:9:\nassertion `left == right` failed\n  left: [\"instance\"]\n right: [\"account_event\", \"instance\", \"passkey\", \"registration_code\", \"session\", \"user_account\"]\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core schema_has_only_strict_tables\ntest db::tests::schema_has_only_strict_tables ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
+    },
+    "P2.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core user_fields\ntest auth::user::tests::user_fields_are_rejected ... ok\ntest auth::user::tests::user_fields_are_normalized ... ok\ntest auth::user::tests::user_fields_email_is_unique_regardless_of_case ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out"
+      }
+    },
+    "P2.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core user_is_permanent\ntest auth::user::tests::user_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out\n$ grep -rniE 'or replace|replace into' crates/maya-core\nfelkod 1"
+      }
+    },
+    "P2.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core user_handle_is_random\ntest auth::user::tests::user_handle_is_random ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
+    },
+    "P2.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core code_format\ntest auth::registration_code::tests::code_format_input_is_forgiving ... ok\ntest auth::registration_code::tests::code_format_is_crockford_base32_in_groups ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out"
+      }
+    },
+    "P2.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core code_use\ntest auth::registration_code::tests::code_use_empty_input_is_a_field_error ... ok\ntest auth::registration_code::tests::code_use_only_the_hash_is_stored ... ok\ntest auth::registration_code::tests::code_use_ends_after_60_minutes ... ok\ntest auth::registration_code::tests::code_use_creates_one_account ... ok\ntest auth::registration_code::tests::code_use_new_code_replaces_the_old_one ... ok\ntest auth::registration_code::tests::code_use_for_a_user_cannot_create_an_account ... ok\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 44 filtered out"
+      }
+    },
+    "P2.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core code_lockout\ntest auth::registration_code::tests::code_lockout_counts_only_the_last_15_minutes ... ok\ntest auth::registration_code::tests::code_lockout_after_ten_failures ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out"
+      }
+    },
+    "P2.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core account_creation_is_atomic\ntest auth::tests::account_creation_is_atomic ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
+    },
+    "P2.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core ceremony_state\ntest auth::tests::ceremony_state_expires_after_five_minutes ... ok\ntest auth::tests::ceremony_state_is_used_once ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out"
+      }
+    },
+    "P2.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core passkey_name\ntest auth::passkey::tests::passkey_name_follows_browser_and_system ... ok\ntest auth::passkey::tests::passkey_name_gets_a_number_when_taken ... ok\ntest auth::passkey::tests::passkey_name_is_saved ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out"
+      }
+    },
+    "P2.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core exclude_existing_passkeys\ntest auth::passkey::tests::exclude_existing_passkeys ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
+    },
+    "P2.11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core remove_passkey\ntest auth::passkey::tests::remove_passkey_keeps_the_last_one ... ok\ntest auth::passkey::tests::remove_passkey_of_another_user_is_not_found ... ok\ntest auth::passkey::tests::remove_passkey_ends_its_sessions_except_the_current_one ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out"
+      }
+    },
+    "P2.12": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core session_lookup\ntest auth::session::tests::session_lookup_needs_the_right_token ... ok\ntest auth::session::tests::session_lookup_purge_removes_expired_rows ... ok\ntest auth::session::tests::session_lookup_fails_after_expiry_and_logout ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 47 filtered out"
+      }
+    },
+    "P2.13": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core session_lifetime\ntest auth::session::tests::session_lifetime_short_and_long ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
+    },
+    "P2.14": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:23",
+        "out": "$ cargo test -p maya-core \u003cfilter>   (samma utfall för alla filter, testerna bygger inte)\n     20 error[E0433]: cannot find type `AuthError` in this scope\n     14 error[E0433]: cannot find type `CodeTarget` in this scope\n     14 error[E0433]: cannot find type `Actor` in this scope\n      5 error[E0433]: cannot find type `FieldError` in this scope\n      4 error[E0433]: cannot find type `RegistrationCode` in this scope\n      4 error[E0433]: cannot find type `Name` in this scope\n      3 error[E0433]: cannot find type `Email` in this scope\n      3 error[E0425]: cannot find type `Registered` in this scope\n      3 error[E0425]: cannot find function `unique_name` in this scope\n      2 error[E0433]: cannot find type `CodeTargetInfo` in this scope\n      2 error[E0425]: cannot find type `NewSession` in this scope\n      2 error[E0425]: cannot find type `AuthError` in this scope\nerror: could not compile `maya-core` (lib test) due to 92 previous errors; 5 warnings emitted"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:28",
+        "out": "$ cargo test -p maya-core account_events\ntest auth::tests::account_events_are_recorded ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
+      }
     }
   },
   "log": [
@@ -533,6 +724,24 @@
       "stage": 1,
       "kind": "Händelse",
       "text": "R1, R3 och R4 håller. R1: webauthn-rs ger residentKey discouraged och mediation conditional, båda ändras i maya-core och testerna föll utan ändringarna. R3: registrering, inloggning utan e-postadress och räknaren fungerar mot passkey-authenticator, översatt genom JSON. R4: maya-frontend bygger för WASM med webauthn-rs-proto/wasm, och servern får inte featuren. B2 står kvar."
+    },
+    {
+      "at": "2026-12-20 23:18",
+      "stage": 1,
+      "kind": "Commit",
+      "text": "de9180d Etapp 1 av plan 002: WebAuthn mot en authenticator i mjukvara"
+    },
+    {
+      "at": "2026-12-20 23:28",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Kärnan samlas i maya_core::auth::Auth. session.passkey_id blir NULL när passkeyn tas bort från den aktuella sessionen, så att den lever vidare (P8). account_event har actor_id, NULL för den som kör servern. registration_code har revoked_at för K6 och en trigger mot DELETE. Slumptal från rand::rngs::SysRng."
+    },
+    {
+      "at": "2026-12-20 23:28",
+      "stage": 2,
+      "kind": "Avvikelse",
+      "text": "Schemaversionen blir 2. Testerna från steg 1 som väntade sig 1 är ändrade: db.rs, status.rs, tests/http.rs och tests/mcp.rs."
     }
   ]
 }
