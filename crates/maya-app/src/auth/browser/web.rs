@@ -129,3 +129,13 @@ pub fn focus(id: &str) {
         let _ = element.focus();
     }
 }
+
+/// Sätter `data-hydrated` på `<html>` när sidan har tagits över i webbläsaren.
+pub fn mark_hydrated() {
+    if let Some(root) = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.document_element())
+    {
+        let _ = root.set_attribute("data-hydrated", "");
+    }
+}
