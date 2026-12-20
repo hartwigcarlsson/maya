@@ -100,7 +100,43 @@ Svaret är återkoppling till dig: specen behöver uppdateras med resultatet. F�
 
 Kör inte granskningen en gång till efter att du fört in den.
 
-### 4. Bygg beslutssidan
+### 4. Låt specen granskas mot Bokföringslagen
+
+När UI- och UX-granskningen är införd granskar en subagent specen mot Bokföringslagen (BFL). Granskningen görs varje gång och kommer sist, så att den ser specen med alla andra ändringar. Specen justeras och granskas om tills subagenten bedömer att lagen följs. En spec som inte följer BFL lämnas inte över.
+
+Granskningen beskrivs i skillen `bfl-granskning`, som också går att använda fristående. Starta en subagent med Agent-verktyget, `subagent_type: "general-purpose"`, `model: "fable"` (Fable 5.2) och `effort: "high"`, och vänta på svaret innan du går vidare. Ge den prompten nedan med `NNN-kort-namn` ifyllt:
+
+```text
+Använd skillen bfl-granskning (.claude/skills/bfl-granskning/SKILL.md) och granska specen
+docs/specs/NNN-kort-namn.html mot Bokföringslagen. Specen är nyskriven och har inte granskats
+av användaren. Ändra inte specen. Ditt svar går tillbaka till processen som skrev specen, som
+för in det och ber dig granska igen tills du bedömer att BFL följs. Svara med rapporten i den
+form skillen anger.
+```
+
+Svaret är återkoppling till dig. Gör så här med det:
+
+- **Följer BFL eller Berörs inte.** Granskningen är klar. För in de Bör du håller med om och gå vidare.
+- **Måste justeras.** För in varje Måste i specen, i alla avsnitt som berörs: krav, acceptanstest, arkitektur, projektstruktur och risker. Ett Måste som kräver ett val med ett rimligt alternativ blir ett beslut i avsnitt 8, men förslaget ska vara ett som följer lagen.
+- **Du håller inte med.** Säger ett Måste emot `AGENTS.md`, ett fattat beslut eller avgränsningen av steget, eller tror du att granskaren läst lagen fel, för inte in det. Skriv i stället en kort förklaring som följer med nästa runda.
+- **Bör och Framåt.** Bör förs in när du håller med, och det som inte förs in nämns i slutmeddelandet. Framåt förs in i avsnitt 10 där det passar.
+
+**Granska om.** När ändringarna är införda skickar du specen tillbaka till samma subagent med SendMessage, med dess id från Agent-svaret, så att den minns sina brister:
+
+```text
+Specen docs/specs/NNN-kort-namn.html är uppdaterad efter din granskning. Infört: <M-nummer>.
+Inte infört, med skäl: <M-nummer och förklaring, eller "Inget">.
+Granska hela specen igen enligt avsnitt 3 i skillen och svara med en ny rapport.
+```
+
+Går det inte att nå subagenten, starta en ny med första prompten och lägg till förra rapporten och listan ovan.
+
+Upprepa tills rapporten säger "Följer BFL". Två lägen avbryter slingan, och då frågar du användaren innan du går vidare:
+
+- Granskaren behåller ett Måste som du har förklarat varför du inte för in. Lägg fram bristen, granskarens skäl och ditt.
+- Fem rundor har gått utan att bedömningen blivit "Följer BFL".
+
+### 5. Bygg beslutssidan
 
 Kopiera `assets/decisions-template.html` till `docs/specs/NNN-beslut.html`. Ändra bara DATA-blocket i skriptet: objektet `SPEC` och listan `DECISIONS`. Blocket innehåller två beslut från spec 001 som exempel. Byt ut dem helt. Resten av filen är provad och ska lämnas orörd.
 
@@ -113,7 +149,7 @@ Ett objekt per beslut i avsnitt 8, med samma id och i samma ordning:
 
 Text mellan `backticks` visas som kod på sidan.
 
-### 5. Kontrollera
+### 6. Kontrollera
 
 Kör från projektroten. Skriv `<skill>` som sökvägen till den här skillens katalog.
 
@@ -133,7 +169,7 @@ chromium --headless --hide-scrollbars --window-size=420,14000 --screenshot=<fil>
 
 Skärmbilder och andra tillfälliga filer läggs utanför repot.
 
-### 6. Lämna över
+### 7. Lämna över
 
 Filerna ska ligga i repot. Publicera dem inte någon annanstans, och committa inte förrän användaren ber om det.
 
@@ -142,6 +178,7 @@ Slutmeddelandet innehåller:
 - sökvägen till specen och en `file://`-länk till beslutssidan
 - en `file://`-länk till skissfilen, om granskningen gav en
 - vad UI- och UX-granskningen ändrade, och det du valde att inte föra in
+- vad BFL-granskningen ändrade, med paragraf, hur många rundor det tog och de Bör du inte förde in
 - vad steget omfattar, i några punkter
 - de beslut som går utöver vad användaren bad om
 - det som är osäkert eller inte verifierat
@@ -153,7 +190,7 @@ Användaren klistrar in en prompt som börjar med "Uppdatera specen docs/specs/.
 
 **Där förslaget valdes** ändras inget i kraven.
 
-**Där ett alternativ valdes** ska hela specen stämma med valet. Börja med raden "Berör", men läs sedan hela specen från ingress till "Framåt". Ett val syns ofta på fler ställen än den som skrev `effect` tänkte på: i skissen, i projektstrukturen, i ett acceptanstest. Stryk också risker som inte längre gäller, och lägg till dem som valet för med sig.
+**Där ett alternativ valdes** ska hela specen stämma med valet. Börja med raden "Berör", men läs sedan hela specen från ingress till "Framåt". Ett val syns ofta på fler ställen än den som skrev `effect` tänkte på: i skissen, i projektstrukturen, i ett acceptanstest. Stryk också risker som inte längre gäller, och lägg till dem som valet för med sig. Ett alternativ kan ändra hur lagen följs, så låt specen granskas mot BFL igen enligt steg 4 under "Skriv" när alla beslut är inlagda, och säg vad granskningen gav i sammanfattningen. Valdes bara förslag behövs ingen ny granskning.
 
 **Där användaren valde något annat** står valet i kommentaren. Är det tydligt, för in det som ett alternativ. Är det otydligt, fråga.
 

@@ -4,5 +4,6 @@
 !.claude/skills/spec/
 !.claude/skills/implementationsplan/
 !.claude/skills/ux-granskning/
+!.claude/skills/bfl-granskning/
 /target/
 /data/
