@@ -28,6 +28,11 @@ struct AppState {
 
 pub fn router(db: Database) -> Router {
     let leptos_options = LeptosOptions::builder().output_name("maya").build();
+    // Sidornas server functions når kärnan genom Leptos context.
+    let provide_database = {
+        let db = db.clone();
+        move || provide_context(db.clone())
+    };
     let state = AppState {
         db,
         leptos_options: leptos_options.clone(),
@@ -35,9 +40,12 @@ pub fn router(db: Database) -> Router {
 
     Router::new()
         .route("/healthz", get(healthz))
-        .leptos_routes(&state, generate_route_list(App), move || {
-            shell(leptos_options.clone())
-        })
+        .leptos_routes_with_context(
+            &state,
+            generate_route_list(App),
+            provide_database,
+            move || shell(leptos_options.clone()),
+        )
         .fallback(asset_or_page)
         .with_state(state)
         .layer(

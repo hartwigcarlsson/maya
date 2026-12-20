@@ -35,3 +35,17 @@
   src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/* === Sidornas egen layout === */
+
+/* Toppmenyn får sin höjd av länkarna. Så länge den är tom behöver raden egen luft. */
+.app-nav { padding-block: var(--primitive-space-12); }
+.page-text { margin: 0; color: var(--color-foreground-secondary); }
+.m-root .page-text a { text-decoration: underline; }
+
+.status-card { display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.status-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-12); }
+.status-card__refresh { margin-left: auto; }
+.status-card__values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-section-gap); margin: 0; }
+.status-card__values dt { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.status-card__values dd { margin: var(--primitive-space-4) 0 0; font-size: var(--text-form); }

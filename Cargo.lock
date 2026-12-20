@@ -1613,6 +1613,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lucide-leptos"
+version = "3.63.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "661b2ffddfcdc941dd37d7b14316ebc3903c7b021711fb6b35b82e890df774bf"
+dependencies = [
+ "leptos",
+]
+
+[[package]]
 name = "manyhow"
 version = "0.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1645,10 +1654,16 @@ checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 name = "maya-app"
 version = "0.1.0"
 dependencies = [
+ "http",
+ "jiff",
  "leptos",
  "leptos_axum",
  "leptos_meta",
  "leptos_router",
+ "lucide-leptos",
+ "maya-core",
+ "serde",
+ "tracing",
 ]
 
 [[package]]

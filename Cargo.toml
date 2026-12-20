@@ -18,6 +18,7 @@ maya-core = { path = "crates/maya-core" }
 axum = { version = "0.8.9", features = ["macros"] }
 clap = { version = "4.6", features = ["derive", "env"] }
 console_error_panic_hook = "0.1.7"
+http = "1"
 jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 leptos = "0.8.23"
 leptos_axum = "0.8.10"
@@ -62,4 +63,7 @@ reload-port = 3001
 style-file = "style/main.css"
 style-bundle = true
 assets-dir = "public"
+# Utan det får en server byggd med cargo-leptos annan HTML än en byggd med `cargo build`,
+# och då stämmer den inte med WASM-filen.
+disable-erase-components = true
 watch-additional-files = ["docs/design-system"]

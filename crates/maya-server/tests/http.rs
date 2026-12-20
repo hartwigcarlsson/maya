@@ -81,6 +81,61 @@ async fn requests_are_logged() {
     assert!(!line.contains("secret"), "query loggas: {line}");
 }
 
+#[tokio::test]
+async fn front_page_is_rendered_on_the_server() {
+    let server = Server::start();
+    let response = reqwest::get(server.url("/")).await.unwrap();
+
+    assert_eq!(response.status(), 200);
+    let html = response.text().await.unwrap();
+    for part in [
+        r#"<html lang="sv""#,
+        ">maya<",
+        "Systemstatus",
+        "Version",
+        ">0.1.0<",
+        "Schemaversion",
+        ">1<",
+        "Databasen skapades",
+        "Senast kontrollerad",
+        "Igång",
+        "Uppdatera",
+        "/pkg/maya.wasm",
+    ] {
+        assert!(html.contains(part), "{part} saknas i:\n{html}");
+    }
+}
+
+#[tokio::test]
+async fn front_page_explains_an_unreadable_database() {
+    let server = Server::start();
+    server.sql("DROP TABLE instance").await;
+
+    let html = reqwest::get(server.url("/"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+
+    assert!(html.contains("Statusen gick inte att hämta"), "{html}");
+    assert!(!html.contains("Igång"), "{html}");
+    assert!(!html.contains("no such table"), "interna fel syns: {html}");
+}
+
+#[tokio::test]
+async fn unknown_path_gives_404_in_the_same_layout() {
+    let server = Server::start();
+
+    let response = reqwest::get(server.url("/finns/inte")).await.unwrap();
+
+    assert_eq!(response.status(), 404);
+    let html = response.text().await.unwrap();
+    for part in [">maya<", "Sidan finns inte", r#"href="/""#] {
+        assert!(html.contains(part), "{part} saknas i:\n{html}");
+    }
+}
+
 #[test]
 fn shutdown_is_immediate_without_requests() {
     for signal in ["INT", "TERM"] {

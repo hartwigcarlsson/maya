@@ -1,0 +1,3 @@
+# cargo-leptos sätter samma värde. Utan det pekar en server byggd med vanliga cargo på fel WASM-fil.
+[env]
+LEPTOS_OUTPUT_NAME = "maya"
