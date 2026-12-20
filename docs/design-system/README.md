@@ -54,8 +54,8 @@ Använd komponent-tokens i komponenter och semantiska tokens i övrig layout. Pr
 
 | Token | Värde | Används till |
 |---|---|---|
-| `--color-border` | `#D5DDE1` | Kort, toppmenyns underkant, flikar |
-| `--color-border-subtle` | `#E4E9EC` | Tabellinjer, avdelare, stödlinjer i diagram |
+| `--color-border` | `#D5DDE1` | Toppmenyns underkant, flikar, segmentväljare |
+| `--color-border-subtle` | `#E4E9EC` | Kort, tabellinjer, avdelare, stödlinjer i diagram |
 | `--color-border-strong` | `#B9C4CA` | Fält, sekundära knappar, diagrammets baslinje |
 | `--color-border-emphasis` | `#12222E` | Den framhävda konturknappen |
 
@@ -156,7 +156,23 @@ Höjder på klickbara element:
 | `--radius-pill` | 999 | Chips, filterflikar, räknare i menyn |
 | `--radius-bar` | 4 | Staplarnas överkant |
 
-Kort ligger platt på sidan med en kant på 1 px, utan skugga. Skuggan `--shadow-raised` används bara på inloggningskortet. Aktiv menypunkt markeras med ett 2 px streck i primärfärgen längs underkanten.
+Aktiv menypunkt markeras med ett 2 px streck i primärfärgen längs underkanten.
+
+### Skuggor
+
+Skuggorna är svaga och ska knappt märkas var för sig. De lyfter vita ytor från den ljusgrå bakgrunden. Färgen är textens mörkblå, inte svart.
+
+| Token | Värde | Används till |
+|---|---|---|
+| `--shadow-card` | `0 1px 2px` vid 5 % och `0 4px 12px` vid 4 % | Kort |
+| `--shadow-control` | `0 1px 2px` vid 6 % | Vita knappar, segmentväljare, filterflikar |
+| `--shadow-primary` | `0 1px 2px` vid 16 % och en grön `0 2px 6px` vid 18 % | Primärknappar |
+| `--shadow-nav` | `0 1px 3px` vid 5 % | Toppmenyn |
+| `--shadow-raised` | `0 12px 32px` vid 6 % | Inloggningskortet |
+
+- Kort har både skugga och en kant på 1 px i `--color-border-subtle`. Den ljusa kanten håller formen skarp utan att konturen blir dubbel.
+- Fält, chips, meddelanden och tabellrader har ingen skugga.
+- Skuggan ändras inte vid hover. Hover visas med bakgrundsfärg.
 
 ## Kännetecken
 
@@ -184,6 +200,8 @@ Skisserna var inte helt enhetliga. Systemet har valt ett värde där de skilde s
 
 - Nyckeltal är 28 px. Den första översikten (A) har 30 px, översikten med AI-förslag (A2) har 28 px.
 - Meddelanderutans bakgrund är `#EDF0F2`. Inloggningsskissen har `#EEF2F4`.
+- Skuggorna och den ljusare kortkanten kommer från skissen A3. Skisserna A och A2 har platta kort med kanten `#D5DDE1`.
+- Inloggningskortet har samma ljusa kant som övriga kort. Inloggningsskissen har `#D5DDE1`.
 
 Följande finns inte i skisserna utan är tillägg i `components.css`:
 

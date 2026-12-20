@@ -125,6 +125,10 @@
   --radius-card: 12px;
   --radius-pill: 999px;
   --radius-bar: 4px;
+  --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
   --shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
   --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
   --focus-ring-width: 2px;
@@ -146,10 +150,12 @@
   --button-primary-bg: #1F6F5F;
   --button-primary-bg-hover: #134A3F;
   --button-primary-fg: #FFFFFF;
+  --button-primary-shadow: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
   --button-secondary-bg: #FFFFFF;
   --button-secondary-bg-hover: #F7F9FA;
   --button-secondary-fg: #12222E;
   --button-secondary-border: #B9C4CA;
+  --button-secondary-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
   --button-emphasis-border: #12222E;
   --button-ghost-fg: #1F6F5F;
   --button-ghost-bg-hover: #E3F1EC;
@@ -164,7 +170,8 @@
   --input-placeholder: #5F6E77;
   --input-font-size: 15px;
   --card-bg: #FFFFFF;
-  --card-border: #D5DDE1;
+  --card-border: #E4E9EC;
+  --card-shadow: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
   --card-radius: 12px;
   --card-padding: 24px;
   --card-padding-compact: 20px;
@@ -172,6 +179,7 @@
   --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
   --nav-bg: #FFFFFF;
   --nav-border: #D5DDE1;
+  --nav-shadow: 0 1px 3px rgba(18, 34, 46, 0.05);
   --nav-padding-x: 32px;
   --nav-link-padding: 20px 10px;
   --nav-link-fg: #33454F;
@@ -193,6 +201,7 @@
   --segmented-padding: 3px;
   --segmented-gap: 2px;
   --segmented-radius: 8px;
+  --segmented-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
   --segmented-item-height: 30px;
   --segmented-item-radius: 6px;
   --segmented-item-padding-x: 14px;

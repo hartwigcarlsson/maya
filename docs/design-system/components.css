@@ -54,19 +54,19 @@
 .m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
 .m-button--block { display: flex; width: 100%; }
 
-.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); }
+.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
 .m-button--primary:hover { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
 
-.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); }
+.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
 .m-button--secondary:hover { background: var(--button-secondary-bg-hover); }
 
-.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); }
+.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
 .m-button--emphasis:hover { background: var(--button-secondary-bg-hover); }
 
 .m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
 .m-button--ghost:hover { background: var(--button-ghost-bg-hover); }
 
-.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); }
+.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
 .m-button:disabled { opacity: 0.35; cursor: default; }
 
 /* === Formulär === */
@@ -90,7 +90,7 @@
 .m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
 
 /* === Kort === */
-.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); }
+.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
 .m-card--compact { padding: var(--card-padding-compact); }
 .m-card--form { padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
 .m-card--flush { padding: 0; overflow: hidden; }
@@ -103,7 +103,7 @@
 .m-kpi__note { font-size: var(--text-meta); color: var(--color-foreground-secondary); }
 
 /* === Toppmeny === */
-.m-nav { display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); }
+.m-nav { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); box-shadow: var(--nav-shadow); }
 .m-nav__links { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-4); flex-grow: 1; }
 .m-root .m-nav__link { display: flex; align-items: center; gap: var(--primitive-space-8); padding: var(--nav-link-padding); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); color: var(--nav-link-fg); }
 .m-root .m-nav__link:hover { color: var(--nav-link-fg-active); }
@@ -122,12 +122,12 @@
 .m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
 
 /* === Segmentväljare och filterflikar === */
-.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); }
+.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
 .m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
 .m-segmented__item:hover { background: var(--color-surface-subtle); }
 .m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
 .m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
-.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
 .m-tab:hover { background: var(--color-surface-subtle); }
 .m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
 .m-tab__count { font-weight: var(--primitive-fontWeight-medium); }

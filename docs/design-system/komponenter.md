@@ -16,7 +16,7 @@ Sidans enda meny. Ligger överst i full bredd.
 
 | Del | Utseende |
 |---|---|
-| Rad | Vit yta, underkant 1 px `--color-border`, sidmarginal 32 |
+| Rad | Vit yta, underkant 1 px `--color-border`, skugga `--shadow-nav`, sidmarginal 32 |
 | Ordmärke | `.m-wordmark`, 24 px |
 | Bolagsväljare | Sekundär knapp, 36 px hög, 13 px text, pil nedåt |
 | Länk | 14 px, vikt 500, `--color-foreground-secondary`, luft 20 × 10 |
@@ -43,6 +43,7 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 | Bakgrund | `#1F6F5F` | vit | vit | genomskinlig |
 | Text | vit | `#12222E` | `#12222E` | `#1F6F5F` |
 | Kant | samma som bakgrund | `#B9C4CA` | `#12222E` | ingen |
+| Skugga | `--shadow-primary` | `--shadow-control` | `--shadow-control` | ingen |
 | Hover (*tillägg*) | bakgrund `#134A3F` | bakgrund `#F7F9FA` | bakgrund `#F7F9FA` | bakgrund `#E3F1EC` |
 
 | Storlek | Klass | Höjd | Text | Sidluft |
@@ -70,13 +71,13 @@ Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `
 
 ## Kort `.m-card`
 
-Vit yta, kant 1 px `--color-border`, hörn 12, ingen skugga.
+Vit yta, kant 1 px `--color-border-subtle`, hörn 12, skugga `--shadow-card`.
 
 | Variant | Luft | Används till |
 |---|---|---|
 | Standard | 24 | Diagram, text, sammanfattningar |
 | `--compact` | 20 | Nyckeltal |
-| `--form` | 40, med skugga | Inloggningskortet. Högst 420 px brett |
+| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet. Högst 420 px brett |
 | `--flush` | 0 | Kort som innehåller en tabell |
 
 Kortrubriken är `.m-heading-card`. Rubrik och verktyg (periodval, filter) ligger på samma rad och radbryts vid behov.
@@ -101,7 +102,7 @@ Väljer ett av få lägen, till exempel Månad, Kvartal, År.
 
 | Egenskap | Värde |
 |---|---|
-| Ram | Vit, kant 1 px `--color-border`, hörn 8, luft 3 |
+| Ram | Vit, kant 1 px `--color-border`, hörn 8, luft 3, skugga `--shadow-control` |
 | Val | 30 px högt, 13 / 600, hörn 6, text `--color-foreground-secondary` |
 | Valt | Bakgrund `--color-selected`, vit text, `aria-pressed="true"` |
 | Hover (*tillägg*) | Bakgrund `--color-surface-subtle` |
@@ -114,7 +115,7 @@ Filtrerar en lista. Varje flik visar sitt antal.
 
 | Egenskap | Värde |
 |---|---|
-| Form | Piller, 36 px högt, kant 1 px `--color-border`, 13 / 600 |
+| Form | Piller, 36 px högt, kant 1 px `--color-border`, skugga `--shadow-control`, 13 / 600 |
 | Antal | Samma storlek, vikt 500 |
 | Vald | Bakgrund och kant `--color-selected`, vit text, `aria-pressed="true"` |
 
