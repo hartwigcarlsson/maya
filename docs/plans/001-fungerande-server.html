@@ -42,7 +42,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
   body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   a { color: var(--color-primary); text-underline-offset: 2px; }
   a:hover { color: var(--color-primary-hover); }
@@ -58,12 +58,12 @@
   code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
   .muted { color: var(--color-foreground-muted); font-size: 13px; }
 
-  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
   .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
   .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
   .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
   .nav__links a:hover { color: var(--color-primary-hover); }
-  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
   .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
   .live--lost { color: var(--color-danger-fg); }
   .live--lost::before { background: var(--color-danger-fg); }
@@ -87,11 +87,17 @@
   .button--primary:hover { background: var(--color-primary-hover); }
   .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
 
-  .progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
-  .meter__value { font-family: var(--font-heading); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  /* Läget följer med överst när sidan skrollas. Menyn ovanför skrollar bort. */
+  .status { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .status__inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-direction: column; gap: 10px; }
+  .progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
   .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
-  .now { border-top: 1px solid var(--color-border-subtle); padding-top: 12px; }
+  .status__row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .now { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
@@ -153,10 +159,12 @@
   label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
 
   @media (max-width: 640px) {
-    .nav { position: static; }
-    .nav, .doc { padding-left: 16px; padding-right: 16px; }
-    .live { margin-left: 0; }
-    html { scroll-padding-top: 12px; }
+    .nav, .doc, .status__inner { padding-left: 16px; padding-right: 16px; }
+    .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .meter__head { font-size: 12px; column-gap: 4px; }
+    .meter__value { font-size: 13px; }
+    .status__row { flex-wrap: wrap; gap: 6px 12px; }
+    .now { flex-basis: 100%; order: 1; -webkit-line-clamp: 1; }
     .card:not(.stage) { padding: 18px 16px; }
     .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
     .stage > summary { grid-template-columns: 24px 1fr; }
@@ -172,34 +180,36 @@
 <header class="nav">
   <span class="wordmark">maya</span>
   <nav class="nav__links" aria-label="Innehåll">
-    <a href="#laget">Läget</a>
     <a href="#fynd">Fynd</a>
     <a href="#beslut">Beslut</a>
     <a href="#etapper">Etapper</a>
     <a href="#tackning">Kravtäckning</a>
     <a href="#logg">Logg</a>
   </nav>
-  <span class="live" id="live">Läser filen</span>
 </header>
+
+<section class="status" id="laget" aria-label="Läget">
+  <div class="status__inner">
+    <div class="progress" id="meters"></div>
+    <div class="status__row">
+      <span class="chip" id="phase"></span>
+      <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <span class="live" id="live">Läser filen</span>
+    </div>
+  </div>
+</section>
 
 <main class="doc">
   <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
 
   <div class="intro">
     <div class="intro__meta">
-      <span class="chip" id="phase"></span>
       <span>Plan 001 · skriven 2026-12-20 · bygger på <a href="../specs/001-fungerande-server.html">spec 001</a></span>
     </div>
     <h1>En fungerande server</h1>
     <div class="rule-double" aria-hidden="true"></div>
     <p class="lead">Planen delar spec 001 i sju etapper. Varje etapp säger vad som ändras och hur det bevisas. Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
   </div>
-
-  <section class="card" id="laget">
-    <h2>Läget</h2>
-    <div class="progress" id="meters"></div>
-    <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
-  </section>
 
   <section class="card" id="fynd">
     <h2>Fynd från förarbetet</h2>
@@ -272,14 +282,22 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Installerar cargo-leptos och sqlx-cli.",
-  "updated": "2026-12-20 13:24",
+  "now": "Bygger en enda release-fil med inbäddade webbfiler.",
+  "updated": "2026-12-20 13:28",
   "steps": {
     "1.1": "done",
     "1.2": "done",
     "1.4": "done",
     "1.3": "done",
-    "1.5": "done"
+    "1.5": "done",
+    "2.1": "done",
+    "2.3": "done",
+    "2.4": "done",
+    "2.2": "done",
+    "2.5": "done",
+    "2.6": "done",
+    "2.7": "done",
+    "2.8": "done"
   },
   "proofs": {
     "P1.1": {
@@ -426,6 +444,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "Error: \n   0: at `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/lib.rs:55:76`\n   1: `cargo metadata` exited with an error: error: manifest path `Cargo.toml` does not exist\n      \n\nLocation:\n   ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/ext/cargo.rs:68\n\nBacktrace omitted. Run with RUST_BACKTRACE=1 environment variable to display it.\nRun with RUST_BACKTRACE=full to include source snippets.\n[felkod 1]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:25",
+        "out": "Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s\n   Compiling maya-server v0.1.0 ($REPO/crates/maya-server)\n       Cargo finished cargo build --package=maya-frontend --lib --target-dir=$REPO/target/front --target=wasm32-unknown-unknown --no-default-features\n       Front generating JS/WASM with wasm-bindgen\n    Finished generating JS/WASM for front in 269.554795ms\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.65s\n       Cargo finished cargo build --package=maya-server --bin=maya --no-default-features\nmaya_bg.wasm.d.ts\nmaya.css\nmaya.d.ts\nmaya.js\nmaya.wasm\n[felkod 0]"
       }
     },
     "P2.2": {
@@ -433,6 +456,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "grep: target/site/pkg/maya.css: No such file or directory\ngrep: target/site/pkg/maya.css: No such file or directory\n[felkod 2]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:25",
+        "out": "5\n0\n[felkod 1]"
       }
     },
     "P2.3": {
@@ -440,6 +468,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "grep: crates: No such file or directory\ngrep: style: No such file or directory\n[felkod 2]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:25",
+        "out": "[felkod 1]"
       }
     },
     "P2.4": {
@@ -447,6 +480,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "cp: cannot stat 'target/release/maya': No such file or directory\ncurl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:26",
+        "out": "Compiling maya-app v0.1.0 ($REPO/crates/maya-app)\n    Finished `release` profile [optimized] target(s) in 53.34s\n       Cargo finished cargo build --package=maya-server --bin=maya --no-default-features --release\n$D före start:\n-rwxr-xr-x 1 arthur arthur 6682760 20 dec 13.26 maya\n200 1344 B /\n200 21601 B /pkg/maya.css\n200 19290 B /pkg/maya.js\n200 271382 B /pkg/maya.wasm\n200 85164 B /fonts/inter-latin-ext.woff2\n200 48368 B /fonts/inter-latin.woff2\n200 18940 B /fonts/space-grotesk-latin-ext.woff2\n200 22288 B /fonts/space-grotesk-latin.woff2\nHTTP/1.1 200 OK\nvary: accept-encoding\ncontent-encoding: br\ncontent-length: 88705\n-rwxr-xr-x 1 arthur arthur 6682760 20 dec 13.26 $D/p24tINW/maya\nbody\ncss\nmaya\nutan target/site i repot:\n200 271382 B /pkg/maya.wasm\n[felkod 0]"
       }
     },
     "P2.5": {
@@ -454,6 +492,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "error: could not find `Cargo.toml` in `$REPO` or any parent directory\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:27",
+        "out": "Compiling leptos_config v0.8.10\n   Compiling maya-server v0.1.0 ($REPO/crates/maya-server)\nerror: maya-server@0.1.0: Webbfilerna saknas i target/site: pkg/maya.css, pkg/maya.js, pkg/maya.wasm, fonts/inter-latin.woff2, fonts/space-grotesk-latin.woff2. Bygg med `cargo leptos build --release --precompress`.\nerror: build script logged errors\nwarning: build failed, waiting for other jobs to finish...\n[felkod 101]"
       }
     },
     "P2.6": {
@@ -461,6 +504,11 @@
         "ok": true,
         "at": "2026-12-20 13:17",
         "out": "error: could not find `Cargo.toml` in `$REPO` or any parent directory\nerror: could not find `Cargo.toml` in `$REPO` or any parent directory\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:27",
+        "out": "felkod 1\n[felkod 1]"
       }
     }
   },
@@ -500,6 +548,24 @@
       "stage": 1,
       "kind": "Commit",
       "text": "Lås Rust-versionen och ignorera byggresultat"
+    },
+    {
+      "at": "2026-12-20 13:27",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Progressen ligger nu i ett fält som följer med överst när sidan skrollas. Menyn skrollar bort."
+    },
+    {
+      "at": "2026-12-20 13:27",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "R1: inbäddningen håller. `cargo leptos build --release --precompress` bygger webbfilerna före servern, och programmet svarar med alla filer när det ligger ensamt i en tom katalog. Reservvägen behövs inte."
+    },
+    {
+      "at": "2026-12-20 13:28",
+      "stage": 2,
+      "kind": "Commit",
+      "text": "Lägg till workspace med server, webbläsardel och inbäddade webbfiler"
     }
   ]
 }
@@ -778,8 +844,8 @@ function start() {
 
   /* Översikt */
   function meter(label, count) {
-    const value = el('div.meter__value'), fill = el('div.meter__fill');
-    $('meters').append(el('div.group', null, el('span.muted', null, label), value, el('div.meter__track', null, fill)));
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    $('meters').append(el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill)));
     updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
   }
   meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
@@ -790,8 +856,12 @@ function start() {
     const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
     setChip($('phase'), kind, text);
     $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    $('now-text').parentElement.title = state.now || '';
     $('now-text').replaceChildren(...rich(state.now || ''), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
   });
+
+  // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${$('laget').offsetHeight + 16}px`; }).observe($('laget'));
 
   /* Fynd */
   for (const [ref, found, effect] of FINDINGS)

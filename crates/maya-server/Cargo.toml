@@ -1,0 +1,18 @@
+[package]
+name = "maya-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "maya"
+path = "src/main.rs"
+
+[dependencies]
+axum.workspace = true
+leptos.workspace = true
+leptos_axum.workspace = true
+maya-app = { workspace = true, features = ["ssr"] }
+rust-embed.workspace = true
+tokio.workspace = true
