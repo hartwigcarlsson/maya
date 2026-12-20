@@ -91,7 +91,7 @@ Flytta besvarade frågor från `QUESTIONS` till `DECISIONS` med beslut och inneb
 
 ## Bygg
 
-Användaren tittar på planen medan du arbetar. Det är deras enda bild av läget, så den ska stämma hela tiden och inte fyllas i efteråt.
+Användaren tittar på planen medan du arbetar. Det är deras enda bild av läget, så den ska stämma hela tiden och inte fyllas i efteråt. Den övergripande progressen, fasen och `now` ligger i ett fält som följer med överst när sidan skrollas, medan menyn skrollar bort. Håll `now` till en kort mening, så att den ryms där. `--now` är frivilligt: utan den visar sidan texten för steget som pågår, och när en etapp är klar går sidan själv vidare till nästa.
 
 ```bash
 U="python3 <skill>/scripts/update_plan.py docs/plans/NNN-kort-namn.html"
@@ -116,7 +116,7 @@ $U proof A3 after ok --video $T/a3.webm --out $T/a3.txt
 För varje etapp:
 
 1. Skriv testerna och kör **alla förvillkor innan koden skrivs**. Stämmer ett förvillkor inte, stanna och red ut det: antingen finns funktionen redan eller så mäter kontrollen fel sak.
-2. Gör stegen i ordning. Sätt `doing` när ett steg börjar och `done` när det är klart.
+2. Gör stegen i ordning. Sätt `doing` när ett steg börjar, innan du gör något annat i det, och `done` när det är klart.
 3. Kör eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
 4. Avviker något, åtgärda orsaken och kör om beviset. Mjuka inte upp ett villkor för att få det att gå igenom. Är villkoret fel formulerat rättas det i planen och ändringen loggas som avvikelse.
 5. Ändras kod som ett tidigare bevis vilar på, kör om det beviset.

@@ -154,7 +154,13 @@ try {
   await shot('smal', 400);
   await size(400, 1000); await sleep(200);
   check(await run('document.documentElement.scrollWidth <= innerWidth'), 'Sidan går att skrolla i sidled på smal skärm.');
-  await size(1280, 1000);
+  for (const width of [400, 1280]) {
+    await size(width, 1000);
+    await run(`scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' })`); await sleep(200);
+    check(await run(`(() => { const r = document.getElementById('meters').getBoundingClientRect(); return r.top >= 0 && r.bottom <= 220; })()`), `Läget syns inte överst när sidan skrollas, ${width} px bred.`);
+    check(await run(`document.querySelector('.nav').getBoundingClientRect().bottom <= 0`), `Menyn skrollar inte bort, ${width} px bred.`);
+  }
+  await run(`scrollTo({ top: 0, behavior: 'instant' })`);
 
   /* Direktuppdatering */
   const write = text => { writeFileSync(copy + '.tmp', text); renameSync(copy + '.tmp', copy); };
@@ -170,6 +176,16 @@ try {
   check(await until(`document.getElementById('now-text').textContent.includes('PROV PÅGÅR')`), 'Ett ändrat tillstånd visas inte av sig självt.');
   check(await run(`document.getElementById(${JSON.stringify(id)}).textContent.includes('</script><b>prov</b>')`), 'Utdata visas inte ordagrant.');
   check(await run(`window.marker === 1 && document.activeElement.id === 'comment'`), 'Sidan laddades om fast bara tillståndet ändrades.');
+  // Etapp 1 blir klar utan att något i etapp 2 är markerat. Sidan ska ändå gå vidare av sig själv.
+  const finished = structuredClone(state);
+  finished.now = '';
+  plan.stages[0].steps.forEach((_, i) => { finished.steps[`1.${i + 1}`] = 'done'; });
+  for (const p of plan.stages[0].proofs) finished.proofs[p.id] = { before: { ok: true, at: '00:00', out: 'prov' }, after: { ok: true, at: '00:00', out: 'prov' } };
+  for (const k of Object.keys(finished.steps)) if (!k.startsWith('1.')) delete finished.steps[k];
+  write(html.replace(block, (_, a, b, c) => a + JSON.stringify(finished).replaceAll('<', '\\u003c') + c));
+  check(await until(`document.getElementById('etapp-2').open && !document.getElementById('etapp-1').open`), 'Nästa etapp öppnas inte när den förra blir klar.');
+  check(await run(`document.getElementById('now-text').textContent.startsWith('Etapp 2: ')`), 'Läget visar inte nästa etapp när den förra blir klar.');
+  write(building); await sleep(2500);
   writeFileSync(copy, building.slice(0, building.indexOf('id="state">') + 60)); await sleep(2500);
   check(await run('window.marker === 1'), 'En halvskriven fil stör sidan.');
   write(building.replace("<script id=\"plan-data\">", "<script id=\"plan-data\">\n// ändrad"));
