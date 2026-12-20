@@ -282,8 +282,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Bygger en enda release-fil med inbäddade webbfiler.",
-  "updated": "2026-12-20 13:28",
+  "now": "Etapp 3: skriver databasen och statusen.",
+  "updated": "2026-12-20 13:29",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -297,7 +297,14 @@
     "2.5": "done",
     "2.6": "done",
     "2.7": "done",
-    "2.8": "done"
+    "2.8": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done"
   },
   "proofs": {
     "P1.1": {
@@ -510,6 +517,102 @@
         "at": "2026-12-20 13:27",
         "out": "felkod 1\n[felkod 1]"
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::creates_database_in_empty_dir ... FAILED\nfailures:\n---- db::tests::creates_database_in_empty_dir stdout ----\nthread 'db::tests::creates_database_in_empty_dir' (171334) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    db::tests::creates_database_in_empty_dir\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::creates_database_in_empty_dir ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\n[felkod 0]"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::reopen_keeps_instance_id ... FAILED\nfailures:\n---- db::tests::reopen_keeps_instance_id stdout ----\nthread 'db::tests::reopen_keeps_instance_id' (171356) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    db::tests::reopen_keeps_instance_id\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::reopen_keeps_instance_id ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\n[felkod 0]"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::connections_have_required_pragmas ... FAILED\nfailures:\n---- db::tests::connections_have_required_pragmas stdout ----\nthread 'db::tests::connections_have_required_pragmas' (171378) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    db::tests::connections_have_required_pragmas\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::connections_have_required_pragmas ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s\n[felkod 0]"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 3 tests\ntest db::tests::write_pool_is_the_only_one_that_can_write ... FAILED\ntest db::tests::write_pool_takes_the_lock_immediately ... FAILED\ntest db::tests::write_pool_queues_concurrent_writes ... FAILED\nfailures:\n---- db::tests::write_pool_is_the_only_one_that_can_write stdout ----\nthread 'db::tests::write_pool_is_the_only_one_that_can_write' (171400) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- db::tests::write_pool_takes_the_lock_immediately stdout ----\nthread 'db::tests::write_pool_takes_the_lock_immediately' (171402) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\n---- db::tests::write_pool_queues_concurrent_writes stdout ----\nthread 'db::tests::write_pool_queues_concurrent_writes' (171401) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nfailures:\n    db::tests::write_pool_is_the_only_one_that_can_write\n    db::tests::write_pool_queues_concurrent_writes\n    db::tests::write_pool_takes_the_lock_immediately\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 3 tests\ntest db::tests::write_pool_is_the_only_one_that_can_write ... ok\ntest db::tests::write_pool_takes_the_lock_immediately ... ok\ntest db::tests::write_pool_queues_concurrent_writes ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s\n[felkod 0]"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 2 tests\ntest db::tests::schema_has_only_strict_tables ... FAILED\ntest db::tests::schema_keeps_exactly_one_instance ... FAILED\nfailures:\n---- db::tests::schema_has_only_strict_tables stdout ----\nthread 'db::tests::schema_has_only_strict_tables' (171445) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- db::tests::schema_keeps_exactly_one_instance stdout ----\nthread 'db::tests::schema_keeps_exactly_one_instance' (171446) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nfailures:\n    db::tests::schema_has_only_strict_tables\n    db::tests::schema_keeps_exactly_one_instance\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 2 tests\ntest db::tests::schema_has_only_strict_tables ... ok\ntest db::tests::schema_keeps_exactly_one_instance ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s\n[felkod 0]"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest status::tests::system_status_matches_the_database ... FAILED\nfailures:\n---- status::tests::system_status_matches_the_database stdout ----\nthread 'status::tests::system_status_matches_the_database' (171468) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    status::tests::system_status_matches_the_database\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest status::tests::system_status_matches_the_database ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\n[felkod 0]"
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:28",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::changed_migration_is_rejected ... FAILED\nfailures:\n---- db::tests::changed_migration_is_rejected stdout ----\nthread 'db::tests::changed_migration_is_rejected' (171491) panicked at crates/maya-core/src/db.rs:44:9:\nnot yet implemented\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    db::tests::changed_migration_is_rejected\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nerror: test failed, to rerun pass `-p maya-core --lib`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s\n     Running unittests src/lib.rs (target/debug/deps/maya_core-3ca50bf3a863a22e)\nrunning 1 test\ntest db::tests::changed_migration_is_rejected ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\n[felkod 0]"
+      }
+    },
+    "P3.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Compiling zerofrom v0.1.8\n   Compiling stable_deref_trait v1.2.1\n   Compiling writeable v0.6.4\n   Compiling litemap v0.8.3\n   Compiling utf_types v1.0.0\n   Compiling futures-core v0.3.34\n   Compiling pin-project-lite v0.2.19\n   Compiling libc v0.2.192\n    Checking smallvec v1.16.7\n   Compiling scopeguard v1.2.0\n   Compiling icu_properties_data v2.4.0\n   Compiling icu_normalizer_data v2.4.0\n   Compiling futures-sink v0.3.34\n   Compiling serde_core v1.0.230\n   Compiling memchr v2.8.4\n    Checking lock_api v0.4.14\n   Compiling allocator-api2 v0.2.22\n   Compiling bytes v1.12.2\n   Compiling futures-io v0.3.34\n   Compiling slab v0.4.12\n   Compiling futures-task v0.3.34\n   Compiling yoke v0.8.4\n   Compiling foldhash v0.2.0\n   Compiling percent-encoding v2.3.2\n   Compiling digest v0.11.3\n   Compiling crossbeam-utils v0.8.23\n   Compiling parking v2.2.1\n   Compiling crc-catalog v2.5.0\n   Compiling log v0.4.35\n   Compiling tracing-core v0.1.37\n    Checking parking_lot_core v0.9.12\n   Compiling num-traits v0.2.19\n   Compiling zerovec v0.11.9\n   Compiling zerotrie v0.2.5\n   Compiling utf8_iter v1.1.0\n   Compiling form_urlencoded v1.2.3\n   Compiling crc v3.4.0\n   Compiling sha2 v0.11.3\n   Compiling event-listener v5.4.2\n   Compiling spin v0.9.9\n   Compiling hashbrown v0.16.1\n   Compiling base64 v0.22.1\n   Compiling flume v0.12.0\n    Checking tokio v1.54.2\n    Checking parking_lot v0.12.5\n    Checking futures-util v0.3.34\n   Compiling futures-channel v0.3.34\n   Compiling crossbeam-queue v0.3.14\n   Compiling libsqlite3-sys v0.40.0\n   Compiling tracing v0.1.45\n    Checking tinystr v0.8.5\n    Checking potential_utf v0.1.6\n   Compiling atoi v2.0.0\n    Checking icu_collections v2.4.0\n    Checking futures-intrusive v0.5.0\n    Checking thiserror v2.0.21\n    Checking icu_locale_core v2.4.0\n   Compiling hashlink v0.11.1\n    Checking jiff-core v1.1.1\n    Checking jiff-tzdb v1.0.0\n   Compiling mio v1.2.6\n   Compiling socket2 v0.6.7\n    Checking icu_provider v2.4.0\n    Checking icu_normalizer v2.4.0\n    Checking icu_properties v2.4.0\n    Checking jiff v1.1.1\n    Checking serde v1.0.230\n    Checking either v1.19.0\n   Compiling serde_json v1.0.157\n    Checking idna_adapter v1.2.2\n    Checking idna v1.1.0\n    Checking futures-executor v0.3.34\n    Checking url v2.5.9\n    Checking tokio-stream v0.1.19\n    Checking sqlx-core v0.9.1\n    Checking sqlx-sqlite v0.9.1\n   Compiling sqlx-macros-core v0.9.1\n   Compiling sqlx-macros v0.9.1\n    Checking sqlx v0.9.1\n    Checking maya-core v0.1.0 ($REPO/crates/maya-core)\nerror: `SQLX_OFFLINE=true` but there is no cached data for this query, run `cargo sqlx prepare` to update the query cache or unset `SQLX_OFFLINE`\n  --> crates/maya-core/src/status.rs:26:15\n   |\n26 |       let row = sqlx::query!(\n   |  _______________^\n27 | |         r#\"SELECT instance_id, created_at,\n28 | |                   (SELECT MAX(version) FROM _sqlx_migrations WHERE success) AS \"schema_version!: i64\"\n29 | |            FROM instance\"#\n30 | |     )\n   | |_____^\n   |\n   = note: this error originates in the macro `$crate::sqlx_macros::expand_query` which comes from the expansion of the macro `sqlx::query` (in Nightly builds, run with -Z macro-backtrace for more info)\n\nerror: could not compile `maya-core` (lib) due to 1 previous error\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:29",
+        "out": "Checking maya-core v0.1.0 ($REPO/crates/maya-core)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.18s\n[felkod 0]"
+      }
     }
   },
   "log": [
@@ -566,6 +669,18 @@
       "stage": 2,
       "kind": "Commit",
       "text": "Lägg till workspace med server, webbläsardel och inbäddade webbfiler"
+    },
+    {
+      "at": "2026-12-20 13:29",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "`maya-core` fick en `build.rs` som inte stod i planen. Utan den märker cargo inte att en ny migration har lagts till. Tabellen `instance` fick också en trigger som hindrar att raden tas bort, eftersom D6 säger *alltid* exakt en rad."
+    },
+    {
+      "at": "2026-12-20 13:29",
+      "stage": 3,
+      "kind": "Commit",
+      "text": "Lägg till databasen och system_status i maya-core"
     }
   ]
 }
