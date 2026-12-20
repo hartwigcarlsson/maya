@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 001: En fungerande server</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 001</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--success">Godkänd 2026-12-20</span>
+      <span>Steg 1</span>
+    </div>
+    <h1>En fungerande server</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 1 ger ett körbart program, <code>maya</code>, som startar en webbserver, skapar sin SQLite-databas och svarar på tre vägar: en webbsida byggd med Leptos, en health check och en MCP-endpoint med ett enda tool. Ingen bokföring och ingen inloggning ingår. Steget ska visa att delarna hänger ihop, så att nästa steg kan lägga till funktion i stället för grundarbete.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li><code>cargo leptos watch</code> startar servern och startsidan visas på <code>http://127.0.0.1:3000</code>.</li>
+          <li>Startsidan visar version och databasens status. Knappen "Uppdatera" hämtar nya värden utan att sidan laddas om.</li>
+          <li>Databasfilen skapas vid första start och återanvänds vid nästa.</li>
+          <li>En MCP-klient kan ansluta till <code>/mcp</code> och anropa toolet <code>system_status</code>.</li>
+          <li><code>cargo test</code> går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>Inloggning, användare och passkeys.</li>
+          <li>OAuth2 för MCP.</li>
+          <li>Företag, organisationer, kontoplan, verifikat och all annan bokföring.</li>
+          <li>AI-förslag och godkännandeflödet.</li>
+          <li>TLS. Servern talar ren HTTP och lyssnar bara lokalt.</li>
+          <li>Paketering (Docker, systemd) och CI.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Maya är ett enda program som körs som en process. Webbgränssnittet och MCP-servern ligger i samma HTTP-server och delar databas. Det finns inget annat att installera eller starta.</p>
+
+    <div class="arch" role="img" aria-label="Skiss: webbläsare och AI-klient anropar programmet maya över HTTP. Programmet har vägarna /, /api, /healthz och /mcp. Alla vägar anropar kärnan maya-core, som läser och skriver SQLite-filen maya.db.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>HTML från servern, sedan WASM</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>till exempel Claude, över MCP</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP</div>
+        <div class="arch__wire">HTTP</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/</code><span>Sidor, renderade av Leptos</span></div>
+          <div class="arch__route"><code>/api</code><span>Leptos server functions</span></div>
+          <div class="arch__route"><code>/pkg</code><span>WASM, JS, CSS, typsnitt</span></div>
+          <div class="arch__route"><code>/healthz</code><span>Health check</span></div>
+          <div class="arch__route"><code>/mcp</code><span>MCP, Streamable HTTP</span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · databas, migrationer och all logik</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>SQLite, en fil på disk</span></div>
+      </div>
+    </div>
+
+    <h3>Grundregeln: två ingångar, en kärna</h3>
+    <p>Webben och MCP är två ingångar till samma kärna. Ingen logik ligger i en sidkomponent eller i ett MCP-tool. De översätter bara mellan sitt protokoll och ett anrop till <code>maya-core</code>. Då gör AI:n och människan alltid samma sak med samma regler, och allt som går att göra i webben går att göra via MCP.</p>
+    <p>I steg 1 finns en enda sådan funktion, <code>system_status()</code>. Den anropas från startsidan, från <code>/healthz</code> och från MCP-toolet. Det räcker för att visa mönstret.</p>
+
+    <h3>Fyra crates</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Crate</th><th>Ansvar</th><th>Kompileras för</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>maya-core</code></td><td>Databas, migrationer och logik. Känner inte till HTTP, Leptos eller MCP.</td><td>Server</td></tr>
+          <tr><td class="nowrap"><code>maya-app</code></td><td>Leptos-komponenter, sidor och server functions.</td><td>Server och webbläsare</td></tr>
+          <tr><td class="nowrap"><code>maya-frontend</code></td><td>Startpunkten i webbläsaren. Kör hydration på den sida servern har renderat.</td><td>Webbläsare (WASM)</td></tr>
+          <tr><td class="nowrap"><code>maya-server</code></td><td>Programmet <code>maya</code>: konfiguration, loggning, HTTP-routern och MCP-endpointen.</td><td>Server</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>Språk</td><td>Rust, stabil kanal, edition 2024</td><td class="nowrap">1.98</td><td>sqlx 0.9 kräver minst 1.94. Versionen låses i <code>rust-toolchain.toml</code>.</td></tr>
+          <tr><td>HTTP-server</td><td>axum på tokio</td><td class="nowrap">0.8 / 1</td><td>Leptos och rmcp bygger båda på axum 0.8.</td></tr>
+          <tr><td>Webbgränssnitt</td><td>Leptos, server-side rendering (SSR) med hydration</td><td class="nowrap">0.8</td><td>Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td>Byggverktyg</td><td>cargo-leptos</td><td class="nowrap">0.3.13</td><td>Bygger server, WASM och CSS i ett kommando.</td></tr>
+          <tr><td>Databas</td><td>SQLite genom sqlx</td><td class="nowrap">0.9</td><td>SQLite kompileras in i programmet. Se beslut <a href="#b2">B2</a>.</td></tr>
+          <tr><td>MCP</td><td>rmcp, det officiella Rust-SDK:t</td><td class="nowrap">3</td><td>Transport: Streamable HTTP.</td></tr>
+          <tr><td>Konfiguration</td><td>clap</td><td class="nowrap">4</td><td>Flaggor och miljövariabler.</td></tr>
+          <tr><td>Loggning</td><td>tracing, tower-http</td><td class="nowrap">0.1 / 0.7</td><td>Skriver till stderr.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Versionerna är de senaste på crates.io 2026-12-20.</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester.</p>
+
+    <h3>Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S1</td><td>Programmet heter <code>maya</code> och startar utan argument. Det lyssnar då på <code>127.0.0.1:3000</code>.</td></tr>
+          <tr><td class="id">S2</td><td>Adress, datakatalog och loggnivå kan anges med flagga eller miljövariabel, se <a href="#konfiguration">avsnitt 6</a>. Flaggan går före miljövariabeln.</td></tr>
+          <tr><td class="id">S3</td><td>Vid start loggas version, lyssningsadress och databasens sökväg.</td></tr>
+          <tr><td class="id">S4</td><td><code>GET /healthz</code> svarar <code>200</code> med <code>{"status":"ok","version":"0.1.0","schema_version":1}</code> när databasen går att läsa. Annars svarar den <code>503</code> med <code>"status":"error"</code>.</td></tr>
+          <tr><td class="id">S5</td><td>SIGINT och SIGTERM stänger servern ordnat. Pågående anrop får högst 10 sekunder på sig, sedan stängs databasen.</td></tr>
+          <tr><td class="id">S6</td><td>Går det inte att starta avslutas programmet med en felkod och ett meddelande som säger vad som är fel: porten är upptagen, datakatalogen går inte att skriva i eller en migration misslyckades. Programmet börjar aldrig ta emot anrop innan databasen är klar.</td></tr>
+          <tr><td class="id">S7</td><td>Varje HTTP-anrop loggas med metod, sökväg, statuskod och svarstid.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Databas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">D1</td><td>Databasen är SQLite-filen <code>maya.db</code> i datakatalogen. Katalogen och filen skapas om de saknas.</td></tr>
+          <tr><td class="id">D2</td><td>Migrationer är numrerade SQL-filer i <code>crates/maya-core/migrations</code>. De bäddas in i programmet och körs vid start. En migration som har körts ändras aldrig, nästa ändring blir en ny fil.</td></tr>
+          <tr><td class="id">D3</td><td>Varje connection öppnas med <code>journal_mode=WAL</code>, <code>foreign_keys=ON</code>, <code>synchronous=FULL</code> och <code>busy_timeout=5000</code>. <code>FULL</code> är valt för att en bekräftad skrivning ska överleva ett strömavbrott.</td></tr>
+          <tr><td class="id">D4</td><td>Det finns två connection pools: en för skrivning med exakt en connection och en read-only för läsning. Skrivtransaktioner inleds med <code>BEGIN IMMEDIATE</code>. SQLite tillåter bara en skrivare åt gången, och på det här sättet köar skrivningarna i programmet i stället för att misslyckas i databasen.</td></tr>
+          <tr><td class="id">D5</td><td>Alla tabeller skapas som <code>STRICT</code>, så att SQLite kontrollerar kolumnernas typer.</td></tr>
+          <tr><td class="id">D6</td><td>Första migrationen skapar tabellen <code>instance</code>, som alltid har exakt en rad: ett slumpat instans-id och tidpunkten då databasen skapades, i UTC.</td></tr>
+          <tr><td class="id">D7</td><td><code>maya-core</code> har funktionen <code>system_status()</code>. Den returnerar programversion, schemaversion, instans-id och tidpunkten då databasen skapades.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Webb</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W1</td><td><code>GET /</code> renderas på servern, följt av hydration i webbläsaren. Innehållet går att läsa även med JavaScript avstängt.</td></tr>
+          <tr><td class="id">W2</td><td>Startsidan har toppmenyn med ordmärket <code>maya</code>, sidrubriken "Systemstatus" med dubbellinjen och ett kort som visar version, schemaversion, när databasen skapades, när statusen senast kontrollerades och ett chip med texten "Igång". Toppmenyn har inga länkar ännu, eftersom det inte finns fler sidor.</td></tr>
+          <tr><td class="id">W3</td><td>Knappen "Uppdatera" anropar en server function som hämtar statusen på nytt. Kortet uppdateras utan att sidan laddas om. Går anropet inte fram visas ett felmeddelande enligt designsystemet.</td></tr>
+          <tr><td class="id">W4</td><td>Gränssnittet använder designsystemets tokens och komponentklasser. <code>tokens.css</code> och <code>components.css</code> hämtas från <code>docs/design-system</code> när programmet byggs. Inga värden kopieras in i applikationskoden.</td></tr>
+          <tr><td class="id">W5</td><td>Typsnitten Inter och Space Grotesk levereras av servern som woff2-filer. Sidan gör inga anrop till andra domäner.</td></tr>
+          <tr><td class="id">W6</td><td>En okänd sökväg ger statuskod <code>404</code> och en sida i samma layout med en länk tillbaka till startsidan.</td></tr>
+          <tr><td class="id">W7</td><td>Sidorna har <code>lang="sv"</code>. Datum och tid skrivs enligt designsystemet, till exempel <code>2026-12-20 14:32</code>, i svensk tid.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M1</td><td><code>/mcp</code> talar MCP över Streamable HTTP. Servern presenterar sig som <code>maya</code> med programmets version.</td></tr>
+          <tr><td class="id">M2</td><td>Det finns ett tool, <code>system_status</code>. Det tar inga parametrar, är märkt som read-only och returnerar samma uppgifter som D7, både som structured content och som text.</td></tr>
+          <tr><td class="id">M3</td><td>Ett anrop till <code>/mcp</code> med en <code>Origin</code>-header som inte är serverns egen adress avvisas med <code>403</code>. Anrop utan <code>Origin</code> släpps igenom. Det hindrar en webbsida i användarens webbläsare från att anropa en lokal MCP-server.</td></tr>
+          <tr><td class="id">M4</td><td>Endpointen kräver ingen inloggning i steg 1. Därför får inget tool som läser eller ändrar ekonomisk data läggas till innan OAuth2 finns. Se beslut <a href="#b5">B5</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av kärnan: en databas skapas i en tom katalog, migrationerna körs, och när databasen öppnas en andra gång har den samma instans-id.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av servern: <code>/healthz</code> ger <code>200</code>, <code>/</code> innehåller ordmärket och statuskortet, en okänd sökväg ger <code>404</code>.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av MCP: anslutning, listning av tools och anrop av <code>system_status</code> fungerar. Ett anrop med främmande <code>Origin</code> ger <code>403</code>.</td></tr>
+          <tr><td class="id">Q5</td><td>Verksamhetstermer skrivs på svenska, även i kod, till exempel <code>verifikat</code> och <code>kontoplan</code>. Tekniska termer skrivs på engelska, även i löptext, till exempel query, endpoint och migration. Gränssnittstext, dokumentation och commit-meddelanden skrivs i övrigt på svenska. Steg 1 har inga verksamhetstermer, så all kod i steget får engelska namn.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── Cargo.toml                 <span class="c">workspace, gemensamma versioner, inställningar för cargo-leptos</span>
+├── rust-toolchain.toml        <span class="c">Rust-version och målet wasm32-unknown-unknown</span>
+├── crates/
+│   ├── maya-core/
+│   │   ├── migrations/
+│   │   │   └── 0001_instance.sql
+│   │   └── src/               <span class="c">db.rs, status.rs</span>
+│   ├── maya-app/
+│   │   └── src/               <span class="c">lib.rs (skal och router), pages/status.rs, pages/not_found.rs</span>
+│   ├── maya-frontend/
+│   │   └── src/lib.rs         <span class="c">hydrate()</span>
+│   └── maya-server/
+│       ├── src/               <span class="c">main.rs, config.rs, http.rs, mcp.rs</span>
+│       └── tests/             <span class="c">http.rs, mcp.rs</span>
+├── style/main.css             <span class="c">hämtar in tokens.css och components.css</span>
+├── public/fonts/              <span class="c">Inter och Space Grotesk, woff2</span>
+├── data/                      <span class="c">skapas vid körning, ligger i .gitignore</span>
+└── docs/
+    ├── design-system/
+    └── specs/</code></pre>
+    <p><code>target/</code> och <code>data/</code> läggs till i <code>.gitignore</code>.</p>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Flagga</th><th>Miljövariabel</th><th>Standard</th><th>Betydelse</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>--listen</code></td><td class="nowrap"><code>MAYA_LISTEN</code></td><td class="nowrap"><code>127.0.0.1:3000</code></td><td>Adress och port som servern lyssnar på.</td></tr>
+          <tr><td class="nowrap"><code>--data-dir</code></td><td class="nowrap"><code>MAYA_DATA_DIR</code></td><td class="nowrap"><code>./data</code></td><td>Katalog där databasen ligger.</td></tr>
+          <tr><td class="nowrap"><code>--log-level</code></td><td class="nowrap"><code>MAYA_LOG_LEVEL</code></td><td class="nowrap"><code>info</code></td><td><code>error</code>, <code>warn</code>, <code>info</code>, <code>debug</code> eller <code>trace</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Det finns ingen konfigurationsfil i steg 1.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># En gång</span>
+cargo install cargo-leptos --locked
+
+<span class="c"># Utveckling: bygger om och laddar om webbläsaren vid ändringar</span>
+cargo leptos watch
+
+<span class="c"># Tester</span>
+cargo test
+
+<span class="c"># Bygge för drift, ger target/release/maya</span>
+cargo leptos build --release</code></pre>
+    <p>WASM-målet installeras av rustup när <code>rust-toolchain.toml</code> finns på plats.</p>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt. Punkterna 2, 4, 5, 6 och 8 täcks också av automatiska tester.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Kör <code>cargo leptos watch</code> i en ren checkout.</td><td>Loggen visar version, adress och databasens sökväg. Filen <code>data/maya.db</code> finns.</td></tr>
+          <tr><td class="id">2</td><td>Öppna <code>http://127.0.0.1:3000</code>.</td><td>Startsidan visas med statuskortet och chipet "Igång".</td></tr>
+          <tr><td class="id">3</td><td>Klicka på "Uppdatera".</td><td>Tiden för senaste kontroll ändras. Sidan laddas inte om.</td></tr>
+          <tr><td class="id">4</td><td>Stäng av JavaScript och ladda om sidan.</td><td>Samma innehåll visas.</td></tr>
+          <tr><td class="id">5</td><td>Kör <code>curl -i http://127.0.0.1:3000/healthz</code>.</td><td><code>200</code> och JSON enligt S4.</td></tr>
+          <tr><td class="id">6</td><td>Stoppa servern med Ctrl+C och starta den igen.</td><td>Servern stänger utan fel. Efter omstart visar startsidan samma tid för när databasen skapades.</td></tr>
+          <tr><td class="id">7</td><td>Kör <code>claude mcp add --transport http maya http://127.0.0.1:3000/mcp</code> och be Claude om Mayas systemstatus.</td><td>Toolet <code>system_status</code> anropas och ger samma värden som startsidan.</td></tr>
+          <tr><td class="id">8</td><td>Kör <code>curl -i -X POST -H 'Origin: https://example.com' http://127.0.0.1:3000/mcp</code>.</td><td><code>403</code>.</td></tr>
+          <tr><td class="id">9</td><td>Starta en andra instans medan den första kör.</td><td>Den andra avslutas med ett meddelande om att porten är upptagen.</td></tr>
+          <tr><td class="id">10</td><td>Kör <code>cargo leptos build --release</code>, kopiera <code>target/release/maya</code> till en tom katalog och starta den där.</td><td>Servern startar och startsidan visas med stil och typsnitt, enligt beslut <a href="#b6">B6</a>. Används reservvägen i risk <a href="#r1">R1</a> kopieras även katalogen <code>site/</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Sju val som specen bygger på och som är dyra att ändra i efterhand. Alla sju beslutades 2026-12-20.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>Fyra crates i ett workspace</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd><code>maya-core</code>, <code>maya-app</code>, <code>maya-frontend</code> och <code>maya-server</code> i ett workspace.</dd>
+        <dt>Bortvalt</dt><dd>En enda crate med feature-flaggor, som i Leptos standardmall.</dd>
+        <dt>Varför</dt><dd>Gränsen mellan kärnan och de två ingångarna upprätthålls av kompilatorn, och kärnan kan testas utan webbserver.</dd>
+        <dt>Kostnad</dt><dd>Något mer att sätta upp från början.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>sqlx som databasbibliotek</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>sqlx.</dd>
+        <dt>Bortvalt</dt><dd>rusqlite. Det är mindre och ger tillgång till hela SQLite, men är synkront och kräver egen trådhantering.</dd>
+        <dt>Varför</dt><dd>sqlx är asynkront som resten av servern, kontrollerar varje SQL-query mot schemat när programmet kompileras och har migrationer inbyggda. Kontrollen vid kompilering är värdefull när mycket av koden skrivs av AI.</dd>
+        <dt>Kostnad</dt><dd>Längre kompileringstid och ett extra steg (<code>cargo sqlx prepare</code>) när queries ändras.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>En databasfil per organisation</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>En systemdatabas, <code>maya.db</code>, för användare, inloggning och listan över organisationer. Varje organisations bokföring får senare en egen fil, <code>org/&lt;id&gt;.db</code>. Steg 1 skapar bara systemdatabasen.</dd>
+        <dt>Bortvalt</dt><dd>Allt i en fil, med ett organisations-id i varje tabell.</dd>
+        <dt>Varför</dt><dd>En organisations bokföring kan kopieras, säkerhetskopieras, lämnas över och raderas som en fil. En felskriven query kan inte blanda ihop två organisationers data.</dd>
+        <dt>Kostnad</dt><dd>Migrationer körs per fil, och sammanställningar över flera organisationer blir krångligare.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>Server-side rendering med hydration</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Servern renderar sidan. Sedan tar WASM över hela sidan i webbläsaren.</dd>
+        <dt>Bortvalt</dt><dd>Leptos "islands", där bara de interaktiva delarna av sidan körs i webbläsaren.</dd>
+        <dt>Varför</dt><dd>Det är huvudspåret i Leptos och det som är bäst dokumenterat. Sidan visas direkt och fungerar utan JavaScript.</dd>
+        <dt>Kostnad</dt><dd>WASM-filen blir större än med islands. Islands kan prövas när det finns riktiga vyer att mäta på.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>MCP-endpoint redan i steg 1, utan inloggning</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd><code>/mcp</code> finns från steg 1 med ett enda tool, <code>system_status</code>, och kräver ingen inloggning.</dd>
+        <dt>Bortvalt</dt><dd>Att vänta med <code>/mcp</code> tills OAuth2 finns.</dd>
+        <dt>Varför</dt><dd>Det visar tidigt att MCP-biblioteket fungerar i samma server som Leptos, och det tvingar fram den delade kärnan från början.</dd>
+        <dt>Skydd</dt><dd>Servern lyssnar bara lokalt, och det enda toolet visar version och status. Krav M4 spärrar fler tools tills inloggningen finns.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>En enda körbar fil</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>WASM, JavaScript, CSS och typsnitt bäddas in i programmet. Installation blir att kopiera en fil.</dd>
+        <dt>Bortvalt</dt><dd>Att leverera programmet tillsammans med en katalog <code>site/</code>. Den lösningen finns kvar som reservväg, se risk <a href="#r1">R1</a>.</dd>
+        <dt>Varför</dt><dd>Det passar tanken med SQLite: ett program och en datakatalog, inget mer.</dd>
+        <dt>Kostnad</dt><dd>Bygget blir krångligare, se risk <a href="#r1">R1</a>.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b7">
+      <span class="id">B7</span><div class="decision__head"><h3>Typsnitten ligger i programmet</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Inter och Space Grotesk följer med programmet och levereras av servern.</dd>
+        <dt>Bortvalt</dt><dd>Att hämta dem från Google Fonts, som <code>preview.html</code> gör i dag.</dd>
+        <dt>Varför</dt><dd>Systemet fungerar utan internet, och besökarens IP-adress skickas inte till en tredje part. Båda typsnitten har en licens som tillåter det (SIL Open Font License).</dd>
+        <dt>Kostnad</dt><dd>Programmet blir något större, och typsnitten uppdateras bara när vi själva byter filerna.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>Inbäddning av webbfilerna.</strong> cargo-leptos bygger WASM och server i samma körning, och det är inte säkert att WASM-filerna är klara när servern kompileras. Det prövas först i implementationen. Går det inte att lösa rent levereras programmet med katalogen <code>site/</code> i steg 1, och beslut <a href="#b6">B6</a> genomförs i ett senare steg.</td></tr>
+          <tr><td class="id">R2</td><td><strong>Nya huvudversioner.</strong> rmcp 3 och sqlx 0.9 är nya. Deras API läses i aktuell dokumentation innan koden skrivs. Detaljer i kraven D4 och M1–M3 kan behöva formuleras om efter det, men inte innebörden.</td></tr>
+          <tr><td class="id">R3</td><td><strong>CSS från designsystemet.</strong> Det är inte bekräftat att cargo-leptos kan slå ihop CSS-filer som ligger utanför <code>style/</code>. Om det inte går läggs ett litet byggsteg till som sätter ihop filerna. Krav W4 gäller oavsett.</td></tr>
+          <tr><td class="id">R4</td><td><strong>Utvecklingsmiljön.</strong> Den här datorn saknar WASM-målet och har cargo-leptos 0.3.11. Båda åtgärdas som första punkt i implementationen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="2">
+      <li><strong>Inloggning.</strong> Användare, passkeys och sessioner i webben.</li>
+      <li><strong>OAuth2 för MCP.</strong> Maya blir sin egen auktoriseringsserver, och <code>/mcp</code> kräver en giltig token.</li>
+      <li><strong>Organisationer.</strong> Företag, räkenskapsår och kontoplan enligt BAS, med en databasfil per organisation.</li>
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, lika i webben och via MCP.</li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>
