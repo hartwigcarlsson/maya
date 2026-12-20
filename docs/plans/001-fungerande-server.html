@@ -270,7 +270,7 @@
 <!--
   STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
   phase    "plan" | "building" | "done"
-  now      en mening om vad som pågår
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
   updated  lokal tid, "2026-12-20 14:32"
   steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
   proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
@@ -282,8 +282,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 3: skriver databasen och statusen.",
-  "updated": "2026-12-20 13:29",
+  "now": "",
+  "updated": "2026-12-20 13:36",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -304,7 +304,13 @@
     "3.4": "done",
     "3.5": "done",
     "3.6": "done",
-    "3.7": "done"
+    "3.7": "done",
+    "4.1": "done",
+    "4.2": "done",
+    "4.3": "done",
+    "4.4": "done",
+    "4.5": "done",
+    "4.6": "done"
   },
   "proofs": {
     "P1.1": {
@@ -613,6 +619,90 @@
         "at": "2026-12-20 13:29",
         "out": "Checking maya-core v0.1.0 ($REPO/crates/maya-core)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.18s\n[felkod 0]"
       }
+    },
+    "P4.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "curl /healthz:\nHTTP/1.1 200 OK\nmaya avslutades med felkod 143\nls: cannot access 'data/maya.db': No such file or directory\n[felkod 2]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "2026-12-20T12:35:08.162230Z  INFO maya 0.1.0 lyssnar på http://127.0.0.1:3000 med databasen $D/p41nIWl/data/maya.db\ncurl /healthz:\n2026-12-20T12:35:09.662464Z  INFO http{method=GET path=\"/healthz\"}: finished processing request latency=0 ms status=200\nHTTP/1.1 200 OK\n2026-12-20T12:35:09.663224Z  INFO stänger\n2026-12-20T12:35:09.664135Z  INFO stängd\nmaya avslutades med felkod 0\n-rw-r--r-- 1 arthur arthur 16384 20 dec 13.35 data/maya.db\n[felkod 0]"
+      }
+    },
+    "P4.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "curl /healthz:\nHTTP/1.1 200 OK\ncontent-type: text/html; charset=utf-8\ntransfer-encoding: chunked\ndate: Sun, 20 Dec 2026 12:33:09 GMT\n[felkod 0]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "curl /healthz:\nHTTP/1.1 200 OK\ncontent-type: application/json\ncontent-length: 52\ndate: Sun, 20 Dec 2026 12:35:11 GMT\n\n{\"schema_version\":1,\"status\":\"ok\",\"version\":\"0.1.0\"}maya avslutades med felkod 0\n-rw-r--r-- 1 arthur arthur 16384 20 dec 13.35 data/maya.db\n[felkod 0]"
+      }
+    },
+    "P4.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "[felkod 1]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "2026-12-20T12:35:12.792127Z  INFO http{method=GET path=\"/healthz\"}: finished processing request latency=1 ms status=200\n[felkod 0]"
+      }
+    },
+    "P4.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s\n     Running unittests src/main.rs (target/debug/deps/maya-1977ad0f109f5658)\n     Running tests/http.rs (target/debug/deps/http-9ef1d710cbd986ed)\nrunning 1 test\ntest config_flag_wins_over_environment ... FAILED\nfailures:\n---- config_flag_wins_over_environment stdout ----\nthread 'config_flag_wins_over_environment' (180568) panicked at crates/maya-server/tests/http.rs:162:5:\nassertion `left == right` failed: \n  left: None\n right: Some(0)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    config_flag_wins_over_environment\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 1.01s\nerror: test failed, to rerun pass `-p maya-server --test http`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 1.74s\n     Running unittests src/main.rs (target/debug/deps/maya-cdc984d0e6aa7031)\nrunning 1 test\ntest config::tests::config_has_defaults ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s\n     Running tests/http.rs (target/debug/deps/http-79b10bcc0831cad1)\nrunning 1 test\ntest config_flag_wins_over_environment ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.01s\n[felkod 0]"
+      }
+    },
+    "P4.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s\n     Running unittests src/main.rs (target/debug/deps/maya-1977ad0f109f5658)\n     Running tests/http.rs (target/debug/deps/http-9ef1d710cbd986ed)\nrunning 1 test\ntest healthz_reports_unreadable_database ... FAILED\nfailures:\n---- healthz_reports_unreadable_database stdout ----\nthread 'healthz_reports_unreadable_database' (180615) panicked at crates/maya-server/tests/common/mod.rs:59:17:\n\"lyssnar på http://\" finns inte i loggen:\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    healthz_reports_unreadable_database\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 10.01s\nerror: test failed, to rerun pass `-p maya-server --test http`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s\n     Running unittests src/main.rs (target/debug/deps/maya-cdc984d0e6aa7031)\n     Running tests/http.rs (target/debug/deps/http-79b10bcc0831cad1)\nrunning 1 test\ntest healthz_reports_unreadable_database ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s\n[felkod 0]"
+      }
+    },
+    "P4.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s\n     Running unittests src/main.rs (target/debug/deps/maya-1977ad0f109f5658)\n     Running tests/http.rs (target/debug/deps/http-9ef1d710cbd986ed)\nrunning 2 tests\ntest shutdown_is_immediate_without_requests ... FAILED\ntest shutdown_aborts_unfinished_request_after_ten_seconds ... FAILED\nfailures:\n---- shutdown_is_immediate_without_requests stdout ----\nthread 'shutdown_is_immediate_without_requests' (180692) panicked at crates/maya-server/tests/common/mod.rs:59:17:\n\"lyssnar på http://\" finns inte i loggen:\nthread 'main' (180694) panicked at crates/maya-server/src/main.rs:28:10:\nporten är ledig: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- shutdown_aborts_unfinished_request_after_ten_seconds stdout ----\nthread 'shutdown_aborts_unfinished_request_after_ten_seconds' (180691) panicked at crates/maya-server/tests/common/mod.rs:59:17:\n\"lyssnar på http://\" finns inte i loggen:\nfailures:\n    shutdown_aborts_unfinished_request_after_ten_seconds\n    shutdown_is_immediate_without_requests\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 7 filtered out; finished in 10.01s\nerror: test failed, to rerun pass `-p maya-server --test http`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s\n     Running unittests src/main.rs (target/debug/deps/maya-cdc984d0e6aa7031)\n     Running tests/http.rs (target/debug/deps/http-79b10bcc0831cad1)\nrunning 2 tests\ntest shutdown_is_immediate_without_requests ... ok\ntest shutdown_aborts_unfinished_request_after_ten_seconds ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 10.24s\n[felkod 0]"
+      }
+    },
+    "P4.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:33",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s\n     Running unittests src/main.rs (target/debug/deps/maya-1977ad0f109f5658)\n     Running tests/http.rs (target/debug/deps/http-9ef1d710cbd986ed)\nrunning 3 tests\ntest startup_fails_when_data_dir_is_read_only ... FAILED\ntest startup_fails_when_migration_fails ... FAILED\ntest startup_fails_when_port_is_taken ... FAILED\nfailures:\n---- startup_fails_when_data_dir_is_read_only stdout ----\nthread 'startup_fails_when_data_dir_is_read_only' (180794) panicked at crates/maya-server/tests/http.rs:178:5:\nassertion `left == right` failed: \nthread 'main' (180798) panicked at crates/maya-server/src/main.rs:28:10:\nporten är ledig: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n  left: Some(101)\n right: Some(1)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- startup_fails_when_migration_fails stdout ----\nthread 'startup_fails_when_migration_fails' (180795) panicked at crates/maya-server/tests/common/mod.rs:59:17:\n\"lyssnar på http://\" finns inte i loggen:\nthread 'main' (180799) panicked at crates/maya-server/src/main.rs:28:10:\nporten är ledig: Os { code: 98, kind: AddrInUse, message: \"Address already in use\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- startup_fails_when_port_is_taken stdout ----\nthread 'startup_fails_when_port_is_taken' (180796) panicked at crates/maya-server/tests/http.rs:172:13:\nmaya startade fast det inte skulle gå\nfailures:\n    startup_fails_when_data_dir_is_read_only\n    startup_fails_when_migration_fails\n    startup_fails_when_port_is_taken\ntest result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 6 filtered out; finished in 5.01s\nerror: test failed, to rerun pass `-p maya-server --test http`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:35",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s\n     Running unittests src/main.rs (target/debug/deps/maya-cdc984d0e6aa7031)\n     Running tests/http.rs (target/debug/deps/http-79b10bcc0831cad1)\nrunning 3 tests\ntest startup_fails_when_data_dir_is_read_only ... ok\ntest startup_fails_when_port_is_taken ... ok\ntest startup_fails_when_migration_fails ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.06s\n[felkod 0]"
+      }
     }
   },
   "log": [
@@ -681,6 +771,18 @@
       "stage": 3,
       "kind": "Commit",
       "text": "Lägg till databasen och system_status i maya-core"
+    },
+    {
+      "at": "2026-12-20 13:32",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen går nu själv vidare till nästa etapp när den förra är klar, och visar steget som pågår."
+    },
+    {
+      "at": "2026-12-20 13:36",
+      "stage": 4,
+      "kind": "Commit",
+      "text": "Lägg till konfiguration, healthz, loggning och ordnat avslut"
     }
   ]
 }
@@ -946,15 +1048,26 @@ function start() {
     if (b && a) return 'ok';
     return b || a ? 'part' : 'todo';
   }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
   function stageStatus(stage, no) {
     const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
     const proofs = stage.proofs.map(p => proofStatus(p.id));
     if (proofs.includes('fail')) return 'fail';
-    if (steps.every(s => s === 'done') && proofs.every(p => p === 'ok')) return 'ok';
+    if (stageDone(stage, no)) return 'ok';
     // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
-    return steps.some(Boolean) ? 'doing' : 'todo';
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
   }
   const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
   const allProofs = STAGES.flatMap(s => s.proofs);
 
   /* Översikt */
@@ -971,8 +1084,9 @@ function start() {
     const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
     setChip($('phase'), kind, text);
     $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
-    $('now-text').parentElement.title = state.now || '';
-    $('now-text').replaceChildren(...rich(state.now || ''), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
   });
 
   // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
