@@ -6,6 +6,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+axum-extra = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
 js-sys = { workspace = true, optional = true }
@@ -41,6 +42,7 @@ hydrate = [
     "webauthn-rs-proto/wasm",
 ]
 ssr = [
+    "dep:axum-extra",
     "dep:http",
     "dep:jiff",
     "dep:leptos_axum",

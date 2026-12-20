@@ -209,7 +209,185 @@ pub fn client_with(token: Option<&str>) -> reqwest::Client {
         .unwrap()
 }
 
+/// Engångskoden som servern skrev vid första start.
+pub fn first_code(server: &Server) -> String {
+    server
+        .log()
+        .lines()
+        .find_map(|line| line.split("/skapa-konto#").nth(1))
+        .expect("ingen engångskod i loggen")
+        .trim()
+        .to_owned()
+}
+
+/// En webbläsare i mjukvara: anropar server functions med JSON, som sidorna gör, och
+/// håller reda på cookien.
+pub struct Browser {
+    client: reqwest::Client,
+    base: String,
+    origin: String,
+    pub cookie: Option<String>,
+    /// `Set-Cookie` i det senaste svaret.
+    pub set_cookie: Option<String>,
+}
+
+/// Ett fel från en server function: statuskoden och problemets kod.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CallError {
+    pub status: u16,
+    pub problem: String,
+}
+
+pub const USER_AGENT: &str =
+    "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0";
+
+impl Browser {
+    pub fn new(server: &Server) -> Self {
+        Self::at(&server.url(""), &server.url(""))
+    }
+
+    /// `base` är adressen som anropen går till och `origin` den som webbläsaren skickar.
+    pub fn at(base: &str, origin: &str) -> Self {
+        Self {
+            client: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .user_agent(USER_AGENT)
+                .build()
+                .unwrap(),
+            base: base.to_owned(),
+            origin: origin.to_owned(),
+            cookie: None,
+            set_cookie: None,
+        }
+    }
+
+    pub fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
+        let mut request = self
+            .client
+            .request(method, format!("{}{path}", self.base))
+            .header(reqwest::header::ORIGIN, &self.origin);
+        if let Some(cookie) = &self.cookie {
+            request = request.header(reqwest::header::COOKIE, format!("maya_session={cookie}"));
+        }
+        request
+    }
+
+    /// Läser `Set-Cookie` i ett svar, som webbläsaren gör.
+    pub fn remember(&mut self, response: &reqwest::Response) {
+        self.set_cookie = response
+            .headers()
+            .get(reqwest::header::SET_COOKIE)
+            .map(|value| value.to_str().unwrap().to_owned());
+        if let Some(set_cookie) = &self.set_cookie {
+            let value = set_cookie
+                .split(';')
+                .next()
+                .unwrap()
+                .trim_start_matches("maya_session=");
+            self.cookie =
+                (!value.is_empty() && !set_cookie.contains("Max-Age=0")).then(|| value.to_owned());
+        }
+    }
+
+    /// Anropar en server function med JSON och svarar med JSON eller felet.
+    pub async fn call(
+        &mut self,
+        path: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, CallError> {
+        let response = self
+            .request(reqwest::Method::POST, path)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        self.remember(&response);
+        let status = response.status();
+        let text = response.text().await.unwrap();
+        if status.is_success() {
+            Ok(serde_json::from_str(&text).unwrap_or(serde_json::Value::Null))
+        } else {
+            let problem = text.split('|').nth(1).unwrap_or(&text).to_owned();
+            Err(CallError {
+                status: status.as_u16(),
+                problem,
+            })
+        }
+    }
+
+    /// Registrerar en passkey på `device` med en påbörjad registrering.
+    pub async fn register(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        started: Result<serde_json::Value, CallError>,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = started?;
+        let credential = device.register(started["challenge"].clone()).await;
+        self.call(
+            "/api/auth/finish_registration",
+            serde_json::json!({ "ceremony": started["ceremony"], "credential": credential }),
+        )
+        .await
+    }
+
+    /// Skapar ett konto med `code` och en passkey på `device`.
+    pub async fn create_account(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        code: &str,
+        name: &str,
+        email: &str,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = self
+            .call(
+                "/api/auth/start_new_account",
+                serde_json::json!({ "code": code, "name": name, "email": email }),
+            )
+            .await;
+        self.register(device, started).await
+    }
+
+    /// Loggar in med `device` och svarar med sökvägen att gå till.
+    pub async fn login(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        persistent: bool,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = self
+            .call("/api/auth/start_login", serde_json::json!({}))
+            .await?;
+        let credential = device.login(started["challenge"].clone()).await;
+        self.call(
+            "/api/auth/finish_login",
+            serde_json::json!({
+                "ceremony": started["ceremony"],
+                "credential": credential,
+                "persistent": persistent,
+                "next": "/konto",
+            }),
+        )
+        .await
+    }
+}
+
+/// En enhet med egna passkeys för serverns offentliga adress.
+pub fn device(server: &Server) -> maya_core::auth::soft_authenticator::SoftAuthenticator {
+    maya_core::auth::soft_authenticator::SoftAuthenticator::new(server.url("").parse().unwrap())
+}
+
 /// Kör en query med en kolumn av BLOB i serverns databas.
+pub async fn count(data_dir: &Path, table: &'static str) -> i64 {
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    let query = format!("SELECT count(*) FROM {table}");
+    let count = sqlx::query_scalar(sqlx::AssertSqlSafe(query))
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    count
+}
+
 pub async fn query_blobs(data_dir: &Path, query: &'static str) -> Vec<Vec<u8>> {
     let url = format!("sqlite://{}", data_dir.join("maya.db").display());
     let mut conn = SqliteConnection::connect(&url).await.unwrap();

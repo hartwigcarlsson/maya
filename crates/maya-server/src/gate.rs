@@ -99,6 +99,30 @@ pub async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) ->
         None => None,
     };
 
+    // Krav W17: /logga-in leder vidare när den inte behövs.
+    if path == "/logga-in" && request.method() == Method::GET {
+        if session.is_some() {
+            let next = request
+                .uri()
+                .query()
+                .and_then(|query| {
+                    form_urlencoded::parse(query.as_bytes())
+                        .find(|(key, _)| key == "next")
+                        .map(|(_, value)| value.into_owned())
+                })
+                .unwrap_or_default();
+            return redirect(StatusCode::SEE_OTHER, &maya_app::auth::safe_next(&next));
+        }
+        match gate.auth.has_users().await {
+            Ok(false) => return redirect(StatusCode::SEE_OTHER, "/skapa-konto"),
+            Ok(true) => {}
+            Err(lookup_error) => {
+                error!("användarna gick inte att läsa: {lookup_error}");
+                return StatusCode::SERVICE_UNAVAILABLE.into_response();
+            }
+        }
+    }
+
     let open = is_open(&path);
     match session {
         Some(session) => {

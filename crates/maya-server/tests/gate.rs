@@ -27,10 +27,14 @@ async fn open_paths_need_no_session() {
     let server = Server::start();
     let client = client();
 
-    for path in ["/logga-in", "/skapa-konto", "/healthz"] {
+    for path in ["/skapa-konto", "/healthz"] {
         let response = client.get(server.url(path)).send().await.unwrap();
         assert_eq!(response.status(), StatusCode::OK, "{path}");
     }
+    // Utan användare leder /logga-in till /skapa-konto (krav W17), inte till sig själv.
+    let response = client.get(server.url("/logga-in")).send().await.unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(response.headers()["location"], "/skapa-konto");
     // Webbfilerna finns bara efter `cargo leptos build`. Grinden släpper igenom dem ändå.
     for path in [
         "/pkg/maya.css",

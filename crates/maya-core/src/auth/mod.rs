@@ -422,11 +422,35 @@ impl Auth {
             return Err(AuthError::Expired);
         };
         let (user_handle, credential_id) = self.rp.identify(credential)?;
-        let (user, passkey_id, mut stored) =
-            passkey::for_login(self.db.read(), user_handle, &credential_id)
+        let Some((user, passkey_id, mut stored)) =
+            passkey::for_login(self.db.read(), user_handle, &credential_id).await?
+        else {
+            // Passkeyn kan vara borttagen fast den finns kvar på enheten (krav I9).
+            let user_id = user::by_handle(self.db.read(), user_handle)
                 .await?
-                .ok_or(AuthError::UnknownPasskey)?;
-        let result = self.rp.finish_login(credential, state, &stored)?;
+                .map(|user| user.id.0);
+            tracing::info!(user_id, "misslyckad inloggning: okänd passkey");
+            return Err(AuthError::UnknownPasskey);
+        };
+        let result = self
+            .rp
+            .finish_login(credential, state, &stored)
+            .map_err(|error| {
+                if matches!(error, CeremonyError::PossiblyCopied) {
+                    tracing::warn!(
+                        user_id = user.id.0,
+                        passkey_id = passkey_id.0,
+                        "inloggningen stoppades: passkeyns signaturräknare har inte ökat, den kan vara kopierad"
+                    );
+                } else {
+                    tracing::info!(
+                        user_id = user.id.0,
+                        passkey_id = passkey_id.0,
+                        "misslyckad inloggning: {error}"
+                    );
+                }
+                AuthError::from(error)
+            })?;
         stored.update_credential(&result);
 
         let now = self.clock.now_seconds();

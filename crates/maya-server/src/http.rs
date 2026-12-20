@@ -49,9 +49,11 @@ pub fn router(
     // Sidornas server functions når kärnan genom Leptos context.
     let provide_database = {
         let db = db.clone();
+        let public_url = public_url.clone();
         move || {
             provide_context(db.clone());
             provide_context(auth.clone());
+            provide_context(public_url.clone());
         }
     };
     let state = AppState {
