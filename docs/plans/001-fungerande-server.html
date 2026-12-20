@@ -271,15 +271,236 @@
 -->
 <script type="application/json" id="state">
 {
-  "phase": "plan",
-  "now": "Frågorna är besvarade. Planen väntar på ditt klartecken, inget är implementerat.",
-  "updated": "2026-12-20",
-  "steps": {},
-  "proofs": {},
+  "phase": "building",
+  "now": "Installerar cargo-leptos och sqlx-cli.",
+  "updated": "2026-12-20 13:24",
+  "steps": {
+    "1.1": "done",
+    "1.2": "done",
+    "1.4": "done",
+    "1.3": "done",
+    "1.5": "done"
+  },
+  "proofs": {
+    "P1.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "[felkod 1]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:24",
+        "out": "wasm32-unknown-unknown\n[felkod 0]"
+      }
+    },
+    "P1.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "cargo-leptos 0.3.11\n[felkod 0]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:24",
+        "out": "cargo-leptos 0.3.13\n[felkod 0]"
+      }
+    },
+    "P1.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "stable-x86_64-unknown-linux-gnu (default)\n[felkod 0]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:24",
+        "out": "1.98.1-x86_64-unknown-linux-gnu (overridden by '$REPO/rust-toolchain.toml')\n[felkod 0]"
+      }
+    },
+    "P1.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "[felkod 1]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:24",
+        "out": "target/x\ndata/maya.db\n[felkod 0]"
+      }
+    },
+    "P7.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "`cargo metadata` exited with an error: error: could not find `Cargo.toml` in `$REPO` or any parent directory\n\nThis utility formats all bin and lib files of the current crate using rustfmt.\n\nUsage: cargo fmt [OPTIONS] [-- \u003crustfmt_options>...]\n\nArguments:\n  [rustfmt_options]...  Options passed to rustfmt\n\nOptions:\n  -q, --quiet\n          No output printed to stdout\n  -v, --verbose\n          Use verbose output\n      --version\n          Print rustfmt version and exit\n  -p, --package \u003cpackage>...\n          Specify package to format\n      --manifest-path \u003cmanifest-path>\n          Specify path to Cargo.toml\n      --message-format \u003cmessage-format>\n          Specify message-format: short|json|human\n      --all\n          Format all packages, and also their local path-based dependencies\n      --check\n          Run rustfmt in check mode\n  -h, --help\n          Print help\n\nfelkod 1\nerror: could not find `Cargo.toml` in `$REPO` or any parent directory\nfelkod 101\nerror: could not find `Cargo.toml` in `$REPO` or any parent directory\n[felkod 101]"
+      }
+    },
+    "P7.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "error: could not find `Cargo.toml` in `$D/ren0` or any parent directory\n[felkod 101]"
+      }
+    },
+    "P7.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "ls: cannot access 'crates': No such file or directory\nls: cannot access 'style': No such file or directory\nls: cannot access 'public': No such file or directory\n[felkod 2]"
+      }
+    },
+    "A1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "Error: \n   0: at `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/lib.rs:55:76`\n   1: `cargo metadata` exited with an error: error: manifest path `Cargo.toml` does not exist\n      \n\nLocation:\n   ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/ext/cargo.rs:68\n\nBacktrace omitted. Run with RUST_BACKTRACE=1 environment variable to display it.\nRun with RUST_BACKTRACE=full to include source snippets.\n[felkod 1]"
+      }
+    },
+    "A2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "curl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "A3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "curl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "A4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "curl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "A5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "curl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "A6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:14",
+        "out": "ls: cannot access 'target/release/maya': No such file or directory\nls: cannot access 'target/debug/maya': No such file or directory\n[felkod 1]"
+      }
+    },
+    "A7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:15",
+        "out": "[felkod 1]"
+      }
+    },
+    "A8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:15",
+        "out": "curl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "A9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:15",
+        "out": "bash: line 1: target/debug/maya: No such file or directory\n[felkod 127]"
+      }
+    },
+    "A10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:15",
+        "out": "Error: \n   0: at `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/lib.rs:55:76`\n   1: `cargo metadata` exited with an error: error: manifest path `Cargo.toml` does not exist\n      \n\nLocation:\n   ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/ext/cargo.rs:68\n\nBacktrace omitted. Run with RUST_BACKTRACE=1 environment variable to display it.\nRun with RUST_BACKTRACE=full to include source snippets.\ncp: cannot stat 'target/release/maya': No such file or directory\n[felkod 1]"
+      }
+    },
+    "P2.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "Error: \n   0: at `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/lib.rs:55:76`\n   1: `cargo metadata` exited with an error: error: manifest path `Cargo.toml` does not exist\n      \n\nLocation:\n   ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cargo-leptos-0.3.11/src/ext/cargo.rs:68\n\nBacktrace omitted. Run with RUST_BACKTRACE=1 environment variable to display it.\nRun with RUST_BACKTRACE=full to include source snippets.\n[felkod 1]"
+      }
+    },
+    "P2.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "grep: target/site/pkg/maya.css: No such file or directory\ngrep: target/site/pkg/maya.css: No such file or directory\n[felkod 2]"
+      }
+    },
+    "P2.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "grep: crates: No such file or directory\ngrep: style: No such file or directory\n[felkod 2]"
+      }
+    },
+    "P2.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "cp: cannot stat 'target/release/maya': No such file or directory\ncurl: (7) Failed to connect to 127.0.0.1:3000 after 0 ms: Could not connect to server\n[felkod 7]"
+      }
+    },
+    "P2.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "error: could not find `Cargo.toml` in `$REPO` or any parent directory\n[felkod 101]"
+      }
+    },
+    "P2.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:17",
+        "out": "error: could not find `Cargo.toml` in `$REPO` or any parent directory\nerror: could not find `Cargo.toml` in `$REPO` or any parent directory\n[felkod 101]"
+      }
+    }
+  },
   "log": [
-    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Planen skapad." },
-    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Tre frågor besvarade: bygge med `--precompress`, en commit per etapp på main, Claude gör acceptanstest 7." },
-    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Slutprovet bevisas i första hand med skärmdumpar och filmer." }
+    {
+      "at": "2026-12-20",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen skapad."
+    },
+    {
+      "at": "2026-12-20",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Tre frågor besvarade: bygge med `--precompress`, en commit per etapp på main, Claude gör acceptanstest 7."
+    },
+    {
+      "at": "2026-12-20",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Slutprovet bevisas i första hand med skärmdumpar och filmer."
+    },
+    {
+      "at": "2026-12-20 13:14",
+      "stage": 1,
+      "kind": "Avvikelse",
+      "text": "Arbetet committas i grenen `steg-001-fungerande-server` i stället för på main, enligt din begäran när bygget startade."
+    },
+    {
+      "at": "2026-12-20 13:24",
+      "stage": 1,
+      "kind": "Händelse",
+      "text": "`rustup` uppdaterade sig själv från 1.29.1 till 1.29.4 när Rust-versionen installerades."
+    },
+    {
+      "at": "2026-12-20 13:24",
+      "stage": 1,
+      "kind": "Commit",
+      "text": "Lås Rust-versionen och ignorera byggresultat"
+    }
   ]
 }
 </script>
@@ -304,7 +525,7 @@ const FINDINGS = [
 // Beslutade 2026-12-20: [fråga, beslut, innebörd]
 const DECISIONS = [
   ['Hur byggs den enda körbara filen?', 'Med `--precompress`', 'Beslut B6 genomförs i steg 1. Specens avsnitt 6 och acceptanstest 10 får det nya kommandot i etapp 7.'],
-  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push.'],
+  ['När committas arbetet?', 'En commit per etapp, i grenen `steg-001-fungerande-server`', 'Görs när etappens alla bevis stämmer. Ingen push. Ändrat från main när bygget startade.'],
   ['Vem gör acceptanstest 7?', 'Claude', 'Registrerar servern `maya` i din lokala Claude-konfiguration för projektet, gör provet och tar bort den igen.'],
 ];
 
@@ -472,8 +693,8 @@ const STAGES = [
     ] },
 ];
 
-// Beslutat: en commit per etapp. Steget ligger sist i varje etapp.
-STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+// Beslutat: en commit per etapp, i en egen gren. Steget ligger sist i varje etapp.
+STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen i grenen tillsammans med den uppdaterade planen. Ingen push.'));
 
 const REQ_GROUPS = [
   ['Server', 'S', 7], ['Databas', 'D', 7], ['Webb', 'W', 7], ['MCP', 'M', 4], ['Kvalitet', 'Q', 5], ['Acceptanstest', 'A', 10], ['Risker', 'R', 4],
