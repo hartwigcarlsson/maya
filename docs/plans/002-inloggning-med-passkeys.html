@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 002: Inloggning med passkeys</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 15px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
+  .nav__links a:hover { color: var(--color-primary-hover); }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
+
+  /* Läget följer med överst när sidan skrollas. Menyn ovanför skrollar bort. */
+  .status { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .status__inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-direction: column; gap: 10px; }
+  .progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .status__row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .now { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 13px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 20px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 28px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 12px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 14px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 12.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav, .doc, .status__inner { padding-left: 16px; padding-right: 16px; }
+    .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .meter__head { font-size: 12px; column-gap: 4px; }
+    .meter__value { font-size: 13px; }
+    .status__row { flex-wrap: wrap; gap: 6px 12px; }
+    .now { flex-basis: 100%; order: 1; -webkit-line-clamp: 1; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <nav class="nav__links" aria-label="Innehåll">
+    <a href="#fynd">Fynd</a>
+    <a href="#beslut">Beslut</a>
+    <a href="#etapper">Etapper</a>
+    <a href="#tackning">Kravtäckning</a>
+    <a href="#logg">Logg</a>
+  </nav>
+</header>
+
+<section class="status" id="laget" aria-label="Läget">
+  <div class="status__inner">
+    <div class="progress" id="meters"></div>
+    <div class="status__row">
+      <span class="chip" id="phase"></span>
+      <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <span class="live" id="live">Läser filen</span>
+    </div>
+  </div>
+</section>
+
+<main class="doc">
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen väntar på din granskning. Inget är implementerat.",
+  "updated": "2026-12-20 23:03",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    {
+      "at": "2026-12-20",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen skapad."
+    },
+    {
+      "at": "2026-12-20 23:03",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Svaren på frågorna är inlagda: egen gren, bara ffmpeg, cdp: och key: i capture.mjs, AT13 görs manuellt och P6 i specen rättas i slutprovet."
+    }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '002',
+  file: '002-inloggning-med-passkeys.html',
+  title: 'Inloggning med passkeys',
+  date: '2026-12-20',
+  lead: 'Sju etapper. Först det som specen själv pekar ut som osäkert: att webauthn-rs, en authenticator i mjukvara och WASM-bindningarna fungerar ihop, för svaret kan ändra beslut B2. Sedan inifrån och ut: kärnan i maya-core, kommandot och konfigurationen, grinden, server functions och sist sidorna. Slutprovet går igenom specens 16 acceptanstest med film och skärmdumpar mot Chromiums virtuella authenticator.',
+  commitPerStage: false,                   // commit-steget läggs till längst ner, i den egna grenen
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['R1, P1', 'webauthn-rs 0.6.3 sätter `require_resident_key(false)` i `start_passkey_registration`, och `finish_passkey_registration` läser aldrig fältet (`require_resident_key: _` i webauthn-rs-core). Fälten i `CreationChallengeResponse` är publika.', 'Risken var verklig. Planen gör som specen föreslår: `residentKey: "required"` och `requireResidentKey: true` sätts i svaret innan det skickas. Ett test läser JSON-svaret, och en virtuell authenticator utan resident keys ska nekas. B2 står kvar.'],
+  ['R1, I1, W8', '`start_discoverable_authentication` sätter alltid `mediation: Conditional`. Det är autofill-läget: webbläsaren visar ingen dialog när knappen klickas, utan väntar på ett fält med `autocomplete="webauthn"`. Specen vill ha en knapp som öppnar dialogen.', 'maya-core sätter `mediation` till `None` innan svaret skickas. Ett test kontrollerar det. Att dialogen sedan öppnas är inte provat i webbläsare förrän i AT7.'],
+  ['R2', 'API:t i 0.6.3: `start_passkey_registration(Uuid, namn, visningsnamn, exclude)`, `finish_passkey_registration`, `start_discoverable_authentication`, `identify_discoverable_authentication` som ger user handle och credential-id, och `finish_discoverable_authentication_v2`. `Passkey` går att serialisera. Tillstånden för pågående ceremonier går inte att serialisera utan en `danger-`-feature. Standardtimeout är 300 sekunder.', 'P1, I1 och P2 håller som de står. Passkeyn sparas som JSON i tabellen `passkey`. Tillstånden ligger i minnet, som P2 säger, och 5 minuter stämmer med bibliotekets timeout.'],
+  ['P6', 'webauthn-rs-core avvisar en inloggning när räknaren är lika med eller lägre än den sparade, så snart någon av dem inte är 0 (`CredentialPossibleCompromise`). Kontrollen går inte att stänga av. Synkade passkeys har alltid räknaren 0 och påverkas inte.', 'Avviker från specen: också en räknare som står still avvisas, inte bara en som har gått bakåt. Planen följer biblioteket, och P6 i specen rättas i slutprovet enligt beslutet.'],
+  ['R3', 'webauthn-authenticator-rs 0.6.3 duger inte. `SoftPasskey` och `SoftToken` nekar resident keys och skickar aldrig user handle, så inloggning utan e-postadress går inte att testa med den. passkey-authenticator och passkey-client 0.6.1 från 1Password klarar resident keys, user handle och räknare (`set_make_credentials_with_signature_counter`). Kryptot kommer från passkey-crypto 0.1.2 med featuren `rust-crypto`, alltså RustCrypto och ingen OpenSSL. `allows_insecure_localhost` släpper igenom RP ID `localhost`.', 'Q5 använder passkey-client och passkey-authenticator som dev-dependencies. Det som inte är provat är översättningen mellan passkey-types och webauthn-rs-proto. Planen gör den genom JSON och prövar den först av allt, i etapp 1. Reservvägen i R3, Chromium genom DevTools-protokollet, behövs bara om den inte håller.'],
+  ['R4', 'Featuren `wasm` i webauthn-rs-proto 0.6.3 drar in web-sys 0.3, js-sys, wasm-bindgen och serde-wasm-bindgen 0.6. Konverteringarna till `CredentialCreationOptions` och `CredentialRequestOptions` serialiserar hela svaret, så `mediation` följer med.', 'Inte byggt. Etapp 1 bygger maya-frontend för WASM med featuren på. Den slås bara på genom maya-apps feature `hydrate`, så att servern inte får web-sys.'],
+  ['R7, W18', 'Ett axum-lager framför hela routern svarar innan Leptos får anropet och rör inte hydration. Men server_fn 0.8.13 läser ett svar med status 400–599 som ett serialiserat fel. Ett 401 utan innehåll blir ett deserialiseringsfel, och statuskoden når aldrig sidan.', 'S11 kan stå kvar som det är skrivet, men W18 kräver mer. Server functions får en egen client som lindar in webbläsarens och leder till `/logga-in?next=...` vid 401. Ett bevis hittar server functions som saknar den.'],
+  ['Q7', 'Axums `Router` kan inte lista sina routes. Leptos kan: `generate_route_list(App)` ger sidorna och `server_fn::axum::server_fn_paths()` ger server functions.', 'Testet går igenom de två listorna plus `/healthz` och `/mcp`. En handskriven axum-route hittas inte av testet. Den skyddas ändå, eftersom grinden ligger utanför routern och stänger allt som inte står i listan över öppna vägar.'],
+  ['S8, S9', 'Testerna startar servern med `--listen 127.0.0.1:0`. Med porten från `--listen` som standard blir den offentliga adressen `http://localhost:0`.', 'Standardadressen räknas ut efter att porten har öppnats, med den faktiska porten. Testernas hjälpkod går över till `http://localhost:<port>`, annars ger varje sida 308.'],
+  ['S10', 'Efter grinden ger en okänd sökväg utan session 303 till `/logga-in`, inte 404. Testerna `front_page_is_rendered_on_the_server` och `unknown_path_gives_404_in_the_same_layout` från steg 1 behöver då en session.', 'Det följer av regeln att allt är stängt och är ingen avvikelse. Hjälpkoden i testerna får en funktion som skapar användare, passkey och session direkt i databasen och ger tillbaka cookien.'],
+  ['K7', 'Specens fem tabeller har ingen plats för misslyckade försök.', 'Räknaren för felaktiga koder ligger i serverns minne. En omstart häver spärren. Gissning blir ändå meningslös, eftersom en omstart kräver tillgång till servern.'],
+  ['W8', 'lucide-leptos 3.63 har ingen ikon `Fingerprint`. Lucide har bytt namn på den till `fingerprint-pattern`, och komponenten `FingerprintPattern` kräver featuren `security`.', 'Featuren slås på. Namnet rättas i designsystemets `README.md` och `komponenter.md`, som ändras ändå enligt W8.'],
+  ['Slutprovet', 'Chromium 159, sqlite3 och cargo-leptos 0.3.13 finns. ffmpeg och Firefox saknas. Chromium har en virtuell authenticator genom DevTools-protokollet (`WebAuthn.addVirtualAuthenticator`), men `capture.mjs` kan inte skicka sådana kommandon eller riktiga tangenttryck.', 'Du installerar ffmpeg före etapp 6. Firefox installeras inte, så acceptanstestet görs bara i Chromium. `capture.mjs` får stegen `cdp:` och `key:` i etapp 6.'],
+  ['Avsnitt 5', 'Specen har `auth.rs` i maya-app. Webbläsarens anrop, server functions, clienten för 401 och meddelandena blir för mycket för en fil.', 'maya-app får katalogen `auth/` med `mod.rs`, `browser.rs`, `client.rs` och `messages.rs`. Innehållet är detsamma som specen säger.'],
+  ['AT13', 'Chromium och Firefox sparar sessionscookies när de startas om med "Fortsätt där du slutade". Att stänga webbläsaren helt säger då inget om cookien.', 'Cookiens attribut bevisas automatiskt i P5.3. Själva omstarten gör du i din vanliga webbläsare.'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [];
+
+// Beslutade 2026-12-20: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Var hamnar commits?', 'En egen gren, `steg-002-inloggning-med-passkeys`', 'En commit per etapp i grenen, som utgår från den lokala main. Ingen push. Steget når main genom en pull request när du ber om det, eftersom main kräver grön CI.'],
+  ['Får ffmpeg och Firefox installeras?', 'Bara ffmpeg', 'Du kör `sudo pacman -S ffmpeg` innan etapp 6, där den första filmen tas. Acceptanstestet görs bara i Chromium, och Firefox står som inte provad i slutrapporten.'],
+  ['Hur styrs Chromiums virtuella authenticator i proven?', 'Två nya steg i `capture.mjs`: `cdp:` och `key:`', 'Ändringen ligger i skillen och committas med etapp 6.'],
+  ['Vem gör AT13?', 'Du, i din vanliga webbläsare', 'Claude bevisar cookiens attribut och sessionens livslängd automatiskt i P5.3. Du gör omstarten och säger vad du ser, och svaret skrivs in i planen.'],
+  ['Får krav P6 i specen säga "inte har ökat"?', 'Ja, rätta specen i slutprovet', 'P6 får beskriva det som webauthn-rs gör: en räknare som står still avvisas också, utom när den är 0.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+const NOT_FOUND = '404. Sidan finns inte. Körs före etapp 1.';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest AT<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: 'WebAuthn mot en authenticator i mjukvara', goal: 'Svar på R1–R4 innan något annat byggs: maya-core registrerar en discoverable passkey och loggar in utan e-postadress mot passkey-authenticator, och webbläsardelen bygger för WASM med webauthn-rs-proto.',
+    steps: [
+      'Kör förvillkoren för slutprovet, AT1–AT16 och P7.1–P7.2, så att utgångsläget är dokumenterat.',
+      'Lägg till webauthn-rs 0.6.3 med `conditional-ui` och uuid i maya-core, och passkey-authenticator 0.6.1, passkey-client 0.6.1 och passkey-crypto 0.1.2 som dev-dependencies.',
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv `auth/webauthn.rs`: bygg `Webauthn` från den offentliga adressen, starta registrering med resident key required och starta inloggning utan `mediation`.',
+      'Översätt mellan passkey-types och webauthn-rs-proto genom JSON i testerna.',
+      'Lägg till webauthn-rs-proto med `wasm` och web-sys-features för `CredentialsContainer` och `PublicKeyCredential` i maya-app, bara under `hydrate`. Skriv anropen till `navigator.credentials.create` och `get` i `auth/browser.rs`.',
+      'Avgör om R1, R3 och R4 håller och skriv svaret i loggen. Håller R3 inte gäller reservvägen i specen, och du får veta det innan etapp 2 börjar.' ],
+    files: [
+      ['Ändras', 'Cargo.toml', 'webauthn-rs, webauthn-rs-proto, uuid och dev-dependencies för passkey-authenticator'],
+      ['Ändras', 'crates/maya-core/Cargo.toml', 'webauthn-rs och testberoenden'],
+      ['Ny', 'crates/maya-core/src/auth/mod.rs', 'Modulen för inloggning, än så länge bara WebAuthn'],
+      ['Ny', 'crates/maya-core/src/auth/webauthn.rs', 'Inställningar, start och slut på registrering och inloggning, och tester mot authenticatorn i mjukvara'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `auth`'],
+      ['Ändras', 'crates/maya-app/Cargo.toml', 'webauthn-rs-proto och web-sys under `hydrate`'],
+      ['Ny', 'crates/maya-app/src/auth/mod.rs', 'Modulen för inloggning i webben, än så länge bara anropen i webbläsaren'],
+      ['Ny', 'crates/maya-app/src/auth/browser.rs', 'Anropen till `navigator.credentials`, bara i WASM'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Modulen `auth`'],
+      ['Ändras', 'Cargo.lock', 'Nya beroenden'] ],
+    proofs: [
+      { id: 'P1.1', reqs: ['R1', 'P1'], title: 'Registreringen begär en discoverable passkey med user verification', cmd: 'cargo test -p maya-core registration_requires_resident_key', before: RED, after: 'JSON-svaret har `residentKey: "required"`, `requireResidentKey: true`, `userVerification: "required"` och `attestation: "none"`.' },
+      { id: 'P1.2', reqs: ['R3', 'R2', 'I1'], title: 'Inloggning utan e-postadress fungerar mot authenticatorn i mjukvara', cmd: 'cargo test -p maya-core soft_authenticator_logs_in_without_email', before: RED, after: 'Registrering och inloggning lyckas. Inloggningen startar utan användare, och servern får tillbaka användarens UUID och rätt credential-id.' },
+      { id: 'P1.3', reqs: ['P6', 'R2'], title: 'En räknare som inte har ökat stoppar inloggningen', cmd: 'cargo test -p maya-core counter_not_increased_is_rejected', before: RED, after: 'Räknaren sänks i authenticatorns lagring. Nästa inloggning ger felet för kopierad passkey, och den sparade räknaren ändras inte.' },
+      { id: 'P1.4', reqs: ['R1', 'I1'], title: 'Inloggningen öppnar en dialog, inte autofill', cmd: 'cargo test -p maya-core login_is_not_conditional_mediation', before: RED, after: '`mediation` saknas i JSON-svaret.' },
+      { id: 'P1.5', reqs: ['R4'], title: 'Webbläsardelen bygger med webauthn-rs-proto', cmd: 'cargo tree -p maya-frontend --target wasm32-unknown-unknown -e features -i webauthn-rs-proto\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: '`cargo tree` säger att paketet inte finns i grafen, felkod 101.', after: 'Trädet visar featuren `wasm`. clippy ger felkod 0.' },
+      { id: 'P1.6', reqs: ['R3', 'R4'], title: 'Ingen OpenSSL, och servern får inte WASM-översättningen', cmd: "cargo tree --workspace -e normal,dev | grep -E ' (openssl|openssl-sys|aws-lc-rs|aws-lc-sys) v'\ncargo tree -p maya-server -e features -i webauthn-rs-proto", before: 'Inga träffar på första raden. Andra raden säger att paketet inte finns i grafen, felkod 101.', after: 'Inga träffar på första raden. Andra raden visar webauthn-rs-proto utan featuren `wasm`.' },
+    ] },
+
+  { title: 'Kärnan för användare, koder, passkeys och sessioner', goal: 'maya-core har de fem tabellerna och alla regler för konton, engångskoder, passkeys, sessioner och kontots händelser, utan att känna till HTTP.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv migrationen `0002_login.sql` med de fem tabellerna, alla `STRICT`, och triggers som stoppar DELETE och UPDATE av id i `user_account` och UPDATE och DELETE i `account_event`.',
+      'Skriv `user.rs`: e-postadress med gemener, namn, slumpat user handle och felen i W12.',
+      'Skriv `registration_code.rs`: Crockford base32, inläsning enligt K1, hash, giltighetstid, en kod per användare och spärren i K7.',
+      'Skriv `passkey.rs`: namn efter webbläsare, `excludeCredentials`, borttagning som avslutar sessioner och skyddet för den sista passkeyn.',
+      'Skriv `session.rs`: token, hash, livslängd, uppslag och rensning.',
+      'Samla pågående ceremonier i minnet under slumpade id med en gräns på 5 minuter och engångsanvändning.',
+      'Låt varje funktion som ändrar data ta emot vem som gör ändringen och skriva till `account_event` i samma transaktion.',
+      'Låt tiden komma från en klocka som testerna kan styra, så att 60 minuter, 15 minuter och 12 timmar går att pröva utan att vänta.',
+      'Kör `cargo sqlx prepare` och lägg resultatet i `.sqlx/`.' ],
+    files: [
+      ['Ny', 'crates/maya-core/migrations/0002_login.sql', '`user_account`, `passkey`, `session`, `registration_code` och `account_event` med triggers'],
+      ['Ny', 'crates/maya-core/src/auth/user.rs', 'Användare och tester'],
+      ['Ny', 'crates/maya-core/src/auth/registration_code.rs', 'Engångskoder, spärren och tester'],
+      ['Ny', 'crates/maya-core/src/auth/passkey.rs', 'Passkeys, namn och tester'],
+      ['Ny', 'crates/maya-core/src/auth/session.rs', 'Sessioner och tester'],
+      ['Ändras', 'crates/maya-core/src/auth/mod.rs', 'Ceremonier i minnet, klockan och modulens API'],
+      ['Ändras', 'crates/maya-core/src/db.rs', 'Testet för `STRICT` kräver de fem nya tabellerna'],
+      ['Ändras', 'crates/maya-core/Cargo.toml', 'sha2 och rand'],
+      ['Ny', '.sqlx/', 'Underlag för de nya queries'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['A1', 'A2', 'A3', 'Q4'], title: 'E-postadress och namn följer reglerna', cmd: 'cargo test -p maya-core user_fields', before: RED, after: '`Anna@Example.SE` sparas som `anna@example.se` och krockar med `anna@example.se`. Utan @, med 255 tecken, med tomt namn och med 101 tecken nekas med rätt fel. Id är ett heltal och skapad-tiden är UTC.' },
+      { id: 'P2.2', reqs: ['A4', 'Q4'], title: 'En användare kan inte raderas eller få nytt id', cmd: "cargo test -p maya-core user_is_permanent\ngrep -rniE 'or replace|replace into' crates/maya-core", before: RED, after: 'DELETE och UPDATE av id nekas av triggers. En INSERT med en befintlig adress misslyckas och raden är oförändrad. grep ger inga träffar.' },
+      { id: 'P2.3', reqs: ['A5'], title: 'User handle är en slumpad UUID v4', cmd: 'cargo test -p maya-core user_handle_is_random', before: RED, after: 'Två användare med samma namn får olika user handle av version 4. Varken namn eller adress finns i det.' },
+      { id: 'P2.4', reqs: ['K1', 'Q2'], title: 'Kodens form och inläsning', cmd: 'cargo test -p maya-core code_format', before: RED, after: 'Koder har 12 tecken ur Crockford base32 i grupperna `XXXX-XXXX-XXXX`. `7kqm 4xpd r2ht` läses som `7KQM-4XPD-R2HT`, och O, I och L läses som 0, 1 och 1.' },
+      { id: 'P2.5', reqs: ['K2', 'K3', 'K6', 'Q2'], title: 'En kod gäller en gång, i 60 minuter, för rätt sak', cmd: 'cargo test -p maya-core code_use', before: RED, after: 'Koden skapar ett konto en gång. Efter 60 minuter nekas den. En kod för en användare kan inte skapa konto. En ny kod för samma användare gör den förra ogiltig. Databasen har bara SHA-256-hashen.' },
+      { id: 'P2.6', reqs: ['K7', 'Q2'], title: 'Tio fel spärrar alla koder i 15 minuter', cmd: 'cargo test -p maya-core code_lockout', before: RED, after: 'Efter tio fel inom 15 minuter nekas också en giltig kod med felet för spärr. Efter 15 minuter till fungerar den.' },
+      { id: 'P2.7', reqs: ['P3'], title: 'Konto, passkey och förbrukad kod sparas tillsammans eller inte alls', cmd: 'cargo test -p maya-core account_creation_is_atomic', before: RED, after: 'Lyckad registrering ger en användare, en passkey och en använd kod. Går koden ut innan passkeyn kommer tillbaka finns ingen användare och koden är oanvänd.' },
+      { id: 'P2.8', reqs: ['P2', 'R8'], title: 'Ceremonier lever i 5 minuter och används en gång', cmd: 'cargo test -p maya-core ceremony_state', before: RED, after: 'Samma id ger fel andra gången. Efter 5 minuter ger det felet "gått ut", som sidan visar som "Det tog för lång tid".' },
+      { id: 'P2.9', reqs: ['P4'], title: 'Passkeyn får namn efter webbläsare och system', cmd: 'cargo test -p maya-core passkey_name', before: RED, after: 'Firefox på Linux ger "Firefox på Linux", och en andra med samma namn blir "Firefox på Linux 2". Chrome, Edge och Safari på macOS, Windows, iOS och Android känns igen.' },
+      { id: 'P2.10', reqs: ['P5'], title: 'Befintliga passkeys skickas som excludeCredentials', cmd: 'cargo test -p maya-core exclude_existing_passkeys', before: RED, after: 'En användare med två passkeys får båda credential-id i registreringens svar.' },
+      { id: 'P2.11', reqs: ['P7', 'P8', 'Q4'], title: 'Den sista passkeyn står kvar, och borttagning avslutar sessioner', cmd: 'cargo test -p maya-core remove_passkey', before: RED, after: 'Den sista passkeyn går inte att ta bort. Tas en av två bort raderas sessionerna som loggade in med den, utom den aktuella.' },
+      { id: 'P2.12', reqs: ['I3', 'I8', 'Q3'], title: 'Sessioner hittas bara med rätt token', cmd: 'cargo test -p maya-core session_lookup', before: RED, after: 'Token har 43 tecken base64url. Sessionen hittas med sin token men inte med en annan, inte efter utgång och inte efter utloggning. Ingen token finns i klartext i databasen. Rensningen tar bort utgångna rader.' },
+      { id: 'P2.13', reqs: ['I5'], title: 'Sessionens livslängd', cmd: 'cargo test -p maya-core session_lifetime', before: RED, after: 'Utan "Håll mig inloggad" upphör sessionen efter 12 timmar, med rutan efter 30 dagar.' },
+      { id: 'P2.14', reqs: ['I10', 'Q4'], title: 'Kontots händelser sparas och kan inte ändras', cmd: 'cargo test -p maya-core account_events', before: RED, after: 'Nytt konto, ny och borttagen passkey och skapad och använd kod ger en rad var, med användarens id, UTC-tid och för en ny passkey om den kom med kod eller session. UPDATE och DELETE nekas.' },
+      { id: 'P2.15', reqs: ['Q4'], title: 'Alla nya tabeller är STRICT', cmd: 'cargo test -p maya-core schema_has_only_strict_tables', before: 'Testet är ändrat till att kräva de fem tabellerna och faller, eftersom de saknas.', after: 'De fem tabellerna finns och är `STRICT`. Bara `_sqlx_migrations` är undantagen.' },
+    ] },
+
+  { title: 'Konfiguration, första start och kommandot', goal: 'Servern vet sin offentliga adress, skriver en engångskod vid första start, och `maya registration-code` ger koder även medan servern kör.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Lägg till `--public-url` och `MAYA_PUBLIC_URL`. Standardadressen räknas ut efter att porten har öppnats.',
+      'Avvisa en IP-adress som värd och `http://` till något annat än localhost med ett meddelande.',
+      'Gör `registration-code` till ett underkommando med `--email`, `--data-dir` och `--public-url`. Utan underkommando startar servern som förut.',
+      'Skriv utskriften i K4 på stderr vid start när det inte finns någon användare, oavsett loggnivå.',
+      'Rensa utgångna sessioner vid start och sedan en gång i timmen.',
+      'Visa den offentliga adressen i startloggen när den skiljer sig från lyssningsadressen.',
+      'Låt testernas hjälpkod använda `http://localhost:<port>`.' ],
+    files: [
+      ['Ändras', 'crates/maya-server/src/config.rs', '`--public-url`, kontrollen av adressen och underkommandot'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Underkommandot, koden vid första start och rensningen av sessioner'],
+      ['Ny', 'crates/maya-server/tests/cli.rs', 'Tester för kommandot och första start'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', 'localhost och en funktion som kör `maya registration-code`'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['S8'], title: 'Den offentliga adressen läses och kontrolleras', cmd: 'cargo test -p maya-server public_url', before: RED, after: 'Utan flagga blir den `http://localhost:<port>`. Flaggan går före miljövariabeln. `http://192.168.1.10:3000`, `https://10.0.0.1` och `http://maya.example.se` nekas. `https://maya.example.se` godtas och ger RP ID `maya.example.se`.' },
+      { id: 'P3.2', reqs: ['S8'], title: 'En IP-adress stoppar starten', cmd: 'cargo test -p maya-server startup_fails_with_ip_public_url', before: RED, after: 'Felkod 1 och ett meddelande om att passkeys kräver ett värdnamn med HTTPS, eller localhost.' },
+      { id: 'P3.3', reqs: ['K4'], title: 'Första start skriver en engångskod', cmd: 'cargo test -p maya-server first_start_prints_registration_code', before: RED, after: 'Med `--log-level error` står ändå de fyra raderna i K4 på stderr: länken med koden efter #, koden, tiden i svensk tid och kommandot. Finns en användare skrivs ingen kod.' },
+      { id: 'P3.4', reqs: ['K5', 'S15'], title: '`maya registration-code` fungerar medan servern kör', cmd: 'cargo test -p maya-server registration_code_command', before: RED, after: 'stdout har samma form som K4. `--email` med en okänd adress ger felkod 1 och meddelandet i K5. Medan en server kör på samma datakatalog lyckas kommandot.' },
+      { id: 'P3.5', reqs: ['S14'], title: 'Startloggen visar den offentliga adressen', cmd: 'cargo test -p maya-server start_log_shows_public_url', before: RED, after: 'Med `--public-url https://maya.example.se` står den adressen i startloggen, inte `127.0.0.1`.' },
+      { id: 'P3.6', reqs: ['I8'], title: 'Utgångna sessioner rensas vid start', cmd: 'cargo test -p maya-server expired_sessions_are_purged', before: RED, after: 'En utgången session som lagts in med SQL är borta efter start, och en giltig står kvar. Rensningen schemaläggs varje timme.' },
+      { id: 'P3.7', reqs: ['R5'], title: 'Hjälptexten varnar för byte av adress', cmd: 'cargo run -q -- --help | grep -A3 -- --public-url', before: 'Inga rader, felkod 1.', after: 'Texten säger att befintliga passkeys slutar fungera om adressen byts och att `maya registration-code --email` ger en ny.' },
+    ] },
+
+  { title: 'Sessionsgrinden', goal: 'Allt utom de öppna vägarna kräver en giltig session, och det går att bevisa för varje route som finns.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Hjälpkoden i testerna får en funktion som skapar användare, passkey och session direkt i databasen.',
+      'Lägg till routes för `/logga-in`, `/skapa-konto` och `/konto` med tomma sidor, så att grinden kan provas mot dem. Innehållet kommer i etapp 6.',
+      'Skriv `gate.rs` som ett lager utanför hela routern: listan över öppna vägar, 303 för sidor och 401 utan innehåll för server functions.',
+      'Lägg kontrollen av `Origin` för POST till `/api/` och omdirigeringen av fel värdnamn i samma lager.',
+      'Ge sidor som kräver inloggning `Cache-Control: no-store`.',
+      'Lägg den inloggade användaren och sessionen i anropet, så att sidor och server functions kan läsa dem genom Leptos context.',
+      'Rätta testerna från steg 1 som nu behöver en session.' ],
+    files: [
+      ['Ny', 'crates/maya-server/src/gate.rs', 'Grinden, listan över öppna vägar, Origin och värdnamn'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Grinden läggs runt routern'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Routes för de tre nya sidorna'],
+      ['Ny', 'crates/maya-app/src/pages/login.rs', 'Tom sida, fylls i etapp 6'],
+      ['Ny', 'crates/maya-app/src/pages/create_account.rs', 'Tom sida, fylls i etapp 6'],
+      ['Ny', 'crates/maya-app/src/pages/account.rs', 'Tom sida, fylls i etapp 6'],
+      ['Ny', 'crates/maya-server/tests/gate.rs', 'Q7 och grindens regler'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', 'Q6, och session i testerna från steg 1'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', 'Session direkt i databasen'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['S10', 'S11', 'Q6'], title: 'Utan session: 303 för sidor och 401 för server functions', cmd: 'cargo test -p maya-server --test http without_session', before: RED, after: '`/` ger 303 med `Location: /logga-in?next=%2F`. POST till `/api/system_status` ger 401 med tom kropp. En utgången session ger samma sak.' },
+      { id: 'P4.2', reqs: ['S10'], title: 'De öppna vägarna är öppna', cmd: 'cargo test -p maya-server --test gate open_paths', before: RED, after: '`/logga-in`, `/skapa-konto`, `/healthz`, `/pkg/maya.css` och en fil under `/fonts/` ger 200 utan session. `/mcp` och `/api/auth/...` ger varken 303 eller 401.' },
+      { id: 'P4.3', reqs: ['Q7', 'S10'], title: 'Varje route utanför listan är stängd', cmd: 'cargo test -p maya-server --test gate every_route_is_gated', before: RED, after: 'Alla sidor från `generate_route_list(App)` och alla server functions från `server_fn_paths()` som inte står i S10 ger 303 eller 401. Testet prövas en gång med `/konto` tillfälligt i listan över öppna vägar och ska då falla.' },
+      { id: 'P4.4', reqs: ['S12', 'Q6'], title: 'Främmande Origin nekas', cmd: 'cargo test -p maya-server --test http foreign_origin', before: RED, after: 'POST till `/api/system_status` med `Origin: https://example.com` ger 403, också med giltig session. Egen origin går igenom.' },
+      { id: 'P4.5', reqs: ['S9', 'Q6'], title: 'Fel värdnamn omdirigeras', cmd: 'cargo test -p maya-server --test http wrong_host', before: RED, after: '`Host: 127.0.0.1:<port>` på `/konto?x=1` ger 308 till `http://localhost:<port>/konto?x=1`. `/healthz` och `/mcp` omdirigeras inte.' },
+      { id: 'P4.6', reqs: ['S13'], title: 'Skyddade sidor cachas inte', cmd: 'cargo test -p maya-server --test http protected_pages_are_not_cached', before: RED, after: '`/` med session har `Cache-Control: no-store`.' },
+      { id: 'P4.7', reqs: ['M5'], title: '/mcp fungerar som i steg 1', cmd: 'cargo test -p maya-server --test mcp', before: 'Testerna går igenom utan grind, som i steg 1.', after: 'Samma tester går igenom med grinden på plats och utan cookie. Listan över tools är fortfarande exakt `system_status`.' },
+      { id: 'P4.8', reqs: ['R7'], title: 'Hydration fungerar bakom grinden', media: 'Skärmdump', cmd: '# Chromium: sätt maya_session för en session skapad med sqlite3, öppna / och klicka "Uppdatera"', before: 'Grinden finns inte. Startsidan visas utan session.', after: 'Startsidan visas, "Uppdatera" ger ny tid och konsolen har inga fel. Utan cookien hamnar webbläsaren på `/logga-in?next=%2F`.' },
+    ] },
+
+  { title: 'Server functions för inloggning och konto', goal: 'Hela flödet fungerar över HTTP: skapa konto med kod, logga in, lägga till och ta bort passkeys och logga ut, bevisat mot authenticatorn i mjukvara.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv server functions under `/api/auth/`: kontrollera kod, kontrollera fälten, starta och avsluta registrering, starta och avsluta inloggning.',
+      'Skriv server functions under `/api/` för kontot: läsa kontot, lägga till och ta bort passkey, och logga ut.',
+      'Sätt och ta bort cookien med attributen i I4 och I5. Radera en gammal token vid ny inloggning.',
+      'Kontrollera `next` och leda vidare efter inloggning och utloggning.',
+      'Logga händelserna i I9 med användarens id, utan token, koder eller credential-data.',
+      'Låt `/logga-in` leda vidare när användaren redan är inloggad, och till `/skapa-konto` när det inte finns någon användare.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/auth/mod.rs', 'Server functions, cookien och `next`'],
+      ['Ändras', 'crates/maya-app/Cargo.toml', 'axum-extra med `cookie` under `ssr`'],
+      ['Ny', 'crates/maya-server/tests/auth.rs', 'Q5 från början till slut över HTTP'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', 'En webbläsare i mjukvara: cookies och passkey-client'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['Q5', 'P1', 'I1', 'K3'], title: 'Skapa konto, logga in, lägg till en passkey och logga in med den', cmd: 'cargo test -p maya-server --test auth full_flow', before: RED, after: 'Kontot skapas med koden. Inloggningen startar utan e-postadress. Den andra passkeyn läggs till från sessionen och loggar in. En kod för en befintlig användare lägger till en passkey men skapar inget konto.' },
+      { id: 'P5.2', reqs: ['Q5', 'P6'], title: 'En kopierad passkey stoppas över HTTP', cmd: 'cargo test -p maya-server --test auth counter_not_increased', before: RED, after: 'Svaret är felet för kopierad passkey, ingen cookie sätts och loggen har en varning med användarens id.' },
+      { id: 'P5.3', reqs: ['I4', 'I5', 'Q6'], title: 'Cookien har rätt attribut', cmd: 'cargo test -p maya-server --test auth session_cookie', before: RED, after: '`maya_session` har `HttpOnly`, `SameSite=Lax` och `Path=/`. Utan rutan saknas `Max-Age`, med rutan är den `2592000`. Med `--public-url https://...` finns `Secure`, annars inte.' },
+      { id: 'P5.4', reqs: ['I2'], title: 'Bara lokala sökvägar godtas som next', cmd: 'cargo test -p maya-app safe_next', before: RED, after: '`/konto` godtas. `//example.com`, `https://example.com`, `konto` och en tom sträng ger `/`.' },
+      { id: 'P5.5', reqs: ['I6'], title: 'En ny inloggning ger alltid en ny token', cmd: 'cargo test -p maya-server --test auth login_replaces_token', before: RED, after: 'Med en gammal cookie i anropet sätts en ny token, och den gamla raden finns inte längre i `session`.' },
+      { id: 'P5.6', reqs: ['I7'], title: 'Utloggning är ett POST som raderar sessionen', cmd: 'cargo test -p maya-server --test auth logout', before: RED, after: 'POST raderar raden, tar bort cookien och ger 303 till `/logga-in` med utloggningsmeddelandet. GET loggar inte ut.' },
+      { id: 'P5.7', reqs: ['W12'], title: 'Fälten kontrolleras innan dialogen öppnas', cmd: 'cargo test -p maya-server --test auth field_errors', before: RED, after: 'Tom kod, tomt namn, 101 tecken, ogiltig och upptagen adress ger var sitt fel innan någon registrering startar. En kod som inte gäller och en spärrad kod ger felen i W12.' },
+      { id: 'P5.8', reqs: ['P8'], title: 'Borttagen passkey loggar ut den andra webbläsaren', cmd: 'cargo test -p maya-server --test auth removed_passkey_ends_sessions', before: RED, after: 'Två klienter loggar in med var sin passkey. När den ena passkeyn tas bort från den första ger nästa anrop från den andra 401. Den första är fortfarande inloggad.' },
+      { id: 'P5.9', reqs: ['I9'], title: 'Händelserna loggas utan hemligheter', cmd: 'cargo test -p maya-server --test auth events_are_logged', before: RED, after: 'Loggen har rader med användarens id för nytt konto, inloggning, misslyckad inloggning, ny och borttagen passkey, ny kod och utloggning. Varken token, kod eller credential-id står i loggen efter starten.' },
+      { id: 'P5.10', reqs: ['W17'], title: '/logga-in leder vidare när det behövs', cmd: 'cargo test -p maya-server --test auth login_page_redirects', before: RED, after: 'Inloggad ger 303 till `next` eller `/`. Utan användare i databasen ger den 303 till `/skapa-konto`.' },
+    ] },
+
+  { title: 'Sidorna', goal: 'Inloggning, skapa konto och Konto ser ut och beter sig som specen säger, med designsystemets komponenter och tokens.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Kontrollera att ffmpeg finns med `ffmpeg -version`. Saknas den, be dig installera den innan något bevis med film tas.',
+      'Lägg till stegen `cdp:` och `key:` i `capture.mjs`, så att den virtuella authenticatorn och riktiga tangenttryck går att använda i proven.',
+      'Bygg `/logga-in` enligt W8, W9, W14 och W15, med ikonen `FingerprintPattern` från Lucide.',
+      'Bygg `/skapa-konto` enligt W10–W13: koden efter # läses, kontrolleras och tas bort ur adressfältet, och stegen byter fokus.',
+      'Bygg `/konto` enligt W20–W22, med tabellen, dialogen och meddelandena.',
+      'Bygg toppmenyn enligt W19 med "Logga ut" som formulär och kontoknappen med initialer.',
+      'Ge server functions en egen client som leder till `/logga-in?next=...` vid 401.',
+      'Lägg sidornas layout i `style/main.css`, bara med tokens, med den smala tabellen under 560 px.',
+      'Uppdatera `komponenter.md` och `README.md` i designsystemet: W8, de nya sidorna, tabellen för smal skärm och ikonens namn.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/pages/login.rs', '`/logga-in`'],
+      ['Ändras', 'crates/maya-app/src/pages/create_account.rs', '`/skapa-konto`'],
+      ['Ändras', 'crates/maya-app/src/pages/account.rs', '`/konto`, tabellen och dialogen'],
+      ['Ändras', 'crates/maya-app/src/pages/status.rs', 'Använder den nya clienten'],
+      ['Ny', 'crates/maya-app/src/auth/client.rs', 'Client för server functions som hanterar 401'],
+      ['Ny', 'crates/maya-app/src/auth/messages.rs', 'Meddelandena i W9, W12, W13 och W16'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Toppmenyn'],
+      ['Ändras', 'Cargo.toml', 'lucide-leptos med `security`'],
+      ['Ändras', 'style/main.css', 'Sidornas layout och tabellen för smal skärm'],
+      ['Ändras', 'docs/design-system/komponenter.md', '"Inloggning med passkey" enligt W8, nya sidor och tabell för smal skärm'],
+      ['Ändras', 'docs/design-system/README.md', 'Ikonen heter `fingerprint-pattern`'],
+      ['Ändras', '.claude/skills/implementationsplan/scripts/capture.mjs', 'Stegen `cdp:` och `key:`'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', 'HTML-innehållet på de nya sidorna'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['W8', 'W14', 'W23'], title: '/logga-in renderas på servern med rätt innehåll', cmd: 'cargo test -p maya-server --test http login_page', before: RED, after: 'Titeln "Logga in – Maya", rubriken, meningen, kryssrutan med hjälptexten, länken till `/skapa-konto` och meddelandet för JavaScript. Huvudknappen har `disabled`. "Använd en annan enhet" och "Hjälp och support" finns inte.' },
+      { id: 'P6.2', reqs: ['W8'], title: '/logga-in ser ut som designsystemet', media: 'Skärmdump', cmd: 'node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/logga-in --out $D/p6-2.png', before: 'Den tomma sidan från etapp 4.', after: 'Ordmärket, bokföringslinjerna, kortet med dubbellinje, kryssrutan och knappen med fingeravtrycket, jämfört med `preview.html`.' },
+      { id: 'P6.3', reqs: ['W10', 'W11', 'W23'], title: '/skapa-konto har rätt fält och attribut', cmd: 'cargo test -p maya-server --test http create_account_page', before: RED, after: 'Titeln "Skapa konto – Maya". Fältet Engångskod har hjälptexten och `autocomplete="off"`, `autocapitalize="characters"` och `spellcheck="false"`. Länken "Har du redan en passkey? Logga in" finns. Utan användare står meningen i W17.' },
+      { id: 'P6.4', reqs: ['W19'], title: 'Toppmenyn för inloggad och utloggad', cmd: 'cargo test -p maya-server --test http top_menu', before: RED, after: 'Inloggad: "Systemstatus" med `aria-current="page"` på `/`, ett formulär med POST och knappen "Logga ut", och en länk till `/konto` med initialerna och `aria-label="Konto, <namn>"`. På `/logga-in` bara ordmärket.' },
+      { id: 'P6.5', reqs: ['W20', 'W22', 'W23'], title: '/konto visar kontot och passkeys', cmd: 'cargo test -p maya-server --test http account_page', before: RED, after: 'Titeln "Konto – Maya", namn, adress och skapad-tid, `.m-table` med `<th scope="row">`, chipet "Används nu" och "Inte använd än". Med en passkey är "Ta bort" inaktiv och kopplad till hjälptexten med `aria-describedby`.' },
+      { id: 'P6.6', reqs: ['W9', 'W12', 'W13', 'W15', 'W16'], title: 'Varje fel ger sitt meddelande', cmd: 'cargo test -p maya-app messages', before: RED, after: 'Avbruten dialog, okänd passkey, nätverksfel, utgånget tillstånd, kopierad passkey, befintlig passkey på enheten och övriga fel ger texten och varianten (neutral eller `--danger`) i specen, och knapptexterna "Väntar på passkey …" och "Kontrollerar koden …".' },
+      { id: 'P6.7', reqs: ['W18'], title: 'Alla server functions hanterar 401', cmd: "grep -rn '#\\[server' crates/maya-app/src | grep -v 'client ='", before: 'En träff: `fetch_status` i `status.rs`.', after: 'Inga träffar, felkod 1. Själva omdirigeringen visas i AT12.' },
+      { id: 'P6.8', reqs: ['W14'], title: 'Sidorna utan JavaScript', media: 'Skärmdump', cmd: 'node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/logga-in --no-js --out $D/p6-8.png', before: 'Den tomma sidan från etapp 4.', after: 'Kortet syns med meddelandet "Passkeys kräver JavaScript …" och en inaktiv knapp.' },
+      { id: 'P6.9', reqs: ['W21'], title: 'En ny passkey syns utan omladdning', media: 'Film', cmd: '# capture.mjs på /konto med session och virtuell authenticator: sätt window.marker = 1, klicka "Lägg till passkey", läs window.marker', before: 'Den tomma sidan från etapp 4.', after: 'En ny rad dyker upp, meddelandet "Passkeyn <namn> är tillagd." visas och `window.marker` är fortfarande 1.' },
+      { id: 'P6.10', reqs: ['W24'], title: 'Sidorna fungerar ner till 320 px', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/logga-in --width 320 --out $D/p6-10.png 'js:document.documentElement.scrollWidth <= innerWidth'\n# samma för /skapa-konto, och för /konto med session och två passkeys", before: 'Den tomma sidan från etapp 4.', after: '`true` på alla tre sidorna. På `/konto` står namnet och chipet överst, Skapad och Senast använd under och "Ta bort" till höger.' },
+      { id: 'P6.11', reqs: ['R1'], title: 'En authenticator utan resident keys nekas', media: 'Film', cmd: "# capture.mjs på /skapa-konto med en virtuell authenticator där hasResidentKey är false, klicka \"Skapa konto med passkey\"", before: 'Sidan finns inte.', after: 'Registreringen misslyckas med meddelandet för övriga fel, och inget konto skapas.' },
+      { id: 'P6.12', reqs: ['W8', 'W24'], title: 'Designsystemet beskriver det som byggs', cmd: "grep -c 'Använd en annan enhet\\|Ny på Maya' docs/design-system/komponenter.md\ngrep -c 'Har du fått en engångskod\\|fingerprint-pattern' docs/design-system/komponenter.md", before: 'Första talet är 2, det andra 0.', after: 'Första talet är 0, det andra minst 2. Tabellen för smal skärm står under "Tabell".' },
+      { id: 'P6.13', reqs: ['R1'], title: '`capture.mjs` kan styra den virtuella authenticatorn', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/logga-in --out $D/p6-13.png 'cdp:WebAuthn.enable {}' 'key:Tab'", before: '`Okänt steg: cdp:WebAuthn.enable {}`, felkod 1.', after: 'Felkod 0. Svaret på kommandot skrivs ut.' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt i Chromium med den virtuella authenticatorn.',
+    steps: [
+      'Kör kvalitetskontrollerna.',
+      'Kopiera repots filer utan byggresultat till `$D/ren` och kör testerna där.',
+      'Gå igenom AT1–AT16 med en tom datakatalog i `$D/data`. Det som syns i webbläsaren bevisas med film eller skärmdump, med påhittade namn och adresser.',
+      'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
+      'Rätta krav P6 i specen enligt beslutet, för in övriga avvikelser du godkänner och sammanfatta resultatet och begränsningarna, Safari och Firefox som inte är provade, i loggen.' ],
+    files: [['Ändras', 'docs/specs/002-inloggning-med-passkeys.html', 'Krav P6 säger "inte har ökat" i stället för "gått bakåt"']],
+    proofs: [
+      { id: 'P7.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 1. Körs före etapp 1 som utgångsläge.', after: 'Felkod 0 på alla tre med all ny kod.' },
+      { id: 'P7.2', reqs: ['Q2', 'Q3', 'Q4', 'Q5'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 1 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `auth.rs`, `gate.rs` och `cli.rs` finns med.' },
+      { id: 'P7.3', reqs: ['Q8'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'grep ger inga träffar i steg 1. Inga nya filer att läsa.', after: 'Engelska namn som `user_account` och `registration_code` i koden, svensk gränssnittstext. grep ger fortfarande inga träffar, och nya mått i CSS kommer från tokens.' },
+      { id: 'P7.4', reqs: ['R6'], title: 'Passkeys och cookies på http://localhost', cmd: '# sammanfattning av AT3, AT7 och AT13', before: 'Inget att pröva.', after: 'AT3 och AT7 går igenom i Chromium på `http://localhost`. Safari och Firefox står som inte provade i slutrapporten.' },
+      { id: 'AT1', reqs: ['AT1', 'K4'], title: 'Första start skriver engångskoden', cmd: 'MAYA_DATA_DIR=$D/data cargo leptos watch', before: 'Bara startloggen från steg 1, ingen kod. Körs före etapp 1.', after: 'Utskriften i K4: `http://localhost:3000/skapa-konto#<kod>`, koden, tiden i svensk tid och `maya registration-code`.' },
+      { id: 'AT2', reqs: ['AT2', 'S9', 'W17'], title: '127.0.0.1 leder till localhost och skapa konto', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://127.0.0.1:3000/ --out $D/at2.png 'js:location.href'", before: 'Startsidan från steg 1 på `127.0.0.1`. Körs före etapp 1.', after: 'Adressen är `http://localhost:3000/skapa-konto` och sidan säger "Maya har inget konto ännu …".' },
+      { id: 'AT3', reqs: ['AT3', 'W10', 'W13', 'W19'], title: 'Länken skapar kontot', media: 'Film', cmd: '# capture.mjs: virtuell authenticator, öppna länken från AT1, fyll i namn och adress, klicka "Skapa konto med passkey"', before: NOT_FOUND, after: 'Koden är ifylld och borta ur adressfältet. `/konto` visar "Kontot är skapat och du är inloggad …" och en passkey. Toppmenyn har initialerna och "Logga ut".' },
+      { id: 'AT4', reqs: ['AT4', 'K2', 'W12'], title: 'En använd kod gäller inte', media: 'Skärmdump', cmd: '# capture.mjs: /skapa-konto, skriv koden från AT1, klicka "Fortsätt"', before: NOT_FOUND, after: '"Koden gäller inte …" under fältet.' },
+      { id: 'AT5', reqs: ['AT5', 'I7', 'S11'], title: 'Logga ut', media: 'Film', cmd: '# capture.mjs: klicka "Logga ut", öppna sedan /', before: 'Ingen "Logga ut" i toppmenyn, och `/` visas utan inloggning. Körs före etapp 1.', after: '`/logga-in` visar "Du är utloggad." `/` leder till `/logga-in?next=%2F`.' },
+      { id: 'AT6', reqs: ['AT6', 'W9', 'W15'], title: 'Avbruten inloggning', media: 'Film', cmd: '# capture.mjs: virtuell authenticator utan automatisk bekräftelse, klicka "Logga in med passkey", avbryt', before: NOT_FOUND, after: 'Knappen visar "Väntar på passkey …" medan dialogen är öppen. Sedan "Inloggningen avbröts. Inget har ändrats – försök igen när du vill."' },
+      { id: 'AT7', reqs: ['AT7', 'I1', 'I2'], title: 'Inloggning utan e-postadress', media: 'Film', cmd: '# capture.mjs: klicka "Logga in med passkey", bekräfta', before: NOT_FOUND, after: 'Startsidan visas. Ingen e-postadress har efterfrågats.' },
+      { id: 'AT8', reqs: ['AT8', 'W20', 'W21'], title: 'En andra passkey', media: 'Film', cmd: '# capture.mjs: /konto, lägg till en andra virtuell authenticator, klicka "Lägg till passkey"', before: NOT_FOUND, after: 'Två rader, den första med chipet "Används nu". "Ta bort" går att klicka på.' },
+      { id: 'AT9', reqs: ['AT9', 'P7', 'P8', 'W22'], title: 'Borttagen passkey loggar ut det privata fönstret', media: 'Film', cmd: '# två profiler i Chromium: logga in med den andra passkeyn i den ena, ta bort den i den andra, klicka "Uppdatera" i den första', before: NOT_FOUND, after: 'En rad är kvar med inaktiv "Ta bort" och hjälptexten. Det andra fönstret hamnar på `/logga-in`.' },
+      { id: 'AT10', reqs: ['AT10', 'K3', 'K5', 'W13'], title: 'Ny passkey med kod', media: 'Film', cmd: 'cargo run -q -- registration-code --data-dir $D/data --email anna@example.se\n# capture.mjs: ny virtuell authenticator, öppna länken, klicka "Lägg till passkey"', before: 'clap känner inte underkommandot, felkod 2. Körs före etapp 1.', after: 'Rubriken "Ny passkey" med namn och adress. Efteråt visar `/konto` "Passkeyn <namn> är tillagd och du är inloggad."' },
+      { id: 'AT11', reqs: ['AT11', 'S11'], title: 'Server function utan session och healthz', cmd: 'curl -i http://localhost:3000/api/system_status -X POST\ncurl -i http://localhost:3000/healthz', before: 'Första ger 200 med statusen, andra 200. Körs före etapp 1.', after: 'Första ger 401 utan innehåll, andra 200 med JSON som i steg 1.' },
+      { id: 'AT12', reqs: ['AT12', 'W18'], title: 'Raderad session upptäcks vid "Uppdatera"', media: 'Film', cmd: "# capture.mjs: logga in, 'sh:sqlite3 $D/data/maya.db \"DELETE FROM session\"', klicka \"Uppdatera\"", before: 'sqlite3 svarar `no such table: session`. Körs före etapp 1.', after: '`/logga-in?next=%2F` med "Du har loggats ut. Logga in igen för att fortsätta."' },
+      { id: 'AT13', reqs: ['AT13', 'I5'], title: 'Kort och lång session efter omstart av webbläsaren', cmd: '# du gör det manuellt i din vanliga webbläsare och säger vad du ser', before: 'Det finns ingen inloggning. Körs före etapp 1.', after: 'Utan rutan leder `/` till `/logga-in` efter omstarten. Med rutan är användaren fortfarande inloggad.' },
+      { id: 'AT14', reqs: ['AT14', 'W10', 'W22'], title: 'Allt går med tangentbordet', media: 'Film', cmd: '# capture.mjs med key:Tab, key:Enter och key:Escape: logga in, öppna /konto, ta bort en passkey', before: NOT_FOUND, after: 'Allt nås med Tab och Enter skickar formulären. Dialogen öppnas med fokus på "Avbryt", Esc stänger den och fokus går tillbaka till "Ta bort".' },
+      { id: 'AT15', reqs: ['AT15', 'W24'], title: '360 px bredd', media: 'Skärmdump', cmd: "# capture.mjs --width 360 på /logga-in, /skapa-konto och /konto med 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_FOUND, after: 'Ingen sida rullar i sidled, svaret är `true` tre gånger, och "Ta bort" syns på varje rad.' },
+      { id: 'AT16', reqs: ['AT16', 'S8'], title: 'IP-adress som offentlig adress', cmd: 'cargo run -q -- --public-url http://192.168.1.10:3000', before: 'clap känner inte flaggan, felkod 2. Körs före etapp 1.', after: 'Felkod 1 och meddelandet att passkeys kräver ett värdnamn med HTTPS, eller localhost.' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (AT1, AT2 ...) och risker i specen.
+const REQ_GROUPS = [
+  ['Användare', ['A1', 'A2', 'A3', 'A4', 'A5']],
+  ['Engångskoder', ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7']],
+  ['Passkeys', ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8']],
+  ['Sessioner', ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I8', 'I9', 'I10']],
+  ['Server', ['S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15']],
+  ['Webb', ['W8', 'W9', 'W10', 'W11', 'W12', 'W13', 'W14', 'W15', 'W16', 'W17', 'W18', 'W19', 'W20', 'W21', 'W22', 'W23', 'W24']],
+  ['MCP', ['M5']],
+  ['Kvalitet', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8']],
+  ['Acceptanstest', ['AT1', 'AT2', 'AT3', 'AT4', 'AT5', 'AT6', 'AT7', 'AT8', 'AT9', 'AT10', 'AT11', 'AT12', 'AT13', 'AT14', 'AT15', 'AT16']],
+  ['Risker', ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']],
+];
+
+// Beslutat 2026-12-20. Steget ligger sist i varje etapp.
+STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen i grenen `steg-002-inloggning-med-passkeys` tillsammans med den uppdaterade planen. Ingen push.'));
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (stageDone(stage, no)) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    $('meters').append(el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill)));
+    updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(() => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+  });
+
+  // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${$('laget').offsetHeight + 16}px`; }).observe($('laget'));
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    let seen = null;
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      const now = JSON.stringify(r);
+      if (!first && now !== seen) { void box.offsetWidth; box.classList.add('flash'); }
+      seen = now;
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip');
+      steps.append(el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text))));
+      updaters.push(() => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(() => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(() => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg */
+  updaters.push(() => $('log').replaceChildren(...[...state.log].reverse().map(e => el('tr', null,
+    el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+    el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))))));
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
