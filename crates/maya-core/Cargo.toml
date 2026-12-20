@@ -10,6 +10,36 @@ jiff.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+uuid.workspace = true
+webauthn-rs.workspace = true
+webauthn-rs-proto.workspace = true
+
+# En authenticator i mjukvara för testerna, här och i maya-server.
+async-trait = { workspace = true, optional = true }
+passkey-authenticator = { workspace = true, optional = true }
+passkey-client = { workspace = true, optional = true }
+passkey-crypto = { workspace = true, optional = true }
+passkey-types = { workspace = true, optional = true }
+public-suffix = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[features]
+test-support = [
+    "dep:async-trait",
+    "dep:passkey-authenticator",
+    "dep:passkey-client",
+    "dep:passkey-crypto",
+    "dep:passkey-types",
+    "dep:public-suffix",
+    "dep:serde_json",
+]
 
 [dev-dependencies]
+async-trait.workspace = true
+passkey-authenticator.workspace = true
+passkey-client.workspace = true
+passkey-crypto.workspace = true
+passkey-types.workspace = true
+public-suffix.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true

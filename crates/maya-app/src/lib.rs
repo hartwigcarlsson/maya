@@ -6,6 +6,7 @@
 #[cfg(feature = "ssr")]
 mod time;
 
+pub mod auth;
 mod pages;
 
 use leptos::prelude::*;

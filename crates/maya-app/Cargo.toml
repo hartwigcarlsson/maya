@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 http = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
+js-sys = { workspace = true, optional = true }
 leptos.workspace = true
 leptos_axum = { workspace = true, optional = true }
 leptos_meta.workspace = true
@@ -16,9 +17,29 @@ lucide-leptos.workspace = true
 maya-core = { workspace = true, optional = true }
 serde.workspace = true
 tracing = { workspace = true, optional = true }
+wasm-bindgen = { workspace = true, optional = true }
+wasm-bindgen-futures = { workspace = true, optional = true }
+web-sys = { workspace = true, optional = true, features = [
+    "CredentialCreationOptions",
+    "CredentialRequestOptions",
+    "CredentialsContainer",
+    "DomException",
+    "Navigator",
+    "PublicKeyCredential",
+    "Window",
+] }
+# Samma typer för WebAuthn på servern och i webbläsaren. Översättningen till web-sys bara i WASM.
+webauthn-rs-proto.workspace = true
 
 [features]
-hydrate = ["leptos/hydrate"]
+hydrate = [
+    "dep:js-sys",
+    "dep:wasm-bindgen",
+    "dep:wasm-bindgen-futures",
+    "dep:web-sys",
+    "leptos/hydrate",
+    "webauthn-rs-proto/wasm",
+]
 ssr = [
     "dep:http",
     "dep:jiff",
