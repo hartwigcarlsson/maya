@@ -62,8 +62,10 @@ Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. Ikoner kom
 | Text | 15 | 13 |
 | Sidluft | 14 | 12 |
 | Bakgrund | vit | `#F7F9FA` |
-| Kant | 1 px `#B9C4CA` | 1 px `#B9C4CA` |
+| Kant | 1 px `#7C8B94` | 1 px `#7C8B94` |
 | Platshållare | `#5F6E77` | `#5F6E77` |
+
+Kanten är `--color-border-field`. Den klarar 3:1 mot vitt, mot den dämpade ytan och mot sidans bakgrund, så fältet syns även utan platshållare. Använd inte en ljusare kant på fält.
 
 Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och är kopplad med `for`. Platshållaren ersätter aldrig etiketten.
 

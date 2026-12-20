@@ -10,6 +10,7 @@
   --primitive-color-slate-200: #E4E9EC;
   --primitive-color-slate-300: #D5DDE1;
   --primitive-color-slate-400: #B9C4CA;
+  --primitive-color-slate-450: #7C8B94;
   --primitive-color-slate-500: #5F6E77;
   --primitive-color-slate-600: #51616B;
   --primitive-color-slate-700: #33454F;
@@ -85,6 +86,7 @@
   --color-border: #D5DDE1;
   --color-border-subtle: #E4E9EC;
   --color-border-strong: #B9C4CA;
+  --color-border-field: #7C8B94;
   --color-border-emphasis: #12222E;
   --color-primary: #1F6F5F;
   --color-primary-hover: #134A3F;
@@ -171,7 +173,7 @@
   --input-radius: 8px;
   --input-bg: #FFFFFF;
   --input-bg-compact: #F7F9FA;
-  --input-border: #B9C4CA;
+  --input-border: #7C8B94;
   --input-border-error: #B91C3C;
   --input-fg: #12222E;
   --input-placeholder: #5F6E77;

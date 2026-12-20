@@ -56,8 +56,11 @@ Använd komponent-tokens i komponenter och semantiska tokens i övrig layout. Pr
 |---|---|---|
 | `--color-border` | `#D5DDE1` | Toppmenyns underkant, flikar, segmentväljare |
 | `--color-border-subtle` | `#E4E9EC` | Kort, tabellinjer, avdelare, stödlinjer i diagram |
-| `--color-border-strong` | `#B9C4CA` | Fält, sekundära knappar, diagrammets baslinje |
+| `--color-border-strong` | `#B9C4CA` | Sekundära knappar, diagrammets baslinje |
+| `--color-border-field` | `#7C8B94` | Fält |
 | `--color-border-emphasis` | `#12222E` | Den framhävda konturknappen |
+
+Kanten på ett inmatningsfält är det enda som visar var fältet är. Den har därför en egen, mörkare färg som klarar 3:1 mot ytan runt om. En sekundär knapp känns igen på sin text och behåller den ljusare kanten.
 
 ### Handling och status
 
@@ -111,9 +114,9 @@ Uträknade värden mot WCAG 2.
 | Fel `#86132B` på `#F9DDE0` / på vitt | 7,7:1 / 9,8:1 |
 | Felkant `#B91C3C` mot vitt | 6,4:1 |
 | Diagramfärger mot vitt | 4,0:1 och 3,8:1 |
-| Fältkant `#B9C4CA` mot vitt | 1,8:1 |
+| Fältkant `#7C8B94` mot vitt / dämpad yta / bakgrund | 3,5:1 / 3,3:1 / 3,2:1 |
 
-All text klarar 4,5:1 och diagramfärgerna klarar 3:1. Fältkanten gör det inte, se "Öppna frågor".
+All text klarar 4,5:1. Diagramfärgerna och fältkanten klarar 3:1.
 
 ## Typografi
 
@@ -244,6 +247,7 @@ Skisserna var inte helt enhetliga. Systemet har valt ett värde där de skilde s
 - Meddelanderutans bakgrund är `#EDF0F2`. Inloggningsskissen har `#EEF2F4`.
 - Skuggorna och den ljusare kortkanten kommer från skissen A3. Skisserna A och A2 har platta kort med kanten `#D5DDE1`.
 - Inloggningskortet har samma ljusa kant som övriga kort. Inloggningsskissen har `#D5DDE1`.
+- Fältkanten är `#7C8B94`. Skisserna har `#B9C4CA`, som bara ger 1,8:1 mot vitt. WCAG kräver 3:1 för kanten på ett inmatningsfält.
 
 Följande finns inte i skisserna utan är tillägg i `components.css`:
 
@@ -254,7 +258,6 @@ Ikonerna i skisserna var handritade, med linjebredd 1,8–2,4. Systemet använde
 
 ## Öppna frågor
 
-- **Fältkanten är för svag.** `#B9C4CA` mot vitt ger 1,8:1. WCAG kräver 3:1 för kanten på ett inmatningsfält. En mörkare kant, till exempel `#7C8B94`, skulle klara kravet.
 - **Mörkt läge** är inte ritat.
 - **Inaktiva lägen** finns bara för knappar (35 % opacitet), inte för fält.
 - **Mobilmeny.** Toppmenyn radbryts men har ingen egen mobilvariant.
