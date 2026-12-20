@@ -36,7 +36,7 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 | Sekundär | `--secondary` | Jämbördiga alternativ: Granska |
 | Framhävd kontur | `--emphasis` | En viktig handling som inte får konkurrera med primärknappen: Ladda upp underlag, Använd en annan enhet |
 | Text | `--ghost` | Lågmälda handlingar: Ångra |
-| Ikon | `--icon` | Stegpilar. Kräver `aria-label` |
+| Ikon | `--icon` | Stegpilar. Ikon från Lucide, 14 px. Kräver `aria-label` |
 
 | Egenskap | Primär | Sekundär | Framhävd kontur | Text |
 |---|---|---|---|---|
@@ -52,7 +52,7 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 | Mellan | `--md` | minst 46 | 14 / 600 | 18 |
 | Stor | `--lg` | 52 | 16 / 600 | 18 |
 
-Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. `--block` ger full bredd.
+Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. Ikoner kommer från Lucide, se "Ikoner" i `README.md`. `--block` ger full bredd.
 
 ## Fält `.m-input`
 
@@ -67,7 +67,7 @@ Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. `--block` 
 
 Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och är kopplad med `for`. Platshållaren ersätter aldrig etiketten.
 
-**Ogiltigt fält.** Fältet får `aria-invalid="true"`, vilket ger kanten `--color-danger`. Under fältet står ett felmeddelande (`.m-field__error`): 13 px i `--color-danger-fg` med en ikon på 16 px, kopplat till fältet med `aria-describedby`. Meddelandet säger vad som ska stå i fältet, inte bara att det är fel: "Organisationsnumret ska ha tio siffror."
+**Ogiltigt fält.** Fältet får `aria-invalid="true"`, vilket ger kanten `--color-danger`. Under fältet står ett felmeddelande (`.m-field__error`): 13 px i `--color-danger-fg` med ikonen `circle-alert` på 16 px, kopplat till fältet med `aria-describedby`. Meddelandet säger vad som ska stå i fältet, inte bara att det är fel: "Organisationsnumret ska ha tio siffror."
 
 Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`.
 
@@ -123,7 +123,7 @@ Filtrerar en lista. Varje flik visar sitt antal.
 
 ## Periodstegare `.m-stepper`
 
-Två ikonknappar med periodens namn emellan: ‹ december 2026 ›.
+Två ikonknappar med periodens namn emellan: ‹ december 2026 ›. Pilarna är `chevron-left` och `chevron-right`.
 
 - Etiketten är 14 / 600, minst 132 px bred så att pilarna inte flyttar sig, och har `aria-live="polite"`.
 - Pilen blir inaktiv när det inte finns fler perioder åt det hållet.
@@ -165,7 +165,7 @@ Texten säger vad som hände och vad man kan göra: "Inloggningen avbröts. Inge
 | Variant | Utseende | Används till |
 |---|---|---|
 | Standard | Bakgrund `--color-neutral-bg`, kant `--color-border`, `role="status"` | Besked som inte är fel: avbrutet, sparat |
-| `--danger` | Bakgrund `--color-danger-bg`, kant `--color-danger`, text `--color-danger-fg`, alltid med ikon, `role="alert"` | Något gick fel och användaren behöver göra om det: "Underlaget gick inte att läsa. Ladda upp filen igen som PDF eller bild." |
+| `--danger` | Bakgrund `--color-danger-bg`, kant `--color-danger`, text `--color-danger-fg`, alltid med ikonen `circle-alert`, `role="alert"` | Något gick fel och användaren behöver göra om det: "Underlaget gick inte att läsa. Ladda upp filen igen som PDF eller bild." |
 
 ## Tabell `.m-table`
 

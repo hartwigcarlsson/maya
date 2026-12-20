@@ -189,6 +189,32 @@ Skuggorna är svaga och ska knappt märkas var för sig. De lyfter vita ytor fr�
 - Fält, chips, meddelanden och tabellrader har ingen skugga.
 - Skuggan ändras inte vid hover. Hover visas med bakgrundsfärg.
 
+## Ikoner
+
+Ikonerna kommer från [Lucide](https://lucide.dev/). Rita inga egna ikoner och blanda inte in andra bibliotek. Saknas en ikon i Lucide, välj den närmaste eller använd text.
+
+- **Form.** Lucides standard, oförändrad: ruta på 24 px, linjebredd 2, runda ändar och hörn, ingen fyllning.
+- **Färg.** `stroke="currentColor"`. Ikonen ärver textens färg och får aldrig en egen.
+- **Storlek.** Sätts med `width` och `height`. Linjen blir tunnare i små storlekar, det är avsett.
+- **Namn.** Använd Lucides namn i kod och dokumentation, till exempel `circle-alert`.
+- **Tillgänglighet.** En ikon bredvid text är dekoration och får `aria-hidden="true"`. En knapp med bara en ikon kräver `aria-label`.
+
+| Storlek | Används till |
+|---|---|
+| 14 | Ikonknappar, till exempel stegpilar |
+| 16 | Felmeddelande under ett fält |
+| 18 | Meddelanden |
+| 18–20 | Ikon före texten i en knapp |
+
+Ikoner i bruk:
+
+| Lucide-namn | Används till |
+|---|---|
+| `chevron-left`, `chevron-right` | Periodstegarens pilar |
+| `circle-alert` | Felmeddelande under fält, felmeddelande i meddelanderuta |
+
+I `preview.html` ligger ikonerna som inbäddad SVG, kopierad från Lucide. I applikationskod hämtas de ur Lucides paket och importeras en och en, inte som ikontypsnitt. Lucide har licensen ISC.
+
 ## Kännetecken
 
 - **Dubbellinjen** under sidrubriken (`.m-rule-double`): två tunna linjer, som summeringsstrecket i en huvudbok.
@@ -223,10 +249,11 @@ Följande finns inte i skisserna utan är tillägg i `components.css`:
 - Hover på knappar, segmentväljare, filterflikar och menylänkar. Skisserna hade bara hover på länkar.
 - Felfärgen. Ingen skiss visar ett fel eller en förfallen post.
 
+Ikonerna i skisserna var handritade, med linjebredd 1,8–2,4. Systemet använder Lucide med linjebredd 2 i stället.
+
 ## Öppna frågor
 
 - **Fältkanten är för svag.** `#B9C4CA` mot vitt ger 1,8:1. WCAG kräver 3:1 för kanten på ett inmatningsfält. En mörkare kant, till exempel `#7C8B94`, skulle klara kravet.
 - **Mörkt läge** är inte ritat.
 - **Inaktiva lägen** finns bara för knappar (35 % opacitet), inte för fält.
-- **Ikoner** är handritade SVG:er med linjebredd 1,8–2,4 i en ruta på 24 px. Inget ikonbibliotek är valt.
 - **Mobilmeny.** Toppmenyn radbryts men har ingen egen mobilvariant.
