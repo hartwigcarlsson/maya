@@ -238,7 +238,7 @@ Regler:
 | Sida          | Ordmärke uppe till vänster, "Hjälp och support" till höger, bokföringslinjer bakom |
 | Kort          | `.m-card--form`, högst 420 px brett, centrerat                                     |
 | Rubrik        | `.m-heading-page` "Logga in", dubbellinje, en förklarande mening i 15 px           |
-| Huvudknapp    | Stor primärknapp "Logga in med passkey" med ikon                                   |
+| Huvudknapp    | Stor primärknapp "Logga in med passkey" med ikonen `fingerprint`, 20 px            |
 | Andrahandsval | Framhävd konturknapp "Använd en annan enhet", med en rad under om vad det gäller   |
 | Under kortet  | "Ny på Maya? Skapa ett konto med passkey"                                          |
 

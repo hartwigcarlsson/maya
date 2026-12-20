@@ -212,6 +212,7 @@ Ikoner i bruk:
 |---|---|
 | `chevron-left`, `chevron-right` | Periodstegarens pilar |
 | `circle-alert` | Felmeddelande under fält, felmeddelande i meddelanderuta |
+| `fingerprint` | Knappen "Logga in med passkey" |
 
 I `preview.html` ligger ikonerna som inbäddad SVG, kopierad från Lucide. I applikationskod hämtas de ur Lucides paket och importeras en och en, inte som ikontypsnitt. Lucide har licensen ISC.
 
