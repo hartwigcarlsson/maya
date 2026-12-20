@@ -1,0 +1,45 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT instance_id, created_at,\n                  (SELECT MAX(version) FROM _sqlx_migrations WHERE success) AS \"schema_version!: i64\"\n           FROM instance",
+  "describe": {
+    "columns": [
+      {
+        "name": "instance_id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance",
+            "name": "instance_id"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "instance",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "schema_version!: i64",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "81818114d88a66f10bd7188469a9a02051cb5eb83bcc060962129d5399405784"
+}
