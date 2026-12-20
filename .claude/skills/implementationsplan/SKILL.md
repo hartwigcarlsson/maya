@@ -48,6 +48,8 @@ Kopiera mallen till `docs/plans/` med **samma filnamn som specen**. Fyll i `<tit
 - Den största osäkerheten kommer först, eftersom svaret kan ändra resten. Därefter inifrån och ut: kärnan före ingångarna.
 - Varje etapp lämnar något som fungerar och går att committa för sig.
 - Sista etappen är slutprovet: kvalitetskontroller, en ren checkout och specens acceptanstest punkt för punkt.
+- Slutproven sparas som regressionstester, så att de inte går sönder i framtiden. Varje acceptanstest som går att automatisera blir ett test i repot som körs av `cargo test` och i CI: ett test över HTTP i `crates/maya-server/tests` för det som syns i svar och loggar, och ett webbläsartest för det som bara syns i webbläsaren. Planen säger för varje acceptanstest vilket test som blir dess regressionstest, och vilka punkter som förblir manuella och varför.
+- Befintliga regressionstester som ändras ska stå i specens lista över inaktuella regressionstester (avsnitt 7). Ett test som måste ändras men inte står där är en avvikelse från specen, och den skrivs i `FINDINGS` och blir en fråga.
 - Ett steg går att bocka av. Undvik villkorade steg ("om det inte går ..."), de kan aldrig bli klara. Skriv "Avgör om ..." i stället.
 - Lista varje fil som skapas, ändras eller tas bort. Säg vad ändringen gör, inte hur koden ser ut.
 
@@ -131,11 +133,12 @@ För varje etapp:
 3. Kör eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
 4. Avviker något, åtgärda orsaken och kör om beviset. Mjuka inte upp ett villkor för att få det att gå igenom. Är villkoret fel formulerat rättas det i planen och ändringen loggas som avvikelse.
 5. Ändras kod som ett tidigare bevis vilar på, kör om det beviset.
-6. När allt stämmer markeras commit-steget som klart och etappen committas tillsammans med planen, så som `DECISIONS` säger.
+6. Ändra bara de befintliga tester som specen säger blir inaktuella. Måste ett annat test ändras, logga det som avvikelse och fråga först om det är specen som är fel.
+7. När allt stämmer markeras commit-steget som klart och etappen committas tillsammans med planen, så som `DECISIONS` säger.
 
 Kräver arbetet en ändring i specen, eller något utanför repot som planen inte nämner, frågar du först. Utdata hamnar i en fil som committas: ta bort lösenord, nycklar och personuppgifter innan den skrivs in. Detsamma gäller bilder och filmer, så använd påhittade uppgifter när de tas.
 
-När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
+Slutprovets regressionstester committas tillsammans med sista etappen, och hela testsviten ska gå igenom på den rena checkouten. När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
 
 ## Språk och ton
 

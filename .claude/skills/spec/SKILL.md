@@ -66,6 +66,8 @@ Behåll alla tio även när ett avsnitt har lite att säga. Skriv då en mening,
 
 **Acceptanstest.** Varje punkt är en handling som går att utföra ordagrant och ett resultat som går att se. Säg i inledningen vilka punkter som också täcks av automatiska tester.
 
+**Regressionstester.** Slutproven från tidigare steg finns kvar som automatiska tester, så att det som redan fungerar inte går sönder. Läs dem i förberedelsen, i testerna i `crates/*/tests` och i slutprovet i de tidigare planerna under `docs/plans`. Avsluta sedan avsnitt 7 med en lista över de regressionstester som steget gör inaktuella, med testets namn, vad som ändras och varför, till exempel "`front_page` i `tests/http.rs`: startsidan kräver nu inloggning, så testet behöver en session". Ändrar steget inga befintliga tester skriver du "Steget ändrar inga befintliga regressionstester." Ett test som inte står i listan ska gå igenom oförändrat när steget är byggt.
+
 **Beslut.** Det här avsnittet är skälet till att specen granskas, så lägg omsorg på urvalet.
 - Ta med ett val när det är dyrt att ändra senare och det finns ett rimligt alternativ. Smakfrågor och sådant som redan är bestämt i `AGENTS.md` eller en tidigare spec hör inte hit. Tre till sju beslut brukar vara lagom.
 - Ta ställning. Rubriken är förslaget, och resten av specen skrivs som om förslagen gäller. Där valet märks i ett krav eller i teknikvalen, hänvisa dit: `Se beslut <a href="#b2">B2</a>`.
