@@ -291,7 +291,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-20 23:28",
+  "updated": "2026-12-20 23:33",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -311,7 +311,16 @@
     "2.8": "done",
     "2.9": "done",
     "2.10": "done",
-    "2.11": "done"
+    "2.11": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done",
+    "3.8": "done",
+    "3.9": "done"
   },
   "proofs": {
     "P7.1": {
@@ -692,6 +701,90 @@
         "at": "2026-12-20 23:28",
         "out": "$ cargo test -p maya-core account_events\ntest auth::tests::account_events_are_recorded ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out"
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server public_url\ntest config::tests::public_url_defaults_to_localhost_with_the_port ... ok\ntest config::tests::public_url_is_checked ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out\ntest start_log_shows_public_url ... ok\ntest public_url_flag_wins_over_environment ... ok\ntest startup_fails_with_ip_public_url ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server startup_fails_with_ip_public_url\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest startup_fails_with_ip_public_url ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server first_start_prints_registration_code\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest first_start_prints_registration_code ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server registration_code_command\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest registration_code_command_works_while_the_server_runs ... ok\ntest registration_code_command_for_a_user ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server start_log_shows_public_url\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest start_log_shows_public_url ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo test -p maya-server \u003cfilter>   (samma utfall för P3.1–P3.6, testerna bygger inte)\n      5 error[E0425]: cannot find function `public_url` in this scope\n      4 error[E0599]: no associated function or constant named `launch` found for struct `Server` in the current scope\n      2 error[E0609]: no field `public_url` on type `config::Config`\n      2 error[E0609]: no field `command` on type `config::Config`\n      2 error[E0599]: no associated function or constant named `start_in` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `port` found for struct `Server` in the current scope\n      1 error[E0599]: no method named `into_data_dir` found for struct `Server` in the current scope\n      1 error[E0433]: cannot find type `PublicUrlError` in this scope\n      1 error[E0433]: cannot find type `Command` in this scope\n      1 error[E0425]: cannot find function `query_blobs` in module `common`\n      1 error: could not compile `maya-server` (test \"cli\") due to 9 previous errors\n      1 error: could not compile `maya-server` (bin \"maya\" test) due to 11 previous errors"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo test -p maya-server expired_sessions_are_purged\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out\ntest expired_sessions_are_purged_at_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out\nAtt rensningen sedan körs varje timme är läst i koden (PURGE_INTERVAL i main.rs, en tokio-interval som stoppas med servern), inte provkört."
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 23:31",
+        "out": "$ cargo run -q -- --help | grep -A3 -- --public-url\nfelkod 1"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 23:33",
+        "out": "$ cargo run -q -- --help | grep -A3 -- --public-url\n      --public-url \u003cPUBLIC_URL>\n          Adressen som användarna öppnar Maya på, till exempel https://maya.example.se. Standard är http://localhost med porten från --listen\n          \n          Passkeys är bundna till adressens värdnamn. Byts adressen slutar befintliga passkeys att fungera, och varje användare behöver då en ny med `maya registration-code --email \u003cadress>`."
+      }
     }
   },
   "log": [
@@ -742,6 +835,24 @@
       "stage": 2,
       "kind": "Avvikelse",
       "text": "Schemaversionen blir 2. Testerna från steg 1 som väntade sig 1 är ändrade: db.rs, status.rs, tests/http.rs och tests/mcp.rs."
+    },
+    {
+      "at": "2026-12-20 23:28",
+      "stage": 2,
+      "kind": "Commit",
+      "text": "730fb04 Etapp 2 av plan 002: kärnan för användare, koder, passkeys och sessioner"
+    },
+    {
+      "at": "2026-12-20 23:33",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "S14: startloggen säger alltid \"maya 0.1.0 nås på \u003coffentlig adress> med databasen …\", eftersom standardadressen http://localhost:\u003cport> alltid skiljer sig från lyssningsadressen 127.0.0.1:\u003cport>. Lyssningsadressen loggas på nivån debug. Testernas hjälpkod läser adressen ur den raden och ger den fria porten genom MAYA_LISTEN, så att ett test kan ange --listen."
+    },
+    {
+      "at": "2026-12-20 23:33",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "En offentlig adress med sökväg eller query avvisas också vid start. Specen säger inget om det, men omdirigeringen i S9 och origin för passkeys bygger på att adressen bara är värd och port."
     }
   ]
 }

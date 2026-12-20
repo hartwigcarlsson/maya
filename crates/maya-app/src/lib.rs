@@ -4,7 +4,7 @@
 #![recursion_limit = "256"]
 
 #[cfg(feature = "ssr")]
-mod time;
+pub mod time;
 
 pub mod auth;
 mod pages;

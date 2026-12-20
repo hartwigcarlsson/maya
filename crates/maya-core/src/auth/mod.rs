@@ -30,7 +30,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Sqlite, Transaction};
 use webauthn_rs::prelude::{
     CreationChallengeResponse, DiscoverableAuthentication, PasskeyRegistration,
-    PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Url, Uuid,
+    PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Uuid,
 };
 
 use crate::Database;
@@ -40,6 +40,7 @@ pub use registration_code::{CodeCheck, CodeTarget, CodeTargetInfo, IssuedCode, R
 pub use session::{NewSession, Session};
 pub use user::{Email, FieldError, Name, User, UserId};
 pub use webauthn::{CeremonyError, RelyingParty, SetupError};
+pub use webauthn_rs::prelude::Url;
 
 /// Så länge en påbörjad registrering eller inloggning gäller (krav P2). Samma som webauthn-rs
 /// sätter som timeout i svaret till webbläsaren.

@@ -18,14 +18,31 @@ pub struct Server {
     child: Child,
     log: Arc<Mutex<Vec<String>>>,
     pub data_dir: TempDir,
-    /// Adressen som servern skriver i loggen, till exempel `127.0.0.1:41234`.
+    /// Värd och port i den offentliga adressen, till exempel `localhost:41234`. Tom om
+    /// adressen inte är http.
     pub address: String,
 }
 
 impl Server {
+    /// Startar med en tom datakatalog och väntar tills servern svarar.
     pub fn start() -> Self {
-        let data_dir = tempfile::tempdir().unwrap();
-        let mut child = maya(data_dir.path()).spawn().unwrap();
+        Self::start_in(tempfile::tempdir().unwrap(), &[])
+    }
+
+    /// Startar med en befintlig datakatalog.
+    pub fn start_in(data_dir: TempDir, args: &[&str]) -> Self {
+        Self::spawn(data_dir, args, &[], "nås på http")
+    }
+
+    /// Startar med flaggor och miljövariabler och väntar på en rad med `ready` i loggen.
+    pub fn launch(args: &[&str], env: &[(&str, &str)], ready: &str) -> Self {
+        Self::spawn(tempfile::tempdir().unwrap(), args, env, ready)
+    }
+
+    fn spawn(data_dir: TempDir, args: &[&str], env: &[(&str, &str)], ready: &str) -> Self {
+        let mut command = maya(data_dir.path());
+        command.args(args).envs(env.iter().copied());
+        let mut child = command.spawn().unwrap();
         let log = collect_log(&mut child);
         let mut server = Self {
             child,
@@ -33,18 +50,36 @@ impl Server {
             data_dir,
             address: String::new(),
         };
-        let line = server.wait_for_log("lyssnar på http://");
-        server.address = line
+        server.wait_for_log(ready);
+        // Adressen står i startloggen, eller i länken med engångskoden när loggnivån är lägre.
+        let log = server.log();
+        server.address = log
             .split("http://")
             .nth(1)
-            .and_then(|rest| rest.split_whitespace().next())
-            .unwrap()
+            .and_then(|rest| rest.split(['/', ' ']).next())
+            .unwrap_or_default()
             .to_owned();
         server
     }
 
     pub fn url(&self, path: &str) -> String {
         format!("http://{}{path}", self.address)
+    }
+
+    pub fn port(&self) -> u16 {
+        self.address.rsplit(':').next().unwrap().parse().unwrap()
+    }
+
+    /// Allt som har loggats hittills.
+    pub fn log(&self) -> String {
+        self.log.lock().unwrap().join("\n")
+    }
+
+    /// Stoppar servern och lämnar över datakatalogen.
+    pub fn into_data_dir(mut self) -> TempDir {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        std::mem::replace(&mut self.data_dir, tempfile::tempdir().unwrap())
     }
 
     /// Väntar på en rad i loggen som innehåller `text`.
@@ -99,10 +134,12 @@ impl Drop for Server {
 pub fn maya(data_dir: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_maya"));
     command
-        .env_remove("MAYA_LISTEN")
+        // En ledig port. Som miljövariabel, så att ett test kan ange --listen.
+        .env("MAYA_LISTEN", "127.0.0.1:0")
         .env_remove("MAYA_DATA_DIR")
         .env_remove("MAYA_LOG_LEVEL")
-        .args(["--listen", "127.0.0.1:0", "--data-dir"])
+        .env_remove("MAYA_PUBLIC_URL")
+        .arg("--data-dir")
         .arg(data_dir)
         .stderr(Stdio::piped());
     command
@@ -113,6 +150,18 @@ pub async fn sql(data_dir: &Path, statement: &'static str) {
     let mut conn = SqliteConnection::connect(&url).await.unwrap();
     sqlx::query(statement).execute(&mut conn).await.unwrap();
     conn.close().await.unwrap();
+}
+
+/// Kör en query med en kolumn av BLOB i serverns databas.
+pub async fn query_blobs(data_dir: &Path, query: &'static str) -> Vec<Vec<u8>> {
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    let rows = sqlx::query_scalar(query)
+        .fetch_all(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    rows
 }
 
 fn collect_log(child: &mut Child) -> Arc<Mutex<Vec<String>>> {

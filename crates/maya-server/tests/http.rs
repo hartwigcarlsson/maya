@@ -28,9 +28,11 @@ fn config_flag_wins_over_environment() {
         .stderr(Stdio::piped());
 
     // Bara miljövariabler: databasen hamnar där de säger och inget loggas på nivån info.
+    // Engångskoden skrivs ändå, eftersom den inte går genom loggen (krav K4).
     let log = log_of_short_run(&mut command);
     assert!(from_env.join("maya.db").is_file());
-    assert_eq!(log, "");
+    assert!(!log.contains("INFO"), "{log}");
+    assert!(log.starts_with("Maya har inget konto ännu."), "{log}");
 
     // Flaggorna vinner över samma miljövariabler.
     let port = free_port();
@@ -40,7 +42,10 @@ fn config_flag_wins_over_environment() {
         .arg(&from_flag);
     let log = log_of_short_run(&mut command);
     assert!(from_flag.join("maya.db").is_file());
-    assert!(log.contains(&listen), "{log}");
+    assert!(
+        log.contains(&format!("nås på http://localhost:{port}/")),
+        "{log}"
+    );
 }
 
 #[tokio::test]
@@ -234,7 +239,7 @@ fn assert_startup_fails(mut command: Command, message: &[&str]) {
     for part in message {
         assert!(text.contains(part), "\"{part}\" saknas i: {text}");
     }
-    assert!(!text.contains("lyssnar på"), "{text}");
+    assert!(!text.contains("nås på"), "{text}");
 }
 
 fn text(output: &Output) -> String {
