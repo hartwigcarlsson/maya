@@ -11,7 +11,7 @@ Skillen används i två lägen:
 
 | Läge | När | Resultat |
 |---|---|---|
-| **Skriv** | Användaren ber om en spec | `docs/specs/NNN-kort-namn.html` och `docs/specs/NNN-beslut.html` |
+| **Skriv** | Användaren ber om en spec | `docs/specs/NNN-kort-namn.html`, `docs/specs/NNN-beslut.html` och, när steget behöver en ny skiss, `docs/specs/NNN-skisser.html` |
 | **Lägg in besluten** | Användaren klistrar in prompten från beslutssidan | Uppdaterad spec |
 
 Filer i skillen:
@@ -77,7 +77,30 @@ Behåll alla tio även när ett avsnitt har lite att säga. Skriv då en mening,
 
 **Fristående fil.** Specen ska gå att öppna direkt från disk och se likadan ut om fem år. Därför: ingen länkad CSS, inga typsnitt eller bilder från nätet och ingen JavaScript. CSS-variablerna i mallen är kopior av värden i `docs/design-system/tokens.css`. `check_spec.py` jämför dem, och har designsystemet ändrats kopierar du in de nya värdena.
 
-### 3. Bygg beslutssidan
+### 3. Låt specen granskas för UI och UX
+
+När specen är skriven granskar en subagent den ur ett UI- och UX-perspektiv. Granskningen görs varje gång, även när steget ser ut att sakna gränssnitt. En ny felkod, ett nytt MCP-tool eller ett nytt godkännandeflöde märks ofta för användaren ändå.
+
+Granskningen beskrivs i skillen `ux-granskning`, som också går att använda fristående. Starta en subagent med Agent-verktyget, `subagent_type: "general-purpose"`, `model: "fable"` (Fable 5.2) och `effort: "high"`, och vänta på svaret innan du går vidare. Ge den prompten nedan med `NNN-kort-namn` ifyllt:
+
+```text
+Använd skillen ux-granskning (.claude/skills/ux-granskning/SKILL.md) och granska specen
+docs/specs/NNN-kort-namn.html. Specen är nyskriven och har inte granskats av användaren.
+Ändra inte specen. Ditt svar går tillbaka till processen som skrev specen, som för in det.
+Svara med rapporten i den form skillen anger.
+```
+
+Svaret är återkoppling till dig: specen behöver uppdateras med resultatet. För in det innan du går vidare.
+
+- **Ändringar.** Lägg in dem i specen, i alla avsnitt som berörs: krav, acceptanstest, arkitektur, projektstruktur och risker. Läs ändringarna kritiskt. En ändring som säger emot `AGENTS.md`, ett fattat beslut i en tidigare spec eller avgränsningen av steget förs inte in, och du säger det i slutmeddelandet.
+- **Skisser.** Finns en skissfil blir valet mellan alternativen ett beslut i avsnitt 8, med en länk till skissfilen. Rekommendationen blir förslaget och de fyra andra blir alternativ. Det här är det enda beslutet som får ha fler än två alternativ. Specen skrivs som om förslaget gäller.
+- **Beslut.** Övriga beslut som granskaren föreslår prövas mot reglerna under "Beslut" ovan.
+- **Framåt.** Det som granskaren lägger på senare steg förs in i avsnitt 10 där det passar.
+- **Ingen påverkan.** Säger granskaren att steget inte påverkar UI eller UX ändras inget, och du nämner det i slutmeddelandet.
+
+Kör inte granskningen en gång till efter att du fört in den.
+
+### 4. Bygg beslutssidan
 
 Kopiera `assets/decisions-template.html` till `docs/specs/NNN-beslut.html`. Ändra bara DATA-blocket i skriptet: objektet `SPEC` och listan `DECISIONS`. Blocket innehåller två beslut från spec 001 som exempel. Byt ut dem helt. Resten av filen är provad och ska lämnas orörd.
 
@@ -85,12 +108,12 @@ Ett objekt per beslut i avsnitt 8, med samma id och i samma ordning:
 
 - `title` är frågans namn, inte förslaget: "Databasbibliotek", inte "sqlx som databasbibliotek". Användaren ska inte ledas av rubriken.
 - `question` är frågan användaren svarar på.
-- `proposal` är specens förslag, och `alternatives` ett eller två andra val. Varje val har `label`, `desc`, `pro` och `con`. Skriv dem så att användaren kan välja utan att öppna specen, och lika ärligt för båda.
+- `proposal` är specens förslag, och `alternatives` ett eller två andra val. Beslutet om skisser har fyra alternativ, och varje vals `label` börjar med dess bokstav i skissfilen, till exempel "B · Lista med detaljpanel". Varje val har `label`, `desc`, `pro` och `con`. Skriv dem så att användaren kan välja utan att öppna specen, och lika ärligt för båda.
 - `effect` finns på varje alternativ och säger vilka delar av specen som ändras om det väljs. Texten hamnar i prompten efter ordet "Berör:". Gå igenom specen avsnitt för avsnitt och ange avsnitt och kravnummer. Det här är det viktigaste fältet: prompten kan klistras in i en ny session där ingen minns hur specen hänger ihop, och då är `effect` det enda som pekar ut var ändringarna ska göras.
 
 Text mellan `backticks` visas som kod på sidan.
 
-### 4. Kontrollera
+### 5. Kontrollera
 
 Kör från projektroten. Skriv `<skill>` som sökvägen till den här skillens katalog.
 
@@ -110,13 +133,15 @@ chromium --headless --hide-scrollbars --window-size=420,14000 --screenshot=<fil>
 
 Skärmbilder och andra tillfälliga filer läggs utanför repot.
 
-### 5. Lämna över
+### 6. Lämna över
 
 Filerna ska ligga i repot. Publicera dem inte någon annanstans, och committa inte förrän användaren ber om det.
 
 Slutmeddelandet innehåller:
 
 - sökvägen till specen och en `file://`-länk till beslutssidan
+- en `file://`-länk till skissfilen, om granskningen gav en
+- vad UI- och UX-granskningen ändrade, och det du valde att inte föra in
 - vad steget omfattar, i några punkter
 - de beslut som går utöver vad användaren bad om
 - det som är osäkert eller inte verifierat
@@ -131,6 +156,8 @@ Användaren klistrar in en prompt som börjar med "Uppdatera specen docs/specs/.
 **Där ett alternativ valdes** ska hela specen stämma med valet. Börja med raden "Berör", men läs sedan hela specen från ingress till "Framåt". Ett val syns ofta på fler ställen än den som skrev `effect` tänkte på: i skissen, i projektstrukturen, i ett acceptanstest. Stryk också risker som inte längre gäller, och lägg till dem som valet för med sig.
 
 **Där användaren valde något annat** står valet i kommentaren. Är det tydligt, för in det som ett alternativ. Är det otydligt, fråga.
+
+**Beslutet om skisser.** Beskriv det valda alternativet i specen där sidan eller flödet beskrivs, och rätta krav och acceptanstest efter det. Skissfilen ligger kvar så att det valda alternativet går att titta på när steget byggs.
 
 **Vid en krock**, när ett val eller en kommentar säger emot något annat i specen, ändrar du inte på eget bevåg. Fråga användaren. De andra besluten kan läggas in under tiden.
 

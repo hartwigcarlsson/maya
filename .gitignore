@@ -3,5 +3,6 @@
 .claude/skills/*
 !.claude/skills/spec/
 !.claude/skills/implementationsplan/
+!.claude/skills/ux-granskning/
 /target/
 /data/
