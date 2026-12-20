@@ -19,6 +19,9 @@
   --primitive-color-green-700: #134A3F;
   --primitive-color-amber-100: #FBEBD9;
   --primitive-color-amber-800: #7A3F0C;
+  --primitive-color-red-100: #F9DDE0;
+  --primitive-color-red-600: #B91C3C;
+  --primitive-color-red-800: #86132B;
   --primitive-color-data-teal: #0B8F78;
   --primitive-color-data-orange: #C96A1B;
   --primitive-font-display: 'Space Grotesk', system-ui, sans-serif;
@@ -95,6 +98,9 @@
   --color-success-fg: #134A3F;
   --color-warning-bg: #FBEBD9;
   --color-warning-fg: #7A3F0C;
+  --color-danger: #B91C3C;
+  --color-danger-bg: #F9DDE0;
+  --color-danger-fg: #86132B;
   --color-neutral-bg: #EDF0F2;
   --color-neutral-fg: #33454F;
   --color-overlay: rgba(18, 34, 46, 0.55);
@@ -166,6 +172,7 @@
   --input-bg: #FFFFFF;
   --input-bg-compact: #F7F9FA;
   --input-border: #B9C4CA;
+  --input-border-error: #B91C3C;
   --input-fg: #12222E;
   --input-placeholder: #5F6E77;
   --input-font-size: 15px;

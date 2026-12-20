@@ -68,8 +68,21 @@ Använd komponent-tokens i komponenter och semantiska tokens i övrig layout. Pr
 | `--color-selected` | `#12222E` | Valt läge i segmentväljare och filterflikar |
 | `--color-success-bg` / `-fg` | `#E3F1EC` / `#134A3F` | Bokförd, Godkänd |
 | `--color-warning-bg` / `-fg` | `#FBEBD9` / `#7A3F0C` | Utkast, underlag saknas |
+| `--color-danger-bg` / `-fg` | `#F9DDE0` / `#86132B` | Förfallen, felmeddelanden |
+| `--color-danger` | `#B91C3C` | Kant på ogiltigt fält och felmeddelande |
 | `--color-neutral-bg` / `-fg` | `#EDF0F2` / `#33454F` | Områdeschips, neutrala meddelanden |
 | `--color-overlay` | `rgba(18, 34, 46, 0.55)` | Toning bakom dialogrutor |
+
+### Felfärgen
+
+Rött betyder att något är fel eller försenat och behöver rättas: ett ogiltigt fält, en fil som inte gick att läsa, en förfallen faktura.
+
+- **Alltid med ord.** Felfärgen står aldrig ensam. Ett felmeddelande har ikon och text, ett chip har ordet "Förfallen".
+- **Inte för avbrutet.** Att användaren själv avbryter något är inget fel och visas neutralt.
+- **Inte för negativa tal.** Ett minusresultat eller en kostnad är inget fel. Negativa belopp skrivs med minustecken i vanlig textfärg.
+- **Inte för varningar.** Det som saknas eller väntar men inte är fel använder varningsfärgen: utkast, underlag saknas.
+
+Fel och varning ligger nära varandra för den som har nedsatt färgseende, och ljusa toner av rött och grönt likaså. Därför bär ordet alltid betydelsen.
 
 ### Diagram
 
@@ -95,6 +108,8 @@ Uträknade värden mot WCAG 2.
 | Primär `#1F6F5F` mot vitt, åt båda håll | 6,0:1 |
 | Klart `#134A3F` på `#E3F1EC` | 8,7:1 |
 | Åtgärd `#7A3F0C` på `#FBEBD9` | 7,1:1 |
+| Fel `#86132B` på `#F9DDE0` / på vitt | 7,7:1 / 9,8:1 |
+| Felkant `#B91C3C` mot vitt | 6,4:1 |
 | Diagramfärger mot vitt | 4,0:1 och 3,8:1 |
 | Fältkant `#B9C4CA` mot vitt | 1,8:1 |
 
@@ -206,10 +221,10 @@ Skisserna var inte helt enhetliga. Systemet har valt ett värde där de skilde s
 Följande finns inte i skisserna utan är tillägg i `components.css`:
 
 - Hover på knappar, segmentväljare, filterflikar och menylänkar. Skisserna hade bara hover på länkar.
+- Felfärgen. Ingen skiss visar ett fel eller en förfallen post.
 
 ## Öppna frågor
 
-- **Felfärg saknas.** Det finns ingen färg för fel eller förfallet, till exempel ett ogiltigt fält eller en förfallen faktura.
 - **Fältkanten är för svag.** `#B9C4CA` mot vitt ger 1,8:1. WCAG kräver 3:1 för kanten på ett inmatningsfält. En mörkare kant, till exempel `#7C8B94`, skulle klara kravet.
 - **Mörkt läge** är inte ritat.
 - **Inaktiva lägen** finns bara för knappar (35 % opacitet), inte för fält.

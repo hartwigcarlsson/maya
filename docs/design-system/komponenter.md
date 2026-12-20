@@ -67,6 +67,8 @@ Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. `--block` 
 
 Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och är kopplad med `for`. Platshållaren ersätter aldrig etiketten.
 
+**Ogiltigt fält.** Fältet får `aria-invalid="true"`, vilket ger kanten `--color-danger`. Under fältet står ett felmeddelande (`.m-field__error`): 13 px i `--color-danger-fg` med en ikon på 16 px, kopplat till fältet med `aria-describedby`. Meddelandet säger vad som ska stå i fältet, inte bara att det är fel: "Organisationsnumret ska ha tio siffror."
+
 Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`.
 
 ## Kort `.m-card`
@@ -136,6 +138,7 @@ Kort etikett för område eller status. 12 / 600, luft 3 × 10, piller.
 | Neutral | `#EDF0F2` / `#33454F` | Bokföring, Lön, Moms |
 | `--success` | `#E3F1EC` / `#134A3F` | Bokförd, Godkänd |
 | `--warning` | `#FBEBD9` / `#7A3F0C` | Utkast |
+| `--danger` | `#F9DDE0` / `#86132B` | Förfallen |
 
 Status visas alltid med ord, aldrig bara med färg. "Godkänd" har dessutom en bock.
 
@@ -158,6 +161,11 @@ Punkterna är 9 px i primärfärgen och dolda för skärmläsare. Ordet bär bet
 Kort besked i direkt anslutning till det som hände. Bakgrund `--color-neutral-bg`, kant 1 px, hörn 8, luft 12 × 14, text 14 px, eventuell ikon 18 px till vänster. `role="status"`.
 
 Texten säger vad som hände och vad man kan göra: "Inloggningen avbröts. Inget har ändrats – försök igen när du vill."
+
+| Variant | Utseende | Används till |
+|---|---|---|
+| Standard | Bakgrund `--color-neutral-bg`, kant `--color-border`, `role="status"` | Besked som inte är fel: avbrutet, sparat |
+| `--danger` | Bakgrund `--color-danger-bg`, kant `--color-danger`, text `--color-danger-fg`, alltid med ikon, `role="alert"` | Något gick fel och användaren behöver göra om det: "Underlaget gick inte att läsa. Ladda upp filen igen som PDF eller bild." |
 
 ## Tabell `.m-table`
 
