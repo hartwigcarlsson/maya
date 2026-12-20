@@ -255,7 +255,8 @@
         <div class="arch__routes">
           <div class="arch__route"><code>/</code><span>Sidor, renderade av Leptos</span></div>
           <div class="arch__route"><code>/api</code><span>Leptos server functions</span></div>
-          <div class="arch__route"><code>/pkg</code><span>WASM, JS, CSS, typsnitt</span></div>
+          <div class="arch__route"><code>/pkg</code><span>WASM, JS, CSS</span></div>
+          <div class="arch__route"><code>/fonts</code><span>Typsnitt</span></div>
           <div class="arch__route"><code>/healthz</code><span>Health check</span></div>
           <div class="arch__route"><code>/mcp</code><span>MCP, Streamable HTTP</span></div>
         </div>
@@ -334,7 +335,7 @@
           <tr><td class="id">D2</td><td>Migrationer är numrerade SQL-filer i <code>crates/maya-core/migrations</code>. De bäddas in i programmet och körs vid start. En migration som har körts ändras aldrig, nästa ändring blir en ny fil.</td></tr>
           <tr><td class="id">D3</td><td>Varje connection öppnas med <code>journal_mode=WAL</code>, <code>foreign_keys=ON</code>, <code>synchronous=FULL</code> och <code>busy_timeout=5000</code>. <code>FULL</code> är valt för att en bekräftad skrivning ska överleva ett strömavbrott.</td></tr>
           <tr><td class="id">D4</td><td>Det finns två connection pools: en för skrivning med exakt en connection och en read-only för läsning. Skrivtransaktioner inleds med <code>BEGIN IMMEDIATE</code>. SQLite tillåter bara en skrivare åt gången, och på det här sättet köar skrivningarna i programmet i stället för att misslyckas i databasen.</td></tr>
-          <tr><td class="id">D5</td><td>Alla tabeller skapas som <code>STRICT</code>, så att SQLite kontrollerar kolumnernas typer.</td></tr>
+          <tr><td class="id">D5</td><td>Alla tabeller som Maya skapar är <code>STRICT</code>, så att SQLite kontrollerar kolumnernas typer. Undantaget är <code>_sqlx_migrations</code>, som sqlx skapar själv.</td></tr>
           <tr><td class="id">D6</td><td>Första migrationen skapar tabellen <code>instance</code>, som alltid har exakt en rad: ett slumpat instans-id och tidpunkten då databasen skapades, i UTC.</td></tr>
           <tr><td class="id">D7</td><td><code>maya-core</code> har funktionen <code>system_status()</code>. Den returnerar programversion, schemaversion, instans-id och tidpunkten då databasen skapades.</td></tr>
         </tbody>
@@ -351,7 +352,7 @@
           <tr><td class="id">W4</td><td>Gränssnittet använder designsystemets tokens och komponentklasser. <code>tokens.css</code> och <code>components.css</code> hämtas från <code>docs/design-system</code> när programmet byggs. Inga värden kopieras in i applikationskoden.</td></tr>
           <tr><td class="id">W5</td><td>Typsnitten Inter och Space Grotesk levereras av servern som woff2-filer. Sidan gör inga anrop till andra domäner.</td></tr>
           <tr><td class="id">W6</td><td>En okänd sökväg ger statuskod <code>404</code> och en sida i samma layout med en länk tillbaka till startsidan.</td></tr>
-          <tr><td class="id">W7</td><td>Sidorna har <code>lang="sv"</code>. Datum och tid skrivs enligt designsystemet, till exempel <code>2026-12-20 14:32</code>, i svensk tid.</td></tr>
+          <tr><td class="id">W7</td><td>Sidorna har <code>lang="sv"</code>. Datum och tid skrivs enligt designsystemet, till exempel <code>2026-12-20 14:32</code>, i svensk tid. Tiden då statusen senast kontrollerades visas med sekunder, <code>2026-12-20 14:32:07</code>, så att en uppdatering alltid syns.</td></tr>
         </tbody>
       </table>
     </div>
