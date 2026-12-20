@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – designsystem, förhandsvisning</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<style>
+  /* Endast för den här förhandsvisningen, inte en del av systemet. */
+  .doc { max-width: 1240px; margin: 0 auto; padding: 40px 32px 80px; display: flex; flex-direction: column; gap: 40px; }
+  .doc__intro { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
+  .doc__intro p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--color-foreground-muted); }
+  .doc section { display: flex; flex-direction: column; gap: 16px; }
+  .doc__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .doc__label { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .doc__swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .doc__swatch { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  .doc__chip { height: 56px; border-radius: 8px; border: 1px solid var(--color-border); }
+  .doc__swatch code { font-size: 11px; color: var(--color-foreground-muted); }
+  .doc__type { display: flex; flex-direction: column; gap: 14px; }
+  .doc__type > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 24px; }
+  .doc__type code { flex: none; width: 190px; font-size: 12px; color: var(--color-foreground-muted); }
+  .doc__cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; align-items: start; }
+</style>
+</head>
+<body class="m-root">
+
+<header class="m-nav">
+  <span class="m-wordmark">maya</span>
+  <nav class="m-nav__links" aria-label="Huvudmeny">
+    <a class="m-nav__link" href="#farger" aria-current="page">Översikt <span class="m-nav__badge">9</span></a>
+    <a class="m-nav__link" href="#farger">Bokföring</a>
+    <a class="m-nav__link" href="#farger">Fakturor</a>
+    <a class="m-nav__link" href="#farger">Lön</a>
+    <a class="m-nav__link" href="#farger">Bank</a>
+    <a class="m-nav__link" href="#farger">Moms</a>
+    <a class="m-nav__link" href="#farger">Rapporter</a>
+    <a class="m-nav__link" href="#farger">Underlag</a>
+  </nav>
+  <div class="doc__row" style="padding: 10px 0">
+    <input class="m-input m-input--compact" type="search" aria-label="Sök eller fråga Maya" placeholder="Sök eller fråga Maya" style="width: 190px">
+    <button class="m-button m-button--emphasis" type="button" style="height: 38px">Ladda upp underlag</button>
+    <button class="m-avatar" type="button" aria-label="Konto och inställningar">EB</button>
+  </div>
+</header>
+
+<main class="doc">
+  <div class="doc__intro">
+    <h1 class="m-heading-page">Nordisk ljus</h1>
+    <div class="m-rule-double" aria-hidden="true"></div>
+    <p>Förhandsvisning av Mayas designsystem. Allt på sidan byggs med tokens.css och components.css. Siffrorna är påhittade exempel.</p>
+  </div>
+
+  <section id="farger">
+    <h2 class="m-heading-card">Färger</h2>
+    <div class="doc__swatches">
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-background)"></div>Bakgrund<code>--color-background</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-surface)"></div>Yta<code>--color-surface</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-surface-subtle)"></div>Dämpad yta<code>--color-surface-subtle</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-foreground)"></div>Text<code>--color-foreground</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-foreground-secondary)"></div>Sekundär text<code>--color-foreground-secondary</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-foreground-muted)"></div>Dämpad text<code>--color-foreground-muted</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-primary)"></div>Primär<code>--color-primary</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-primary-hover)"></div>Primär, hover<code>--color-primary-hover</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-success-bg)"></div>Klart<code>--color-success-bg</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-warning-bg)"></div>Behöver åtgärd<code>--color-warning-bg</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-neutral-bg)"></div>Neutral<code>--color-neutral-bg</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-border)"></div>Kant<code>--color-border</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-border-strong)"></div>Stark kant<code>--color-border-strong</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-chart-income)"></div>Diagram, intäkter<code>--color-chart-income</code></div>
+      <div class="doc__swatch"><div class="doc__chip" style="background: var(--color-chart-cost)"></div>Diagram, kostnader<code>--color-chart-cost</code></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="m-heading-card">Typografi</h2>
+    <div class="m-card doc__type">
+      <div><code>.m-heading-page · 32</code><span class="m-heading-page">Logga in</span></div>
+      <div><code>.m-heading-section · 26</code><span class="m-heading-section">9 förslag väntar på ditt godkännande</span></div>
+      <div><code>.m-heading-card · 18</code><span class="m-heading-card">Intäkter och kostnader per månad</span></div>
+      <div><code>.m-figure · 28</code><span class="m-figure">469 200 kr</span></div>
+      <div><code>--text-form · 15</code><span style="font-size: var(--text-form)">Maya använder passkeys i stället för lösenord.</span></div>
+      <div><code>--text-body · 14</code><span>Lokalhyra januari · Fastighets AB Kvarnen</span></div>
+      <div><code>--text-meta · 13</code><span style="font-size: var(--text-meta); color: var(--color-foreground-muted)">Avser januari 2027 och bokas som förutbetald kostnad.</span></div>
+      <div><code>--text-label · 12</code><span style="font-size: var(--text-label); font-weight: 600; color: var(--color-foreground-muted)">Belopp, kr</span></div>
+      <div><code>--text-caption · 11</code><span style="font-size: var(--text-caption); color: var(--color-foreground-muted)">jan–dec</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="m-heading-card">Knappar och val</h2>
+    <div class="m-card" style="display: flex; flex-direction: column; gap: 20px">
+      <div class="doc__row">
+        <button class="m-button m-button--primary" type="button">Godkänn</button>
+        <button class="m-button m-button--secondary" type="button">Granska</button>
+        <button class="m-button m-button--emphasis" type="button">Ladda upp underlag</button>
+        <button class="m-button m-button--ghost" type="button">Ångra</button>
+        <button class="m-button m-button--icon" type="button" aria-label="Föregående period"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+        <button class="m-button m-button--icon" type="button" aria-label="Nästa period" disabled><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+      </div>
+      <div class="doc__row">
+        <button class="m-button m-button--md m-button--primary" type="button">Godkänn alla med hög säkerhet (6)</button>
+        <button class="m-button m-button--lg m-button--primary" type="button">Logga in med passkey</button>
+      </div>
+      <div class="doc__row">
+        <div class="m-segmented" role="group" aria-label="Period">
+          <button class="m-segmented__item" type="button" aria-pressed="false">Månad</button>
+          <button class="m-segmented__item" type="button" aria-pressed="false">Kvartal</button>
+          <button class="m-segmented__item" type="button" aria-pressed="true">År</button>
+        </div>
+        <div class="m-tabs" role="group" aria-label="Filtrera förslag">
+          <button class="m-tab" type="button" aria-pressed="true">Alla <span class="m-tab__count">9</span></button>
+          <button class="m-tab" type="button" aria-pressed="false">Bokföring <span class="m-tab__count">5</span></button>
+          <button class="m-tab" type="button" aria-pressed="false">Lön <span class="m-tab__count">1</span></button>
+        </div>
+      </div>
+      <div class="doc__row">
+        <span class="m-chip">Bokföring</span>
+        <span class="m-chip m-chip--success">Bokförd</span>
+        <span class="m-chip m-chip--warning">Utkast</span>
+        <span class="m-count">4</span>
+        <span class="m-count m-count--warning">1</span>
+        <span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●●●</span>Hög</span>
+        <span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●●○</span>Medel</span>
+        <span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●○○</span>Låg</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="m-heading-card">Formulär och kort</h2>
+    <div class="doc__cols">
+      <div class="m-card m-card--form" style="display: flex; flex-direction: column; gap: 22px">
+        <div class="m-field">
+          <label class="m-label" for="p-email">E-post</label>
+          <input class="m-input" id="p-email" type="email" placeholder="namn@foretag.se">
+        </div>
+        <label class="m-check"><input type="checkbox"> Håll mig inloggad på den här datorn</label>
+        <div class="m-notice" role="status">Inloggningen avbröts. Inget har ändrats – försök igen när du vill.</div>
+        <button class="m-button m-button--lg m-button--primary m-button--block" type="button">Logga in med passkey</button>
+      </div>
+      <div class="m-card m-card--compact m-kpi">
+        <span class="m-kpi__label">Resultat hittills i år</span>
+        <div class="m-kpi__row">
+          <span class="m-figure">469 200 kr</span>
+          <div class="m-kpi__spark">
+            <svg role="img" aria-label="Ackumulerat resultat per månad, från 31 till 469 tusen kronor" width="100" height="40" viewBox="0 0 100 40"><polyline class="m-spark__line" points="5.0,34.0 13.2,32.8 21.4,29.8 29.5,27.7 37.7,24.2 45.9,22.0 54.1,21.9 62.3,19.9 70.5,16.2 78.6,12.2 86.8,8.5 95.0,6.0"></polyline><circle class="m-spark__dot" cx="95" cy="6" r="4"></circle></svg>
+            <span aria-hidden="true">jan–dec</span>
+          </div>
+        </div>
+        <span class="m-kpi__note">Bokfört till och med 18 december</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="m-heading-card">Diagram</h2>
+    <div class="m-card" style="display: flex; flex-direction: column; gap: 20px">
+      <div class="m-legend">
+        <span class="m-legend__item"><span class="m-legend__swatch m-legend__swatch--income" aria-hidden="true"></span>Intäkter <strong>2 373 tkr</strong></span>
+        <span class="m-legend__item"><span class="m-legend__swatch m-legend__swatch--cost" aria-hidden="true"></span>Kostnader <strong>1 904 tkr</strong></span>
+        <span class="m-legend__item">Resultat <strong>469 tkr</strong></span>
+      </div>
+      <div class="m-chart" role="img" aria-label="Intäkter och kostnader per månad 2026: intäkterna är högre än kostnaderna alla tolv månader, högst i oktober med 252 tusen kronor">
+        <div class="m-chart__axis" aria-hidden="true"><span>300 tkr</span><span>200</span><span>100</span><span>0</span></div>
+        <div class="m-chart__body">
+          <div class="m-chart__plot">
+            <div class="m-chart__group" title="Januari: intäkter 182 tkr, kostnader 151 tkr"><div class="m-bar m-bar--income" style="height: 146px"></div><div class="m-bar m-bar--cost" style="height: 121px"></div></div>
+            <div class="m-chart__group" title="Februari: intäkter 168 tkr, kostnader 149 tkr"><div class="m-bar m-bar--income" style="height: 134px"></div><div class="m-bar m-bar--cost" style="height: 119px"></div></div>
+            <div class="m-chart__group" title="Mars: intäkter 214 tkr, kostnader 168 tkr"><div class="m-bar m-bar--income" style="height: 171px"></div><div class="m-bar m-bar--cost" style="height: 134px"></div></div>
+            <div class="m-chart__group" title="April: intäkter 196 tkr, kostnader 162 tkr"><div class="m-bar m-bar--income" style="height: 157px"></div><div class="m-bar m-bar--cost" style="height: 130px"></div></div>
+            <div class="m-chart__group" title="Maj: intäkter 231 tkr, kostnader 177 tkr"><div class="m-bar m-bar--income" style="height: 185px"></div><div class="m-bar m-bar--cost" style="height: 142px"></div></div>
+            <div class="m-chart__group" title="Juni: intäkter 205 tkr, kostnader 171 tkr"><div class="m-bar m-bar--income" style="height: 164px"></div><div class="m-bar m-bar--cost" style="height: 137px"></div></div>
+            <div class="m-chart__group" title="Juli: intäkter 121 tkr, kostnader 118 tkr"><div class="m-bar m-bar--income" style="height: 97px"></div><div class="m-bar m-bar--cost" style="height: 94px"></div></div>
+            <div class="m-chart__group" title="Augusti: intäkter 174 tkr, kostnader 143 tkr"><div class="m-bar m-bar--income" style="height: 139px"></div><div class="m-bar m-bar--cost" style="height: 114px"></div></div>
+            <div class="m-chart__group" title="September: intäkter 238 tkr, kostnader 181 tkr"><div class="m-bar m-bar--income" style="height: 190px"></div><div class="m-bar m-bar--cost" style="height: 145px"></div></div>
+            <div class="m-chart__group" title="Oktober: intäkter 252 tkr, kostnader 189 tkr"><div class="m-bar m-bar--income" style="height: 202px"></div><div class="m-bar m-bar--cost" style="height: 151px"></div></div>
+            <div class="m-chart__group" title="November: intäkter 244 tkr, kostnader 186 tkr"><div class="m-bar m-bar--income" style="height: 195px"></div><div class="m-bar m-bar--cost" style="height: 149px"></div></div>
+            <div class="m-chart__group" title="December: intäkter 148 tkr, kostnader 109 tkr"><div class="m-bar m-bar--income" style="height: 118px"></div><div class="m-bar m-bar--cost" style="height: 87px"></div></div>
+          </div>
+          <div class="m-chart__labels" aria-hidden="true"><span>jan</span><span>feb</span><span>mar</span><span>apr</span><span>maj</span><span>jun</span><span>jul</span><span>aug</span><span>sep</span><span>okt</span><span>nov</span><span>dec</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="m-heading-card">Tabell</h2>
+    <div class="m-card m-card--flush">
+      <div class="m-table-scroll">
+        <table class="m-table" style="min-width: 960px">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 10%">Område</th>
+              <th scope="col" style="width: 34%">Mayas förslag</th>
+              <th scope="col" style="width: 16%">Kontering</th>
+              <th scope="col" style="width: 10%">Säkerhet</th>
+              <th scope="col" class="m-table__amount" style="width: 12%">Belopp, kr</th>
+              <th scope="col" class="m-table__amount" style="width: 18%">Beslut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="m-chip">Bokföring</span></td>
+              <th scope="row" class="m-table__wrap"><span class="m-table__title">Lokalhyra januari · Fastighets AB Kvarnen</span><span class="m-table__note">Avser januari 2027 och bokas som förutbetald kostnad.</span></th>
+              <td style="color: var(--color-foreground-secondary)">1710 · 2640 · 2440</td>
+              <td><span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●●●</span>Hög</span></td>
+              <td class="m-table__amount">14 500,00</td>
+              <td class="m-table__amount"><span class="doc__row" style="justify-content: flex-end; gap: 8px"><button class="m-button m-button--secondary" type="button">Granska</button><button class="m-button m-button--primary" type="button">Godkänn</button></span></td>
+            </tr>
+            <tr>
+              <td><span class="m-chip">Lön</span></td>
+              <th scope="row" class="m-table__wrap"><span class="m-table__title">Lönekörning december · 2 anställda</span><span class="m-table__note">Samma löner som i november. Utbetalning 23 december.</span></th>
+              <td style="color: var(--color-foreground-secondary)">7010 · 7510 · 2710 · 2731</td>
+              <td><span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●●●</span>Hög</span></td>
+              <td class="m-table__amount">60 979,00</td>
+              <td class="m-table__amount"><span class="doc__row" style="justify-content: flex-end; gap: 8px"><span class="m-chip m-chip--success">Godkänd</span><button class="m-button m-button--ghost" type="button">Ångra</button></span></td>
+            </tr>
+            <tr>
+              <td><span class="m-chip">Moms</span></td>
+              <th scope="row" class="m-table__wrap"><span class="m-table__title">Momsdeklaration kvartal 4, utkast</span><span class="m-table__note">Kvartalet stängs 31 december, beloppet kan ändras.</span></th>
+              <td style="color: var(--color-foreground-secondary)">2610 · 2640 · 2650</td>
+              <td><span class="m-confidence"><span class="m-confidence__dots" aria-hidden="true">●●○</span>Medel</span></td>
+              <td class="m-table__amount">38 750,00</td>
+              <td class="m-table__amount"><span class="doc__row" style="justify-content: flex-end; gap: 8px"><button class="m-button m-button--secondary" type="button">Granska</button><button class="m-button m-button--primary" type="button">Godkänn</button></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

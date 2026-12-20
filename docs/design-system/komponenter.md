@@ -1,0 +1,245 @@
+# Komponenter
+
+Specifikation för komponenterna i Nordisk ljus. Klassnamnen finns i `components.css`, värdena i `tokens.css`. Alla mått är i pixlar.
+
+Lägen märkta med *tillägg* finns inte i skisserna utan är härledda ur systemets färger.
+
+## Gemensamt
+
+- **Fokus:** alla klickbara element får en ring på 2 px i `--color-ring` med 2 px avstånd, bara vid tangentbordsfokus (`:focus-visible`).
+- **Klickyta:** minst 36 px hög. Sidans huvudhandling är 46–52 px.
+- **Inaktiv knapp:** 35 % opacitet och `disabled`.
+
+## Toppmeny `.m-nav`
+
+Sidans enda meny. Ligger överst i full bredd.
+
+| Del | Utseende |
+|---|---|
+| Rad | Vit yta, underkant 1 px `--color-border`, sidmarginal 32 |
+| Ordmärke | `.m-wordmark`, 24 px |
+| Bolagsväljare | Sekundär knapp, 36 px hög, 13 px text, pil nedåt |
+| Länk | 14 px, vikt 500, `--color-foreground-secondary`, luft 20 × 10 |
+| Aktiv länk | Vikt 600, `--color-foreground`, 2 px streck i primärfärg längs underkanten, `aria-current="page"` |
+| Räknare | `.m-nav__badge`: piller i primärfärg med vit text, 12 px. Visar antal förslag som väntar |
+| Sök | `.m-input--compact`, 38 px hög, platshållare "Sök eller fråga Maya" |
+| Ladda upp underlag | Framhävd konturknapp, 38 px hög |
+| Konto | `.m-avatar`: rund, 38 px, mörk med vita initialer |
+
+Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--color-foreground`.
+
+## Knapp `.m-button`
+
+| Variant | Klass | Används till |
+|---|---|---|
+| Primär | `--primary` | Det som för arbetet framåt: Godkänn, Logga in. Högst en per rad eller kort |
+| Sekundär | `--secondary` | Jämbördiga alternativ: Granska |
+| Framhävd kontur | `--emphasis` | En viktig handling som inte får konkurrera med primärknappen: Ladda upp underlag, Använd en annan enhet |
+| Text | `--ghost` | Lågmälda handlingar: Ångra |
+| Ikon | `--icon` | Stegpilar. Kräver `aria-label` |
+
+| Egenskap | Primär | Sekundär | Framhävd kontur | Text |
+|---|---|---|---|---|
+| Bakgrund | `#1F6F5F` | vit | vit | genomskinlig |
+| Text | vit | `#12222E` | `#12222E` | `#1F6F5F` |
+| Kant | samma som bakgrund | `#B9C4CA` | `#12222E` | ingen |
+| Hover (*tillägg*) | bakgrund `#134A3F` | bakgrund `#F7F9FA` | bakgrund `#F7F9FA` | bakgrund `#E3F1EC` |
+
+| Storlek | Klass | Höjd | Text | Sidluft |
+|---|---|---|---|---|
+| Liten | (standard) | 36 | 13 / 600 | 12 |
+| Mellan | `--md` | minst 46 | 14 / 600 | 18 |
+| Stor | `--lg` | 52 | 16 / 600 | 18 |
+
+Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. `--block` ger full bredd.
+
+## Fält `.m-input`
+
+| Egenskap | Formulär | Kompakt (`--compact`) |
+|---|---|---|
+| Höjd | 46 | 38 |
+| Text | 15 | 13 |
+| Sidluft | 14 | 12 |
+| Bakgrund | vit | `#F7F9FA` |
+| Kant | 1 px `#B9C4CA` | 1 px `#B9C4CA` |
+| Platshållare | `#5F6E77` | `#5F6E77` |
+
+Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och är kopplad med `for`. Platshållaren ersätter aldrig etiketten.
+
+Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`.
+
+## Kort `.m-card`
+
+Vit yta, kant 1 px `--color-border`, hörn 12, ingen skugga.
+
+| Variant | Luft | Används till |
+|---|---|---|
+| Standard | 24 | Diagram, text, sammanfattningar |
+| `--compact` | 20 | Nyckeltal |
+| `--form` | 40, med skugga | Inloggningskortet. Högst 420 px brett |
+| `--flush` | 0 | Kort som innehåller en tabell |
+
+Kortrubriken är `.m-heading-card`. Rubrik och verktyg (periodval, filter) ligger på samma rad och radbryts vid behov.
+
+## Nyckeltal `.m-kpi`
+
+Ett kort per nyckeltal, överst på översikten.
+
+| Del | Utseende |
+|---|---|
+| Etikett | 13 / 500, `--color-foreground-muted` |
+| Tal | `.m-figure`, 28 px, radbryts aldrig |
+| Minigraf | 100 × 40, till höger om talet. Linje 2 px i `--color-chart-income` med en punkt på sista värdet, eller staplar för kvartal |
+| Bildtext | 11 px under grafen: perioden grafen visar, till exempel "jan–dec" |
+| Kommentar | 13 px, `--color-foreground-secondary`: vad talet bygger på |
+
+Minigrafen har `role="img"` och en `aria-label` som beskriver förloppet i ord. Samma text ligger som `title`.
+
+## Segmentväljare `.m-segmented`
+
+Väljer ett av få lägen, till exempel Månad, Kvartal, År.
+
+| Egenskap | Värde |
+|---|---|
+| Ram | Vit, kant 1 px `--color-border`, hörn 8, luft 3 |
+| Val | 30 px högt, 13 / 600, hörn 6, text `--color-foreground-secondary` |
+| Valt | Bakgrund `--color-selected`, vit text, `aria-pressed="true"` |
+| Hover (*tillägg*) | Bakgrund `--color-surface-subtle` |
+
+Gruppen har `role="group"` och en `aria-label`.
+
+## Filterflik `.m-tab`
+
+Filtrerar en lista. Varje flik visar sitt antal.
+
+| Egenskap | Värde |
+|---|---|
+| Form | Piller, 36 px högt, kant 1 px `--color-border`, 13 / 600 |
+| Antal | Samma storlek, vikt 500 |
+| Vald | Bakgrund och kant `--color-selected`, vit text, `aria-pressed="true"` |
+
+## Periodstegare `.m-stepper`
+
+Två ikonknappar med periodens namn emellan: ‹ december 2026 ›.
+
+- Etiketten är 14 / 600, minst 132 px bred så att pilarna inte flyttar sig, och har `aria-live="polite"`.
+- Pilen blir inaktiv när det inte finns fler perioder åt det hållet.
+- Används tillsammans med segmentväljaren: År visar tolv månader, Kvartal tre månader, Månad veckor.
+
+## Chip `.m-chip`
+
+Kort etikett för område eller status. 12 / 600, luft 3 × 10, piller.
+
+| Variant | Färger | Exempel |
+|---|---|---|
+| Neutral | `#EDF0F2` / `#33454F` | Bokföring, Lön, Moms |
+| `--success` | `#E3F1EC` / `#134A3F` | Bokförd, Godkänd |
+| `--warning` | `#FBEBD9` / `#7A3F0C` | Utkast |
+
+Status visas alltid med ord, aldrig bara med färg. "Godkänd" har dessutom en bock.
+
+Räknaren `.m-count` är en ruta på 36 px med hörn 8 och en siffra, för listan "Att hantera". Samma färger som chipen.
+
+## Säkerhet `.m-confidence`
+
+Visar hur säker Maya är på ett förslag.
+
+| Nivå | Visas som |
+|---|---|
+| Hög | ●●● Hög |
+| Medel | ●●○ Medel |
+| Låg | ●○○ Låg |
+
+Punkterna är 9 px i primärfärgen och dolda för skärmläsare. Ordet bär betydelsen. Ett förslag med låg säkerhet ska också säga varför i sin kommentar, till exempel "Fakturan saknas, ladda upp den."
+
+## Meddelande `.m-notice`
+
+Kort besked i direkt anslutning till det som hände. Bakgrund `--color-neutral-bg`, kant 1 px, hörn 8, luft 12 × 14, text 14 px, eventuell ikon 18 px till vänster. `role="status"`.
+
+Texten säger vad som hände och vad man kan göra: "Inloggningen avbröts. Inget har ändrats – försök igen när du vill."
+
+## Tabell `.m-table`
+
+| Del | Utseende |
+|---|---|
+| Cell | Luft 12 × 16, 14 px, ingen radbrytning, underkant 1 px `--color-border-subtle` |
+| Huvud | 12 / 600, `--color-foreground-muted`, bakgrund `--color-surface-subtle` |
+| Rad vid hover | Bakgrund `--color-surface-subtle` |
+| Sista raden | Ingen underkant |
+| Belopp | Högerställt (`.m-table__amount`), tabellsiffror, enheten i kolumnrubriken |
+| Rubrikcell i rad | `<th scope="row">` med titel i vikt 600 och en kommentar i 13 px under |
+
+Regler:
+
+- Riktig `<table>` med en rad i `<thead>` och `<th scope="col">`.
+- Kolumnbredder i procent på första raden.
+- `border-collapse: separate` med linjerna på cellerna.
+- Tabellen ligger i `.m-table-scroll` och har en minsta bredd, så att den rullar i sidled i stället för att tryckas ihop.
+- Underlag är en länk till filen. Saknas det står "Saknas" i varningsfärgen.
+
+## Diagram
+
+### Staplar, intäkter och kostnader
+
+| Del | Utseende |
+|---|---|
+| Rityta | 240 px hög, baslinje 1 px `--color-chart-axis`, tre stödlinjer i `--color-chart-grid` |
+| Stapel | Rundad överkant 4 px, rak mot baslinjen. 14 px bred per månad, bredare när perioden har färre staplar |
+| Par | Intäkter till vänster, kostnader till höger, 2 px emellan |
+| Axel | 12 px i `--color-foreground-muted`. Enheten står bara på översta värdet: "300 tkr" |
+| Teckenförklaring | Ovanför diagrammet, med periodens summa för intäkter, kostnader och resultat |
+
+- Axeln börjar alltid på noll och väljer ett jämnt maxvärde efter periodens högsta stapel.
+- Varje stapelpar har en `title` med exakta värden. Hela diagrammet har `role="img"` och en `aria-label`.
+- Text i diagram har textfärg, aldrig seriens färg.
+- Färgen följer serien: intäkter är alltid `--color-chart-income`, kostnader alltid `--color-chart-cost`.
+
+### Minigraf
+
+Se Nyckeltal. Linje 2 px, punkt med radie 4 och vit ring på sista värdet, ingen axel.
+
+## Godkännande
+
+Mönstret som bär hela produkten: Maya föreslår, användaren godkänner.
+
+**En rad i kön** visar område, förslaget med kommentar, kontering, underlag, säkerhet, belopp och beslut.
+
+| Läge | Beslutskolumnen |
+|---|---|
+| Väntar | Sekundär knapp "Granska" och primär knapp "Godkänn" |
+| Godkänd | Chip "Godkänd" med bock och textknappen "Ångra" |
+
+**Sammanfattningen** ovanför kön har:
+
+- Sektionsrubrik med antalet: "9 förslag väntar på ditt godkännande".
+- En mening om vad Maya har gjort, och löftet: "Inget bokförs, betalas eller skickas förrän du har godkänt."
+- Antal förslag per område.
+- Knappen "Godkänn alla med hög säkerhet (6)". Den tar aldrig med förslag med medel eller låg säkerhet.
+
+Regler:
+
+- Ett godkännande går alltid att ångra direkt.
+- Räknaren i toppmenyn och antalen i filterflikarna följer med när något godkänns.
+- Förslag som saknar underlag eller har låg säkerhet säger det i klartext.
+
+## Inloggning med passkey
+
+| Del           | Utseende                                                                           |
+| ------------- | ---------------------------------------------------------------------------------- |
+| Sida          | Ordmärke uppe till vänster, "Hjälp och support" till höger, bokföringslinjer bakom |
+| Kort          | `.m-card--form`, högst 420 px brett, centrerat                                     |
+| Rubrik        | `.m-heading-page` "Logga in", dubbellinje, en förklarande mening i 15 px           |
+| Huvudknapp    | Stor primärknapp "Logga in med passkey" med ikon                                   |
+| Andrahandsval | Framhävd konturknapp "Använd en annan enhet", med en rad under om vad det gäller   |
+| Under kortet  | "Ny på Maya? Skapa ett konto med passkey"                                          |
+
+Flödet:
+
+1. Huvudknappen öppnar enhetens egen dialogruta. Den ritas av webbläsaren eller systemet, inte av Maya.
+2. Bekräftad passkey leder till översikten.
+3. Avbruten inloggning visar ett meddelande i kortet. Inget fel, ingen röd färg.
+4. "Använd en annan enhet" ger QR-kod för mobilen eller säkerhetsnyckel.
+
+## Dialog `.m-overlay`
+
+Toning i `--color-overlay` över hela sidan med innehållet centrerat. Dialogen har `role="dialog"`, `aria-modal="true"` och en rubrik kopplad med `aria-labelledby`. Fokus flyttas in när den öppnas och tillbaka till knappen som öppnade den när den stängs. Esc stänger.
