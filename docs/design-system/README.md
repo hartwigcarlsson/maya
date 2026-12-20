@@ -102,21 +102,22 @@ Färgparet för intäkter och kostnader är kontrollerat för färgblindhet. Ser
 
 Uträknade värden mot WCAG 2.
 
-| Kombination | Kontrast |
-|---|---|
-| Text `#12222E` på vitt | 16,2:1 |
-| Sekundär text `#33454F` på vitt | 10,0:1 |
-| Dämpad text `#51616B` på vitt / på bakgrund | 6,4:1 / 5,9:1 |
-| Platshållare `#5F6E77` på dämpad yta | 5,0:1 |
-| Primär `#1F6F5F` mot vitt, åt båda håll | 6,0:1 |
-| Klart `#134A3F` på `#E3F1EC` | 8,7:1 |
-| Åtgärd `#7A3F0C` på `#FBEBD9` | 7,1:1 |
-| Fel `#86132B` på `#F9DDE0` / på vitt | 7,7:1 / 9,8:1 |
-| Felkant `#B91C3C` mot vitt | 6,4:1 |
-| Diagramfärger mot vitt | 4,0:1 och 3,8:1 |
+| Kombination                                         | Kontrast              |
+| --------------------------------------------------- | --------------------- |
+| Text `#12222E` på vitt                              | 16,2:1                |
+| Sekundär text `#33454F` på vitt                     | 10,0:1                |
+| Dämpad text `#51616B` på vitt / på bakgrund         | 6,4:1 / 5,9:1         |
+| Platshållare `#5F6E77` på dämpad yta                | 5,0:1                 |
+| Primär `#1F6F5F` mot vitt, åt båda håll             | 6,0:1                 |
+| Klart `#134A3F` på `#E3F1EC`                        | 8,7:1                 |
+| Åtgärd `#7A3F0C` på `#FBEBD9`                       | 7,1:1                 |
+| Fel `#86132B` på `#F9DDE0` / på vitt                | 7,7:1 / 9,8:1         |
+| Felkant `#B91C3C` mot vitt                          | 6,4:1                 |
+| Diagramfärger mot vitt                              | 4,0:1 och 3,8:1       |
 | Fältkant `#7C8B94` mot vitt / dämpad yta / bakgrund | 3,5:1 / 3,3:1 / 3,2:1 |
+| Text i inaktivt fält `#51616B` på `#EDF0F2`         | 5,6:1                 |
 
-All text klarar 4,5:1. Diagramfärgerna och fältkanten klarar 3:1.
+All text klarar 4,5:1. Diagramfärgerna och fältkanten klarar 3:1. Inaktiva knappar, segmentval och filterflikar tonas ned till 35 % opacitet och är undantagna från kraven. Text i ett inaktivt fält hålls ändå läsbar.
 
 ## Typografi
 
@@ -253,11 +254,11 @@ Följande finns inte i skisserna utan är tillägg i `components.css`:
 
 - Hover på knappar, segmentväljare, filterflikar och menylänkar. Skisserna hade bara hover på länkar.
 - Felfärgen. Ingen skiss visar ett fel eller en förfallen post.
+- Inaktiva lägen för fält, kryssrutor, segmentval och filterflikar, och hjälptexten under ett fält. Reglerna står under "Gemensamt" och "Fält" i `komponenter.md`.
 
 Ikonerna i skisserna var handritade, med linjebredd 1,8–2,4. Systemet använder Lucide med linjebredd 2 i stället.
 
 ## Öppna frågor
 
 - **Mörkt läge** är inte ritat.
-- **Inaktiva lägen** finns bara för knappar (35 % opacitet), inte för fält.
 - **Mobilmeny.** Toppmenyn radbryts men har ingen egen mobilvariant.

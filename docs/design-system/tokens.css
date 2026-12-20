@@ -141,6 +141,7 @@
   --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
+  --opacity-disabled: 0.35;
 }
 
 /* === COMPONENTS === */
@@ -175,6 +176,9 @@
   --input-bg-compact: #F7F9FA;
   --input-border: #7C8B94;
   --input-border-error: #B91C3C;
+  --input-bg-disabled: #EDF0F2;
+  --input-border-disabled: #D5DDE1;
+  --input-fg-disabled: #51616B;
   --input-fg: #12222E;
   --input-placeholder: #5F6E77;
   --input-font-size: 15px;

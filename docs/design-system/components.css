@@ -55,19 +55,19 @@
 .m-button--block { display: flex; width: 100%; }
 
 .m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
-.m-button--primary:hover { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
+.m-button--primary:hover:where(:not(:disabled)) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
 
 .m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
-.m-button--secondary:hover { background: var(--button-secondary-bg-hover); }
+.m-button--secondary:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
 
 .m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
-.m-button--emphasis:hover { background: var(--button-secondary-bg-hover); }
+.m-button--emphasis:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
 
 .m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
-.m-button--ghost:hover { background: var(--button-ghost-bg-hover); }
+.m-button--ghost:hover:where(:not(:disabled)) { background: var(--button-ghost-bg-hover); }
 
 .m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
-.m-button:disabled { opacity: 0.35; cursor: default; }
+.m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
 
 /* === Formulär === */
 .m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
@@ -88,9 +88,16 @@
 .m-input[aria-invalid="true"] { border-color: var(--input-border-error); }
 .m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
 .m-field__error svg { flex: none; margin-top: 1px; }
+.m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
 .m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
 .m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
 .m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
+
+/* Inaktivt fält: värdet ska gå att läsa, därför egna färger i stället för opacitet. */
+.m-input:disabled { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-fg-disabled); -webkit-text-fill-color: var(--input-fg-disabled); opacity: 1; cursor: default; }
+.m-input:disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.m-field:has(.m-input:disabled) .m-label,
+.m-check:has(input:disabled) { color: var(--color-foreground-muted); }
 
 /* === Kort === */
 .m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
@@ -132,13 +139,15 @@
 /* === Segmentväljare och filterflikar === */
 .m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
 .m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
-.m-segmented__item:hover { background: var(--color-surface-subtle); }
+.m-segmented__item:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
 .m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
 .m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
 .m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
-.m-tab:hover { background: var(--color-surface-subtle); }
+.m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
 .m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
 .m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+.m-segmented__item:disabled,
+.m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
 .m-stepper__label { min-width: 132px; text-align: center; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
 

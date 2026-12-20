@@ -8,7 +8,11 @@ Lägen märkta med *tillägg* finns inte i skisserna utan är härledda ur syste
 
 - **Fokus:** alla klickbara element får en ring på 2 px i `--color-ring` med 2 px avstånd, bara vid tangentbordsfokus (`:focus-visible`).
 - **Klickyta:** minst 36 px hög. Sidans huvudhandling är 46–52 px.
-- **Inaktiv knapp:** 35 % opacitet och `disabled`.
+- **Inaktivt läge** (*tillägg*): elementet har attributet `disabled`, går inte att klicka på och har ingen hover.
+  - Knappar, segmentval och filterflikar tonas ned till 35 % opacitet (`--opacity-disabled`).
+  - Fält tonas inte ned utan får egna färger, så att värdet går att läsa. Se "Fält".
+  - Säg varför. Det ska framgå av sammanhanget eller av en hjälptext vad som krävs för att elementet ska bli aktivt.
+  - Dölj inte ett fel bakom ett inaktivt läge. En primärknapp som inte går att använda för att ett fält är fel fyllt ska vara aktiv och visa felet vid klick.
 
 ## Toppmeny `.m-nav`
 
@@ -69,9 +73,25 @@ Kanten är `--color-border-field`. Den klarar 3:1 mot vitt, mot den dämpade yta
 
 Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och är kopplad med `for`. Platshållaren ersätter aldrig etiketten.
 
+**Hjälptext** (`.m-field__hint`, *tillägg*): 13 px i `--color-foreground-muted` under fältet, kopplad med `aria-describedby`.
+
+**Inaktivt fält** (*tillägg*). Fältet får `disabled`.
+
+| Egenskap | Värde |
+|---|---|
+| Bakgrund | `#EDF0F2` (`--input-bg-disabled`) |
+| Kant | 1 px `#D5DDE1` (`--input-border-disabled`) |
+| Text | `#51616B` (`--input-fg-disabled`), 5,6:1 mot bakgrunden |
+| Etikett | `--color-foreground-muted` |
+| Platshållare | Visas inte |
+
+- En hjälptext under fältet säger vad som krävs: "Villkoren kan ändras när du har valt en kund."
+- Ett inaktivt fält valideras inte och visar inget fel.
+- Ett låst värde är inte ett inaktivt fält. Det som inte går att ändra alls, till exempel uppgifterna i en bokförd verifikation, visas som text.
+
 **Ogiltigt fält.** Fältet får `aria-invalid="true"`, vilket ger kanten `--color-danger`. Under fältet står ett felmeddelande (`.m-field__error`): 13 px i `--color-danger-fg` med ikonen `circle-alert` på 16 px, kopplat till fältet med `aria-describedby`. Meddelandet säger vad som ska stå i fältet, inte bara att det är fel: "Organisationsnumret ska ha tio siffror."
 
-Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`.
+Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`. Inaktiv (*tillägg*): rutan får webbläsarens gråa utseende och texten `--color-foreground-muted`.
 
 ## Kort `.m-card`
 
@@ -110,6 +130,7 @@ Väljer ett av få lägen, till exempel Månad, Kvartal, År.
 | Val | 30 px högt, 13 / 600, hörn 6, text `--color-foreground-secondary` |
 | Valt | Bakgrund `--color-selected`, vit text, `aria-pressed="true"` |
 | Hover (*tillägg*) | Bakgrund `--color-surface-subtle` |
+| Inaktivt (*tillägg*) | 35 % opacitet, `disabled` |
 
 Gruppen har `role="group"` och en `aria-label`.
 
@@ -122,6 +143,7 @@ Filtrerar en lista. Varje flik visar sitt antal.
 | Form | Piller, 36 px högt, kant 1 px `--color-border`, skugga `--shadow-control`, 13 / 600 |
 | Antal | Samma storlek, vikt 500 |
 | Vald | Bakgrund och kant `--color-selected`, vit text, `aria-pressed="true"` |
+| Inaktiv (*tillägg*) | 35 % opacitet, `disabled`. Används när filtret inte har några träffar |
 
 ## Periodstegare `.m-stepper`
 
