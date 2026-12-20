@@ -16,7 +16,10 @@ leptos.workspace = true
 leptos_axum.workspace = true
 maya-app = { workspace = true, features = ["ssr"] }
 maya-core.workspace = true
+rmcp = { workspace = true, features = ["transport-streamable-http-server"] }
 rust-embed.workspace = true
+schemars.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
@@ -27,5 +30,6 @@ tracing-subscriber.workspace = true
 
 [dev-dependencies]
 reqwest.workspace = true
+rmcp = { workspace = true, features = ["client", "transport-streamable-http-client-reqwest"] }
 sqlx.workspace = true
 tempfile.workspace = true

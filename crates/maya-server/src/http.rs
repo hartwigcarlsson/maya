@@ -1,4 +1,6 @@
-//! HTTP-routern: sidorna, webbfilerna och `/healthz`.
+//! HTTP-routern: sidorna, webbfilerna, `/healthz` och `/mcp`.
+
+use std::net::SocketAddr;
 
 use axum::{
     Json, Router,
@@ -12,13 +14,14 @@ use leptos_axum::{LeptosRoutes, generate_route_list};
 use maya_app::{App, shell};
 use maya_core::{Database, system_status};
 use serde_json::json;
+use tokio_util::sync::CancellationToken;
 use tower_http::{
     LatencyUnit,
     trace::{DefaultOnResponse, TraceLayer},
 };
 use tracing::{Level, error, info_span};
 
-use crate::assets;
+use crate::{assets, mcp};
 
 #[derive(Clone, FromRef)]
 struct AppState {
@@ -26,7 +29,9 @@ struct AppState {
     leptos_options: LeptosOptions,
 }
 
-pub fn router(db: Database) -> Router {
+/// `address` är adressen som servern lyssnar på. Öppna MCP-sessioner stängs när `shutdown` avbryts.
+pub fn router(db: Database, address: SocketAddr, shutdown: &CancellationToken) -> Router {
+    let mcp = mcp::service(db.clone(), address, shutdown);
     let leptos_options = LeptosOptions::builder().output_name("maya").build();
     // Sidornas server functions når kärnan genom Leptos context.
     let provide_database = {
@@ -40,6 +45,7 @@ pub fn router(db: Database) -> Router {
 
     Router::new()
         .route("/healthz", get(healthz))
+        .route_service("/mcp", mcp)
         .leptos_routes_with_context(
             &state,
             generate_route_list(App),

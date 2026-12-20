@@ -283,7 +283,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-20 13:40",
+  "updated": "2026-12-20 13:42",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -317,7 +317,13 @@
     "5.4": "done",
     "5.5": "done",
     "5.6": "done",
-    "5.7": "done"
+    "5.7": "done",
+    "6.1": "done",
+    "6.2": "done",
+    "6.3": "done",
+    "6.4": "done",
+    "6.5": "done",
+    "6.6": "done"
   },
   "proofs": {
     "P1.1": {
@@ -811,6 +817,66 @@
         "at": "2026-12-20 13:40",
         "out": "test time::tests::stockholm_time_follows_daylight_saving ... ok\n\u003chtml lang=\"sv\">\n[felkod 0]"
       }
+    },
+    "P6.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:41",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest client_connects_without_session ... FAILED\ntest client_connects ... FAILED\nfailures:\n---- client_connects_without_session stdout ----\nthread 'client_connects_without_session' (205505) panicked at crates/maya-server/tests/mcp.rs:45:44:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\n---- client_connects stdout ----\nthread 'client_connects' (205504) panicked at crates/maya-server/tests/mcp.rs:24:10:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    client_connects\n    client_connects_without_session\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:42",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 3.86s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest client_connects ... ok\ntest client_connects_without_session ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s\n[felkod 0]"
+      }
+    },
+    "P6.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:41",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest system_status_tool_matches_the_database ... FAILED\ntest system_status_tool_hides_the_cause_of_an_error ... FAILED\nfailures:\n---- system_status_tool_matches_the_database stdout ----\nthread 'system_status_tool_matches_the_database' (205579) panicked at crates/maya-server/tests/mcp.rs:24:10:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- system_status_tool_hides_the_cause_of_an_error stdout ----\nthread 'system_status_tool_hides_the_cause_of_an_error' (205578) panicked at crates/maya-server/tests/mcp.rs:24:10:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\nfailures:\n    system_status_tool_hides_the_cause_of_an_error\n    system_status_tool_matches_the_database\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:42",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest system_status_tool_hides_the_cause_of_an_error ... ok\ntest system_status_tool_matches_the_database ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s\n[felkod 0]"
+      }
+    },
+    "P6.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:41",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest origin_check_covers_a_foreign_host_header ... FAILED\ntest origin_must_be_the_servers_own ... FAILED\nfailures:\n---- origin_check_covers_a_foreign_host_header stdout ----\nthread 'origin_check_covers_a_foreign_host_header' (205652) panicked at crates/maya-server/tests/mcp.rs:166:5:\nassertion `left == right` failed\n  left: 404\n right: 403\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n---- origin_must_be_the_servers_own stdout ----\nthread 'origin_must_be_the_servers_own' (205653) panicked at crates/maya-server/tests/mcp.rs:147:9:\nassertion `left == right` failed: None\n  left: 404\n right: 200\nfailures:\n    origin_check_covers_a_foreign_host_header\n    origin_must_be_the_servers_own\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:42",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 2 tests\ntest origin_check_covers_a_foreign_host_header ... ok\ntest origin_must_be_the_servers_own ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s\n[felkod 0]"
+      }
+    },
+    "P6.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:41",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 1 test\ntest only_system_status_is_exposed ... FAILED\nfailures:\n---- only_system_status_is_exposed stdout ----\nthread 'only_system_status_is_exposed' (205728) panicked at crates/maya-server/tests/mcp.rs:24:10:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    only_system_status_is_exposed\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:42",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 1 test\ntest only_system_status_is_exposed ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s\n[felkod 0]"
+      }
+    },
+    "P6.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-20 13:41",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 1 test\ntest shutdown_closes_mcp_sessions ... FAILED\nfailures:\n---- shutdown_closes_mcp_sessions stdout ----\nthread 'shutdown_closes_mcp_sessions' (205777) panicked at crates/maya-server/tests/mcp.rs:24:10:\ncalled `Result::unwrap()` on an `Err` value: TransportError { error: DynamicTransportError { transport_name: \"rmcp::transport::worker::WorkerTransport\u003crmcp::transport::streamable_http_client::StreamableHttpClientWorker\u003creqwest::async_impl::client::Client>>\", transport_type_id: TypeId(0x75ae5e0b885c6ad131b8c148e975481a), error: UnexpectedServerResponse(\"HTTP 404 Not Found: \u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cmeta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\u003clink rel=\\\"icon\\\" href=\\\"data:,\\\">\u003c!>\u003clink rel=\\\"modulepreload\\\" href=\\\"/pkg/maya.js\\\" cr\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nfailures:\n    shutdown_closes_mcp_sessions\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n[felkod 101]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-20 13:42",
+        "out": "Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/main.rs (target/debug/deps/maya-9f0fa7192b94e0ce)\n     Running tests/http.rs (target/debug/deps/http-a5691bb4f3c6417c)\n     Running tests/mcp.rs (target/debug/deps/mcp-2c604ae2cda9b15a)\nrunning 1 test\ntest shutdown_closes_mcp_sessions ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.05s\n[felkod 0]"
+      }
     }
   },
   "log": [
@@ -909,6 +975,18 @@
       "stage": 5,
       "kind": "Commit",
       "text": "Lägg till startsidan med systemstatus och 404-sidan"
+    },
+    {
+      "at": "2026-12-20 13:42",
+      "stage": 6,
+      "kind": "Händelse",
+      "text": "Provat baklänges: utan avslutet av MCP-sessioner faller P6.5, eftersom en ansluten klient håller kvar servern."
+    },
+    {
+      "at": "2026-12-20 13:42",
+      "stage": 6,
+      "kind": "Commit",
+      "text": "Lägg till MCP-endpointen med toolet system_status"
     }
   ]
 }

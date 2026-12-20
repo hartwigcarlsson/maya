@@ -1,10 +1,11 @@
-//! Programmet `maya`: webbgränssnitt, health check och databas i en process.
+//! Programmet `maya`: webbgränssnitt, MCP-server, health check och databas i en process.
 
 #![recursion_limit = "256"]
 
 mod assets;
 mod config;
 mod http;
+mod mcp;
 
 use std::{
     io::{self, IsTerminal},
@@ -89,7 +90,7 @@ async fn run(config: Config) -> Result<(), RunError> {
     );
 
     let shutdown = CancellationToken::new();
-    let server = axum::serve(listener, http::router(db.clone()))
+    let server = axum::serve(listener, http::router(db.clone(), address, &shutdown))
         .with_graceful_shutdown(shutdown.clone().cancelled_owned());
     let mut server = tokio::spawn(server.into_future());
 
