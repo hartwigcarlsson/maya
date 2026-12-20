@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – skisser till spec 002: Inloggning med passkeys</title>
+<style>
+/* Typsnitten läses från datorn eller från repot om de finns. Annars används systemets typsnitt. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: local("Inter"), url("../../public/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: local("Space Grotesk"), url("../../public/fonts/space-grotesk-latin.woff2") format("woff2"); }
+
+/* === Kopia av docs/design-system/tokens.css === */
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-white: #FFFFFF;
+  --primitive-color-slate-50: #F7F9FA;
+  --primitive-color-slate-100: #F4F6F7;
+  --primitive-color-slate-150: #EDF0F2;
+  --primitive-color-slate-200: #E4E9EC;
+  --primitive-color-slate-300: #D5DDE1;
+  --primitive-color-slate-400: #B9C4CA;
+  --primitive-color-slate-450: #7C8B94;
+  --primitive-color-slate-500: #5F6E77;
+  --primitive-color-slate-600: #51616B;
+  --primitive-color-slate-700: #33454F;
+  --primitive-color-slate-900: #12222E;
+  --primitive-color-green-100: #E3F1EC;
+  --primitive-color-green-600: #1F6F5F;
+  --primitive-color-green-700: #134A3F;
+  --primitive-color-amber-100: #FBEBD9;
+  --primitive-color-amber-800: #7A3F0C;
+  --primitive-color-red-100: #F9DDE0;
+  --primitive-color-red-600: #B91C3C;
+  --primitive-color-red-800: #86132B;
+  --primitive-color-data-teal: #0B8F78;
+  --primitive-color-data-orange: #C96A1B;
+  --primitive-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --primitive-font-body: Inter, system-ui, sans-serif;
+  --primitive-fontSize-11: 11px;
+  --primitive-fontSize-12: 12px;
+  --primitive-fontSize-13: 13px;
+  --primitive-fontSize-14: 14px;
+  --primitive-fontSize-15: 15px;
+  --primitive-fontSize-16: 16px;
+  --primitive-fontSize-18: 18px;
+  --primitive-fontSize-24: 24px;
+  --primitive-fontSize-26: 26px;
+  --primitive-fontSize-28: 28px;
+  --primitive-fontSize-32: 32px;
+  --primitive-fontWeight-regular: 400;
+  --primitive-fontWeight-medium: 500;
+  --primitive-fontWeight-semibold: 600;
+  --primitive-fontWeight-bold: 700;
+  --primitive-lineHeight-tight: 1.1;
+  --primitive-lineHeight-snug: 1.2;
+  --primitive-lineHeight-normal: 1.45;
+  --primitive-lineHeight-relaxed: 1.5;
+  --primitive-letterSpacing-display: -0.02em;
+  --primitive-space-2: 2px;
+  --primitive-space-4: 4px;
+  --primitive-space-6: 6px;
+  --primitive-space-8: 8px;
+  --primitive-space-10: 10px;
+  --primitive-space-12: 12px;
+  --primitive-space-14: 14px;
+  --primitive-space-16: 16px;
+  --primitive-space-20: 20px;
+  --primitive-space-24: 24px;
+  --primitive-space-28: 28px;
+  --primitive-space-32: 32px;
+  --primitive-space-40: 40px;
+  --primitive-radius-3: 3px;
+  --primitive-radius-4: 4px;
+  --primitive-radius-6: 6px;
+  --primitive-radius-8: 8px;
+  --primitive-radius-12: 12px;
+  --primitive-radius-full: 999px;
+  --primitive-size-30: 30px;
+  --primitive-size-36: 36px;
+  --primitive-size-38: 38px;
+  --primitive-size-46: 46px;
+  --primitive-size-48: 48px;
+  --primitive-size-52: 52px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7F9FA;
+  --color-foreground: #12222E;
+  --color-foreground-secondary: #33454F;
+  --color-foreground-muted: #51616B;
+  --color-placeholder: #5F6E77;
+  --color-border: #D5DDE1;
+  --color-border-subtle: #E4E9EC;
+  --color-border-strong: #B9C4CA;
+  --color-border-field: #7C8B94;
+  --color-border-emphasis: #12222E;
+  --color-primary: #1F6F5F;
+  --color-primary-hover: #134A3F;
+  --color-primary-foreground: #FFFFFF;
+  --color-link: #1F6F5F;
+  --color-link-hover: #134A3F;
+  --color-ring: #1F6F5F;
+  --color-selected: #12222E;
+  --color-selected-foreground: #FFFFFF;
+  --color-success-bg: #E3F1EC;
+  --color-success-fg: #134A3F;
+  --color-warning-bg: #FBEBD9;
+  --color-warning-fg: #7A3F0C;
+  --color-danger: #B91C3C;
+  --color-danger-bg: #F9DDE0;
+  --color-danger-fg: #86132B;
+  --color-neutral-bg: #EDF0F2;
+  --color-neutral-fg: #33454F;
+  --color-overlay: rgba(18, 34, 46, 0.55);
+  --color-chart-income: #0B8F78;
+  --color-chart-cost: #C96A1B;
+  --color-chart-grid: #E4E9EC;
+  --color-chart-axis: #B9C4CA;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-figure: 'Space Grotesk', system-ui, sans-serif;
+  --font-text: Inter, system-ui, sans-serif;
+  --text-caption: 11px;
+  --text-label: 12px;
+  --text-meta: 13px;
+  --text-body: 14px;
+  --text-form: 15px;
+  --text-heading-card: 18px;
+  --text-heading-section: 26px;
+  --text-heading-page: 32px;
+  --text-figure: 28px;
+  --text-wordmark: 24px;
+  --space-page-x: 32px;
+  --space-page-top: 28px;
+  --space-page-bottom: 40px;
+  --space-section-gap: 16px;
+  --space-stack: 8px;
+  --space-inline: 8px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-bar: 4px;
+  --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --opacity-disabled: 0.35;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-radius: 8px;
+  --button-font-weight: 600;
+  --button-height-sm: 36px;
+  --button-height-md: 46px;
+  --button-height-lg: 52px;
+  --button-font-size-sm: 13px;
+  --button-font-size-md: 14px;
+  --button-font-size-lg: 16px;
+  --button-padding-x-sm: 12px;
+  --button-padding-x-md: 18px;
+  --button-primary-bg: #1F6F5F;
+  --button-primary-bg-hover: #134A3F;
+  --button-primary-fg: #FFFFFF;
+  --button-primary-shadow: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --button-secondary-bg: #FFFFFF;
+  --button-secondary-bg-hover: #F7F9FA;
+  --button-secondary-fg: #12222E;
+  --button-secondary-border: #B9C4CA;
+  --button-secondary-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --button-emphasis-border: #12222E;
+  --button-ghost-fg: #1F6F5F;
+  --button-ghost-bg-hover: #E3F1EC;
+  --input-height: 46px;
+  --input-height-compact: 38px;
+  --input-padding-x: 14px;
+  --input-radius: 8px;
+  --input-bg: #FFFFFF;
+  --input-bg-compact: #F7F9FA;
+  --input-border: #7C8B94;
+  --input-border-error: #B91C3C;
+  --input-bg-disabled: #EDF0F2;
+  --input-border-disabled: #D5DDE1;
+  --input-fg-disabled: #51616B;
+  --input-fg: #12222E;
+  --input-placeholder: #5F6E77;
+  --input-font-size: 15px;
+  --card-bg: #FFFFFF;
+  --card-border: #E4E9EC;
+  --card-shadow: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --card-radius: 12px;
+  --card-padding: 24px;
+  --card-padding-compact: 20px;
+  --card-padding-form: 40px;
+  --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --nav-bg: #FFFFFF;
+  --nav-border: #D5DDE1;
+  --nav-shadow: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --nav-padding-x: 32px;
+  --nav-link-padding: 20px 10px;
+  --nav-link-fg: #33454F;
+  --nav-link-fg-active: #12222E;
+  --nav-link-indicator: inset 0 -2px 0 #1F6F5F;
+  --nav-badge-bg: #1F6F5F;
+  --nav-badge-fg: #FFFFFF;
+  --table-cell-padding: 12px 16px;
+  --table-font-size: 14px;
+  --table-head-font-size: 12px;
+  --table-head-fg: #51616B;
+  --table-head-bg: #F7F9FA;
+  --table-row-border: #E4E9EC;
+  --table-row-bg-hover: #F7F9FA;
+  --chip-padding: 3px 10px;
+  --chip-radius: 999px;
+  --chip-font-size: 12px;
+  --chip-font-weight: 600;
+  --segmented-padding: 3px;
+  --segmented-gap: 2px;
+  --segmented-radius: 8px;
+  --segmented-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --segmented-item-height: 30px;
+  --segmented-item-radius: 6px;
+  --segmented-item-padding-x: 14px;
+  --segmented-item-fg: #33454F;
+  --segmented-item-bg-selected: #12222E;
+  --segmented-item-fg-selected: #FFFFFF;
+  --chart-plot-height: 240px;
+  --chart-bar-radius: 4px 4px 0 0;
+  --chart-bar-gap: 2px;
+  --chart-line-width: 2px;
+  --chart-label-font-size: 12px;
+  --chart-label-fg: #51616B;
+}
+
+/* === Kopia av docs/design-system/components.css === */
+/* Maya – Nordisk ljus. Referens-CSS för komponenterna.
+   Kräver tokens.css. Alla värden kommer från tokens, inga hårdkodade färger. */
+
+/* === Bas === */
+.m-root {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: var(--primitive-lineHeight-normal);
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.m-root a { color: var(--color-link); text-decoration: none; }
+.m-root a:hover { color: var(--color-link-hover); }
+.m-root :is(a, button, input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.m-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* === Rubriker och siffror === */
+.m-heading-page,
+.m-heading-section,
+.m-heading-card,
+.m-figure {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--primitive-fontWeight-semibold);
+}
+.m-heading-page { font-size: var(--text-heading-page); line-height: var(--primitive-lineHeight-tight); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-section { font-size: var(--text-heading-section); line-height: var(--primitive-lineHeight-snug); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-card { font-size: var(--text-heading-card); }
+.m-figure { font-size: var(--text-figure); letter-spacing: var(--primitive-letterSpacing-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-wordmark { font-family: var(--font-heading); font-weight: var(--primitive-fontWeight-bold); font-size: var(--text-wordmark); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-rule-double { height: 3px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+
+/* === Knappar === */
+.m-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--primitive-space-8);
+  height: var(--button-height-sm);
+  padding: 0 var(--button-padding-x-sm);
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  font: inherit;
+  font-size: var(--button-font-size-sm);
+  font-weight: var(--button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.m-button--md { min-height: var(--button-height-md); height: auto; padding: var(--primitive-space-8) var(--button-padding-x-md); font-size: var(--button-font-size-md); }
+.m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
+.m-button--block { display: flex; width: 100%; }
+
+.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
+.m-button--primary:hover:where(:not(:disabled)) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
+
+.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--secondary:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--emphasis:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
+.m-button--ghost:hover:where(:not(:disabled)) { background: var(--button-ghost-bg-hover); }
+
+.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* === Formulär === */
+.m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-label { font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); }
+.m-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 var(--input-padding-x);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font: inherit;
+  font-size: var(--input-font-size);
+}
+.m-input::placeholder { color: var(--input-placeholder); }
+.m-input[aria-invalid="true"] { border-color: var(--input-border-error); }
+.m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
+.m-field__error svg { flex: none; margin-top: 1px; }
+.m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+.m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
+.m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
+.m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
+
+/* Inaktivt fält: värdet ska gå att läsa, därför egna färger i stället för opacitet. */
+.m-input:disabled { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-fg-disabled); -webkit-text-fill-color: var(--input-fg-disabled); opacity: 1; cursor: default; }
+.m-input:disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.m-field:has(.m-input:disabled) .m-label,
+.m-check:has(input:disabled) { color: var(--color-foreground-muted); }
+
+/* === Kort === */
+.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
+.m-card--compact { padding: var(--card-padding-compact); }
+.m-card--form { padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
+.m-card--flush { padding: 0; overflow: hidden; }
+
+/* === Nyckeltal === */
+.m-kpi { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-kpi__label { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.m-kpi__row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-16); }
+.m-kpi__spark { display: flex; flex-direction: column; align-items: flex-end; gap: var(--primitive-space-2); font-size: var(--text-caption); color: var(--color-foreground-muted); }
+.m-kpi__note { font-size: var(--text-meta); color: var(--color-foreground-secondary); }
+
+/* === Toppmeny === */
+.m-nav { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); box-shadow: var(--nav-shadow); }
+.m-nav__links { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-4); flex-grow: 1; }
+.m-root .m-nav__link { display: flex; align-items: center; gap: var(--primitive-space-8); padding: var(--nav-link-padding); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); color: var(--nav-link-fg); }
+.m-root .m-nav__link:hover { color: var(--nav-link-fg-active); }
+.m-root .m-nav__link[aria-current="page"] { font-weight: var(--primitive-fontWeight-semibold); color: var(--nav-link-fg-active); box-shadow: var(--nav-link-indicator); }
+.m-nav__badge { padding: 1px var(--primitive-space-8); border-radius: var(--radius-pill); background: var(--nav-badge-bg); color: var(--nav-badge-fg); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); }
+.m-avatar { width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--color-selected); color: var(--color-selected-foreground); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+
+/* === Chips och status === */
+.m-chip { display: inline-flex; align-items: center; gap: var(--primitive-space-6); padding: var(--chip-padding); border-radius: var(--chip-radius); font-size: var(--chip-font-size); font-weight: var(--chip-font-weight); background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.m-chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.m-chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-chip--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-count { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); font-size: var(--text-form); font-weight: var(--primitive-fontWeight-semibold); }
+.m-count--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-count--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-text-danger { color: var(--color-danger-fg); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence { display: inline-flex; align-items: center; gap: var(--primitive-space-8); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence__dots { font-size: 9px; letter-spacing: 2px; color: var(--color-primary); }
+.m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
+.m-notice svg { flex: none; margin-top: 1px; }
+.m-notice--danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-fg); }
+
+/* === Segmentväljare och filterflikar === */
+.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
+.m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-segmented__item:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
+.m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+.m-segmented__item:disabled,
+.m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
+.m-stepper__label { min-width: 132px; text-align: center; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
+
+/* === Tabell === */
+.m-table-scroll { overflow-x: auto; }
+.m-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-variant-numeric: tabular-nums; }
+.m-table th,
+.m-table td { padding: var(--table-cell-padding); text-align: left; font-size: var(--table-font-size); font-weight: var(--primitive-fontWeight-regular); border-bottom: 1px solid var(--table-row-border); white-space: nowrap; vertical-align: middle; }
+.m-table thead th { font-size: var(--table-head-font-size); font-weight: var(--primitive-fontWeight-semibold); color: var(--table-head-fg); background: var(--table-head-bg); }
+.m-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.m-table tbody tr:hover :is(th, td) { background: var(--table-row-bg-hover); }
+.m-table .m-table__amount { text-align: right; }
+.m-table .m-table__wrap { white-space: normal; }
+.m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
+.m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+
+/* === Diagram === */
+.m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }
+.m-legend__item { display: flex; align-items: center; gap: var(--primitive-space-8); }
+.m-legend__item strong { color: var(--color-foreground); font-weight: var(--primitive-fontWeight-semibold); }
+.m-legend__swatch { width: 10px; height: 10px; border-radius: var(--primitive-radius-3); }
+.m-legend__swatch--income, .m-bar--income { background: var(--color-chart-income); }
+.m-legend__swatch--cost, .m-bar--cost { background: var(--color-chart-cost); }
+.m-chart { display: flex; gap: var(--primitive-space-12); }
+.m-chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--chart-plot-height) + 16px); margin-top: -8px; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); text-align: right; font-variant-numeric: tabular-nums; }
+.m-chart__body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.m-chart__plot { height: var(--chart-plot-height); display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 1px solid var(--color-chart-axis); background-image: repeating-linear-gradient(to bottom, var(--color-chart-grid) 0, var(--color-chart-grid) 1px, transparent 1px, transparent calc(var(--chart-plot-height) / 3)); }
+.m-chart__group { display: flex; align-items: flex-end; gap: var(--chart-bar-gap); }
+.m-bar { width: 14px; border-radius: var(--chart-bar-radius); }
+.m-chart__labels { display: flex; justify-content: space-around; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); }
+.m-chart__labels span { width: 44px; text-align: center; }
+.m-spark__line { fill: none; stroke: var(--color-chart-income); stroke-width: var(--chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+.m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
+
+/* === Dialog === */
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+
+/* === Sidlayout === */
+.m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }
+.m-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-section-gap); }
+.m-ledger-lines { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--color-border-subtle) 39px, var(--color-border-subtle) 40px); }
+
+/* === Bara för skissfilen: dokumentet runt skisserna === */
+.sk-doc { box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: var(--primitive-space-40) var(--space-page-x) var(--primitive-space-40); display: flex; flex-direction: column; gap: var(--primitive-space-40); }
+.sk-intro { display: flex; flex-direction: column; gap: var(--primitive-space-14); max-width: 760px; }
+.sk-intro p, .sk-alt__lead { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); }
+.sk-meta { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-alt { display: flex; flex-direction: column; gap: var(--primitive-space-16); padding-top: var(--primitive-space-32); border-top: 1px solid var(--color-border); }
+.sk-alt__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-alt__lead { max-width: 760px; }
+.sk-pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-pros h3 { margin: 0 0 var(--primitive-space-8); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-pros ul, .sk-list { margin: 0; padding-left: var(--primitive-space-20); display: flex; flex-direction: column; gap: var(--primitive-space-6); color: var(--color-foreground-secondary); }
+.sk-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: var(--space-section-gap); align-items: stretch; }
+.sk-frame { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); overflow: hidden; background: var(--color-background); }
+.sk-frame--wide { grid-column: 1 / -1; }
+.sk-frames--two { grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr)); }
+.sk-frame__cap { padding: var(--primitive-space-8) var(--primitive-space-16); border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-toc { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.sk-terminal { margin: 0; padding: var(--primitive-space-20) var(--primitive-space-16); flex-grow: 1; background: var(--color-foreground); color: var(--color-surface); font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: var(--text-label); line-height: var(--primitive-lineHeight-relaxed); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* === Bara för skissfilen: sidornas egen layout, det som i appen hamnar i style/main.css === */
+.sk-nav { padding-block: var(--primitive-space-12); }
+.sk-nav--links { padding-block: 0; }
+.sk-nav__account { display: flex; align-items: center; gap: var(--primitive-space-12); margin-left: auto; padding: var(--primitive-space-10) 0; }
+.m-root a.m-avatar { display: inline-flex; align-items: center; justify-content: center; color: var(--color-selected-foreground); }
+.sk-login { flex-grow: 1; display: flex; flex-direction: column; align-items: center; gap: var(--primitive-space-20); padding: var(--primitive-space-32) var(--primitive-space-24) var(--primitive-space-40); }
+.sk-login .m-card--form { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-login--wide .m-card--form { max-width: 560px; }
+.sk-stack { display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+.sk-text { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); }
+.sk-below { margin: 0; text-align: center; color: var(--color-foreground-secondary); }
+.m-root .sk-below a, .m-root .sk-text a { text-decoration: underline; }
+.sk-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-section-gap); margin: 0; }
+.sk-values dt { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.sk-values dd { margin: var(--primitive-space-4) 0 0; font-size: var(--text-form); overflow-wrap: anywhere; }
+.sk-card-stack { display: flex; flex-direction: column; gap: var(--primitive-space-16); }
+.sk-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); min-height: var(--primitive-space-24); }
+.m-card--flush .sk-card-head { padding: var(--primitive-space-20) var(--card-padding) var(--primitive-space-16); }
+.sk-card-foot { margin: 0; padding: var(--primitive-space-12) var(--primitive-space-16) var(--primitive-space-16); border-top: 1px solid var(--color-border-subtle); }
+.sk-table { min-width: 560px; }
+.sk-code-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-dialog-stage { flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-32) var(--primitive-space-24); background: var(--color-overlay); }
+.sk-dialog { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+.sk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--primitive-space-8); }
+.sk-steps { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6) var(--primitive-space-12); margin: 0; padding: 0; list-style: none; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-steps li { display: flex; align-items: center; gap: var(--primitive-space-6); }
+.sk-steps [aria-current="step"] { color: var(--color-foreground); }
+.sk-steps [aria-current="step"] .m-chip { background: var(--color-selected); color: var(--color-selected-foreground); }
+.sk-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: var(--primitive-space-24) var(--primitive-space-40); align-items: start; }
+.sk-passkeys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-passkey { display: flex; flex-direction: column; gap: var(--primitive-space-12); }
+.sk-rows { margin: 0; padding: 0; list-style: none; }
+.sk-rows li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-8) var(--primitive-space-16); padding: var(--primitive-space-14) 0; border-top: 1px solid var(--color-border-subtle); }
+.sk-rows__main { display: flex; flex-direction: column; gap: var(--primitive-space-2); min-width: 0; }
+.sk-strong { font-weight: var(--primitive-fontWeight-semibold); }
+.sk-muted { font-size: var(--text-meta); color: var(--color-foreground-muted); }
+.sk-ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@container (max-width: 480px) {
+  .m-nav { padding-inline: var(--primitive-space-16); }
+  .m-page { padding-inline: var(--primitive-space-16); }
+  .sk-login { padding: var(--primitive-space-24) var(--primitive-space-16) var(--primitive-space-32); }
+  .sk-login .m-card--form { padding: var(--card-padding); }
+  .sk-dialog-stage { padding: var(--primitive-space-24) var(--primitive-space-16); }
+}
+@media (max-width: 480px) {
+  .sk-doc { padding-inline: var(--primitive-space-16); }
+}
+/* Granskning med ui-ux-pro-max 2026-12-20: terminalen sträcks inte ut, toppmenyn håller en rad,
+   tabellen blir rader under varandra på smal skärm (W24) och fokus visas i dialogen (W22). */
+.sk-frame--terminal { align-self: start; }
+.sk-focus { outline: var(--focus-ring-width) solid var(--color-ring); outline-offset: var(--focus-ring-offset); }
+@container (max-width: 480px) {
+  .sk-nav--links { flex-wrap: nowrap; column-gap: var(--primitive-space-12); }
+  .sk-nav--links .sk-nav__account { gap: var(--primitive-space-8); }
+}
+@container (max-width: 560px) {
+  .sk-table--stack { min-width: 0; }
+  .sk-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sk-table--stack tr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--primitive-space-14) var(--primitive-space-16); border-bottom: 1px solid var(--table-row-border); }
+  .sk-table--stack tbody tr:last-child { border-bottom: 0; }
+  .sk-table--stack :is(th, td) { display: block; padding: 0; border: 0; white-space: normal; }
+  .sk-table--stack th { grid-column: 1 / -1; }
+  .sk-table--stack td[data-label] { grid-column: 1; font-size: var(--text-meta); color: var(--color-foreground-secondary); }
+  .sk-table--stack td[data-label]::before { content: attr(data-label) " "; color: var(--color-foreground-muted); }
+  .sk-table--stack td.m-table__amount { grid-column: 2; grid-row: 2 / span 2; }
+}
+</style>
+</head>
+<body class="m-root">
+
+<!-- Ikoner från Lucide: fingerprint, circle-alert, check, plus. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-fingerprint" viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+</svg>
+
+<main class="sk-doc">
+
+  <div class="sk-intro">
+    <span class="sk-meta">Skisser till spec 002 · 2026-12-20</span>
+    <h1 class="m-heading-page">Skapa konto och sidan Konto</h1>
+    <div class="m-rule-double" aria-hidden="true"></div>
+    <p>Spec 002 inför två saker som inte är skissade förut: flödet där en engångskod blir ett konto eller en ny passkey, och sidan Konto där användaren sköter sina passkeys. Här är fem sätt att lägga upp dem. Sidan <code>/logga-in</code> följer redan designsystemet och är densamma i alla alternativ, om inget annat sägs.</p>
+    <p>Dialogrutan där passkeyn väljs eller skapas ritas av webbläsaren och syns inte i skisserna. Uppgifterna är påhittade.</p>
+    <nav class="sk-toc" aria-label="Alternativ">
+      <a class="m-tab" href="#a">A · Stegvis i kortet</a>
+      <a class="m-tab" href="#b">B · Länk med koden</a>
+      <a class="m-tab" href="#c">C · Guide i fyra steg</a>
+      <a class="m-tab" href="#d">D · Två ingångar</a>
+      <a class="m-tab" href="#e">E · Två kolumner</a>
+    </nav>
+  </div>
+
+  <section class="m-card sk-stack" aria-labelledby="rek">
+    <h2 class="m-heading-card" id="rek">Rekommendation: B · Länk med koden, landar på Konto</h2>
+    <p class="sk-text">B har minst att skriva och minst att bygga utöver specen. Koden följer med länken från terminalen, så den som startar Maya klickar en gång och fyller i namn och e-postadress. Efter registreringen hamnar användaren på Konto, där rådet om en passkey till står bredvid knappen som lägger till den. Allt ryms i designsystemets inloggningskort och i komponenter som redan finns. A är samma layout utan de två genvägarna och går att välja om koden inte ska stå i en länk.</p>
+  </section>
+
+  <!-- ================= A ================= -->
+  <section class="sk-alt" id="a" aria-labelledby="a-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="a-h">A · Stegvis i inloggningskortet</h2><span class="m-chip">Specen som den står</span></div>
+    <p class="sk-alt__lead">Samma kort som inloggningen. Först koden, sedan namn och e-postadress, sedan webbläsarens dialog. Efter registreringen kommer användaren till startsidan. Konto är en sida med uppgifterna i ett kort och passkeys i en tabell, och en dialog bekräftar borttagning. Toppmenyn visar namnet som länk.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul>
+        <li>Ligger närmast designsystemets inloggning. Inga nya komponenter.</li>
+        <li>Ett fält i taget. Sidan vet vad koden gäller innan den frågar efter något mer.</li>
+        <li>Tabellen följer mönstret för listor i resten av Maya.</li>
+      </ul></div>
+      <div><h3>Talar emot</h3><ul>
+        <li>Tolv tecken ska skrivas av från terminalen, och kodsteget är ett extra klick.</li>
+        <li>Användaren landar på Systemstatus med en enda passkey och får inget råd om en reserv.</li>
+        <li>Tabellen rullar i sidled på en telefon, så "Ta bort" hamnar utanför skärmen.</li>
+      </ul></div>
+    </div>
+    <div class="sk-frames">
+      <div class="sk-frame">
+        <div class="sk-frame__cap">1 · /skapa-konto – engångskoden</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Skapa konto</div><div class="m-rule-double" aria-hidden="true"></div></div>
+            <div class="m-field"><label class="m-label" for="a1-kod">Engångskod</label><input class="m-input" id="a1-kod" type="text" value="7kqm 4xpd r2ht"></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button">Fortsätt</button>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">2 · /skapa-konto – uppgifterna, koden gäller ett nytt konto</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Skapa konto</div><div class="m-rule-double" aria-hidden="true"></div></div>
+            <div class="m-field"><label class="m-label" for="a2-namn">Namn</label><input class="m-input" id="a2-namn" type="text" value="Anna Lindqvist"></div>
+            <div class="m-field"><label class="m-label" for="a2-epost">E-postadress</label><input class="m-input" id="a2-epost" type="email" value="anna@lindqvistbyra.se"></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Skapa konto med passkey</button>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">3 · Dialogen före borttagning</div>
+        <div class="sk-dialog-stage">
+          <div class="m-card sk-dialog" role="group" aria-label="Skiss av dialogen">
+            <div class="m-heading-card">Ta bort passkeyn Firefox på Linux?</div>
+            <p class="sk-text">Du kan inte längre logga in med den, och de sessioner som loggade in med den avslutas. Passkeyn ligger kvar på enheten tills du tar bort den där.</p>
+            <div class="sk-actions"><button class="m-button m-button--secondary sk-focus" type="button">Avbryt</button><button class="m-button m-button--primary" type="button">Ta bort passkey</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">4 · /konto</div>
+        <header class="m-nav sk-nav sk-nav--links">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A"><a class="m-nav__link" href="#a">Systemstatus</a></nav>
+          <div class="sk-nav__account"><a href="#a" aria-current="page" class="sk-strong">Anna Lindqvist</a><button class="m-button m-button--secondary" type="button">Logga ut</button></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Konto</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-card">
+            <dl class="sk-values">
+              <div><dt>Namn</dt><dd>Anna Lindqvist</dd></div>
+              <div><dt>E-postadress</dt><dd>anna@lindqvistbyra.se</dd></div>
+              <div><dt>Kontot skapades</dt><dd class="m-num">2026-12-20 14:32</dd></div>
+            </dl>
+          </div>
+          <div class="m-card m-card--flush">
+            <div class="sk-card-head"><div class="m-heading-card">Passkeys</div><button class="m-button m-button--primary" type="button">Lägg till passkey</button></div>
+            <div class="m-table-scroll">
+              <table class="m-table sk-table">
+                <thead><tr><th scope="col" style="width: 40%">Passkey</th><th scope="col" style="width: 22%">Skapad</th><th scope="col" style="width: 22%">Senast använd</th><th scope="col" style="width: 16%"></th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><span class="m-table__title">Firefox på Linux</span></th><td>2026-12-20 14:32</td><td>2026-12-22 08:05</td><td class="m-table__amount"><button class="m-button m-button--secondary" type="button">Ta bort</button></td></tr>
+                  <tr><th scope="row"><span class="m-table__title">Safari på iPhone</span></th><td>2026-12-20 14:41</td><td>2026-12-21 19:12</td><td class="m-table__amount"><button class="m-button m-button--secondary" type="button">Ta bort</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= B ================= -->
+  <section class="sk-alt" id="b" aria-labelledby="b-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="b-h">B · Länk med koden, landar på Konto</h2><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Rekommenderas</span></div>
+    <p class="sk-alt__lead">Servern skriver en länk där koden följer med efter <code>#</code>. Sidan läser koden, kontrollerar den och visar direkt rätt formulär i samma kort. Den som skriver adressen för hand får fältet Engångskod som i A. Efter registreringen kommer användaren till Konto, som bekräftar det som hände och föreslår en passkey till. Toppmenyn har designsystemets runda kontoknapp med initialer.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul>
+        <li>Ett klick i terminalen i stället för tolv tecken. Formuläret visas utan kodsteg.</li>
+        <li>Rådet om en reserv står där knappen finns, i stället för i en egen guide.</li>
+        <li>Samma kort och samma komponenter som inloggningen. Lite att bygga utöver A.</li>
+        <li>Det som står efter <code>#</code> skickas aldrig till servern och hamnar inte i någon logg.</li>
+      </ul></div>
+      <div><h3>Talar emot</h3><ul>
+        <li>Koden ligger i webbläsarens historik tills den är använd eller har gått ut. Sidan bör ta bort den ur adressfältet när den är läst.</li>
+        <li>Ett nytt konto landar på Konto och inte på startsidan. Det är ett klick till för den som vill vidare.</li>
+        <li>Två sätt att komma in på sidan, länk och fält, ska fungera och testas.</li>
+        <li>På en telefon blir tabellen på Konto rader under varandra. Den varianten av tabellen finns inte i designsystemet än och behöver läggas till där.</li>
+      </ul></div>
+    </div>
+    <div class="sk-frames">
+      <div class="sk-frame sk-frame--terminal">
+        <div class="sk-frame__cap">1 · Terminalen vid första start, enligt K4</div>
+<pre class="sk-terminal">Maya har inget konto ännu. Skapa det första på
+  http://localhost:3000/skapa-konto#7KQM-4XPD-R2HT
+Engångskoden 7KQM-4XPD-R2HT gäller till 2026-12-20 15:32.
+En ny kod får du med: maya registration-code</pre>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">2 · /skapa-konto, öppnad från länken</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Skapa konto</div><div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">Fyll i dina uppgifter. Sedan sparar du en passkey på den här enheten.</p></div>
+            <div class="m-notice sk-code-row" role="status"><span>Engångskoden <span class="m-num sk-strong">7KQM-4XPD-R2HT</span> gäller till 15:32.</span><a href="#b">Byt kod</a></div>
+            <div class="m-field"><label class="m-label" for="b2-namn">Namn</label><input class="m-input" id="b2-namn" type="text" value="Anna Lindqvist"></div>
+            <div class="m-field"><label class="m-label" for="b2-epost">E-postadress</label><input class="m-input" id="b2-epost" type="email" value="anna@lindqvistbyra.se" aria-describedby="b2-epost-hint"><p class="m-field__hint" id="b2-epost-hint">Visas när du väljer passkey. Maya skickar ingen e-post. Adressen går inte att ändra ännu.</p></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Skapa konto med passkey</button>
+          </div>
+          <p class="sk-below">Har du redan en passkey? <a href="#b">Logga in</a></p>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">3 · /skapa-konto, koden gäller en befintlig användare</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Ny passkey</div><div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">Koden ger kontot nedan en ny passkey på den här enheten. De passkeys som redan finns är kvar.</p></div>
+            <dl class="sk-values">
+              <div><dt>Namn</dt><dd>Anna Lindqvist</dd></div>
+              <div><dt>E-postadress</dt><dd>anna@lindqvistbyra.se</dd></div>
+            </dl>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Lägg till passkey</button>
+          </div>
+          <p class="sk-below">Har du redan en passkey? <a href="#b">Logga in</a></p>
+        </div>
+      </div>
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">4 · /konto, direkt efter att kontot skapades</div>
+        <header class="m-nav sk-nav sk-nav--links">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss B"><a class="m-nav__link" href="#b">Systemstatus</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><a class="m-avatar" href="#b" aria-current="page" aria-label="Konto, Anna Lindqvist" title="Konto, Anna Lindqvist">AL</a></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Konto</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-check"/></svg><span>Kontot är skapat och du är inloggad. Lägg till en passkey på en enhet till, så kommer du in även om den här försvinner.</span></div>
+          <div class="m-card">
+            <dl class="sk-values">
+              <div><dt>Namn</dt><dd>Anna Lindqvist</dd></div>
+              <div><dt>E-postadress</dt><dd>anna@lindqvistbyra.se</dd></div>
+              <div><dt>Kontot skapades</dt><dd class="m-num">2026-12-20 14:32</dd></div>
+            </dl>
+          </div>
+          <div class="m-card m-card--flush">
+            <div class="sk-card-head"><div class="m-heading-card">Passkeys</div><button class="m-button m-button--primary" type="button"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till passkey</button></div>
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack">
+                <thead><tr><th scope="col" style="width: 40%">Passkey</th><th scope="col" style="width: 22%">Skapad</th><th scope="col" style="width: 22%">Senast använd</th><th scope="col" class="m-table__amount" style="width: 16%">Åtgärd</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row"><span class="m-table__title">Firefox på Linux <span class="m-chip">Används nu</span></span></th><td data-label="Skapad">2026-12-20 14:32</td><td data-label="Senast använd">Inte använd än</td><td class="m-table__amount"><button class="m-button m-button--secondary" type="button" disabled aria-describedby="b4-hint">Ta bort</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="m-field__hint sk-card-foot" id="b4-hint">Lägg till en passkey till innan du tar bort den här.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">5 · Dialogen före borttagning, med fokus på Avbryt (W22)</div>
+        <div class="sk-dialog-stage">
+          <div class="m-card sk-dialog" role="group" aria-label="Skiss av dialogen">
+            <div class="m-heading-card">Ta bort passkeyn Safari på iPhone?</div>
+            <p class="sk-text">Du kan inte längre logga in med den, och de sessioner som loggade in med den avslutas. Passkeyn ligger kvar på enheten tills du tar bort den där.</p>
+            <div class="sk-actions"><button class="m-button m-button--secondary sk-focus" type="button">Avbryt</button><button class="m-button m-button--primary" type="button">Ta bort passkey</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= C ================= -->
+  <section class="sk-alt" id="c" aria-labelledby="c-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="c-h">C · Guide i fyra steg med reserv</h2></div>
+    <p class="sk-alt__lead">Registreringen blir en guide med synliga steg: Kod, Uppgifter, Passkey och Reserv. Det sista steget ber användaren lägga till en passkey på en enhet till innan Maya öppnas, och går att hoppa över. På Konto är varje passkey ett eget kort.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul>
+        <li>Användaren ser hela vägen och var hon är. Bra för den som aldrig har använt passkeys.</li>
+        <li>Flest användare får en reserv från början, vilket är skälet till beslut B6.</li>
+        <li>Korten på Konto staplas på en telefon utan rullning i sidled.</li>
+      </ul></div>
+      <div><h3>Talar emot</h3><ul>
+        <li>Flest skärmar och mest att bygga och testa.</li>
+        <li>Stegvisaren finns inte i designsystemet och måste läggas till där först.</li>
+        <li>Fyra steg för att komma in i ett system som i det här steget bara visar Systemstatus.</li>
+        <li>Kort i stället för tabell bryter mot hur listor visas i övrigt.</li>
+      </ul></div>
+    </div>
+    <div class="sk-frames sk-frames--two">
+      <div class="sk-frame">
+        <div class="sk-frame__cap">1 · /skapa-konto – steg 2 av 4</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login sk-login--wide m-ledger-lines">
+          <div class="m-card m-card--form">
+            <ol class="sk-steps" aria-label="Steg">
+              <li><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>1</span>Kod</li>
+              <li aria-current="step"><span class="m-chip">2</span>Uppgifter</li>
+              <li><span class="m-chip">3</span>Passkey</li>
+              <li><span class="m-chip">4</span>Reserv</li>
+            </ol>
+            <div class="sk-stack"><div class="m-heading-page">Dina uppgifter</div><div class="m-rule-double" aria-hidden="true"></div></div>
+            <div class="m-field"><label class="m-label" for="c1-namn">Namn</label><input class="m-input" id="c1-namn" type="text" value="Anna Lindqvist"></div>
+            <div class="m-field"><label class="m-label" for="c1-epost">E-postadress</label><input class="m-input" id="c1-epost" type="email" value="anna@lindqvistbyra.se"></div>
+            <div class="sk-actions"><button class="m-button m-button--md m-button--secondary" type="button">Tillbaka</button><button class="m-button m-button--md m-button--primary" type="button">Fortsätt till passkey</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">2 · /skapa-konto – steg 4 av 4</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login sk-login--wide m-ledger-lines">
+          <div class="m-card m-card--form">
+            <ol class="sk-steps" aria-label="Steg">
+              <li><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>1</span>Kod</li>
+              <li><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>2</span>Uppgifter</li>
+              <li><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>3</span>Passkey</li>
+              <li aria-current="step"><span class="m-chip">4</span>Reserv</li>
+            </ol>
+            <div class="sk-stack"><div class="m-heading-page">En passkey till</div><div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">Kontot är skapat med passkeyn Firefox på Linux. Lägg till en på telefonen eller en säkerhetsnyckel, så kommer du in även om datorn försvinner.</p></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Lägg till en passkey till</button>
+            <button class="m-button m-button--md m-button--ghost m-button--block" type="button">Hoppa över och öppna Maya</button>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">3 · /konto med ett kort per passkey</div>
+        <header class="m-nav sk-nav sk-nav--links">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss C"><a class="m-nav__link" href="#c">Systemstatus</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><a class="m-avatar" href="#c" aria-current="page" aria-label="Konto, Anna Lindqvist" title="Konto, Anna Lindqvist">AL</a></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Konto</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-card">
+            <dl class="sk-values">
+              <div><dt>Namn</dt><dd>Anna Lindqvist</dd></div>
+              <div><dt>E-postadress</dt><dd>anna@lindqvistbyra.se</dd></div>
+              <div><dt>Kontot skapades</dt><dd class="m-num">2026-12-20 14:32</dd></div>
+            </dl>
+          </div>
+          <div class="sk-card-head"><div class="m-heading-card">Passkeys</div><button class="m-button m-button--primary" type="button"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till passkey</button></div>
+          <div class="sk-passkeys">
+            <div class="m-card sk-passkey">
+              <div class="sk-card-head"><span class="sk-strong">Firefox på Linux</span><span class="m-chip">Används nu</span></div>
+              <dl class="sk-values"><div><dt>Skapad</dt><dd class="m-num">2026-12-20 14:32</dd></div><div><dt>Senast använd</dt><dd class="m-num">2026-12-22 08:05</dd></div></dl>
+              <div class="sk-actions"><button class="m-button m-button--secondary" type="button">Ta bort</button></div>
+            </div>
+            <div class="m-card sk-passkey">
+              <div class="sk-card-head"><span class="sk-strong">Safari på iPhone</span></div>
+              <dl class="sk-values"><div><dt>Skapad</dt><dd class="m-num">2026-12-20 14:41</dd></div><div><dt>Senast använd</dt><dd class="m-num">2026-12-21 19:12</dd></div></dl>
+              <div class="sk-actions"><button class="m-button m-button--secondary" type="button">Ta bort</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= D ================= -->
+  <section class="sk-alt" id="d" aria-labelledby="d-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="d-h">D · Två ingångar: nytt konto och ny passkey</h2></div>
+    <p class="sk-alt__lead">Två sidor i stället för en som förgrenar sig. <code>/skapa-konto</code> är ett enda formulär med kod, namn och e-postadress. <code>/ny-passkey</code> är för den som redan har ett konto och har förlorat sina passkeys, och frågar bara efter koden. Kommandot skriver rätt adress, och inloggningen har en länk till varje. Konto ser ut som i A.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul>
+        <li>Varje sida säger vad den gör. Den som har förlorat sin passkey skickas inte till en sida som heter Skapa konto.</li>
+        <li>Inga steg. Allt som ska fyllas i syns från början, och fel visas under rätt fält.</li>
+        <li>Enklast att förklara: "öppna länken och fyll i".</li>
+      </ul></div>
+      <div><h3>Talar emot</h3><ul>
+        <li>Två öppna vägar i sessionsgrinden i stället för en, och två länkar under inloggningskortet.</li>
+        <li>Fel kod på fel sida ger ett fel till att förklara: "Koden gäller ett konto som redan finns."</li>
+        <li>På <code>/ny-passkey</code> ser användaren inte vems konto koden gäller förrän i webbläsarens dialog.</li>
+        <li>Koden skrivs fortfarande av för hand, om inte länken från B läggs till.</li>
+      </ul></div>
+    </div>
+    <div class="sk-frames">
+      <div class="sk-frame">
+        <div class="sk-frame__cap">1 · /logga-in med två länkar</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Logga in</div><div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">Maya använder passkeys i stället för lösenord.</p></div>
+            <label class="m-check"><input type="checkbox"> Håll mig inloggad på den här enheten</label>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Logga in med passkey</button>
+          </div>
+          <p class="sk-below">Ny här? <a href="#d">Skapa konto med engångskod</a><br>Förlorat din passkey? <a href="#d">Lägg till en ny med engångskod</a></p>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">2 · /skapa-konto – ett formulär, här med en kod som inte gäller</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Skapa konto</div><div class="m-rule-double" aria-hidden="true"></div></div>
+            <div class="m-field"><label class="m-label" for="d2-kod">Engångskod</label><input class="m-input" id="d2-kod" type="text" value="7KQM-4XPD-R2HT" aria-invalid="true" aria-describedby="d2-kod-fel"><p class="m-field__error" id="d2-kod-fel"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg>Koden gäller inte. Den kan vara använd, för gammal eller felskriven. Be den som kör Maya om en ny.</p></div>
+            <div class="m-field"><label class="m-label" for="d2-namn">Namn</label><input class="m-input" id="d2-namn" type="text" value="Anna Lindqvist"></div>
+            <div class="m-field"><label class="m-label" for="d2-epost">E-postadress</label><input class="m-input" id="d2-epost" type="email" value="anna@lindqvistbyra.se"></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Skapa konto med passkey</button>
+          </div>
+          <p class="sk-below">Har du redan en passkey? <a href="#d">Logga in</a></p>
+        </div>
+      </div>
+      <div class="sk-frame">
+        <div class="sk-frame__cap">3 · /ny-passkey</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="sk-login m-ledger-lines">
+          <div class="m-card m-card--form">
+            <div class="sk-stack"><div class="m-heading-page">Ny passkey</div><div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">För dig som har ett konto men inte kommer åt din passkey. Koden får du av den som kör Maya.</p></div>
+            <div class="m-field"><label class="m-label" for="d3-kod">Engångskod</label><input class="m-input" id="d3-kod" type="text" value="B9TN-06WE-KJ4Z"></div>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Lägg till passkey</button>
+          </div>
+          <p class="sk-below">Har du redan en passkey? <a href="#d">Logga in</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= E ================= -->
+  <section class="sk-alt" id="e" aria-labelledby="e-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="e-h">E · Två kolumner med förklaring</h2></div>
+    <p class="sk-alt__lead">Sidan använder bredden i stället för ett smalt kort. Till vänster står vad som händer och vad en passkey är, till höger formuläret. Konto har samma delning: uppgifterna till vänster och passkeys som en lista till höger, med bekräftelsen i raden i stället för i en dialog.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul>
+        <li>Förklarar passkeys för den som möter dem första gången, utan fler steg.</li>
+        <li>Listan på Konto fungerar på en telefon, och borttagning kräver ingen dialog.</li>
+        <li>Konto får plats på en skärm utan rullning.</li>
+      </ul></div>
+      <div><h3>Talar emot</h3><ul>
+        <li>Lämnar designsystemets inloggningskort. Inloggning och registrering ser olika ut.</li>
+        <li>Mer text att läsa för den som bara vill in. På en telefon hamnar formuläret under förklaringen.</li>
+        <li>Bekräftelse i raden är ett nytt mönster vid sidan av dialogen i designsystemet.</li>
+      </ul></div>
+    </div>
+    <div class="sk-frames">
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">1 · /skapa-konto</div>
+        <header class="m-nav sk-nav"><span class="m-wordmark">maya</span></header>
+        <div class="m-page">
+          <div class="sk-split">
+            <div class="sk-stack">
+              <div class="m-heading-page">Skapa konto</div>
+              <div class="m-rule-double" aria-hidden="true"></div>
+              <p class="sk-text">Maya använder passkeys i stället för lösenord. En passkey sparas på din enhet och låses upp med fingeravtryck, ansikte eller enhetens kod. Det finns inget lösenord att komma ihåg eller bli av med.</p>
+              <div class="m-heading-card">Så går det till</div>
+              <ol class="sk-list">
+                <li>Skriv engångskoden du har fått av den som kör Maya.</li>
+                <li>Fyll i namn och e-postadress.</li>
+                <li>Bekräfta i rutan som enheten visar. Sedan är du inloggad.</li>
+              </ol>
+              <p class="sk-text">Har du redan en passkey? <a href="#e">Logga in</a></p>
+            </div>
+            <div class="m-card sk-stack">
+              <div class="m-field"><label class="m-label" for="e1-kod">Engångskod</label><input class="m-input" id="e1-kod" type="text" value="7KQM-4XPD-R2HT" aria-describedby="e1-kod-hint"><p class="m-field__hint" id="e1-kod-hint">Koden gäller ett nytt konto, till 15:32.</p></div>
+              <div class="m-field"><label class="m-label" for="e1-namn">Namn</label><input class="m-input" id="e1-namn" type="text" value="Anna Lindqvist"></div>
+              <div class="m-field"><label class="m-label" for="e1-epost">E-postadress</label><input class="m-input" id="e1-epost" type="email" value="anna@lindqvistbyra.se"></div>
+              <button class="m-button m-button--lg m-button--primary m-button--block" type="button"><svg class="sk-ic" width="20" height="20" aria-hidden="true"><use href="#i-fingerprint"/></svg>Skapa konto med passkey</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">2 · /konto, där användaren har klickat Ta bort på den andra raden</div>
+        <header class="m-nav sk-nav sk-nav--links">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss E"><a class="m-nav__link" href="#e">Systemstatus</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><a class="m-avatar" href="#e" aria-current="page" aria-label="Konto, Anna Lindqvist" title="Konto, Anna Lindqvist">AL</a></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Konto</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="sk-split">
+            <div class="m-card sk-card-stack">
+              <div class="m-heading-card">Uppgifter</div>
+              <dl class="sk-values">
+                <div><dt>Namn</dt><dd>Anna Lindqvist</dd></div>
+                <div><dt>E-postadress</dt><dd>anna@lindqvistbyra.se</dd></div>
+                <div><dt>Kontot skapades</dt><dd class="m-num">2026-12-20 14:32</dd></div>
+              </dl>
+            </div>
+            <div class="m-card sk-card-stack">
+              <div class="sk-card-head"><div class="m-heading-card">Passkeys</div><button class="m-button m-button--primary" type="button"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till passkey</button></div>
+              <ul class="sk-rows">
+                <li><div class="sk-rows__main"><span class="sk-strong">Firefox på Linux <span class="m-chip">Används nu</span></span><span class="sk-muted">Skapad <span class="m-num">2026-12-20 14:32</span> · senast använd <span class="m-num">2026-12-22 08:05</span></span></div><button class="m-button m-button--secondary" type="button">Ta bort</button></li>
+                <li><div class="sk-rows__main"><span class="sk-strong">Safari på iPhone</span><span class="sk-muted">Ta bort passkeyn? Du kan inte längre logga in med den.</span></div><div class="sk-actions"><button class="m-button m-button--secondary" type="button">Avbryt</button><button class="m-button m-button--primary" type="button">Ta bort</button></div></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
