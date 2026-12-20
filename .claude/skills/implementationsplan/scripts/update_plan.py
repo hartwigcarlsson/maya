@@ -80,7 +80,7 @@ def main():
     log.add_argument("text")
     log.add_argument("--stage", type=int)
     for s in (phase, step, proof, log):
-        s.add_argument("--now", help="en mening om vad som pågår")
+        s.add_argument("--now", help="en mening om vad som pågår, annars visar sidan steget som pågår")
     a = p.parse_args()
 
     html = a.plan.read_text(encoding="utf-8")
@@ -99,6 +99,8 @@ def main():
             state["steps"].pop(a.id, None)
         else:
             state["steps"][a.id] = a.value
+        # Texten gällde det förra steget. Utan ny text visar sidan steget som pågår.
+        state["now"] = ""
     elif a.what == "proof":
         media = planned_media(html, a.id)
         if a.value == "clear":

@@ -42,7 +42,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
   body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   a { color: var(--color-primary); text-underline-offset: 2px; }
   a:hover { color: var(--color-primary-hover); }
@@ -58,12 +58,12 @@
   code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
   .muted { color: var(--color-foreground-muted); font-size: 13px; }
 
-  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
   .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
   .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
   .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
   .nav__links a:hover { color: var(--color-primary-hover); }
-  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
   .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
   .live--lost { color: var(--color-danger-fg); }
   .live--lost::before { background: var(--color-danger-fg); }
@@ -87,11 +87,17 @@
   .button--primary:hover { background: var(--color-primary-hover); }
   .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
 
-  .progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
-  .meter__value { font-family: var(--font-heading); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  /* Läget följer med överst när sidan skrollas. Menyn ovanför skrollar bort. */
+  .status { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .status__inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-direction: column; gap: 10px; }
+  .progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
   .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
-  .now { border-top: 1px solid var(--color-border-subtle); padding-top: 12px; }
+  .status__row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .now { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
   .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
@@ -157,10 +163,12 @@
   label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
 
   @media (max-width: 640px) {
-    .nav { position: static; }
-    .nav, .doc { padding-left: 16px; padding-right: 16px; }
-    .live { margin-left: 0; }
-    html { scroll-padding-top: 12px; }
+    .nav, .doc, .status__inner { padding-left: 16px; padding-right: 16px; }
+    .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .meter__head { font-size: 12px; column-gap: 4px; }
+    .meter__value { font-size: 13px; }
+    .status__row { flex-wrap: wrap; gap: 6px 12px; }
+    .now { flex-basis: 100%; order: 1; -webkit-line-clamp: 1; }
     .card:not(.stage) { padding: 18px 16px; }
     .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
     .stage > summary { grid-template-columns: 24px 1fr; }
@@ -176,22 +184,30 @@
 <header class="nav">
   <span class="wordmark">maya</span>
   <nav class="nav__links" aria-label="Innehåll">
-    <a href="#laget">Läget</a>
     <a href="#fynd">Fynd</a>
     <a href="#beslut">Beslut</a>
     <a href="#etapper">Etapper</a>
     <a href="#tackning">Kravtäckning</a>
     <a href="#logg">Logg</a>
   </nav>
-  <span class="live" id="live">Läser filen</span>
 </header>
+
+<section class="status" id="laget" aria-label="Läget">
+  <div class="status__inner">
+    <div class="progress" id="meters"></div>
+    <div class="status__row">
+      <span class="chip" id="phase"></span>
+      <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <span class="live" id="live">Läser filen</span>
+    </div>
+  </div>
+</section>
 
 <main class="doc">
   <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
 
   <div class="intro">
     <div class="intro__meta">
-      <span class="chip" id="phase"></span>
       <span id="meta"></span>
     </div>
     <h1 id="title"></h1>
@@ -199,12 +215,6 @@
     <p class="lead" id="lead"></p>
     <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
   </div>
-
-  <section class="card" id="laget">
-    <h2>Läget</h2>
-    <div class="progress" id="meters"></div>
-    <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
-  </section>
 
   <section class="card" id="fynd">
     <h2>Fynd från förarbetet</h2>
@@ -268,7 +278,7 @@
 <!--
   STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
   phase    "plan" | "building" | "done"
-  now      en mening om vad som pågår
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
   updated  lokal tid, "2026-12-20 14:32"
   steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
   proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
@@ -413,15 +423,26 @@ function start() {
     if (b && a) return 'ok';
     return b || a ? 'part' : 'todo';
   }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
   function stageStatus(stage, no) {
     const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
     const proofs = stage.proofs.map(p => proofStatus(p.id));
     if (proofs.includes('fail')) return 'fail';
-    if (steps.every(s => s === 'done') && proofs.every(p => p === 'ok')) return 'ok';
+    if (stageDone(stage, no)) return 'ok';
     // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
-    return steps.some(Boolean) ? 'doing' : 'todo';
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
   }
   const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
   const allProofs = STAGES.flatMap(s => s.proofs);
 
   /* Huvud */
@@ -434,8 +455,8 @@ function start() {
 
   /* Översikt */
   function meter(label, count) {
-    const value = el('div.meter__value'), fill = el('div.meter__fill');
-    $('meters').append(el('div.group', null, el('span.muted', null, label), value, el('div.meter__track', null, fill)));
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    $('meters').append(el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill)));
     updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
   }
   meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
@@ -446,8 +467,13 @@ function start() {
     const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
     setChip($('phase'), kind, text);
     $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
-    $('now-text').replaceChildren(...rich(state.now || ''), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
   });
+
+  // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${$('laget').offsetHeight + 16}px`; }).observe($('laget'));
 
   /* Fynd */
   for (const [ref, found, effect] of FINDINGS)
