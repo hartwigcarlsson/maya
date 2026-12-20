@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec [[NNN]]: [[Stegets namn]]</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation [[NNN]]</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--warning">Utkast för granskning</span>
+      <span>Steg [[N]]</span>
+      <span>[[ÅÅÅÅ-MM-DD]]</span>
+    </div>
+    <h1>[[Stegets namn, till exempel "En fungerande server"]]</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <!-- Ingressen: vad steget ger, vad som inte ingår och varför steget finns. Tre till fem meningar. -->
+    <p class="lead">[[Ingress]]</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut att granska</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <!-- Tre till sex punkter som går att visa upp. Var och en ska gå att kontrollera. -->
+        <ul>
+          <li>[[Något som går att se eller köra när steget är klart]]</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <!-- Det läsaren kunde tro ingick. Avgränsningen är lika viktig som innehållet. -->
+        <ul>
+          <li>[[Något som väntar till ett senare steg]]</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>[[Vad steget lägger till eller ändrar i arkitekturen, i två eller tre meningar.]]</p>
+
+    <!-- Skissen byggs av rutor i HTML och CSS, inte av en bild. Rita om den efter steget:
+         arch__row = en rad med noder, arch__wires = förbindelser med etikett,
+         arch__process = programmet, arch__routes = dess ingångar, arch__core = kärnan.
+         Skriv en aria-label som säger samma sak som skissen. -->
+    <div class="arch" role="img" aria-label="[[Skissen i ord]]">
+      <div class="arch__row">
+        <div class="arch__node"><b>[[Klient]]</b><span>[[förklaring]]</span></div>
+        <div class="arch__node"><b>[[Klient]]</b><span>[[förklaring]]</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP</div>
+        <div class="arch__wire">HTTP</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>[[/path]]</code><span>[[vad den gör]]</span></div>
+          <div class="arch__route"><code>[[/path]]</code><span>[[vad den gör]]</span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · [[vad kärnan ansvarar för]]</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>[[data/fil.db]]</b><span>[[förklaring]]</span></div>
+      </div>
+    </div>
+
+    <h3>[[En regel eller ett mönster som steget inför]]</h3>
+    <p>[[Regeln, och varför den finns.]]</p>
+
+    <!-- En tabell över de delar som berörs: crates, moduler eller tabeller. -->
+    <h3>[[Delar]]</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>[[Del]]</th><th>Ansvar</th><th>[[Tredje kolumn]]</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>[[namn]]</code></td><td>[[ansvar]]</td><td>[[värde]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <!-- Bara det som är nytt eller ändrat i det här steget. Hänvisa till beslut med länk: Se beslut <a href="#b1">B1</a>. -->
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>[[Del]]</td><td>[[Val]]</td><td class="nowrap">[[1.2]]</td><td>[[Kommentar]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Versionerna är de senaste på crates.io [[ÅÅÅÅ-MM-DD]].</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester.</p>
+
+    <!-- En tabell per område. Varje område har en egen bokstav: S1, S2 ... D1, D2 ...
+         Avsluta alltid med området Kvalitet (Q), som säger vilka tester som ska finnas. -->
+    <h3>[[Område]]</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">[[X1]]</td><td>[[Ett krav som går att kontrollera. En sak per krav.]]</td></tr>
+          <tr><td class="id">[[X2]]</td><td>[[Nästa krav.]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>[[Vilka tester som ska finnas, och vad de visar.]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+    <!-- Trädet visar nya och ändrade filer. Kommentarer i <span class="c">. -->
+<pre><code>maya2/
+├── [[fil]]                    <span class="c">[[vad den innehåller]]</span>
+└── [[katalog]]/
+    └── [[fil]]                <span class="c">[[vad den innehåller]]</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Flagga</th><th>Miljövariabel</th><th>Standard</th><th>Betydelse</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>[[--flagga]]</code></td><td class="nowrap"><code>[[MAYA_NAMN]]</code></td><td class="nowrap"><code>[[värde]]</code></td><td>[[Betydelse]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># [[Vad kommandot gör]]</span>
+[[kommando]]</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt. Punkterna [[n, n och n]] täcks också av automatiska tester.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>[[En handling som går att utföra ordagrant.]]</td><td>[[Det som ska synas.]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut att granska</h2>
+    <p>[[Antal]] val som specen bygger på och som är dyra att ändra i efterhand. Varje punkt har ett förslag och ett alternativ. Säg till om något ska gå åt andra hållet, annars gäller förslaget.</p>
+
+    <!-- Rubriken är förslaget. Raden "Förslag" behövs bara när rubriken inte säger allt.
+         Sista raden heter "Kostnad", eller "Skydd" när förslaget innebär en risk som hålls nere. -->
+    <div class="decision" id="b1">
+      <span class="id">B1</span><h3>[[Förslaget som rubrik]]</h3>
+      <dl>
+        <dt>Förslag</dt><dd>[[Vad förslaget innebär.]]</dd>
+        <dt>Alternativ</dt><dd>[[Det andra rimliga valet.]]</dd>
+        <dt>Varför</dt><dd>[[Skälet för förslaget.]]</dd>
+        <dt>Kostnad</dt><dd>[[Vad förslaget kostar.]]</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>[[Risken i tre ord.]]</strong> [[Vad som är osäkert, hur det prövas och vad som händer om det inte går.]]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="[[N+1]]">
+      <li><strong>[[Nästa steg.]]</strong> [[En mening om vad det ger.]]</li>
+    </ol>
+  </section>
+
+</main>
+</body>
+</html>

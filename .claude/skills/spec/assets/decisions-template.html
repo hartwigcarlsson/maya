@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – beslut</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-placeholder: #5F6E77;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+    --opacity-disabled: 0.35;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  code {
+    font-family: var(--font-code); font-size: 0.88em;
+    background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  p { margin: 0; }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+  .nav__link { margin-left: auto; font-size: 14px; font-weight: 500; }
+
+  .page { padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { max-width: 76ch; font-size: 15px; color: var(--color-foreground-secondary); }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); gap: 16px; align-items: start; }
+  .decisions { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+  .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 14px;
+    min-width: 0;
+  }
+  .card__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .card__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 18px; font-weight: 600; line-height: 1.3; }
+  .card__head .chip { margin-left: auto; align-self: center; }
+  .question { font-size: 15px; color: var(--color-foreground-secondary); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 14px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+  .option:hover { background: var(--color-surface-subtle); }
+  .option:has(input:checked) {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+    background: var(--color-success-bg);
+  }
+  .option:has(input:checked) code { background: var(--color-surface); }
+  .option:has(input:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .option input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--color-primary); outline: none; }
+  .option__body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .option__title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .option__desc { color: var(--color-foreground-secondary); }
+  .option__points { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .option__points dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; }
+  .option__points dd { margin: 0; color: var(--color-foreground-secondary); }
+  .option--other { grid-column: 1 / -1; align-items: center; padding: 10px 14px; }
+  .option--other input { margin: 0; }
+  .option--other .option__title { font-size: 14px; font-weight: 500; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field__label { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .field__hint { font-size: 13px; color: var(--color-warning-fg); background: var(--color-warning-bg); border-radius: var(--radius-control); padding: 8px 12px; }
+  textarea {
+    width: 100%;
+    font: inherit; color: var(--color-foreground);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-field);
+    border-radius: var(--radius-control);
+    padding: 10px 12px;
+    resize: vertical;
+  }
+  textarea::placeholder { color: var(--color-placeholder); }
+  textarea:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+  .card__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 13px; }
+
+  .button {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 36px; padding: 0 14px;
+    font: inherit; font-size: 13px; font-weight: 600;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface); color: var(--color-foreground);
+    box-shadow: var(--shadow-control);
+    cursor: pointer;
+  }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary {
+    height: 46px; padding: 0 20px; font-size: 15px;
+    background: var(--color-primary); color: var(--color-primary-foreground);
+    border-color: var(--color-primary);
+    box-shadow: var(--shadow-primary);
+  }
+  .button--primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+  .button--ghost { border-color: transparent; background: transparent; box-shadow: none; color: var(--color-foreground-secondary); }
+  .button--ghost:hover { background: var(--color-neutral-bg); }
+  .button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; box-shadow: none; }
+  .button[hidden] { display: none; }
+
+  .panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); }
+  .panel__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .panel__prompt {
+    flex: 1 1 auto; min-height: 220px; height: 46vh;
+    font-family: var(--font-code); font-size: 12.5px; line-height: 1.55;
+    background: var(--color-surface-subtle);
+    border-color: var(--color-border);
+    resize: none;
+  }
+  .panel__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .panel__status { font-size: 13px; color: var(--color-foreground-muted); min-height: 20px; }
+  .panel__tools { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--color-border-subtle); }
+
+  @media (max-width: 1040px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .panel { position: static; max-height: none; }
+    .panel__prompt { height: 360px; }
+  }
+  @media (max-width: 560px) {
+    .nav, .page { padding-left: 16px; padding-right: 16px; }
+    .card { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta" id="nav-meta">Beslut</span>
+  <a class="nav__link" id="nav-link" href="#">Öppna specen</a>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <h1 id="heading">Beslut</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+  </div>
+
+  <div class="layout">
+    <div class="decisions" id="decisions"></div>
+
+    <aside class="card panel" aria-labelledby="panel-title">
+      <div class="panel__head">
+        <h2 id="panel-title">Prompt</h2>
+        <span class="chip" id="progress"></span>
+      </div>
+      <textarea class="panel__prompt" id="prompt" readonly aria-labelledby="panel-title" spellcheck="false"></textarea>
+      <div class="panel__actions">
+        <button class="button button--primary" id="copy" type="button" disabled>Kopiera prompten</button>
+        <span class="panel__status" id="status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="panel__tools">
+        <button class="button" id="fill" type="button">Välj förslaget där inget är valt</button>
+        <button class="button button--ghost" id="reset" type="button">Rensa alla val</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ======================================================================
+  // DATA. Fyll i det här blocket. Resten av filen ändras inte.
+  //
+  // Text mellan `backticks` visas som kod på sidan. Värdena nedan är
+  // exemplet från spec 001 och ska bytas ut helt.
+  // ======================================================================
+
+  var SPEC = {
+    number: '001',                          // specens nummer, tre siffror
+    step: 1,                                // stegets nummer
+    title: 'En fungerande server',          // specens rubrik
+    file: '001-fungerande-server.html',     // specens filnamn i docs/specs
+    section: 8                              // avsnittet med besluten
+  };
+
+  // Ett objekt per beslut i specens avsnitt 8, i samma ordning och med samma id.
+  //   title        kort namn på frågan, inte på förslaget ("Databasbibliotek")
+  //   question     frågan som användaren svarar på
+  //   proposal     specens förslag
+  //   alternatives ett eller två andra val
+  // Varje val har:
+  //   label   namnet på valet, några få ord
+  //   desc    vad valet innebär, en eller två meningar
+  //   pro     det som talar för
+  //   con     det som talar emot
+  //   effect  bara för alternativ: vilka delar av specen som ändras om det väljs.
+  //           Skrivs som en fortsättning på "Berör: ". Gå igenom hela specen
+  //           och ange avsnitt och kravnummer.
+  var DECISIONS = [
+    {
+      id: 'B2',
+      title: 'Databasbibliotek',
+      question: 'Vilket bibliotek ska tala med SQLite?',
+      proposal: {
+        label: 'sqlx',
+        desc: 'Asynkront, med migrationer inbyggda.',
+        pro: 'Varje SQL-query kontrolleras mot schemat när programmet kompileras. Det är värdefullt när mycket av koden skrivs av AI.',
+        con: 'Längre kompileringstid och ett extra steg, `cargo sqlx prepare`, när queries ändras.'
+      },
+      alternatives: [
+        {
+          label: 'rusqlite',
+          desc: 'Ett tunt lager direkt på SQLite. Synkront.',
+          pro: 'Mindre, och ger tillgång till hela SQLite, till exempel dess backup-API.',
+          con: 'Kräver egen trådhantering, queries kontrolleras först när de körs, och migrationer behöver ett eget bibliotek.',
+          effect: 'avsnitt 3 (raden Databas och kommentaren om att sqlx kräver Rust 1.94), D2 (hur migrationerna bäddas in och körs), D4 (connection pools ersätts av en beskrivning av hur connections och trådar hanteras) och risk R2.'
+        }
+      ]
+    },
+    {
+      id: 'B5',
+      title: 'MCP i steg 1',
+      question: 'Ska `/mcp` finnas redan nu, innan det finns någon inloggning?',
+      proposal: {
+        label: 'Ja, med ett enda tool',
+        desc: '`/mcp` finns från start, utan inloggning. Det enda toolet, `system_status`, visar version och status.',
+        pro: 'Visar tidigt att MCP-biblioteket fungerar i samma server som Leptos, och tvingar fram den delade kärnan från början.',
+        con: 'En endpoint utan inloggning. Skyddet är att servern bara lyssnar lokalt och att krav M4 spärrar fler tools tills OAuth2 finns.'
+      },
+      alternatives: [
+        {
+          label: 'Vänta tills OAuth2 finns',
+          desc: 'Steg 1 blir webb, health check och databas. `/mcp` kommer i samma steg som OAuth2.',
+          pro: 'Ingen endpoint utan inloggning, inte ens tillfälligt. Steg 1 blir mindre.',
+          con: 'Problem med MCP-biblioteket upptäcks senare, och kärnan får bara en ingång att prövas mot.',
+          effect: 'ta bort MCP ur steg 1: ingressen, "Klart när", arkitekturskissen, raden MCP i avsnitt 3, M1–M4, Q4, mcp.rs i avsnitt 5, acceptanstest 7 och 8 samt rmcp i R2. Lägg MCP-endpointen under "Ingår inte" och i steget OAuth2 i avsnitt 10. Grundregeln "två ingångar, en kärna" står kvar som princip.'
+        }
+      ]
+    }
+  ];
+
+  // ======================================================================
+  // SLUT PÅ DATA
+  // ======================================================================
+
+  var SPEC_PATH = 'docs/specs/' + SPEC.file;
+  var PAGE_PATH = 'docs/specs/' + SPEC.number + '-beslut.html';
+  var STORAGE_KEY = 'maya-spec-' + SPEC.number + '-beslut';
+
+  var state = {};
+  DECISIONS.forEach(function (d) { state[d.id] = { choice: null, comment: '' }; });
+  load();
+
+  var els = {
+    decisions: document.getElementById('decisions'),
+    prompt: document.getElementById('prompt'),
+    progress: document.getElementById('progress'),
+    copy: document.getElementById('copy'),
+    status: document.getElementById('status'),
+    fill: document.getElementById('fill'),
+    reset: document.getElementById('reset')
+  };
+  var cards = {};
+
+  // ---------- Val ----------
+
+  // Ett val är 'proposal', 'alt-0', 'alt-1' ... eller 'other'.
+  function choicesFor(d) {
+    var list = ['proposal'];
+    d.alternatives.forEach(function (a, i) { list.push('alt-' + i); });
+    list.push('other');
+    return list;
+  }
+
+  function optionFor(d, choice) {
+    if (choice === 'proposal') return d.proposal;
+    if (choice && choice.indexOf('alt-') === 0) return d.alternatives[Number(choice.slice(4))];
+    return null;
+  }
+
+  function isDecided(d) {
+    var s = state[d.id];
+    if (s.choice === 'other') return s.comment.trim() !== '';
+    return s.choice !== null;
+  }
+
+  // ---------- Lagring ----------
+
+  function load() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      DECISIONS.forEach(function (d) {
+        var s = saved[d.id];
+        if (!s) return;
+        if (choicesFor(d).indexOf(s.choice) !== -1) state[d.id].choice = s.choice;
+        if (typeof s.comment === 'string') state[d.id].comment = s.comment;
+      });
+    } catch (e) { /* Sidan fungerar utan lagring. */ }
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* se ovan */ }
+  }
+
+  // ---------- Hjälpfunktioner ----------
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Lägger in text i en nod och gör `backticks` till <code>.
+  function rich(node, text) {
+    text.split('`').forEach(function (part, i) {
+      if (part === '') return;
+      node.appendChild(i % 2 ? el('code', '', part) : document.createTextNode(part));
+    });
+    return node;
+  }
+
+  function plain(text) { return text.replace(/`/g, ''); }
+
+  function today() {
+    var t = new Date();
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    return t.getFullYear() + '-' + two(t.getMonth() + 1) + '-' + two(t.getDate());
+  }
+
+  // ---------- Kort ----------
+
+  function buildOption(d, choice) {
+    var label = el('label', 'option' + (choice === 'other' ? ' option--other' : ''));
+    var input = el('input');
+    input.type = 'radio';
+    input.name = d.id;
+    input.value = choice;
+    input.checked = state[d.id].choice === choice;
+    input.addEventListener('change', function () {
+      state[d.id].choice = choice;
+      update();
+    });
+    label.appendChild(input);
+
+    var body = el('span', 'option__body');
+    var title = el('span', 'option__title');
+    if (choice === 'other') {
+      title.textContent = 'Något annat. Jag skriver vad i kommentaren.';
+      body.appendChild(title);
+    } else {
+      var o = optionFor(d, choice);
+      title.appendChild(el('span', '', o.label));
+      if (choice === 'proposal') title.appendChild(el('span', 'chip', 'Specens förslag'));
+      body.appendChild(title);
+      body.appendChild(rich(el('span', 'option__desc'), o.desc));
+      var points = el('dl', 'option__points');
+      points.appendChild(el('dt', '', 'För'));
+      points.appendChild(rich(el('dd'), o.pro));
+      points.appendChild(el('dt', '', 'Emot'));
+      points.appendChild(rich(el('dd'), o.con));
+      body.appendChild(points);
+    }
+    label.appendChild(body);
+    return { label: label, input: input };
+  }
+
+  function buildCard(d) {
+    var titleId = 'title-' + d.id;
+    var card = el('section', 'card');
+    card.setAttribute('aria-labelledby', titleId);
+
+    var head = el('div', 'card__head');
+    head.appendChild(el('span', 'card__id', d.id));
+    var h2 = el('h2', '', d.title);
+    h2.id = titleId;
+    head.appendChild(h2);
+    var chip = el('span', 'chip');
+    head.appendChild(chip);
+    card.appendChild(head);
+
+    card.appendChild(rich(el('p', 'question'), d.question));
+
+    var group = el('div', 'options');
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-labelledby', titleId);
+    var inputs = {};
+    choicesFor(d).forEach(function (choice) {
+      var option = buildOption(d, choice);
+      inputs[choice] = option.input;
+      group.appendChild(option.label);
+    });
+    card.appendChild(group);
+
+    var field = el('label', 'field');
+    field.appendChild(el('span', 'field__label', 'Kommentar, valfri'));
+    var comment = el('textarea');
+    comment.rows = 2;
+    comment.placeholder = 'Till exempel ett villkor, ett skäl eller något som ska ändras i förslaget.';
+    comment.value = state[d.id].comment;
+    comment.addEventListener('input', function () {
+      state[d.id].comment = comment.value;
+      update();
+    });
+    field.appendChild(comment);
+    card.appendChild(field);
+
+    var hint = el('p', 'field__hint', 'Skriv i kommentaren vad du vill i stället. Punkten räknas som öppen tills dess.');
+    hint.hidden = true;
+    card.appendChild(hint);
+
+    var foot = el('div', 'card__foot');
+    var link = el('a', '', 'Läs ' + d.id + ' i specen');
+    link.href = SPEC.file + '#' + d.id.toLowerCase();
+    foot.appendChild(link);
+    var undo = el('button', 'button button--ghost', 'Ångra valet');
+    undo.type = 'button';
+    undo.addEventListener('click', function () {
+      state[d.id].choice = null;
+      update();
+    });
+    foot.appendChild(undo);
+    card.appendChild(foot);
+
+    cards[d.id] = { chip: chip, inputs: inputs, comment: comment, hint: hint, undo: undo };
+    return card;
+  }
+
+  // ---------- Prompt ----------
+
+  function buildPrompt() {
+    var decided = DECISIONS.filter(isDecided);
+    var open = DECISIONS.filter(function (d) { return !isDecided(d); });
+    if (decided.length === 0) return '';
+
+    var lines = [];
+    lines.push('Uppdatera specen ' + SPEC_PATH + ' efter mina beslut i avsnitt ' + SPEC.section + ', "Beslut att granska".');
+    lines.push('');
+    lines.push('Beslut, fattade ' + today() + ':');
+    lines.push('');
+
+    decided.forEach(function (d) {
+      var s = state[d.id];
+      var head = d.id + ' ' + d.title + ': ';
+      if (s.choice === 'proposal') {
+        lines.push(head + 'specens förslag, "' + d.proposal.label + '".');
+      } else if (s.choice === 'other') {
+        lines.push(head + 'inget av de föreslagna valen. Se kommentaren.');
+      } else {
+        var alt = optionFor(d, s.choice);
+        lines.push(head + 'alternativet, "' + alt.label + '". ' + plain(alt.desc));
+        lines.push('   Berör: ' + alt.effect);
+      }
+      var comment = s.comment.trim().replace(/\s+/g, ' ');
+      if (comment) lines.push('   Kommentar: ' + comment);
+      lines.push('');
+    });
+
+    if (open.length) {
+      lines.push('Inte beslutade än: ' + open.map(function (d) { return d.id; }).join(', ') + '. Låt dem stå kvar som öppna, oförändrade.');
+      lines.push('');
+    }
+
+    lines.push('Gör så här:');
+    lines.push('1. Läs hela specen. Där jag har valt något annat än specens förslag: ändra ingress, omfattning, arkitektur, teknikval, krav, projektstruktur, konfiguration, acceptanstest, risker och "Framåt" så att hela specen stämmer med valet. Raderna "Berör" är en utgångspunkt, inte en fullständig lista. Där jag har valt förslaget ändras inget i kraven.');
+    lines.push('2. Gör om avsnitt ' + SPEC.section + '. Varje fattat beslut ska visas som fattat, med datum, vad som valdes, det bortvalda på en rad och min kommentar om det finns en. ' + (open.length ? 'De öppna punkterna står kvar under en egen rubrik.' : 'Byt rubrik på avsnittet till "Beslut", även i innehållsförteckningen, och stryk meningen om att förslaget annars gäller.'));
+    lines.push('3. Rätta hänvisningarna till besluten i resten av specen, till exempel "Se beslut ' + DECISIONS[0].id + '".');
+    lines.push('4. Ta hänsyn till mina kommentarer. Om en kommentar eller ett val krockar med något annat i specen, ändra inte på eget bevåg utan fråga mig.');
+    lines.push('5. Följ AGENTS.md, bland annat språkregeln, och håll filen fristående. Finns skillen spec, följ dess avsnitt "Lägg in besluten". Sammanfatta till sist vad som ändrades.');
+    if (!open.length) lines.push('6. Fråga mig sedan om beslutssidan ' + PAGE_PATH + ' ska raderas.');
+    return lines.join('\n');
+  }
+
+  // ---------- Uppdatering ----------
+
+  function update() {
+    var count = 0;
+    DECISIONS.forEach(function (d) {
+      var s = state[d.id];
+      var c = cards[d.id];
+      var decided = isDecided(d);
+      if (decided) count++;
+      choicesFor(d).forEach(function (choice) { c.inputs[choice].checked = s.choice === choice; });
+      c.chip.textContent = decided ? 'Beslutad' : 'Öppen';
+      c.chip.className = 'chip ' + (decided ? 'chip--success' : 'chip--warning');
+      c.hint.hidden = !(s.choice === 'other' && !decided);
+      c.undo.hidden = s.choice === null;
+    });
+
+    els.progress.textContent = count + ' av ' + DECISIONS.length + ' beslutade';
+    els.progress.className = 'chip' + (count === DECISIONS.length ? ' chip--success' : '');
+    els.prompt.value = buildPrompt();
+    els.prompt.placeholder = 'Prompten visas här när du har gjort minst ett val.';
+    els.copy.disabled = count === 0;
+    els.status.textContent = '';
+    save();
+  }
+
+  function copyPrompt() {
+    var text = els.prompt.value;
+    function done(ok) {
+      els.status.textContent = ok
+        ? 'Kopierad. Klistra in den i Claude Code.'
+        : 'Det gick inte att kopiera. Markera texten och kopiera den själv.';
+    }
+    function fallback() {
+      els.prompt.focus();
+      els.prompt.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      done(ok);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  // ---------- Start ----------
+
+  document.title = 'Maya – spec ' + SPEC.number + ': Beslut';
+  document.getElementById('nav-meta').textContent = 'Specifikation ' + SPEC.number + ' · Beslut';
+  document.getElementById('nav-link').href = SPEC.file + '#beslut';
+  document.getElementById('heading').textContent = 'Beslut i steg ' + SPEC.step;
+  document.getElementById('lead').textContent =
+    'Valen från avsnitt ' + SPEC.section + ' i specen "' + SPEC.title + '". Välj ett svar per punkt. ' +
+    'Under tiden byggs en prompt som du kopierar och klistrar in i Claude Code, som då uppdaterar specen efter dina val. ' +
+    'Du behöver inte bestämma allt på en gång: det du lämnar öppet står kvar som öppet i specen.';
+
+  DECISIONS.forEach(function (d) { els.decisions.appendChild(buildCard(d)); });
+
+  els.copy.addEventListener('click', copyPrompt);
+  els.fill.addEventListener('click', function () {
+    DECISIONS.forEach(function (d) {
+      if (state[d.id].choice === null) state[d.id].choice = 'proposal';
+    });
+    update();
+  });
+  els.reset.addEventListener('click', function () {
+    DECISIONS.forEach(function (d) {
+      state[d.id] = { choice: null, comment: '' };
+      cards[d.id].comment.value = '';
+    });
+    update();
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
