@@ -12,7 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use common::{Server, maya, sql};
+use common::{Server, client_with, create_session, maya, session, sql};
+use reqwest::{StatusCode, header};
 use serde_json::{Value, json};
 
 #[test]
@@ -89,7 +90,12 @@ async fn requests_are_logged() {
 #[tokio::test]
 async fn front_page_is_rendered_on_the_server() {
     let server = Server::start();
-    let response = reqwest::get(server.url("/")).await.unwrap();
+    let token = session(&server).await;
+    let response = client_with(Some(&token))
+        .get(server.url("/"))
+        .send()
+        .await
+        .unwrap();
 
     assert_eq!(response.status(), 200);
     let html = response.text().await.unwrap();
@@ -114,9 +120,12 @@ async fn front_page_is_rendered_on_the_server() {
 #[tokio::test]
 async fn front_page_explains_an_unreadable_database() {
     let server = Server::start();
+    let token = session(&server).await;
     server.sql("DROP TABLE instance").await;
 
-    let html = reqwest::get(server.url("/"))
+    let html = client_with(Some(&token))
+        .get(server.url("/"))
+        .send()
         .await
         .unwrap()
         .text()
@@ -131,14 +140,125 @@ async fn front_page_explains_an_unreadable_database() {
 #[tokio::test]
 async fn unknown_path_gives_404_in_the_same_layout() {
     let server = Server::start();
+    let token = session(&server).await;
 
-    let response = reqwest::get(server.url("/finns/inte")).await.unwrap();
+    let response = client_with(Some(&token))
+        .get(server.url("/finns/inte"))
+        .send()
+        .await
+        .unwrap();
 
     assert_eq!(response.status(), 404);
     let html = response.text().await.unwrap();
     for part in [">maya<", "Sidan finns inte", r#"href="/""#] {
         assert!(html.contains(part), "{part} saknas i:\n{html}");
     }
+}
+
+#[tokio::test]
+async fn without_session_pages_redirect_and_server_functions_refuse() {
+    let server = Server::start();
+    let expired = create_session(server.data_dir.path(), "2026-12-20T12:00:01Z").await;
+
+    for token in [None, Some("finns-inte"), Some(expired.as_str())] {
+        let client = client_with(token);
+        let response = client.get(server.url("/")).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{token:?}");
+        assert_eq!(response.headers()[header::LOCATION], "/logga-in?next=%2F");
+
+        let response = client
+            .get(server.url("/konto?flik=2"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            response.headers()[header::LOCATION],
+            "/logga-in?next=%2Fkonto%3Fflik%3D2"
+        );
+
+        let response = client
+            .post(server.url("/api/system_status"))
+            .header(header::ORIGIN, server.url(""))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{token:?}");
+        assert_eq!(response.text().await.unwrap(), "");
+    }
+}
+
+#[tokio::test]
+async fn foreign_origin_is_refused() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let client = client_with(Some(&token));
+
+    for (origin, expected) in [
+        (Some("https://example.com"), StatusCode::FORBIDDEN),
+        (Some("http://127.0.0.1:1"), StatusCode::FORBIDDEN),
+        (Some("null"), StatusCode::FORBIDDEN),
+        (Some(server.url("").as_str()), StatusCode::OK),
+        (None, StatusCode::OK),
+    ] {
+        let mut request = client.post(server.url("/api/system_status"));
+        if let Some(origin) = origin {
+            request = request.header(header::ORIGIN, origin);
+        }
+        let status = request.send().await.unwrap().status();
+        assert_eq!(status, expected, "{origin:?}");
+    }
+    // Också inloggningens server functions, som inte kräver session.
+    let status = client_with(None)
+        .post(server.url("/api/auth/finns-inte"))
+        .header(header::ORIGIN, "https://example.com")
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}
+
+#[tokio::test]
+async fn wrong_host_is_redirected_to_the_public_url() {
+    let server = Server::start();
+    let port = server.port();
+    let client = client_with(None);
+
+    let response = client
+        .get(format!("http://127.0.0.1:{port}/konto?x=1"))
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
+    assert_eq!(
+        response.headers()[header::LOCATION],
+        format!("http://localhost:{port}/konto?x=1")
+    );
+    for path in ["/healthz", "/mcp"] {
+        let status = client
+            .get(format!("http://127.0.0.1:{port}{path}"))
+            .send()
+            .await
+            .unwrap()
+            .status();
+        assert_ne!(status, StatusCode::PERMANENT_REDIRECT, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn protected_pages_are_not_cached() {
+    let server = Server::start();
+    let token = session(&server).await;
+
+    let response = client_with(Some(&token))
+        .get(server.url("/"))
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
 }
 
 #[test]

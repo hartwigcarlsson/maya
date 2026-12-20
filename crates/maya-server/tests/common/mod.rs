@@ -152,6 +152,63 @@ pub async fn sql(data_dir: &Path, statement: &'static str) {
     conn.close().await.unwrap();
 }
 
+/// En användare med en passkey och en session, direkt i databasen. Svarar med cookiens värde.
+/// Sessionen upphör vid `expires_at`, i UTC som `2999-01-01T00:00:00Z`.
+pub async fn create_session(data_dir: &Path, expires_at: &str) -> String {
+    use sha2::{Digest, Sha256};
+
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT OR IGNORE INTO user_account (id, user_handle, email, name, created_at)
+         VALUES (1, '7d5a2c8e-0f6b-4b1e-9d3a-2f1c0e9b8a77', 'anna@example.se', 'Anna Andersson',
+                 '2026-12-20T12:00:00Z')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT OR IGNORE INTO passkey (id, user_id, credential_id, data, name, created_at)
+         VALUES (1, 1, x'01', '{}', 'Firefox på Linux', '2026-12-20T12:00:00Z')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let token = format!("test-{expires_at}");
+    sqlx::query(
+        "INSERT INTO session (token_hash, user_id, passkey_id, created_at, expires_at)
+         VALUES (?, 1, 1, '2026-12-20T12:00:00Z', ?)",
+    )
+    .bind(Sha256::digest(token.as_bytes()).to_vec())
+    .bind(expires_at)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+    token
+}
+
+/// En giltig session.
+pub async fn session(server: &Server) -> String {
+    create_session(server.data_dir.path(), "2999-01-01T00:00:00Z").await
+}
+
+/// En klient som inte följer omdirigeringar och skickar `token` som `maya_session`.
+pub fn client_with(token: Option<&str>) -> reqwest::Client {
+    let mut headers = reqwest::header::HeaderMap::new();
+    if let Some(token) = token {
+        headers.insert(
+            reqwest::header::COOKIE,
+            format!("maya_session={token}").parse().unwrap(),
+        );
+    }
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .default_headers(headers)
+        .build()
+        .unwrap()
+}
+
 /// Kör en query med en kolumn av BLOB i serverns databas.
 pub async fn query_blobs(data_dir: &Path, query: &'static str) -> Vec<Vec<u8>> {
     let url = format!("sqlite://{}", data_dir.join("maya.db").display());

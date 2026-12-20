@@ -4,6 +4,7 @@
 
 mod assets;
 mod config;
+mod gate;
 mod http;
 mod mcp;
 
@@ -143,8 +144,11 @@ async fn run(config: &Config) -> Result<(), RunError> {
 
     let shutdown = CancellationToken::new();
     tokio::spawn(purge_every_hour(auth.clone(), shutdown.clone()));
-    let server = axum::serve(listener, http::router(db.clone(), address, &shutdown))
-        .with_graceful_shutdown(shutdown.clone().cancelled_owned());
+    let server = axum::serve(
+        listener,
+        http::router(db.clone(), auth.clone(), &public_url, address, &shutdown),
+    )
+    .with_graceful_shutdown(shutdown.clone().cancelled_owned());
     let mut server = tokio::spawn(server.into_future());
 
     tokio::select! {
