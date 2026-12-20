@@ -81,9 +81,20 @@ node <skill>/scripts/check_plan.mjs docs/plans/NNN-kort-namn.html --screenshots 
 
 Rätta tills den går igenom. Den hittar krav utan bevis och bevis utan krav, men inte om ett bevis är svagt. Läs därför igenom bevisen en gång till och fråga: kan det här gå igenom fast kravet är brutet? Titta sedan på skärmbilderna. Felkod 2 betyder att webbläsare saknas, och då säger du att sidan inte är provkörd.
 
-### 4. Lämna över
+### 4. Låt en subagent granska planen mot specen
 
-Committa inte och publicera inte. Slutmeddelandet är kort: en `file://`-länk till planen, avvikelserna från specen, frågorna och det som är osäkert.
+När planen är färdig och `check_plan.mjs` går igenom startar du en subagent som granskar att planen uppfyller det som står i specen:
+
+- Starta den med Agent-verktyget, `model: "fable"` (Fable 5.2) och `effort: "high"`.
+- Ge den sökvägarna till specen, planen och repot. Be den läsa specen från början till slut och sedan planens fynd, frågor, beslut, etapper och bevis, och pröva för varje krav, acceptanstest och risk i specen om planen bygger och bevisar det så som det står.
+- Ge den inte dina egna slutsatser om vad som stämmer, så att granskningen inte bara bekräftar dem.
+- Den ändrar ingenting. Den rapporterar tillbaka vad som måste uppdateras i specen: krav som planen avviker från, fynd som gör att ett krav inte håller som det står, och krav som inte går att bevisa. Varje punkt har kravets nummer, vad specen säger, vad planen gör och ett förslag till ny text. Brister i planen, där specen är rätt men planen inte uppfyller den, rapporteras för sig.
+
+Brister i planen rättar du och kör `check_plan.mjs` igen. Ändringarna i specen gör du inte själv: de blir frågor i `QUESTIONS` eller avvikelser i `FINDINGS`, så att användaren tar ställning till dem.
+
+### 5. Lämna över
+
+Committa inte och publicera inte. Slutmeddelandet är kort: en `file://`-länk till planen, avvikelserna från specen, det som granskningen säger måste uppdateras i specen, frågorna och det som är osäkert.
 
 ## Lägg in svar
 
@@ -124,16 +135,7 @@ För varje etapp:
 
 Kräver arbetet en ändring i specen, eller något utanför repot som planen inte nämner, frågar du först. Utdata hamnar i en fil som committas: ta bort lösenord, nycklar och personuppgifter innan den skrivs in. Detsamma gäller bilder och filmer, så använd påhittade uppgifter när de tas.
 
-När alla etapper är klara startar du en subagent som granskar planen mot specen, innan `phase done` sätts:
-
-- Starta den med Agent-verktyget, `model: "fable"` (Fable 5.2) och `effort: "high"`.
-- Ge den sökvägarna till specen, planen och repot. Be den läsa specen från början till slut, sedan planens fynd, beslut, logg och bevis med faktiska resultat, och kontrollera i koden att varje krav, acceptanstest och risk i specen är uppfyllt så som det står.
-- Ge den inte dina egna slutsatser om vad som stämmer, så att granskningen inte bara bekräftar dem.
-- Den ändrar ingenting. Den rapporterar tillbaka vad som måste uppdateras i specen för att specen ska beskriva det som har byggts: krav som har byggts på ett annat sätt, avvikelser i loggen som inte står i specen och krav som inte går att uppfylla som de står. Varje punkt har kravets nummer, vad specen säger, vad som byggdes och ett förslag till ny text. Brister i bygget, där specen är rätt men koden inte följer den, rapporteras för sig.
-
-Brister i bygget åtgärdar du och kör om de bevis som berörs. Ändringarna i specen visar du för användaren och gör först när användaren har godkänt dem, eftersom specen är godkänd. Skriv en rad i loggen om granskningen och vad den ledde till.
-
-Sätt sedan `phase done` och sammanfatta resultatet, avvikelserna och granskningen.
+När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
 
 ## Språk och ton
 
