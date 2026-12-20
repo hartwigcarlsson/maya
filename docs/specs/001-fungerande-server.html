@@ -433,7 +433,7 @@ cargo leptos watch
 cargo test
 
 <span class="c"># Bygge för drift, ger target/release/maya</span>
-cargo leptos build --release</code></pre>
+cargo leptos build --release --precompress</code></pre>
     <p>WASM-målet installeras av rustup när <code>rust-toolchain.toml</code> finns på plats.</p>
   </section>
 
@@ -453,7 +453,7 @@ cargo leptos build --release</code></pre>
           <tr><td class="id">7</td><td>Kör <code>claude mcp add --transport http maya http://127.0.0.1:3000/mcp</code> och be Claude om Mayas systemstatus.</td><td>Toolet <code>system_status</code> anropas och ger samma värden som startsidan.</td></tr>
           <tr><td class="id">8</td><td>Kör <code>curl -i -X POST -H 'Origin: https://example.com' http://127.0.0.1:3000/mcp</code>.</td><td><code>403</code>.</td></tr>
           <tr><td class="id">9</td><td>Starta en andra instans medan den första kör.</td><td>Den andra avslutas med ett meddelande om att porten är upptagen.</td></tr>
-          <tr><td class="id">10</td><td>Kör <code>cargo leptos build --release</code>, kopiera <code>target/release/maya</code> till en tom katalog och starta den där.</td><td>Servern startar och startsidan visas med stil och typsnitt, enligt beslut <a href="#b6">B6</a>. Används reservvägen i risk <a href="#r1">R1</a> kopieras även katalogen <code>site/</code>.</td></tr>
+          <tr><td class="id">10</td><td>Kör <code>cargo leptos build --release --precompress</code>, kopiera <code>target/release/maya</code> till en tom katalog och starta den där.</td><td>Servern startar och startsidan visas med stil och typsnitt, enligt beslut <a href="#b6">B6</a>. Används reservvägen i risk <a href="#r1">R1</a> kopieras även katalogen <code>site/</code>.</td></tr>
         </tbody>
       </table>
     </div>
