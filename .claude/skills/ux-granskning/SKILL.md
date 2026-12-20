@@ -15,6 +15,7 @@ Den enda fil granskningen skriver är skissfilen, och bara när en ny skiss beh�
 
 - `AGENTS.md`: syftet, språkregeln och reglerna för designsystemet.
 - `docs/design-system/README.md` och `docs/design-system/komponenter.md`: principerna och komponenterna. Granskningen mäts mot dem.
+- En skill för UI- och UX-design, om en sådan finns, till exempel `ui-ux-pro-max`. Läs in den med Skill-verktyget och använd den tillsammans med designsystemet, både i granskningen och för skisserna. Den ger kunskap om flöden, tillgänglighet och vanliga mönster. Designsystemet och `AGENTS.md` går före: säger skillen emot dem, eller föreslår den ett annat komponentbibliotek, andra ikoner eller hårdkodade färger och mått, gäller designsystemet. Finns ingen sådan skill görs granskningen med designsystemet ensamt.
 - Dokumentet som ska granskas, hela.
 - Är det en spec: den förra specen i `docs/specs`, för sammanhanget och för de beslut som redan är fattade. Fattade beslut öppnas inte igen.
 - Koden för det gränssnitt som redan finns, om ändringen bygger vidare på det.
@@ -63,6 +64,8 @@ chromium --headless --hide-scrollbars --window-size=420,14000 --screenshot=<fil>
 Svara i den här formen, på svenska:
 
 ```text
+Designskill: <namnet på skillen som användes tillsammans med designsystemet>, eller "Ingen fanns".
+
 Påverkan: ja eller nej, och i så fall hur, i några meningar.
 
 Ändringar:
@@ -81,7 +84,7 @@ Framåt:
 - <det som hör till ett senare steg>
 ```
 
-Skriv "Inga" under en rubrik som är tom. Säger granskningen att ändringen inte påverkar UI eller UX räcker raden "Påverkan" och skälet.
+Skriv "Inga" under en rubrik som är tom. Säger granskningen att ändringen inte påverkar UI eller UX räcker raderna "Designskill" och "Påverkan" med skälet.
 
 Committa inget. Har användaren bett om granskningen direkt, avsluta med en `file://`-länk till skissfilen om det finns en, och fråga vilka ändringar som ska föras in.
 
