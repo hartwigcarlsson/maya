@@ -1,4 +1,5 @@
 mod account;
+mod common;
 mod create_account;
 mod login;
 mod not_found;

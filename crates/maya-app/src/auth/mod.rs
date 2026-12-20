@@ -3,8 +3,10 @@
 //! Server functions under `/api/auth/` är öppna utan session (krav S10). De under `/api/`
 //! släpps bara igenom av grinden med en giltig session.
 
-#[cfg(feature = "hydrate")]
 pub mod browser;
+pub mod ceremony;
+pub mod client;
+pub mod messages;
 
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -123,6 +125,8 @@ pub struct RegisteredView {
     pub passkey_name: String,
     /// Om registreringen skapade kontot.
     pub new_account: bool,
+    /// Om registreringen gjordes med en engångskod, och därmed loggade in.
+    pub with_code: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -159,13 +163,13 @@ pub fn safe_next(next: &str) -> String {
 }
 
 /// Kontrollerar en engångskod och svarar med vad den gäller.
-#[server(prefix = "/api/auth", endpoint = "check_code", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "check_code", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn check_code(code: String) -> Result<CodeView, ServerFnError> {
     server::check_code(code).await
 }
 
 /// Kontrollerar fälten och börjar skapa ett konto med en engångskod (krav W12).
-#[server(prefix = "/api/auth", endpoint = "start_new_account", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "start_new_account", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn start_new_account(
     code: String,
     name: String,
@@ -175,14 +179,14 @@ pub async fn start_new_account(
 }
 
 /// Börjar lägga till en passkey hos användaren som engångskoden gäller.
-#[server(prefix = "/api/auth", endpoint = "start_code_passkey", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "start_code_passkey", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn start_code_passkey(code: String) -> Result<RegistrationStart, ServerFnError> {
     server::start_code_passkey(code).await
 }
 
 /// Sparar passkeyn som webbläsaren skapade. Med en engångskod blir användaren inloggad med
 /// den korta sessionen (krav W13).
-#[server(prefix = "/api/auth", endpoint = "finish_registration", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "finish_registration", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn finish_registration(
     ceremony: String,
     credential: RegisterPublicKeyCredential,
@@ -190,13 +194,13 @@ pub async fn finish_registration(
     server::finish_registration(ceremony, credential).await
 }
 
-#[server(prefix = "/api/auth", endpoint = "start_login", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "start_login", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn start_login() -> Result<LoginStart, ServerFnError> {
     server::start_login().await
 }
 
 /// Kontrollerar inloggningen, sätter cookien och svarar med sökvägen att gå till.
-#[server(prefix = "/api/auth", endpoint = "finish_login", input = server_fn::codec::Json)]
+#[server(prefix = "/api/auth", endpoint = "finish_login", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn finish_login(
     ceremony: String,
     credential: PublicKeyCredential,
@@ -206,26 +210,38 @@ pub async fn finish_login(
     server::finish_login(ceremony, credential, persistent, next).await
 }
 
+/// Användaren som är inloggad, för toppmenyn. `None` utan session.
+#[server(prefix = "/api/auth", endpoint = "current_user", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn current_user() -> Result<Option<UserView>, ServerFnError> {
+    Ok(server::current_user())
+}
+
+/// Om det finns något konto, för meningen på `/skapa-konto` (krav W17).
+#[server(prefix = "/api/auth", endpoint = "has_account", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn has_account() -> Result<bool, ServerFnError> {
+    server::has_account().await
+}
+
 /// Den inloggade användarens konto och passkeys.
-#[server(prefix = "/api", endpoint = "account", input = server_fn::codec::Json)]
+#[server(prefix = "/api", endpoint = "account", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn account() -> Result<AccountView, ServerFnError> {
     server::account().await
 }
 
 /// Börjar lägga till en passkey från den inloggade sessionen (krav W21).
-#[server(prefix = "/api", endpoint = "start_passkey", input = server_fn::codec::Json)]
+#[server(prefix = "/api", endpoint = "start_passkey", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn start_passkey() -> Result<RegistrationStart, ServerFnError> {
     server::start_passkey().await
 }
 
 /// Tar bort en passkey och svarar med dess namn (krav W22).
-#[server(prefix = "/api", endpoint = "remove_passkey", input = server_fn::codec::Json)]
+#[server(prefix = "/api", endpoint = "remove_passkey", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
     server::remove_passkey(id).await
 }
 
 /// Loggar ut. Ett vanligt formulär, så att det fungerar före hydration (krav I7 och W19).
-#[server(prefix = "/api", endpoint = "logout")]
+#[server(prefix = "/api", endpoint = "logout", client = crate::auth::client::AuthClient)]
 pub async fn logout() -> Result<(), ServerFnError> {
     server::logout().await
 }

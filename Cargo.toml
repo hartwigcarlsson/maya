@@ -19,8 +19,10 @@ async-trait = "0.1"
 axum = { version = "0.8.9", features = ["macros"] }
 axum-extra = { version = "0.12.6", features = ["cookie"] }
 base64 = "0.22.1"
+bytes = "1.12"
 clap = { version = "4.6", features = ["derive", "env"] }
 console_error_panic_hook = "0.1.7"
+futures = "0.3.34"
 http = "1"
 jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 js-sys = "0.3"
@@ -28,7 +30,7 @@ leptos = "0.8.23"
 leptos_axum = "0.8.10"
 leptos_meta = "0.8.7"
 leptos_router = "0.8.17"
-lucide-leptos = { version = "3.63", features = ["notifications"] }
+lucide-leptos = { version = "3.63", features = ["notifications", "security"] }
 passkey-authenticator = "0.6.1"
 passkey-client = "0.6.1"
 passkey-crypto = { version = "0.1.2", default-features = false, features = ["rust-crypto"] }

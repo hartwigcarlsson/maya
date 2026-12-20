@@ -12,7 +12,7 @@ pub struct StatusView {
     pub checked_at: String,
 }
 
-#[server(prefix = "/api", endpoint = "system_status")]
+#[server(prefix = "/api", endpoint = "system_status", client = crate::auth::client::AuthClient)]
 pub async fn fetch_status() -> Result<StatusView, ServerFnError> {
     use crate::time;
 

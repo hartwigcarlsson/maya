@@ -79,7 +79,7 @@ async fn full_flow_create_account_log_in_and_add_a_passkey() {
         .unwrap();
     assert_eq!(
         registered,
-        json!({ "passkey_name": "Firefox på Linux", "new_account": true })
+        json!({ "passkey_name": "Firefox på Linux", "new_account": true, "with_code": true })
     );
     assert!(browser.cookie.is_some());
     let account = browser.call("/api/account", json!({})).await.unwrap();
@@ -99,7 +99,7 @@ async fn full_flow_create_account_log_in_and_add_a_passkey() {
     let added = other.register(&mut second, started).await.unwrap();
     assert_eq!(
         added,
-        json!({ "passkey_name": "Firefox på Linux 2", "new_account": false })
+        json!({ "passkey_name": "Firefox på Linux 2", "new_account": false, "with_code": false })
     );
     let mut third_browser = Browser::new(&server);
     third_browser.login(&mut second, false).await.unwrap();

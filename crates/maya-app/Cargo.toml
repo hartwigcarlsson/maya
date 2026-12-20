@@ -7,6 +7,8 @@ publish.workspace = true
 
 [dependencies]
 axum-extra = { workspace = true, optional = true }
+bytes.workspace = true
+futures.workspace = true
 http = { workspace = true, optional = true }
 jiff = { workspace = true, optional = true }
 js-sys = { workspace = true, optional = true }
@@ -24,9 +26,14 @@ web-sys = { workspace = true, optional = true, features = [
     "CredentialCreationOptions",
     "CredentialRequestOptions",
     "CredentialsContainer",
+    "Document",
     "DomException",
+    "History",
+    "HtmlElement",
+    "Location",
     "Navigator",
     "PublicKeyCredential",
+    "Storage",
     "Window",
 ] }
 # Samma typer för WebAuthn på servern och i webbläsaren. Översättningen till web-sys bara i WASM.

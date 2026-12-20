@@ -373,3 +373,174 @@ fn free_port() -> u16 {
         .unwrap()
         .port()
 }
+
+/// Sidans HTML för `path`, med eller utan session.
+async fn page(server: &Server, token: Option<&str>, path: &str) -> String {
+    let response = client_with(token)
+        .get(server.url(path))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK, "{path}");
+    response.text().await.unwrap()
+}
+
+/// Starttaggen som innehåller `needle`, från `<` till `>`.
+fn tag<'a>(body: &'a str, needle: &str) -> &'a str {
+    let at = body
+        .find(needle)
+        .unwrap_or_else(|| panic!("{needle} saknas i\n{body}"));
+    let from = body[..at].rfind('<').unwrap();
+    let to = at + body[at..].find('>').unwrap();
+    &body[from..=to]
+}
+
+#[tokio::test]
+async fn login_page_has_the_content_in_w8() {
+    let server = Server::start();
+    // Med en användare leder /logga-in inte vidare till /skapa-konto.
+    common::session(&server).await;
+    let body = page(&server, None, "/logga-in").await;
+
+    for text in [
+        "<title>Logga in – Maya</title>",
+        ">Logga in</h1>",
+        "m-rule-double",
+        "Maya använder passkeys i stället för lösenord.",
+        "Håll mig inloggad på den här enheten",
+        "Annars loggas du ut när webbläsaren stängs, senast efter 12 timmar.",
+        "Logga in med passkey",
+        // En av sökvägarna i Lucides fingerprint-pattern.
+        "M9 6.8a6 6 0 0 1 9 5.2v2",
+        "href=\"/skapa-konto\"",
+        "Har du fått en engångskod?",
+        "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om.",
+        "m-card--form",
+    ] {
+        assert!(body.contains(text), "{text} saknas i\n{body}");
+    }
+    assert!(tag(&body, "m-button--lg").contains("disabled"));
+    for text in ["Använd en annan enhet", "Hjälp och support", "Logga ut"] {
+        assert!(!body.contains(text), "{text} finns i\n{body}");
+    }
+}
+
+#[tokio::test]
+async fn create_account_page_has_the_fields_in_w10_and_w11() {
+    let server = Server::start();
+    let body = page(&server, None, "/skapa-konto").await;
+
+    for text in [
+        "<title>Skapa konto – Maya</title>",
+        "Engångskod",
+        "Tolv tecken. Koden står i terminalen där Maya startades, eller kommer från den som kör Maya.",
+        ">Fortsätt<",
+        "Har du redan en passkey?",
+        "href=\"/logga-in\"",
+        "Maya har inget konto ännu. Engångskoden för det första kontot står i terminalen där servern startades.",
+    ] {
+        assert!(body.contains(text), "{text} saknas i\n{body}");
+    }
+    let input = tag(&body, "id=\"code\"");
+    for attribute in [
+        "autocomplete=\"off\"",
+        "autocapitalize=\"characters\"",
+        "spellcheck=\"false\"",
+    ] {
+        assert!(input.contains(attribute), "{attribute} saknas i {input}");
+    }
+
+    // Med en användare står inte meningen om det första kontot.
+    common::session(&server).await;
+    let body = page(&server, None, "/skapa-konto").await;
+    assert!(!body.contains("Maya har inget konto ännu"), "{body}");
+}
+
+#[tokio::test]
+async fn top_menu_follows_w19() {
+    let server = Server::start();
+    let token = common::session(&server).await;
+
+    let body = page(&server, Some(&token), "/").await;
+    let link = tag(&body, "class=\"m-nav__link\"");
+    assert!(
+        link.contains("href=\"/\"") && link.contains("aria-current=\"page\""),
+        "{link}"
+    );
+    assert!(body.contains(">Systemstatus</a>"), "{body}");
+    let form = tag(&body, "app-nav__logout");
+    assert!(
+        form.contains("method=\"post\"") && form.contains("action=\"/api/logout\""),
+        "{form}"
+    );
+    assert!(body.contains(">Logga ut</button>"), "{body}");
+    let avatar = tag(&body, "class=\"m-avatar\"");
+    assert!(avatar.contains("href=\"/konto\""), "{avatar}");
+    assert!(
+        avatar.contains("aria-label=\"Konto, Anna Andersson\""),
+        "{avatar}"
+    );
+    assert!(body.contains(">AA</a>"), "{body}");
+
+    let body = page(&server, None, "/logga-in").await;
+    assert!(body.contains("m-wordmark"), "{body}");
+    for text in ["Systemstatus", "Logga ut", "m-avatar"] {
+        assert!(!body.contains(text), "{text} finns på /logga-in:\n{body}");
+    }
+}
+
+#[tokio::test]
+async fn account_page_lists_the_passkeys() {
+    let server = Server::start();
+    let token = common::session(&server).await;
+
+    let body = page(&server, Some(&token), "/konto").await;
+    for text in [
+        "<title>Konto – Maya</title>",
+        ">Konto</h1>",
+        "Anna Andersson",
+        "anna@example.se",
+        "2026-12-20 13:00",
+        "m-card m-card--flush",
+        "m-table-scroll",
+        "<th scope=\"row\"",
+        "Firefox på Linux",
+        "Används nu",
+        "Inte använd än",
+        "Lägg till passkey",
+    ] {
+        assert!(body.contains(text), "{text} saknas i\n{body}");
+    }
+    // Den enda passkeyn går inte att ta bort, och hjälptexten säger varför.
+    let remove = tag(&body, "app-remove");
+    assert!(remove.contains("disabled"), "{remove}");
+    assert!(
+        remove.contains("aria-label=\"Ta bort passkeyn Firefox på Linux\""),
+        "{remove}"
+    );
+    assert!(
+        remove.contains("aria-describedby=\"last-passkey\""),
+        "{remove}"
+    );
+    let hint = tag(&body, "id=\"last-passkey\"");
+    let after = &body[body.find(hint).unwrap() + hint.len()..];
+    assert!(
+        after.starts_with("Lägg till en passkey till innan du tar bort den här."),
+        "{hint}{after}"
+    );
+
+    // Med två passkeys går båda att ta bort.
+    server
+        .sql(
+            "INSERT INTO passkey (id, user_id, credential_id, data, name, created_at, last_used_at)
+             VALUES (2, 1, x'02', '{}', 'Chrome på Android', '2026-12-20T12:00:00Z', '2026-12-20T12:30:00Z')",
+        )
+        .await;
+    let body = page(&server, Some(&token), "/konto").await;
+    assert!(
+        body.contains("Chrome på Android") && body.contains("2026-12-20 13:30"),
+        "{body}"
+    );
+    assert!(!body.contains("last-passkey"), "{body}");
+    assert!(!tag(&body, "app-remove").contains("disabled"));
+}

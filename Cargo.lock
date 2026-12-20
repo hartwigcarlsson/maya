@@ -2396,6 +2396,8 @@ name = "maya-app"
 version = "0.1.0"
 dependencies = [
  "axum-extra",
+ "bytes",
+ "futures",
  "http",
  "jiff 1.1.1",
  "js-sys",

@@ -120,6 +120,14 @@ fn start_session(session: &NewSession) {
     ));
 }
 
+pub fn current_user() -> Option<UserView> {
+    current_session().map(|session| user_view(&session.user))
+}
+
+pub async fn has_account() -> Result<bool, ServerFnError> {
+    auth().has_users().await.map_err(problem)
+}
+
 pub async fn check_code(code: String) -> Result<CodeView, ServerFnError> {
     let check = auth()
         .check_registration_code(&code)
@@ -196,6 +204,7 @@ pub async fn finish_registration(
     Ok(RegisteredView {
         passkey_name: registered.passkey_name,
         new_account: registered.new_account,
+        with_code: registered.with_code,
     })
 }
 
