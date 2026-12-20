@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan [[NNN]]: [[Stegets namn]]</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 15px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
+  .nav__links a:hover { color: var(--color-primary-hover); }
+  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
+
+  .progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+  .meter__value { font-family: var(--font-heading); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .now { border-top: 1px solid var(--color-border-subtle); padding-top: 12px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 13px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 20px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 28px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 12px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 14px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 12.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav { position: static; }
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    .live { margin-left: 0; }
+    html { scroll-padding-top: 12px; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <nav class="nav__links" aria-label="Innehåll">
+    <a href="#laget">Läget</a>
+    <a href="#fynd">Fynd</a>
+    <a href="#beslut">Beslut</a>
+    <a href="#etapper">Etapper</a>
+    <a href="#tackning">Kravtäckning</a>
+    <a href="#logg">Logg</a>
+  </nav>
+  <span class="live" id="live">Läser filen</span>
+</header>
+
+<main class="doc">
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip" id="phase"></span>
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="laget">
+    <h2>Läget</h2>
+    <div class="progress" id="meters"></div>
+    <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+  </section>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen väntar på din granskning. Inget är implementerat.",
+  "updated": "[[ÅÅÅÅ-MM-DD]]",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    { "at": "[[ÅÅÅÅ-MM-DD]]", "stage": null, "kind": "Händelse", "text": "Planen skapad." }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '[[NNN]]',
+  file: '[[NNN-kort-namn.html]]',          // samma filnamn som specen
+  title: '[[Stegets namn]]',
+  date: '[[ÅÅÅÅ-MM-DD]]',
+  lead: '[[Två till tre meningar: hur många etapper, i vilken ordning och varför.]]',
+  commitPerStage: true,                    // lägger till steget "committa etappen" sist i varje etapp
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['[[R1]]', '[[Vad som gäller enligt källkoden, med version.]]', '[[Vad planen gör av det. Avviker det från specen ska det stå.]]'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [
+  { id: 'q1', title: '[[1. Frågan?]]', options: [
+    ['[[Förslaget]]', '[[Vad det innebär.]]'],
+    ['[[Alternativet]]', '[[Vad det innebär.]]'] ] },
+];
+
+// Besvarade frågor: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push. Samma som i plan 001.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest A<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: '[[Etappens namn]]', goal: '[[Vad som fungerar när etappen är klar.]]',
+    steps: ['[[Ett steg som går att bocka av.]]'],
+    files: [['[[Ny]]', '[[sökväg]]', '[[innehåll]]']],
+    proofs: [
+      { id: 'P1.1', reqs: ['[[S1]]'], title: '[[Det som bevisas, som ett påstående]]', media: 'Skärmdump', cmd: '[[kommando]]', before: '[[Väntat utfall innan koden finns.]]', after: '[[Väntat utfall när kravet är uppfyllt.]]' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (A1, A2 ...) och risker i specen.
+const REQ_GROUPS = [
+  ['[[Område]]', ['[[S1]]']],
+  ['Acceptanstest', ['[[A1]]']],
+  ['Risker', ['[[R1]]']],
+];
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (steps.every(s => s === 'done') && proofs.every(p => p === 'ok')) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    return steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('div.meter__value'), fill = el('div.meter__fill');
+    $('meters').append(el('div.group', null, el('span.muted', null, label), value, el('div.meter__track', null, fill)));
+    updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(() => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    $('now-text').replaceChildren(...rich(state.now || ''), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+  });
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    let seen = null;
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      const now = JSON.stringify(r);
+      if (!first && now !== seen) { void box.offsetWidth; box.classList.add('flash'); }
+      seen = now;
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip');
+      steps.append(el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text))));
+      updaters.push(() => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(() => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(() => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg */
+  updaters.push(() => $('log').replaceChildren(...[...state.log].reverse().map(e => el('tr', null,
+    el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+    el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))))));
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>

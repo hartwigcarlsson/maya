@@ -1,0 +1,131 @@
+---
+name: implementationsplan
+description: Skapar en interaktiv implementationsplan i docs/plans från en angiven spec i docs/specs, som en fristående HTML-fil med etapper, filändringar och bevis med för- och eftervillkor, och håller den uppdaterad medan steget byggs så att användaren kan följa arbetet i webbläsaren. Använd den när användaren vill ha en plan för en spec ("gör en plan för spec 002", "planera implementationen", "hur ska vi bygga det här?"), när användaren klistrar in en text som börjar med "Svar på planen docs/plans/", och när en plan i docs/plans ska implementeras eller ändras ("börja implementera", "kör igång plan 002", "fortsätt med etapp 3"). För att skriva själva specen används skillen spec.
+---
+
+# Implementationsplan för en spec
+
+Specen säger vad som ska finnas. Planen säger i vilken ordning det byggs, vilka filer som ändras och hur varje krav bevisas. Användaren granskar planen i webbläsaren och har den sedan öppen medan steget byggs.
+
+| Läge | När | Resultat |
+|---|---|---|
+| **Skapa** | Användaren anger en spec | `docs/plans/NNN-kort-namn.html` |
+| **Lägg in svar** | Användaren klistrar in "Svar på planen ..." | Uppdaterad plan |
+| **Bygg** | Användaren ber uttryckligen om implementation | Byggt steg, och en plan med faktiska resultat |
+
+Att skapa eller ändra planen är aldrig ett klartecken att bygga. Användaren startar bygget med en egen prompt, så lägg inte till någon knapp eller ruta för det på sidan.
+
+Filer i skillen, nedan `<skill>`:
+
+- `assets/plan-template.html` är mallen. Sidans kod är provad och lämnas orörd.
+- `scripts/check_plan.mjs` jämför planen med specen och provkör sidan, även direktuppdateringen.
+- `scripts/capture.mjs` tar skärmdumpar och spelar in filmer av en webbsida.
+- `scripts/update_plan.py` skriver in status och resultat under bygget.
+
+`docs/plans/001-fungerande-server.html` är förebilden för detaljnivå och ton. Läs dess `FINDINGS` och `STAGES`. Den skrevs före mallen, så kopiera inte filen. `update_plan.py` fungerar på den, men inte `check_plan.mjs`.
+
+## Skapa
+
+### 1. Förbered
+
+- **Läs specen från början till slut**, och `AGENTS.md`. Anger användaren ingen spec, ta den senaste i `docs/specs` som saknar plan och säg vilken du valde. Är specen inte godkänd eller har öppna beslut, skriv planen ändå men säg det i slutmeddelandet.
+- **Titta i koden.** Planen utgår från det som finns, inte från det en tidigare spec lovade. Kontrollera också vilka verktyg och versioner som är installerade.
+- **Pröva specens osäkra punkter mot källorna.** Det här är planens viktigaste förarbete. Gå igenom varje risk och varje krav som vilar på hur ett bibliotek beter sig. Läs källkoden i rätt version (crates.io har den som `https://static.crates.io/crates/NAMN/NAMN-VERSION.crate`) i en tillfällig katalog utanför repot. Minnet räcker inte: i plan 001 visade källkoden både att en fruktad risk hade en färdig lösning och att tre krav inte höll ordagrant.
+- **Leta efter krav som inte går att bevisa som de står.** Fråga för varje acceptanstest: kommer den som tittar verkligen att se skillnaden?
+
+Bygg ingenting. Förarbetet läser och slår upp, men ändrar varken repot eller datorn.
+
+### 2. Skriv planen
+
+Kopiera mallen till `docs/plans/` med **samma filnamn som specen**. Fyll i `<title>`, datumen i `state` och blocket `plan-data`. Allt inom `[[ ]]` är platshållare. Stryk exempel som inte behövs; tomma listor döljer sitt avsnitt.
+
+**Fynd (`FINDINGS`).** Vad förarbetet visade och vad planen gör av det. Avviker planen från specen ska det stå här, öppet. Det som inte är provkört får inte låta som om det vore det.
+
+**Frågor (`QUESTIONS`).** Bara sådant som är användarens att avgöra: avvikelser från specen, ändringar utanför repot, vem som gör ett manuellt prov. Första valet är ditt förslag, och planen skrivs som om det gäller. Det som specen eller en tidigare plan redan har avgjort frågar du inte om igen. Det gäller även commits: en per etapp direkt på main, utan push, beslutades i plan 001 och står i mallens `DECISIONS`.
+
+**Etapper (`STAGES`).** Ungefär tre till åtta.
+
+- Den största osäkerheten kommer först, eftersom svaret kan ändra resten. Därefter inifrån och ut: kärnan före ingångarna.
+- Varje etapp lämnar något som fungerar och går att committa för sig.
+- Sista etappen är slutprovet: kvalitetskontroller, en ren checkout och specens acceptanstest punkt för punkt.
+- Ett steg går att bocka av. Undvik villkorade steg ("om det inte går ..."), de kan aldrig bli klara. Skriv "Avgör om ..." i stället.
+- Lista varje fil som skapas, ändras eller tas bort. Säg vad ändringen gör, inte hur koden ser ut.
+
+**Bevis (`proofs`).** Varje krav, acceptanspunkt och risk i specen behöver minst ett. Samma kontroll körs före och efter:
+
+- `before` är utfallet innan koden finns, `after` är utfallet när kravet är uppfyllt. Skillnaden är själva beviset. En kontroll som ger samma svar båda gångerna bevisar inget.
+- Ett automatiskt test skrivs först och ses falla. Använd då konstanten `RED` som förvillkor.
+- Skriv ett väntat utfall som går att jämföra: en felkod, ett tal, en text. "Fungerar" går inte att jämföra.
+- Kommandot ska gå att köra som det står. Börjar `cmd` med `#` är kontrollen manuell eller görs i webbläsare, och då beskriver texten handgreppet.
+- Ska något *inte* finnas (ett beroende, ett extra tool, ett hårdkodat värde) behövs också ett bevis.
+- Pröva felvägarna, inte bara den lyckliga vägen: upptagen port, trasig databas, nekad behörighet.
+- Slutprovet bevisas **i första hand med skärmdump eller film**, se nedan.
+- Bevis heter `P<etapp>.<nr>`. Acceptanstesten heter `A1`, `A2` och så vidare. Har specen redan ett kravområde med bokstaven A heter de `AT1`, `AT2`.
+- Förvillkoren för slutprovet körs före etapp 1. Skriv det i `before`.
+
+**Bild i slutprovet.** Användaren ska kunna se att steget fungerar utan att tolka en logg. Sätt därför `media` på varje bevis i sista etappen där resultatet går att se i en webbläsare, och gärna på bevisen i etappen som bygger gränssnittet:
+
+| `media` | När |
+|---|---|
+| `'Film'` | Beviset är ett förlopp: ett klick, en uppdatering utan omladdning, ett fel som dyker upp, en inloggning, en omstart |
+| `'Skärmdump'` | Beviset är ett läge: en sida, en smal vy, en sida utan JavaScript, ett JSON-svar som går att öppna som sida |
+| utelämnas | Det finns inget att se: ett kommandos felkod, ett nekat `POST`, ett test, ett MCP-anrop. Då är den faktiska utdatan beviset |
+
+Välj film före skärmdump när det är själva ändringen som ska bevisas. Rita inte om utdata från en terminal till en bild, texten är både ärligare och går att söka i. Formulera `after` så att det går att avgöra med blotta ögat.
+
+### 3. Kontrollera
+
+```bash
+node <skill>/scripts/check_plan.mjs docs/plans/NNN-kort-namn.html --screenshots <tillfällig katalog>
+```
+
+Rätta tills den går igenom. Den hittar krav utan bevis och bevis utan krav, men inte om ett bevis är svagt. Läs därför igenom bevisen en gång till och fråga: kan det här gå igenom fast kravet är brutet? Titta sedan på skärmbilderna. Felkod 2 betyder att webbläsare saknas, och då säger du att sidan inte är provkörd.
+
+### 4. Lämna över
+
+Committa inte och publicera inte. Slutmeddelandet är kort: en `file://`-länk till planen, avvikelserna från specen, frågorna och det som är osäkert.
+
+## Lägg in svar
+
+Flytta besvarade frågor från `QUESTIONS` till `DECISIONS` med beslut och innebörd. Läs sedan hela planen och ändra etapper, filer, bevis och fynd som berörs. Töm `QUESTIONS` när allt är besvarat och skriv en rad i loggen. Kör `check_plan.mjs` igen. En öppen sida laddar om sig själv. Börja inte bygga.
+
+## Bygg
+
+Användaren tittar på planen medan du arbetar. Det är deras enda bild av läget, så den ska stämma hela tiden och inte fyllas i efteråt.
+
+```bash
+U="python3 <skill>/scripts/update_plan.py docs/plans/NNN-kort-namn.html"
+$U phase building --now "Etapp 1: dokumenterar utgångsläget."
+$U step 1.1 doing --now "Kör förvillkoren för acceptanstesten."
+<kommandot> 2>&1 | $U proof P1.1 before ok --out -
+$U step 1.1 done
+$U log Avvikelse "Vad som ändrades och varför." --stage 1
+```
+
+Skriptet byter filen i ett svep, så att sidan aldrig läser en halv fil. Se `--help` för att ta bort ett resultat.
+
+Skärmdump och film tas med `capture.mjs`. Stegen `click:`, `wait:`, `js:`, `sh:` och `reload` beskrivs överst i skriptet. Det skriver också ut nätverksanrop, konsolfel och svar från `js:`, som läggs in bredvid bilden:
+
+```bash
+node <skill>/scripts/capture.mjs http://127.0.0.1:3000/ --out $T/a3.webm 'js:window.marker = 1' 'click:button' wait:1000 'js:window.marker' > $T/a3.txt
+$U proof A3 after ok --video $T/a3.webm --out $T/a3.txt
+```
+
+`$T` är en tillfällig katalog utanför repot. Bild och film bäddas in i planen, så håll dem små: gränsen är 2 MB styck, och en film på 5–15 sekunder räcker. Titta på varje skärmdump innan du skriver `ok`. För en film tar du ut några bilder med ffmpeg och tittar på dem. Har planen `media` på ett bevis nekar `update_plan.py` ett `ok` utan bild. Går den inte att ta, till exempel för att ffmpeg saknas, ändra `media` i planen och logga det som avvikelse.
+
+För varje etapp:
+
+1. Skriv testerna och kör **alla förvillkor innan koden skrivs**. Stämmer ett förvillkor inte, stanna och red ut det: antingen finns funktionen redan eller så mäter kontrollen fel sak.
+2. Gör stegen i ordning. Sätt `doing` när ett steg börjar och `done` när det är klart.
+3. Kör eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
+4. Avviker något, åtgärda orsaken och kör om beviset. Mjuka inte upp ett villkor för att få det att gå igenom. Är villkoret fel formulerat rättas det i planen och ändringen loggas som avvikelse.
+5. Ändras kod som ett tidigare bevis vilar på, kör om det beviset.
+6. När allt stämmer markeras commit-steget som klart och etappen committas tillsammans med planen, så som `DECISIONS` säger.
+
+Kräver arbetet en ändring i specen, eller något utanför repot som planen inte nämner, frågar du först. Utdata hamnar i en fil som committas: ta bort lösenord, nycklar och personuppgifter innan den skrivs in. Detsamma gäller bilder och filmer, så använd påhittade uppgifter när de tas.
+
+När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
+
+## Språk och ton
+
+Språkregeln i `AGENTS.md` gäller: verksamhetstermer på svenska, tekniska termer på engelska. Korta meningar och konkreta påståenden. Det osäkra sägs rakt ut där det gäller. Datum skrivs `2026-12-20`.
