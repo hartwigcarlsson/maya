@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 001: En fungerande server</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 15px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+
+  .nav { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
+  .nav__links a:hover { color: var(--color-primary-hover); }
+  .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
+
+  .progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 16px; }
+  .meter__value { font-family: var(--font-heading); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .now { border-top: 1px solid var(--color-border-subtle); padding-top: 12px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 13px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 20px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 28px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 12px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 130px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 12.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav { position: static; }
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    .live { margin-left: 0; }
+    html { scroll-padding-top: 12px; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <nav class="nav__links" aria-label="Innehåll">
+    <a href="#laget">Läget</a>
+    <a href="#fynd">Fynd</a>
+    <a href="#beslut">Beslut</a>
+    <a href="#etapper">Etapper</a>
+    <a href="#tackning">Kravtäckning</a>
+    <a href="#logg">Logg</a>
+  </nav>
+  <span class="live" id="live">Läser filen</span>
+</header>
+
+<main class="doc">
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip" id="phase"></span>
+      <span>Plan 001 · skriven 2026-12-20 · bygger på <a href="../specs/001-fungerande-server.html">spec 001</a></span>
+    </div>
+    <h1>En fungerande server</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Planen delar spec 001 i sju etapper. Varje etapp säger vad som ändras och hur det bevisas. Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="laget">
+    <h2>Läget</h2>
+    <div class="progress" id="meters"></div>
+    <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+  </section>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade mot källkoden i de versioner som ska användas. Inget är byggt eller provkört än. Etapperna prövar det på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <p>Planens tre frågor är besvarade och svaren är inarbetade i etapperna.</p>
+    <div class="scroll"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Skriv till en temporär fil och byt namn (mv), så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Frågorna är besvarade. Planen väntar på ditt klartecken, inget är implementerat.",
+  "updated": "2026-12-20",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Planen skapad." },
+    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Tre frågor besvarade: bygge med `--precompress`, en commit per etapp på main, Claude gör acceptanstest 7." },
+    { "at": "2026-12-20", "stage": null, "kind": "Händelse", "text": "Slutprovet bevisas i första hand med skärmdumpar och filmer." }
+  ]
+}
+</script>
+
+<script id="page-code">
+'use strict';
+
+/* ---------- Planens innehåll ---------- */
+
+const FINDINGS = [
+  ['R1', 'cargo-leptos 0.3.13 bygger frontend och server parallellt, utom med `--release --precompress`. Då byggs frontend klart först, uttryckligen för att filerna ska kunna bäddas in. Flaggan finns bara på kommandoraden.', 'B6 ser ut att gå att genomföra i steg 1. Byggkommandot blir `cargo leptos build --release --precompress`, vilket avviker från specens avsnitt 6 och acceptanstest 10. Beslutat 2026-12-20.'],
+  ['R2', 'rmcp 3.16 kontrollerar `Origin` själv, före allt annat, och svarar `403`. Kontrollen är avstängd som standard. sqlx 0.9.1 har `begin_with`, som ger `BEGIN IMMEDIATE`.', 'D4 och M1–M3 kan stå kvar som de är skrivna. M3 löses med konfiguration, utan egen kod.'],
+  ['R3', 'cargo-leptos har `style-bundle = true`, som följer `@import` med Lightning CSS.', 'Inget eget byggsteg väntas. Att filer utanför `style/` fungerar prövas i etapp 2.'],
+  ['R4', 'Datorn har Rust 1.98.1 och cargo-leptos 0.3.11. WASM-målet och sqlx-cli saknas.', 'Etapp 1 installerar dem. `cargo install` ersätter din cargo-leptos för alla projekt på datorn.'],
+  ['W1', 'Leptos standardläge för rendering kräver JavaScript för att visa data som hämtas på servern.', 'Startsidan får `SsrMode::Async`, annars faller acceptanstest 4.'],
+  ['W3, W7', 'Tiden `2026-12-20 14:32` ändras inte om man klickar på "Uppdatera" två gånger samma minut. Då går acceptanstest 3 inte att se.', 'Tiden för senaste kontroll visas med sekunder, `2026-12-20 14:32:07`. Andra tider visas med minuter.'],
+  ['D5', 'sqlx skapar sin egen tabell `_sqlx_migrations`, och den är inte `STRICT`.', 'Kravet tolkas som Mayas egna tabeller. Testet undantar just den tabellen och ingen annan.'],
+  ['Q1, Q3', 'Cargo slår ihop features för allt som byggs samtidigt. Körs `cargo test` på hela workspacet får Leptos både `ssr` och `hydrate`, som inte får vara på samtidigt.', '`maya-frontend` lämnas utanför `default-members`. Den kontrolleras i stället med ett eget clippy-kommando för WASM.'],
+  ['Avsnitt 2', 'Filer i `public/` hamnar i webbplatsens rot, inte under `/pkg`.', 'Typsnitten får vägen `/fonts` i stället för `/pkg` som i specens skiss.'],
+];
+
+// Beslutade 2026-12-20: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Hur byggs den enda körbara filen?', 'Med `--precompress`', 'Beslut B6 genomförs i steg 1. Specens avsnitt 6 och acceptanstest 10 får det nya kommandot i etapp 7.'],
+  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push.'],
+  ['Vem gör acceptanstest 7?', 'Claude', 'Registrerar servern `maya` i din lokala Claude-konfiguration för projektet, gör provet och tar bort den igen.'],
+];
+
+const NO_MAYA = 'Programmet finns inte, så kommandot misslyckas. Körs före etapp 1.';
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+
+// Filer: [ny|ändras, sökväg, innehåll]. Bevis: { id, reqs, title, cmd, before, after }.
+const STAGES = [
+  { title: 'Verktyg', goal: 'Datorn och repot är redo att bygga Rust till både server och WASM.',
+    steps: [
+      'Kör förvillkoren för acceptanstesten A1–A10, så att utgångsläget är dokumenterat.',
+      'Lås Rust till 1.98.1 med målet `wasm32-unknown-unknown` och komponenterna rustfmt och clippy.',
+      'Installera cargo-leptos 0.3.13 och sqlx-cli 0.9.1, den senare bara för SQLite.',
+      'Lägg till `/target/` och `/data/` i `.gitignore`.' ],
+    files: [['Ny', 'rust-toolchain.toml', 'Version, mål och komponenter'], ['Ändras', '.gitignore', 'Två rader läggs till']],
+    proofs: [
+      { id: 'P1.1', reqs: ['R4'], title: 'WASM-målet finns', cmd: 'rustup target list --installed | grep wasm32-unknown-unknown', before: 'Ingen rad, felkod 1.', after: 'Raden `wasm32-unknown-unknown`.' },
+      { id: 'P1.2', reqs: ['R4'], title: 'Rätt cargo-leptos', cmd: 'cargo leptos --version', before: '`0.3.11`', after: '`0.3.13`' },
+      { id: 'P1.3', reqs: ['R4'], title: 'Rust-versionen styrs av repot', cmd: 'rustup show active-toolchain', before: '`stable`, vald som datorns standard.', after: '`1.98.1`, vald av `rust-toolchain.toml`.' },
+      { id: 'P1.4', reqs: ['R4'], title: 'Byggfiler och databas hamnar inte i git', cmd: 'git check-ignore target/x data/maya.db', before: 'Inga rader, felkod 1.', after: 'Båda sökvägarna skrivs ut.' },
+    ] },
+
+  { title: 'Skelett och byggrisker', goal: 'Fyra crates som bygger, och svar på om webbfilerna kan bäddas in. Risken tas först, eftersom svaret styr hur resten levereras.',
+    steps: [
+      'Skapa workspacet med de fyra cratesen. Gemensamma versioner ligger i rotens `Cargo.toml`.',
+      'Visa en tom sida med ordmärket, renderad på servern och med hydration i webbläsaren.',
+      'Hämta in `tokens.css` och `components.css` från designsystemet genom `style/main.css`.',
+      'Lägg in Inter och Space Grotesk som woff2, med licenstexterna, och `@font-face` i `main.css`.',
+      'Bädda in `target/site` i release-bygget med rust-embed. I utveckling läses filerna från disk.',
+      'Låt ett release-bygge utan färdiga webbfiler stanna med ett tydligt fel, så att en trasig fil aldrig kan levereras.',
+      'Avgör om inbäddningen håller och skriv svaret i loggen. Håller den inte används reservvägen i R1, och du får veta det direkt.' ],
+    files: [
+      ['Ny', 'Cargo.toml', 'Workspace, versioner, `default-members` och inställningar för cargo-leptos'],
+      ['Ny', 'Cargo.lock', 'Skapas av cargo'],
+      ['Ny', 'crates/maya-core/', 'Tom crate'],
+      ['Ny', 'crates/maya-app/', 'HTML-skalet och en tom startsida'],
+      ['Ny', 'crates/maya-frontend/src/lib.rs', '`hydrate()`'],
+      ['Ny', 'crates/maya-server/', 'Minimal axum-server, inbäddning och `build.rs`'],
+      ['Ny', 'style/main.css', '`@import` av designsystemet och `@font-face`'],
+      ['Ny', 'public/fonts/', 'woff2-filer och licenser'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['R1'], title: 'Server, WASM och CSS byggs med ett kommando', cmd: 'cargo leptos build && ls target/site/pkg', before: 'Fel: ingen `Cargo.toml`.', after: 'Felkod 0. Katalogen har CSS-, JS- och WASM-fil för `maya`.' },
+      { id: 'P2.2', reqs: ['R3', 'W4'], title: 'Designsystemets CSS kommer med', cmd: "grep -c -e '--color-primary' target/site/pkg/maya.css\ngrep -c '@import' target/site/pkg/maya.css", before: 'Filen finns inte, felkod 2.', after: 'Första talet är minst 1, det andra är 0.' },
+      { id: 'P2.3', reqs: ['W4'], title: 'Inga färgvärden är kopierade till koden', cmd: "grep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'Katalogerna finns inte, felkod 2.', after: 'Inga träffar, felkod 1. Körs om i etapp 7.' },
+      { id: 'P2.4', reqs: ['R1'], title: 'En enda fil räcker', cmd: 'cargo leptos build --release --precompress\ncp target/release/maya $D/ && cd $D && ./maya &\ncurl -s http://127.0.0.1:3000/\n# hämta sedan varje CSS-, JS-, WASM- och typsnittsfil som sidan pekar på', before: 'Inget program att kopiera. `curl` får ingen anslutning, felkod 7.', after: 'Sidan och varje fil svarar `200`. `$D` innehåller ingen katalog `site/`.' },
+      { id: 'P2.5', reqs: ['R1'], title: 'Ett ofullständigt bygge stoppas', cmd: 'mv target/site $D/site && cargo build --release -p maya-server; mv $D/site target/site', before: 'Inget workspace att bygga.', after: 'Bygget stannar med ett meddelande om att webbfilerna saknas.' },
+      { id: 'P2.6', reqs: ['Q1'], title: 'Gränserna mellan cratesen håller', cmd: "cargo tree -p maya-core -e normal | grep -E 'axum|leptos|rmcp'\ncargo tree -e features | grep 'leptos feature \"hydrate\"'", before: 'Inget workspace, `cargo tree` ger fel.', after: 'Inga träffar på någon av raderna.' },
+    ] },
+
+  { title: 'Kärnan', goal: '`maya-core` skapar databasen, kör migrationer och svarar på `system_status()`, utan att känna till HTTP.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv migrationen för `instance`. SQLite skapar instans-id och tidpunkt, och en `CHECK` tillåter bara en rad.',
+      'Öppna databasen: skapa katalogen, kör migrationerna i skriv-poolen och öppna sedan läs-poolen.',
+      'Samla skrivningar i en funktion som alltid inleder med `BEGIN IMMEDIATE`.',
+      'Skriv `system_status()` och feltyper som säger vad som gick fel och var.',
+      'Kör `cargo sqlx prepare` och lägg resultatet i `.sqlx/`, så att en ren checkout går att bygga utan databas.' ],
+    files: [
+      ['Ny', 'crates/maya-core/migrations/0001_instance.sql', 'Tabellen `instance`, `STRICT`'],
+      ['Ny', 'crates/maya-core/src/db.rs', 'Pools, PRAGMA, migrationer och tester'],
+      ['Ny', 'crates/maya-core/src/status.rs', '`system_status()` och tester'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Cratens publika API'],
+      ['Ny', '.sqlx/', 'Underlag för kontroll av queries vid kompilering'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['D1', 'D2', 'Q2'], title: 'Databasen skapas i en tom katalog', cmd: 'cargo test -p maya-core creates_database_in_empty_dir', before: RED, after: 'Testet går igenom: katalog och `maya.db` finns, schemaversionen är 1.' },
+      { id: 'P3.2', reqs: ['D6', 'Q2'], title: 'Databasen återanvänds', cmd: 'cargo test -p maya-core reopen_keeps_instance_id', before: RED, after: 'Samma instans-id och skapandetid efter att databasen har stängts och öppnats.' },
+      { id: 'P3.3', reqs: ['D3'], title: 'Varje connection har rätt inställningar', cmd: 'cargo test -p maya-core connections_have_required_pragmas', before: RED, after: 'Båda pools ger `wal`, `foreign_keys` 1, `synchronous` 2 (`FULL`) och `busy_timeout` 5000.' },
+      { id: 'P3.4', reqs: ['D4', 'R2'], title: 'Skrivningar köar och läs-poolen kan inte skriva', cmd: 'cargo test -p maya-core write_pool', before: RED, after: '50 samtidiga skrivtransaktioner lyckas. En skrivning genom läs-poolen nekas.' },
+      { id: 'P3.5', reqs: ['D5', 'D6'], title: 'Schemat skyddar sig självt', cmd: 'cargo test -p maya-core schema_', before: RED, after: 'Alla tabeller utom `_sqlx_migrations` är `STRICT`. En andra rad i `instance` nekas.' },
+      { id: 'P3.6', reqs: ['D7'], title: '`system_status()` ger alla fyra uppgifterna', cmd: 'cargo test -p maya-core system_status', before: RED, after: 'Programversion, schemaversion, instans-id och skapandetid stämmer med databasen.' },
+      { id: 'P3.7', reqs: ['D2'], title: 'En ändrad migration upptäcks', cmd: 'cargo test -p maya-core changed_migration_is_rejected', before: RED, after: 'Öppningen misslyckas med ett fel som nämner migrationens nummer.' },
+      { id: 'P3.8', reqs: ['D2', 'Q2'], title: 'Queries kontrolleras utan databas', cmd: 'env -u DATABASE_URL SQLX_OFFLINE=true cargo check -p maya-core', before: 'Queries är skrivna men `.sqlx/` saknas. Kompileringen ger fel.', after: 'Felkod 0.' },
+    ] },
+
+  { title: 'Servern', goal: 'Programmet `maya` startar, svarar på `/healthz`, stänger ordnat och säger vad som är fel när det inte kan starta.',
+    steps: [
+      'Skriv testerna. De startar det riktiga programmet på en ledig port med en tillfällig datakatalog.',
+      'Läs flaggor och miljövariabler med clap.',
+      'Öppna databasen först, därefter porten. Då tas inget anrop emot innan databasen är klar.',
+      'Lägg till `/healthz` och loggning av anrop.',
+      'Hantera SIGINT och SIGTERM: sluta ta emot, vänta högst 10 sekunder, stäng databasen.' ],
+    files: [
+      ['Ny', 'crates/maya-server/src/config.rs', 'Flaggor, miljövariabler och standardvärden'],
+      ['Ny', 'crates/maya-server/src/http.rs', 'Router, `/healthz` och loggning'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Start, felmeddelanden och avslut'],
+      ['Ny', 'crates/maya-server/tests/http.rs', 'Tester mot det körande programmet'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['S1', 'S3', 'D1'], title: 'Startar utan argument', cmd: 'cargo build && cd $D && $REPO/target/debug/maya', before: 'Skelettet startar men loggar ingen databas, och `$D/data/maya.db` skapas inte.', after: 'Loggen visar version, `127.0.0.1:3000` och databasens sökväg. Filen `$D/data/maya.db` finns.' },
+      { id: 'P4.2', reqs: ['S2'], title: 'Flaggan går före miljövariabeln', cmd: 'cargo test -p maya-server config', before: RED, after: 'Gäller för adress, datakatalog och loggnivå. Standardvärdena används när inget anges.' },
+      { id: 'P4.3', reqs: ['S4', 'Q3'], title: 'Health check svarar', cmd: 'curl -i http://127.0.0.1:3000/healthz', before: 'Inte `200` med JSON. Vägen finns inte.', after: '`200` och `{"status":"ok","version":"0.1.0","schema_version":1}`.' },
+      { id: 'P4.4', reqs: ['S4'], title: 'Health check avslöjar en trasig databas', cmd: 'cargo test -p maya-server healthz_reports_unreadable_database', before: RED, after: '`503` med `"status":"error"`.' },
+      { id: 'P4.5', reqs: ['S5'], title: 'Stänger ordnat inom tidsgränsen', cmd: 'cargo test -p maya-server shutdown', before: RED, after: 'Utan anrop stänger SIGINT och SIGTERM direkt med felkod 0. Ett anrop som aldrig blir klart avbryts efter 10 sekunder.' },
+      { id: 'P4.6', reqs: ['S6'], title: 'Säger vad som är fel vid start', cmd: 'cargo test -p maya-server startup_fails', before: RED, after: 'Tre fall: upptagen port, skrivskyddad datakatalog och misslyckad migration. Alla ger felkod och ett meddelande som namnger orsaken.' },
+      { id: 'P4.7', reqs: ['S7'], title: 'Anrop loggas', cmd: 'curl -s http://127.0.0.1:3000/healthz\n# läs serverns stderr', before: 'Ingen rad om anropet.', after: 'En rad med `GET`, `/healthz`, `200` och svarstid.' },
+    ] },
+
+  { title: 'Webben', goal: 'Startsidan visar systemets status i designsystemets form och kan uppdateras utan omladdning.',
+    steps: [
+      'Skriv testerna för startsida, 404 och tidsformat.',
+      'Lägg till server function för status. Den anropar `system_status()` och gör tiderna till svensk tid på servern, så att WASM-filen slipper tidszonsdata.',
+      'Bygg layouten med toppmeny, rubrik med dubbellinje och statuskortet, med klasserna i `components.css`.',
+      'Lägg till "Uppdatera" och felmeddelandet med ikonen `circle-alert` från Lucide. Vid fel står de gamla värdena kvar.',
+      'Bygg 404-sidan med rätt statuskod.',
+      'Prova sidan i Chromium: med och utan JavaScript, i bred och smal vy.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Skal, toppmeny och router'],
+      ['Ny', 'crates/maya-app/src/pages/status.rs', 'Statuskortet och server function'],
+      ['Ny', 'crates/maya-app/src/pages/not_found.rs', '404-sidan'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Ger sidorna tillgång till kärnan'],
+      ['Ändras', 'style/main.css', 'Sidans egen layout, bara med tokens'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', 'Tester för `/` och okänd sökväg'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['W1', 'W2', 'Q3'], title: 'Servern renderar hela innehållet', cmd: 'cargo test -p maya-server front_page', before: RED, after: 'HTML-svaret innehåller ordmärket, "Systemstatus", alla fem uppgifterna och "Igång".' },
+      { id: 'P5.2', reqs: ['W2'], title: 'Sidan ser rätt ut', media: 'Skärmdump', cmd: '# Chromium, 1200 och 420 px bred, skärmbild', before: 'Bara ordmärket syns.', after: 'Skärmbilder i bred och smal vy, jämförda med `preview.html`.' },
+      { id: 'P5.3', reqs: ['W1'], title: 'Läsbar utan JavaScript, felfri med', media: 'Skärmdump', cmd: '# Chromium: läs sidans text med JavaScript av och på, samla konsolens fel', before: 'Statuskortet saknas i båda lägena.', after: 'Samma uppgifter i båda lägena. Inga fel i konsolen vid hydration.' },
+      { id: 'P5.4', reqs: ['W3'], title: '"Uppdatera" laddar inte om sidan', media: 'Film', cmd: '# Chromium: sätt window.marker = 1, vänta en sekund, klicka på "Uppdatera"', before: 'Knappen finns inte.', after: 'Tiden för senaste kontroll är ny och `window.marker` är fortfarande 1.' },
+      { id: 'P5.5', reqs: ['W3'], title: 'Fel visas när servern inte svarar', media: 'Film', cmd: '# Chromium: stoppa servern, klicka på "Uppdatera"', before: 'Knappen finns inte.', after: 'Ett felmeddelande med ikon och text visas. De gamla värdena står kvar.' },
+      { id: 'P5.6', reqs: ['W5'], title: 'Inga anrop till andra domäner', cmd: '# Chromium: lista alla nätverksanrop när / laddas', before: 'Statussidan finns inte att mäta på.', after: 'Alla anrop går till `127.0.0.1:3000`. Inter och Space Grotesk hämtas som woff2 och används.' },
+      { id: 'P5.7', reqs: ['W6', 'Q3'], title: 'Okänd sökväg ger 404', cmd: 'cargo test -p maya-server unknown_path', before: RED, after: 'Statuskod `404`, samma toppmeny och en länk till `/`.' },
+      { id: 'P5.8', reqs: ['W7'], title: 'Svenskt språk och svensk tid', cmd: 'cargo test stockholm_time\ncurl -s http://127.0.0.1:3000/ | grep -o \'<html[^>]*>\'', before: RED, after: '`12:00Z` blir 13:00 i december och 14:00 i juli. `lang="sv"` finns.' },
+    ] },
+
+  { title: 'MCP', goal: 'En AI-klient kan ansluta till `/mcp` och få samma status som webben, från samma kärna.',
+    steps: [
+      'Skriv testerna med rmcp:s egen klient.',
+      'Lägg till toolet `system_status`, märkt som read-only, med svar som både structured content och text.',
+      'Koppla in `/mcp` i routern. Servern presenterar sig som `maya`.',
+      'Tillåt bara serverns egen adress som `Origin` och `Host`.',
+      'Stäng öppna MCP-sessioner när servern avslutas, så att de inte håller kvar den.' ],
+    files: [
+      ['Ny', 'crates/maya-server/src/mcp.rs', 'Toolet och serverns presentation'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Vägen `/mcp` och kontrollen av `Origin`'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Avslut av sessioner'],
+      ['Ny', 'crates/maya-server/tests/mcp.rs', 'Tester med en riktig MCP-klient'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['M1', 'Q4'], title: 'En klient kan ansluta', cmd: 'cargo test -p maya-server client_connects', before: RED, after: 'Servern uppger namnet `maya` och version `0.1.0`.' },
+      { id: 'P6.2', reqs: ['M2', 'Q4'], title: 'Toolet ger samma uppgifter som kärnan', cmd: 'cargo test -p maya-server system_status_tool', before: RED, after: 'Inga parametrar, märkt read-only. Structured content och text stämmer båda med raden i databasen.' },
+      { id: 'P6.3', reqs: ['M3', 'Q4', 'R2'], title: 'Främmande `Origin` avvisas, egen släpps in', cmd: 'cargo test -p maya-server origin', before: RED, after: '`https://example.com` ger `403`. Egen adress och anrop utan `Origin` går igenom.' },
+      { id: 'P6.4', reqs: ['M4'], title: 'Inget annat tool kan smyga sig in', cmd: 'cargo test -p maya-server only_system_status_is_exposed', before: RED, after: 'Listan är exakt `system_status`. Testet faller om någon lägger till ett tool före OAuth2.' },
+      { id: 'P6.5', reqs: ['S5'], title: 'En ansluten klient hindrar inte avslut', cmd: 'cargo test -p maya-server shutdown_closes_mcp_sessions', before: RED, after: 'Servern avslutas med felkod 0 innan gränsen på 10 sekunder nås.' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt.',
+    steps: [
+      'Kör kvalitetskontrollerna och kör om P2.3.',
+      'Kopiera repots filer utan byggresultat till `$D` och bygg där.',
+      'Gå igenom acceptanstest 1–10. Det som syns i webbläsaren bevisas med skärmdump eller film, tagen mot det färdiga release-bygget där testet inte säger annat.',
+      'Läs igenom all ny kod och text mot språkregeln.',
+      'För in byggkommandot med `--precompress` i specens avsnitt 6 och acceptanstest 10. Övriga avvikelser förs in om du godkänner dem. Sammanfatta resultatet i loggen.' ],
+    files: [['Ändras', 'docs/specs/001-fungerande-server.html', 'Byggkommandot, och andra avvikelser du har godkänt']],
+    proofs: [
+      { id: 'P7.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Ingen `Cargo.toml`, alla tre ger fel. Körs före etapp 1.', after: 'Felkod 0 på alla tre.' },
+      { id: 'P7.2', reqs: ['Q2', 'Q3', 'Q4'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && cargo test', before: 'Ingen `Cargo.toml`, `cargo test` ger fel. Körs före etapp 1.', after: 'Inga fel och inga överhoppade tester.' },
+      { id: 'P7.3', reqs: ['Q5'], title: 'Språkregeln följs', cmd: '# manuell läsning av alla nya filer', before: 'Inga nya filer att läsa.', after: 'Engelska namn i koden. Svensk text i gränssnitt, dokumentation och commits.' },
+      { id: 'A1', reqs: ['A1'], title: 'Ren checkout startar', cmd: 'cd $D/ren && cargo leptos watch', before: NO_MAYA, after: 'Loggen visar version, adress och databas. `data/maya.db` finns.' },
+      { id: 'A2', reqs: ['A2'], title: 'Startsidan visas', media: 'Skärmdump', cmd: '# Chromium: http://127.0.0.1:3000', before: 'Ingen anslutning. Körs före etapp 1.', after: 'Statuskortet och chipet "Igång".' },
+      { id: 'A3', reqs: ['A3'], title: '"Uppdatera" fungerar', media: 'Film', cmd: '# Chromium: klicka på "Uppdatera"', before: 'Ingen anslutning. Körs före etapp 1.', after: 'Tiden ändras utan omladdning.' },
+      { id: 'A4', reqs: ['A4'], title: 'Fungerar utan JavaScript', media: 'Skärmdump', cmd: '# Chromium: stäng av JavaScript och ladda om', before: 'Ingen anslutning. Körs före etapp 1.', after: 'Samma innehåll.' },
+      { id: 'A5', reqs: ['A5'], title: 'Health check', media: 'Skärmdump', cmd: 'curl -i http://127.0.0.1:3000/healthz', before: 'Ingen anslutning, felkod 7. Körs före etapp 1.', after: '`200` och JSON enligt S4.' },
+      { id: 'A6', reqs: ['A6'], title: 'Omstart behåller databasen', media: 'Film', cmd: '# Ctrl+C, starta igen, jämför tiden då databasen skapades', before: NO_MAYA, after: 'Stänger utan fel. Samma tid efter omstart.' },
+      { id: 'A7', reqs: ['A7'], title: 'Claude läser statusen över MCP', cmd: 'claude mcp add --transport http maya http://127.0.0.1:3000/mcp\n# fråga Claude om Mayas systemstatus\nclaude mcp remove maya', before: '`claude mcp list` visar ingen server `maya`. Körs före etapp 1.', after: '`system_status` anropas och ger samma värden som startsidan.' },
+      { id: 'A8', reqs: ['A8'], title: 'Främmande `Origin` nekas', cmd: "curl -i -X POST -H 'Origin: https://example.com' http://127.0.0.1:3000/mcp", before: 'Ingen anslutning, felkod 7. Körs före etapp 1.', after: '`403`' },
+      { id: 'A9', reqs: ['A9'], title: 'En andra instans nekas', cmd: '# starta maya en gång till medan den första kör', before: NO_MAYA, after: 'Felkod och meddelande om att porten är upptagen.' },
+      { id: 'A10', reqs: ['A10'], title: 'En fil i en tom katalog', media: 'Skärmdump', cmd: 'cargo leptos build --release --precompress\nmkdir $D/drift && cp target/release/maya $D/drift/ && cd $D/drift && ./maya', before: NO_MAYA, after: 'Startsidan visas med stil och typsnitt.' },
+    ] },
+];
+
+// Beslutat: en commit per etapp. Steget ligger sist i varje etapp.
+STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+const REQ_GROUPS = [
+  ['Server', 'S', 7], ['Databas', 'D', 7], ['Webb', 'W', 7], ['MCP', 'M', 4], ['Kvalitet', 'Q', 5], ['Acceptanstest', 'A', 10], ['Risker', 'R', 4],
+];
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = document.getElementById('page-style').textContent + document.getElementById('page-code').textContent;
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-001';
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (steps.every(s => s === 'done') && proofs.every(p => p === 'ok')) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    return steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('div.meter__value'), fill = el('div.meter__fill');
+    $('meters').append(el('div.group', null, el('span.muted', null, label), value, el('div.meter__track', null, fill)));
+    updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(() => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    $('now-text').replaceChildren(...rich(state.now || ''), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+  });
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  function renderPrompt() {
+    const lines = ['Svar på planen docs/plans/001-fungerande-server.html:'];
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter kommentaren. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    let seen = null;
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      const now = JSON.stringify(r);
+      if (!first && now !== seen) { void box.offsetWidth; box.classList.add('flash'); }
+      seen = now;
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip');
+      steps.append(el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text))));
+      updaters.push(() => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(() => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, letter, count] of REQ_GROUPS) {
+    const chips = el('div');
+    for (let n = 1; n <= count; n++) {
+      const req = letter + n, by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(() => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg */
+  updaters.push(() => $('log').replaceChildren(...[...state.log].reverse().map(e => el('tr', null,
+    el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+    el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))))));
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
