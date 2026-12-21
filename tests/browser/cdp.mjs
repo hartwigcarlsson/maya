@@ -86,15 +86,21 @@ function chromium() {
   return found;
 }
 
-/** En egen Chromium med egen profil, som ett eget webbläsarfönster. */
-export async function startBrowser({ width = 1280, height = 800 } = {}) {
+/**
+ * En egen Chromium med egen profil, som ett eget webbläsarfönster. Med `profile` används den
+ * katalogen som profil och finns kvar efter `close()`, så att webbläsaren går att starta om.
+ */
+export async function startBrowser({ width = 1280, height = 800, profile } = {}) {
   const work = mkdtempSync(join(tmpdir(), 'maya-chromium-'));
+  const profileDir = profile ?? join(work, 'profil');
+  // En kvarlämnad fil från förra starten pekar på en port som inte längre gäller.
+  rmSync(join(profileDir, 'DevToolsActivePort'), { force: true });
   const args = ['--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
-    '--remote-debugging-port=0', `--user-data-dir=${join(work, 'profil')}`, 'about:blank'];
+    '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, 'about:blank'];
   // GitHubs körare tillåter inte Chromiums sandlåda.
   if (process.env.CI) args.unshift('--no-sandbox');
   const chrome = spawn(chromium(), args, { stdio: 'ignore' });
-  const portFile = join(work, 'profil', 'DevToolsActivePort');
+  const portFile = join(profileDir, 'DevToolsActivePort');
   const port = await until('Chromium startade inte', () => existsSync(portFile) && readFileSync(portFile, 'utf8').split('\n')[0].trim(), 15000);
   const targets = await until('Chromium svarar inte', async () => (await fetch(`http://127.0.0.1:${port}/json`)).json());
   const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
@@ -232,10 +238,18 @@ export async function startBrowser({ width = 1280, height = 800 } = {}) {
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       writeFileSync(out, Buffer.from(data, 'base64'));
     },
+    /** Stänger webbläsaren som en användare gör, så att profilen sparas. */
     async close() {
       const gone = new Promise(r => chrome.once('exit', r));
-      chrome.kill();
-      await Promise.race([gone, sleep(3000)]);
+      try {
+        const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+        const browser = new WebSocket(webSocketDebuggerUrl);
+        await new Promise((ok, fail) => { browser.addEventListener('open', ok); browser.addEventListener('error', fail); });
+        browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+      } catch {
+        chrome.kill();
+      }
+      if (await Promise.race([gone.then(() => true), sleep(5000)]) !== true) chrome.kill();
       rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };

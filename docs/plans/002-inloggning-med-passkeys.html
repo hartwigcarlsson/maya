@@ -289,9 +289,9 @@
 -->
 <script type="application/json" id="state">
 {
-  "phase": "building",
-  "now": "Väntar på AT13: omstart av din webbläsare.",
-  "updated": "2026-12-21 00:24",
+  "phase": "done",
+  "now": "Steg 002 är byggt.",
+  "updated": "2026-12-21 08:23",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -578,6 +578,11 @@
         "ok": true,
         "at": "2026-12-20 23:10",
         "out": "Det finns ingen inloggning i steg 1: / visas utan session, och /logga-in ger 404."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 08:23",
+        "out": "$ node --test tests/browser/session.test.mjs\nUtan rutan: efter omstarten leder / till /logga-in?next=%2F\n✔ AT13: utan rutan försvinner inloggningen när webbläsaren startas om\nMed rutan: efter omstarten visar / rubriken Systemstatus\n✔ AT13: med rutan är användaren fortfarande inloggad efter omstarten\n\nUtan rutan har cookien maya_session session=true (ingen Max-Age) och finns inte kvar efter omstarten. Med rutan har den session=false, gäller i 30 dagar och finns kvar.\n\nMutation: den korta sessionen fick Max-Age=43200 i session_cookie:\n✖ AT13: utan rutan försvinner inloggningen när webbläsaren startas om (3551.313067ms)\n✖ AT13: med rutan är användaren fortfarande inloggad efter omstarten (577.049931ms)\nℹ pass 0\nℹ fail 2\n✖ failing tests:\n✖ AT13: utan rutan försvinner inloggningen när webbläsaren startas om (3551.313067ms)\n  AssertionError [ERR_ASSERTION]: cookien ska sakna Max-Age\n✖ AT13: med rutan är användaren fortfarande inloggad efter omstarten (577.049931ms)\nKoden återställd och ombyggd.\n\nTestet fann också att P6 fungerar: läggs passkeyn tillbaka med räknaren från före en inloggning stoppas nästa inloggning med \"Inloggningen stoppades eftersom passkeyn kan vara kopierad. …\". Testet sparar därför passkeyn precis före varje omstart."
       }
     },
     "P1.1": {
@@ -1015,9 +1020,9 @@
     },
     "P5.2": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth counter_not_increased\ntest counter_not_increased_is_stopped ... FAILED\ncounter_not_increased_is_stopped: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset="
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth counter_not_increased\ntest counter_not_increased_is_stopped ... FAILED\ncounter_not_increased_is_stopped: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset="
       },
       "after": {
         "ok": true,
@@ -1027,9 +1032,9 @@
     },
     "P5.3": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth session_cookie\ntest session_cookie_is_secure_behind_https ... FAILED\ntest session_cookie_has_the_attributes ... FAILED\nsession_cookie_is_secure_behind_https: `left == right` failed\nsession_cookie_has_the_attributes: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth session_cookie\ntest session_cookie_is_secure_behind_https ... FAILED\ntest session_cookie_has_the_attributes ... FAILED\nsession_cookie_is_secure_behind_https: `left == right` failed\nsession_cookie_has_the_attributes: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset"
       },
       "after": {
         "ok": true,
@@ -1039,9 +1044,9 @@
     },
     "P5.1": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth full_flow\ntest full_flow_create_account_log_in_and_add_a_passkey ... FAILED\nfull_flow_create_account_log_in_and_add_a_passkey: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003che"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth full_flow\ntest full_flow_create_account_log_in_and_add_a_passkey ... FAILED\nfull_flow_create_account_log_in_and_add_a_passkey: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003che"
       },
       "after": {
         "ok": true,
@@ -1051,9 +1056,9 @@
     },
     "P5.6": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth logout\ntest logout_is_a_post_that_deletes_the_session ... FAILED\nlogout_is_a_post_that_deletes_the_session: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth logout\ntest logout_is_a_post_that_deletes_the_session ... FAILED\nlogout_is_a_post_that_deletes_the_session: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta"
       },
       "after": {
         "ok": true,
@@ -1063,9 +1068,9 @@
     },
     "P5.7": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth field_errors\ntest field_errors_come_before_the_dialog ... FAILED\nfield_errors_come_before_the_dialog: `left == right` failed"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth field_errors\ntest field_errors_come_before_the_dialog ... FAILED\nfield_errors_come_before_the_dialog: `left == right` failed"
       },
       "after": {
         "ok": true,
@@ -1075,9 +1080,9 @@
     },
     "P5.5": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth login_replaces_token\ntest login_replaces_token ... FAILED\nlogin_replaces_token: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cm"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth login_replaces_token\ntest login_replaces_token ... FAILED\nlogin_replaces_token: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"utf-8\\\">\u003cm"
       },
       "after": {
         "ok": true,
@@ -1087,9 +1092,9 @@
     },
     "P5.8": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth removed_passkey_ends_sessions\ntest removed_passkey_ends_sessions ... FAILED\nremoved_passkey_ends_sessions: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"u"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth removed_passkey_ends_sessions\ntest removed_passkey_ends_sessions ... FAILED\nremoved_passkey_ends_sessions: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset=\\\"u"
       },
       "after": {
         "ok": true,
@@ -1099,9 +1104,9 @@
     },
     "P5.9": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth events_are_logged\ntest events_are_logged_without_secrets ... FAILED\nevents_are_logged_without_secrets: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth events_are_logged\ntest events_are_logged_without_secrets ... FAILED\nevents_are_logged_without_secrets: `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003c!DOCTYPE html>\u003chtml lang=\\\"sv\\\">\u003chead>\u003cmeta charset"
       },
       "after": {
         "ok": true,
@@ -1111,9 +1116,9 @@
     },
     "P5.10": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "Testerna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth login_page_redirects\ntest login_page_redirects ... FAILED\nlogin_page_redirects: `left == right` failed"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nTesterna i tests/auth.rs mot koden i etapp 4 (84c03e5), i en separat worktree:\n$ cargo test -p maya-server --test auth login_page_redirects\ntest login_page_redirects ... FAILED\nlogin_page_redirects: `left == right` failed"
       },
       "after": {
         "ok": true,
@@ -1123,9 +1128,9 @@
     },
     "P5.4": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:46",
-        "out": "I etapp 4 (84c03e5) finns varken safe_next eller testet:\n$ cargo test -p maya-app safe_next\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nProv med safe_next som godtar allt:\n$ cargo test -p maya-app safe_next\ntest auth::tests::safe_next_accepts_only_local_paths ... FAILED\nassertion `left == right` failed: \"//example.com\"\n  left: \"//example.com\"\n right: \"/\"\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 5 var skriven (se loggen). Testet föll som väntat.\n\nI etapp 4 (84c03e5) finns varken safe_next eller testet:\n$ cargo test -p maya-app safe_next\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nProv med safe_next som godtar allt:\n$ cargo test -p maya-app safe_next\ntest auth::tests::safe_next_accepts_only_local_paths ... FAILED\nassertion `left == right` failed: \"//example.com\"\n  left: \"//example.com\"\n right: \"/\"\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out"
       },
       "after": {
         "ok": true,
@@ -1141,15 +1146,15 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-21 00:21",
-        "out": "$ cargo leptos build && node --test tests/browser/\n✔ AT2: 127.0.0.1 leder till localhost och skapa konto\n✔ AT3: länken skapar kontot\n✔ AT4: en använd kod gäller inte\n✔ AT5: logga ut\n✔ AT6: avbruten inloggning\n✔ AT7: inloggning utan e-postadress\n✔ AT8: en andra passkey\n✔ AT9: borttagen passkey loggar ut det andra fönstret\n✔ AT10: ny passkey med kod\n✔ AT14: allt går med tangentbordet\n✔ AT15: 360 px bredd\n✔ det tredje fönstret får full bredd igen\n✔ AT12: raderad session upptäcks vid \"Uppdatera\"\n✔ inga fel i sidornas konsol\nℹ tests 14\nℹ pass 14\nℹ fail 0\n\nAT1: first_start_prints_registration_code i tests/cli.rs. AT11: without_session_pages_redirect_and_server_functions_refuse i tests/http.rs. AT16: startup_fails_with_ip_public_url i tests/cli.rs.\n\nProv med texten \"Du är nu utloggad.\" i stället för \"Du är utloggad.\" i pages/login.rs:\n$ cargo leptos build && node --test tests/browser/\n✔ AT2: 127.0.0.1 leder till localhost och skapa konto\n✔ AT3: länken skapar kontot\n✔ AT4: en använd kod gäller inte\n✖ AT5: logga ut\n✔ AT6: avbruten inloggning\n✔ AT7: inloggning utan e-postadress\n✔ AT8: en andra passkey\n✔ AT9: borttagen passkey loggar ut det andra fönstret\n✔ AT10: ny passkey med kod\n✔ AT14: allt går med tangentbordet\n✔ AT15: 360 px bredd\n✔ det tredje fönstret får full bredd igen\n✔ AT12: raderad session upptäcks vid \"Uppdatera\"\n✔ inga fel i sidornas konsol\nℹ pass 13\nℹ fail 1\n✖ AT5: logga ut\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n$ grep -n \"Webbläsartester\\|node --test\" .github/workflows/ci.yml\n93:    name: Webbläsartester\n114:        run: node --test tests/browser/\nJobbet har inte körts i CI ännu, eftersom grenen inte är pushad."
+        "at": "2026-12-21 08:23",
+        "out": "$ cargo leptos build && node --test tests/browser/\n✔ AT2: 127.0.0.1 leder till localhost och skapa konto\n✔ AT3: länken skapar kontot\n✔ AT4: en använd kod gäller inte\n✔ AT5: logga ut\n✔ AT6: avbruten inloggning\n✔ AT7: inloggning utan e-postadress\n✔ AT8: en andra passkey\n✔ AT9: borttagen passkey loggar ut det andra fönstret\n✔ AT10: ny passkey med kod\n✔ AT14: allt går med tangentbordet\n✔ AT15: 360 px bredd\n✔ det tredje fönstret får full bredd igen\n✔ AT12: raderad session upptäcks vid \"Uppdatera\"\n✔ inga fel i sidornas konsol\n✔ AT13: utan rutan försvinner inloggningen när webbläsaren startas om\n✔ AT13: med rutan är användaren fortfarande inloggad efter omstarten\nℹ tests 16\nℹ pass 16\nℹ fail 0\n\nAT1: first_start_prints_registration_code i tests/cli.rs. AT11: without_session_pages_redirect_and_server_functions_refuse i tests/http.rs. AT16: startup_fails_with_ip_public_url i tests/cli.rs.\n\nMutation av utloggningstexten \"Du är nu utloggad.\":\nProv med texten \"Du är nu utloggad.\" i stället för \"Du är utloggad.\" i pages/login.rs:\n$ cargo leptos build && node --test tests/browser/\n✔ AT2: 127.0.0.1 leder till localhost och skapa konto\n✔ AT3: länken skapar kontot\n✔ AT4: en använd kod gäller inte\n✖ AT5: logga ut\n✔ AT6: avbruten inloggning\n✔ AT7: inloggning utan e-postadress\n✔ AT8: en andra passkey\n✔ AT9: borttagen passkey loggar ut det andra fönstret\n✔ AT10: ny passkey med kod\n✔ AT14: allt går med tangentbordet\n✔ AT15: 360 px bredd\n✔ det tredje fönstret får full bredd igen\n✔ AT12: raderad session upptäcks vid \"Uppdatera\"\n✔ inga fel i sidornas konsol\nℹ pass 13\nℹ fail 1\n✖ AT5: logga ut\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\nMutation för AT13: se AT13.\n\n93:    name: Webbläsartester\n114:        run: node --test tests/browser/\nJobbet har inte körts i CI ännu, eftersom grenen inte är pushad."
       }
     },
     "P6.1": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:54",
-        "out": "$ cargo test -p maya-server --test http login_page\ntest login_page_has_the_content_in_w8 ... FAILED\nthread 'login_page_has_the_content_in_w8' (534164) panicked at crates/maya-server/tests/http.rs:412:9:\nm-rule-double saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 6 var skriven (se loggen). Testet föll som väntat.\n\n$ cargo test -p maya-server --test http login_page\ntest login_page_has_the_content_in_w8 ... FAILED\nthread 'login_page_has_the_content_in_w8' (534164) panicked at crates/maya-server/tests/http.rs:412:9:\nm-rule-double saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
       },
       "after": {
         "ok": true,
@@ -1159,9 +1164,9 @@
     },
     "P6.3": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:54",
-        "out": "$ cargo test -p maya-server --test http create_account_page\ntest create_account_page_has_the_fields_in_w10_and_w11 ... FAILED\nthread 'create_account_page_has_the_fields_in_w10_and_w11' (534210) panicked at crates/maya-server/tests/http.rs:434:9:\nEngångskod saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 6 var skriven (se loggen). Testet föll som väntat.\n\n$ cargo test -p maya-server --test http create_account_page\ntest create_account_page_has_the_fields_in_w10_and_w11 ... FAILED\nthread 'create_account_page_has_the_fields_in_w10_and_w11' (534210) panicked at crates/maya-server/tests/http.rs:434:9:\nEngångskod saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
       },
       "after": {
         "ok": true,
@@ -1171,9 +1176,9 @@
     },
     "P6.4": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:54",
-        "out": "$ cargo test -p maya-server --test http top_menu\ntest top_menu_follows_w19 ... FAILED\nthread 'top_menu_follows_w19' (534255) panicked at crates/maya-server/tests/http.rs:386:51:\n\u003ca class=\"m-nav__link\" href=\"/\" saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 6 var skriven (se loggen). Testet föll som väntat.\n\n$ cargo test -p maya-server --test http top_menu\ntest top_menu_follows_w19 ... FAILED\nthread 'top_menu_follows_w19' (534255) panicked at crates/maya-server/tests/http.rs:386:51:\n\u003ca class=\"m-nav__link\" href=\"/\" saknas i\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out"
       },
       "after": {
         "ok": true,
@@ -1183,9 +1188,9 @@
     },
     "P6.5": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:54",
-        "out": "$ cargo test -p maya-server --test http account_page\ntest account_page_lists_the_passkeys ... FAILED\nEngångskod saknas i\nthread 'account_page_lists_the_passkeys' (534301) panicked at crates/maya-server/tests/http.rs:494:9:"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 6 var skriven (se loggen). Testet föll som väntat.\n\n$ cargo test -p maya-server --test http account_page\ntest account_page_lists_the_passkeys ... FAILED\nEngångskod saknas i\nthread 'account_page_lists_the_passkeys' (534301) panicked at crates/maya-server/tests/http.rs:494:9:"
       },
       "after": {
         "ok": true,
@@ -1207,9 +1212,9 @@
     },
     "P6.6": {
       "before": {
-        "ok": false,
-        "at": "2026-12-20 23:55",
-        "out": "$ cargo test -p maya-app messages\ntest auth::messages::tests::messages_for_the_dialog ... FAILED\ntest auth::messages::tests::messages_after_registration ... FAILED\ntest auth::messages::tests::messages_for_the_fields ... FAILED\ntest auth::messages::tests::messages_for_the_server ... FAILED\ntest auth::messages::tests::messages_in_the_buttons ... ok\nnot yet implemented\nnot yet implemented\nnot yet implemented\nnot yet implemented\ntest result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 2 filtered out\nerror: test failed, to rerun pass `-p maya-app --lib`"
+        "ok": true,
+        "at": "2026-12-21 08:16",
+        "out": "Taget i efterhand, efter att koden i etapp 6 var skriven (se loggen). Testet föll som väntat.\n\n$ cargo test -p maya-app messages\ntest auth::messages::tests::messages_for_the_dialog ... FAILED\ntest auth::messages::tests::messages_after_registration ... FAILED\ntest auth::messages::tests::messages_for_the_fields ... FAILED\ntest auth::messages::tests::messages_for_the_server ... FAILED\ntest auth::messages::tests::messages_in_the_buttons ... ok\nnot yet implemented\nnot yet implemented\nnot yet implemented\nnot yet implemented\ntest result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 2 filtered out\nerror: test failed, to rerun pass `-p maya-app --lib`"
       },
       "after": {
         "ok": true,
@@ -1316,8 +1321,8 @@
     "P7.4": {
       "after": {
         "ok": true,
-        "at": "2026-12-21 00:19",
-        "out": "AT3 (skapa konto med passkey) och AT7 (logga in) går igenom i Chromium på http://localhost, se deras filmer. Cookien sätts utan Secure på http (P5.3).\nAT13 görs för hand i din webbläsare och är inte provat ännu.\nSafari och Firefox är inte provade."
+        "at": "2026-12-21 08:23",
+        "out": "AT3 (skapa konto med passkey), AT7 (logga in) och AT13 (kort och lång session efter omstart) går igenom i Chromium på http://localhost. Cookien sätts utan Secure på http (P5.3).\nSafari och Firefox är inte provade."
       }
     }
   },
@@ -1519,6 +1524,30 @@
       "stage": 7,
       "kind": "Händelse",
       "text": "Slutprov: fmt och clippy utan anmärkning. Den rena kopian ger 112 Rust-tester och 14 webbläsartester utan fel. AT1–AT12 och AT14–AT16 går igenom, AT13 väntar på din omstart av webbläsaren. Begränsningar: bara Chromium är provat, inte Safari eller Firefox. CI-jobbet Webbläsartester har inte körts, eftersom grenen inte är pushad."
+    },
+    {
+      "at": "2026-12-21 00:24",
+      "stage": 7,
+      "kind": "Commit",
+      "text": "680a206 Etapp 7 av plan 002: slutprov och regressionstester"
+    },
+    {
+      "at": "2026-12-21 08:16",
+      "stage": 7,
+      "kind": "Händelse",
+      "text": "15 förvillkor i etapp 5 och 6 (P5.1–P5.10, P6.1, P6.3–P6.6) var inskrivna som fail fast testerna föll som väntat. De är omskrivna till ok med samma utdata och en mening om att de togs i efterhand."
+    },
+    {
+      "at": "2026-12-21 08:23",
+      "stage": 7,
+      "kind": "Avvikelse",
+      "text": "AT13 skulle göras för hand i din webbläsare. På din begäran görs det i stället av tests/browser/session.test.mjs. Testet stänger Chromium med Browser.close och startar det igen med samma profil, en gång utan och en gång med \"Håll mig inloggad\". Begränsning: provet är gjort i headless Chromium utan återställning av sessionen, inte i din vanliga webbläsare."
+    },
+    {
+      "at": "2026-12-21 08:23",
+      "stage": 7,
+      "kind": "Händelse",
+      "text": "Slutprovet är klart. Alla 88 krav, acceptanspunkter och risker har bevis, och alla 80 bevis stämmer. 16 webbläsartester går igenom, AT13 inräknat. Bara Chromium är provat. CI-jobbet Webbläsartester har inte körts, eftersom grenen inte är pushad."
     }
   ]
 }
@@ -1800,7 +1829,7 @@ const STAGES = [
       { id: 'AT10', reqs: ['AT10', 'K3', 'K5', 'W13'], title: 'Ny passkey med kod', media: 'Film', cmd: 'cargo run -q -- registration-code --data-dir $D/data --email anna@example.se\n# capture.mjs: ny virtuell authenticator, öppna länken, klicka "Lägg till passkey"', before: 'clap känner inte underkommandot, felkod 2. Körs före etapp 1.', after: 'Rubriken "Ny passkey" med namn och adress. Efteråt visar `/konto` "Passkeyn <namn> är tillagd och du är inloggad."' },
       { id: 'AT11', reqs: ['AT11', 'S11'], title: 'Server function utan session och healthz', cmd: 'curl -i http://localhost:3000/api/system_status -X POST\ncurl -i http://localhost:3000/healthz', before: 'Första ger 200 med statusen, andra 200. Körs före etapp 1.', after: 'Första ger 401 utan innehåll, andra 200 med JSON som i steg 1.' },
       { id: 'AT12', reqs: ['AT12', 'W18'], title: 'Raderad session upptäcks vid "Uppdatera"', media: 'Film', cmd: "# capture.mjs: logga in, 'sh:sqlite3 $D/data/maya.db \"DELETE FROM session\"', klicka \"Uppdatera\"", before: 'sqlite3 svarar `no such table: session`. Körs före etapp 1.', after: '`/logga-in?next=%2F` med "Du har loggats ut. Logga in igen för att fortsätta."' },
-      { id: 'AT13', reqs: ['AT13', 'I5'], title: 'Kort och lång session efter omstart av webbläsaren', cmd: '# du gör det manuellt i din vanliga webbläsare och säger vad du ser', before: 'Det finns ingen inloggning. Körs före etapp 1.', after: 'Utan rutan leder `/` till `/logga-in` efter omstarten. Med rutan är användaren fortfarande inloggad.' },
+      { id: 'AT13', reqs: ['AT13', 'I5'], title: 'Kort och lång session efter omstart av webbläsaren', cmd: 'node --test tests/browser/session.test.mjs', before: 'Det finns ingen inloggning. Körs före etapp 1.', after: 'Utan rutan leder `/` till `/logga-in` efter omstarten. Med rutan är användaren fortfarande inloggad.' },
       { id: 'AT14', reqs: ['AT14', 'W10', 'W22'], title: 'Allt går med tangentbordet', media: 'Film', cmd: '# capture.mjs med key:Tab, key:Enter och key:Escape: logga in, öppna /konto, ta bort en passkey', before: NOT_FOUND, after: 'Allt nås med Tab och Enter skickar formulären. Dialogen öppnas med fokus på "Avbryt", Esc stänger den och fokus går tillbaka till "Ta bort".' },
       { id: 'AT15', reqs: ['AT15', 'W24'], title: '360 px bredd', media: 'Skärmdump', cmd: "# capture.mjs --width 360 på /logga-in, /skapa-konto och /konto med 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_FOUND, after: 'Ingen sida rullar i sidled, svaret är `true` tre gånger, och "Ta bort" syns på varje rad.' },
       { id: 'AT16', reqs: ['AT16', 'S8'], title: 'IP-adress som offentlig adress', cmd: 'cargo run -q -- --public-url http://192.168.1.10:3000', before: 'clap känner inte flaggan, felkod 2. Körs före etapp 1.', after: 'Felkod 1 och meddelandet att passkeys kräver ett värdnamn med HTTPS, eller localhost.' },

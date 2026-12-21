@@ -3,8 +3,8 @@
 //   cargo leptos build && node --test tests/browser/
 //
 // Testerna körs i ordning mot samma server, som genomgången i specen: varje test bygger på
-// det förra. AT1, AT11 och AT16 finns i crates/maya-server/tests. AT13 görs för hand, eftersom
-// det kräver en omstart av en riktig webbläsare.
+// det förra. AT1, AT11 och AT16 finns i crates/maya-server/tests. AT13 finns i session.test.mjs,
+// eftersom det startar om webbläsaren.
 
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
