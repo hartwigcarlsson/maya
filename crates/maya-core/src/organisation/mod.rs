@@ -4,19 +4,24 @@
 //! ett företag eller registrerar ett tar emot användarens id, och det finns ingen som hämtar
 //! ett företag med bara dess id (krav F6).
 
+mod file;
 mod id;
 mod organisationsnummer;
 
 #[cfg(test)]
 mod tests;
 
-use std::cmp::Ordering;
+use std::{cmp::Ordering, path::Path};
 
 use jiff::Timestamp;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::{Database, auth::UserId};
 
+pub use file::FileError;
+pub(crate) use file::{
+    DIR as FILE_DIR, MIGRATOR as FILE_MIGRATOR, open as open_file, path as file_path,
+};
 pub(crate) use id::Ids;
 pub use id::OrganisationId;
 pub use organisationsnummer::{NumberError, Organisationsnummer};
@@ -62,12 +67,20 @@ pub struct FieldErrors {
     pub name: Option<NameError>,
 }
 
+impl FieldErrors {
+    pub fn is_empty(&self) -> bool {
+        self.number.is_none() && self.name.is_none()
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum RegisterError {
     #[error("fälten går inte att använda: {0:?}")]
     Fields(FieldErrors),
     #[error(transparent)]
     Read(#[from] ReadError),
+    #[error(transparent)]
+    File(#[from] FileError),
     #[error("registret: {0}")]
     Database(#[from] sqlx::Error),
 }
@@ -107,41 +120,47 @@ impl Organisations {
         organisationsnummer: &str,
         name: &str,
     ) -> Result<Organisation, RegisterError> {
-        let number = Organisationsnummer::parse(organisationsnummer);
         let name = parse_name(name);
-        let mut errors = FieldErrors {
-            number: number
-                .as_ref()
-                .err()
-                .map(|error| NumberProblem::Invalid(*error)),
-            name: name.as_ref().err().copied(),
+        let (number, mut errors) = match Organisationsnummer::parse(organisationsnummer) {
+            Ok(number) => (Some(number), FieldErrors::default()),
+            Err(error) => (
+                None,
+                FieldErrors {
+                    number: Some(NumberProblem::Invalid(error)),
+                    name: None,
+                },
+            ),
         };
-        if let Ok(number) = &number {
+        if let Err(error) = &name {
+            errors.name = Some(*error);
+        }
+        if let Some(number) = &number {
             errors.number = self.taken(user, number).await?;
         }
-        let (Ok(number), Ok(name), None) = (number, name, &errors.number) else {
+        let (Some(number), Ok(name), true) = (number, name, errors.is_empty()) else {
             return Err(self.refused(user, errors));
         };
 
+        // Filen först och registret sist, eftersom de saknar gemensam transaktion (krav D13).
         let id = self.new_id().await?;
-        let registered_at = now();
-        let mut tx = self.db.begin_write().await?;
-        let (id_text, digits, registered_text) =
-            (id.as_str(), number.digits(), db_time(registered_at));
-        let inserted = sqlx::query!(
-            "INSERT INTO organisation (id, organisationsnummer, name, registered_at, registered_by)
-             VALUES (?, ?, ?, ?, ?)",
-            id_text,
-            digits,
-            name,
-            registered_text,
-            user.0
-        )
-        .execute(&mut *tx)
-        .await;
-        if let Err(error) = inserted {
-            drop(tx);
-            // Numret hann registreras av någon annan (krav W32).
+        let created = file::create(
+            self.data_dir().to_owned(),
+            id.clone(),
+            number.clone(),
+            name.clone(),
+        );
+        match created.await {
+            Ok(_) => {}
+            // Filen fanns redan och är inte vår att städa.
+            Err(error @ FileError::Exists(_)) => return Err(error.into()),
+            Err(error) => {
+                self.clean_up(&id).await;
+                return Err(error.into());
+            }
+        }
+        if let Err(error) = self.insert(user, &id, &number, &name).await {
+            self.clean_up(&id).await;
+            // Numret kan ha hunnit registreras av någon annan (krav W32).
             return Err(match self.taken(user, &number).await? {
                 Some(problem) => self.refused(
                     user,
@@ -153,20 +172,43 @@ impl Organisations {
                 None => RegisterError::Database(error),
             });
         }
-        sqlx::query!(
-            "INSERT INTO organisation_user (organisation_id, user_id, created_at) VALUES (?, ?, ?)",
-            id_text,
-            user.0,
-            registered_text
-        )
-        .execute(&mut *tx)
-        .await?;
-        tx.commit().await?;
         info!(user_id = user.0, organisation_id = %id, "nytt företag");
 
         self.get(user, &id).await?.ok_or_else(|| {
             ReadError::Corrupt(format!("inget företag {id} efter registreringen")).into()
         })
+    }
+
+    /// Sparar företaget och kopplingen i en skrivtransaktion (krav F4).
+    async fn insert(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+        number: &Organisationsnummer,
+        name: &str,
+    ) -> Result<(), sqlx::Error> {
+        let mut tx = self.db.begin_write().await?;
+        let (id, digits, registered_at) = (id.as_str(), number.digits(), db_time(now()));
+        sqlx::query!(
+            "INSERT INTO organisation (id, organisationsnummer, name, registered_at, registered_by)
+             VALUES (?, ?, ?, ?, ?)",
+            id,
+            digits,
+            name,
+            registered_at,
+            user.0
+        )
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query!(
+            "INSERT INTO organisation_user (organisation_id, user_id, created_at) VALUES (?, ?, ?)",
+            id,
+            user.0,
+            registered_at
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await
     }
 
     /// Användarens företag, sorterade efter namn (krav F5 och W27).
@@ -262,6 +304,47 @@ impl Organisations {
         RegisterError::Fields(errors)
     }
 
+    /// Tar bort företagets fil efter en registrering som inte blev klar, men bara om
+    /// registret säger att id:t saknas där (krav D13).
+    pub(crate) async fn clean_up(&self, id: &OrganisationId) -> Cleanup {
+        let path = file::path(self.data_dir(), id);
+        let text = id.as_str();
+        let registered = sqlx::query_scalar!(
+            r#"SELECT EXISTS (SELECT 1 FROM organisation WHERE id = ?) AS "exists!: bool""#,
+            text
+        )
+        .fetch_one(self.db.read())
+        .await;
+        match registered {
+            Ok(true) => Cleanup::Kept,
+            Ok(false) => match file::remove(&path) {
+                Ok(()) => Cleanup::Removed,
+                Err(error) => {
+                    warn!(
+                        "{} ligger kvar och gick inte att ta bort: {error}",
+                        path.display()
+                    );
+                    Cleanup::Unknown
+                }
+            },
+            Err(error) => {
+                warn!(
+                    "{} ligger kvar, eftersom registret inte gick att läsa: {error}",
+                    path.display()
+                );
+                Cleanup::Unknown
+            }
+        }
+    }
+
+    /// Datakatalogen, där `maya.db` och `org/` ligger.
+    fn data_dir(&self) -> &Path {
+        self.db
+            .path()
+            .parent()
+            .expect("maya.db ligger i datakatalogen")
+    }
+
     /// Ett id som inte finns i registret (krav F1).
     async fn new_id(&self) -> Result<OrganisationId, ReadError> {
         loop {
@@ -278,6 +361,34 @@ impl Organisations {
             }
         }
     }
+}
+
+/// Vad städningen gjorde med en fil.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cleanup {
+    Removed,
+    /// Id:t finns i registret, och filen hör till ett registrerat företag.
+    Kept,
+    /// Registret gick inte att läsa. Filen ligger kvar och har loggats som varning.
+    Unknown,
+}
+
+/// Id och organisationsnummer för varje registrerat företag, för kontrollen av filerna när
+/// servern startar. Lämnar inte ut något till en sida (krav F6).
+pub(crate) async fn registered(
+    db: &Database,
+) -> Result<Vec<(OrganisationId, Organisationsnummer)>, ReadError> {
+    sqlx::query!("SELECT id, organisationsnummer FROM organisation ORDER BY id")
+        .fetch_all(db.read())
+        .await?
+        .into_iter()
+        .map(|row| {
+            Ok((
+                parse_id(&row.id)?,
+                Organisationsnummer::from_stored(row.organisationsnummer),
+            ))
+        })
+        .collect()
 }
 
 struct Row {
@@ -312,11 +423,11 @@ fn parse_id(text: &str) -> Result<OrganisationId, ReadError> {
 }
 
 /// Namnet utan blanksteg i början och slutet, med 1 till 200 tecken (krav F3).
-fn parse_name(input: &str) -> Result<&str, NameError> {
+fn parse_name(input: &str) -> Result<String, NameError> {
     let name = input.trim();
     match name.chars().count() {
         0 => Err(NameError::Missing),
-        1..=NAME_MAX => Ok(name),
+        1..=NAME_MAX => Ok(name.to_owned()),
         _ => Err(NameError::TooLong),
     }
 }

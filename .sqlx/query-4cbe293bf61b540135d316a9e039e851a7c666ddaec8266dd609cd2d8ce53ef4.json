@@ -1,0 +1,38 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT id, organisationsnummer FROM organisation ORDER BY id",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "organisationsnummer",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "organisationsnummer"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 0
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "4cbe293bf61b540135d316a9e039e851a7c666ddaec8266dd609cd2d8ce53ef4"
+}

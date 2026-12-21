@@ -19,7 +19,7 @@ use std::{
 use clap::Parser;
 use config::{Command, Config, PublicUrlError};
 use maya_core::{
-    Database, OpenError,
+    Database, OpenError, OrganisationFileError,
     auth::{Actor, Auth, AuthError, Clock, CodeTarget, IssuedCode, SetupError, Url, User},
 };
 use tokio::{
@@ -41,6 +41,8 @@ const PURGE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 enum RunError {
     #[error(transparent)]
     Database(#[from] OpenError),
+    #[error(transparent)]
+    OrganisationFile(#[from] OrganisationFileError),
     #[error(transparent)]
     PublicUrl(#[from] PublicUrlError),
     #[error(transparent)]
@@ -101,8 +103,9 @@ async fn run(config: &Config) -> Result<(), RunError> {
         .map(|url| config::public_url(Some(url), 0))
         .transpose()?;
 
-    // Databasen först. Porten öppnas när det går att svara.
+    // Databasen och företagens filer först. Porten öppnas när det går att svara.
     let db = Database::open(&config.data_dir).await?;
+    db.check_organisation_files().await?;
     let listener = TcpListener::bind(config.listen).await.map_err(|source| {
         if source.kind() == io::ErrorKind::AddrInUse {
             RunError::AddressInUse(config.listen)

@@ -291,8 +291,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Committar etapp 2.",
-  "updated": "2026-12-21 16:55",
+  "now": "Committar etapp 3.",
+  "updated": "2026-12-21 17:07",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -308,7 +308,14 @@
     "2.4": "done",
     "2.5": "done",
     "2.6": "done",
-    "2.7": "done"
+    "2.7": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done"
   },
   "proofs": {
     "P6.1": {
@@ -599,6 +606,138 @@
         "at": "2026-12-21 16:55",
         "out": "test organisation::tests::sorting ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.01s"
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::tests::file_is_created' (968612) panicked at crates/maya-core/src/organisation/tests.rs:322:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::file_is_created ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::tests::file_row_is_permanent' (968616) panicked at crates/maya-core/src/organisation/tests.rs:369:72:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::file_row_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::tests::taken_number_creates_no_file' (968629) panicked at crates/maya-core/src/organisation/tests.rs:398:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::taken_number_creates_no_file ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::file::tests::cleanup_removes_wal_and_shm' (968574) panicked at crates/maya-core/src/organisation/file.rs:68:5:\nthread 'organisation::tests::failed_registry_write_removes_file' (968611) panicked at crates/maya-core/src/organisation/tests.rs:406:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::failed_registry_write_removes_file ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.02s\ntest organisation::file::tests::cleanup_removes_wal_and_shm ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::tests::existing_file_is_kept' (968608) panicked at crates/maya-core/src/organisation/tests.rs:434:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::existing_file_is_kept ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s\ntest organisation::tests::taken_id_gives_new_id ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.02s\nVarningen med filnamnet skrivs i grenen Cleanup::Unknown i Organisations::clean_up. Testet prövar svaret Cleanup::Unknown, eftersom maya-core inte har någon tracing-subscriber i testerna."
+      }
+    },
+    "P3.11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::tests::concurrent_registration' (968583) panicked at crates/maya-core/src/organisation/tests.rs:488:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::tests::concurrent_registration ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.02s"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'organisation::file::tests::pragmas' (968576) panicked at crates/maya-core/src/organisation/file.rs:68:5:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test organisation::file::tests::pragmas ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.00s\ntest organisation::file::tests::open_never_creates ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.00s"
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'orphan_file_is_logged' (968684) panicked at crates/maya-server/tests/common/mod.rs:94:17:\ntest result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.04s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test orphan_file_is_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.02s"
+      }
+    },
+    "P3.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'missing_file_stops_start' (968683) panicked at crates/maya-server/tests/organisation.rs:218:33:\ntest result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.04s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test missing_file_stops_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.04s"
+      }
+    },
+    "P3.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'mismatched_file_stops_start' (968682) panicked at crates/maya-server/tests/organisation.rs:235:37:\ntest result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.04s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test mismatched_file_stops_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.15s"
+      }
+    },
+    "P3.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 16:58",
+        "out": "thread 'db::tests::start_runs_new_org_migrations' (968540) panicked at crates/maya-core/src/db.rs:118:9:\ntest result: FAILED. 61 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s\nthread 'changed_org_migration_stops_start' (968680) panicked at crates/maya-server/tests/organisation.rs:171:64:\ntest result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.04s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:07",
+        "out": "test db::tests::start_runs_new_org_migrations ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s\ntest changed_org_migration_stops_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.04s"
+      }
     }
   },
   "log": [
@@ -649,6 +788,18 @@
       "stage": 2,
       "kind": "Avvikelse",
       "text": "Testet `taken_id_gives_new_id` i `organisation/tests.rs` är nytt i etapp 2. Det prövar F1 med testernas generator, som annars först hade använts i etapp 3."
+    },
+    {
+      "at": "2026-12-21 16:56",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Migrationen för företagets fil skrevs före testerna i etapp 3, eftersom `sqlx::migrate!` kräver katalogen för att testerna ska kompilera. Testerna faller ändå, på de tomma funktionerna."
+    },
+    {
+      "at": "2026-12-21 17:05",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "Företagets fil migreras med `Migrator::run_direct` i stället för `run`. Med `run` blir registreringens future inte `Send` (\"implementation of `Acquire` is not general enough\"), och då går den inte att köra från en server function eller en axum-handler. `run_direct` är publik men `doc(hidden)` i sqlx 0.9.1, och sqlx har den just för det felet. Den gör samma kontroller av ändrade migrationer."
     }
   ]
 }

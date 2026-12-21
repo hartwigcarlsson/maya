@@ -5,5 +5,5 @@ mod db;
 pub mod organisation;
 mod status;
 
-pub use db::{Database, OpenError};
+pub use db::{Database, OpenError, OrganisationFileError};
 pub use status::{StatusError, SystemStatus, system_status};

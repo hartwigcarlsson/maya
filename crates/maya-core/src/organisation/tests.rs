@@ -296,3 +296,204 @@ async fn taken_id_gives_new_id() {
     assert_eq!(a.id.as_str(), first);
     assert_eq!(b.id.as_str(), second);
 }
+
+/// Filerna i `org/`, sorterade.
+fn org_files(setup: &Setup) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(setup._dir.path().join(file::DIR)) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+fn org_path(setup: &Setup, id: &OrganisationId) -> std::path::PathBuf {
+    file::path(setup._dir.path(), id)
+}
+
+#[tokio::test]
+async fn file_is_created() {
+    let setup = Setup::new().await;
+    let registered = setup
+        .register(1, "556677-8899", "Exempel AB")
+        .await
+        .unwrap();
+
+    // Ingen connection är öppen efter registreringen, så -wal och -shm är borta.
+    assert_eq!(org_files(&setup), [format!("{}.db", registered.id)]);
+
+    let mut conn = file::open(&org_path(&setup, &registered.id)).await.unwrap();
+    let version: i64 = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    assert_eq!(version, 1);
+    let loose: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM pragma_table_list
+         WHERE schema = 'main' AND type = 'table' AND strict = 0 AND name NOT LIKE 'sqlite!_%' ESCAPE '!'",
+    )
+    .fetch_all(&mut conn)
+    .await
+    .unwrap();
+    assert_eq!(loose, ["_sqlx_migrations"]);
+    let strict: Vec<String> = sqlx::query_scalar(
+        "SELECT name FROM pragma_table_list WHERE schema = 'main' AND type = 'table' AND strict = 1",
+    )
+    .fetch_all(&mut conn)
+    .await
+    .unwrap();
+    assert_eq!(strict, ["organisation"]);
+    let journal: String = sqlx::query_scalar("PRAGMA journal_mode")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    assert_eq!(journal, "wal");
+    let rows: Vec<(String, String, String)> =
+        sqlx::query_as("SELECT id, organisationsnummer, name FROM organisation")
+            .fetch_all(&mut conn)
+            .await
+            .unwrap();
+    assert_eq!(
+        rows,
+        [(
+            registered.id.to_string(),
+            "5566778899".to_owned(),
+            "Exempel AB".to_owned()
+        )]
+    );
+}
+
+#[tokio::test]
+async fn file_row_is_permanent() {
+    let setup = Setup::new().await;
+    let registered = setup.register(1, &number(1), "Exempel AB").await.unwrap();
+    let mut conn = file::open(&org_path(&setup, &registered.id)).await.unwrap();
+    let free = number(2);
+
+    for statement in [
+        format!("INSERT INTO organisation VALUES ('Uakgb_J5m9g-0JDMbcJqL', '{free}', 'Annat AB')"),
+        "DELETE FROM organisation".to_owned(),
+        "UPDATE organisation SET id = 'Uakgb_J5m9g-0JDMbcJqL'".to_owned(),
+        format!("UPDATE organisation SET organisationsnummer = '{free}'"),
+    ] {
+        let result = sqlx::query(sqlx::AssertSqlSafe(statement.clone()))
+            .execute(&mut conn)
+            .await;
+        assert!(result.is_err(), "gick igenom: {statement}");
+    }
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM organisation")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[tokio::test]
+async fn taken_number_creates_no_file() {
+    let setup = Setup::new().await;
+    setup.register(1, &number(1), "Exempel AB").await.unwrap();
+
+    let again = fields(setup.register(1, &number(1), "Annat AB").await);
+
+    assert!(matches!(again.number, Some(NumberProblem::Taken { .. })));
+    assert_eq!(org_files(&setup).len(), 1);
+}
+
+#[tokio::test]
+async fn failed_registry_write_removes_file() {
+    let setup = Setup::new().await;
+    // Ett företag som blev registrerat har sin fil, som städningen inte får röra.
+    let first = setup.register(1, &number(2), "Första AB").await.unwrap();
+    assert_eq!(org_files(&setup), [format!("{}.db", first.id)]);
+    setup
+        .execute(
+            "CREATE TRIGGER stop BEFORE INSERT ON organisation_user
+             BEGIN SELECT RAISE(ABORT, 'stoppad av testet'); END",
+        )
+        .await
+        .unwrap();
+
+    let result = setup.register(1, &number(1), "Exempel AB").await;
+
+    assert!(
+        matches!(result, Err(RegisterError::Database(_))),
+        "{result:?}"
+    );
+    assert_eq!(setup.count("organisation").await, 1);
+    assert_eq!(setup.count("organisation_user").await, 1);
+    assert_eq!(org_files(&setup), [format!("{}.db", first.id)]);
+}
+
+#[tokio::test]
+async fn existing_file_is_kept() {
+    let kept = "V1StGXR8_Z5jdHi6B-myT";
+    let setup = Setup::with_ids(Ids::given(&[kept])).await;
+    let kept_id = OrganisationId::parse(kept).unwrap();
+    let kept_path = org_path(&setup, &kept_id);
+    std::fs::create_dir_all(kept_path.parent().unwrap()).unwrap();
+    std::fs::write(&kept_path, "x").unwrap();
+
+    // Registreringen misslyckas utan att röra filen (krav D13).
+    let result = setup.register(1, &number(1), "Exempel AB").await;
+    assert!(
+        matches!(result, Err(RegisterError::File(file::FileError::Exists(_)))),
+        "{result:?}"
+    );
+    assert_eq!(std::fs::read_to_string(&kept_path).unwrap(), "x");
+    assert_eq!(setup.count("organisation").await, 0);
+
+    // Städningen rör inte ett företag som finns i registret.
+    let registered = setup.register(1, &number(2), "Annat AB").await.unwrap();
+    let registered_path = org_path(&setup, &registered.id);
+    assert_eq!(
+        setup.organisations.clean_up(&registered.id).await,
+        Cleanup::Kept
+    );
+    assert!(registered_path.is_file());
+
+    // Går registret inte att läsa ligger filen kvar och loggas.
+    setup.db.close().await;
+    assert_eq!(
+        setup.organisations.clean_up(&kept_id).await,
+        Cleanup::Unknown
+    );
+    assert_eq!(std::fs::read_to_string(&kept_path).unwrap(), "x");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn concurrent_registration() {
+    let setup = Setup::new().await;
+    let tasks: Vec<_> = (0..2)
+        .map(|index| {
+            let organisations = setup.organisations.clone();
+            let name = format!("Exempel {index} AB");
+            tokio::spawn(async move {
+                organisations
+                    .register(UserId(1), "556677-8899", &name)
+                    .await
+            })
+        })
+        .collect();
+    let mut results = Vec::new();
+    for task in tasks {
+        results.push(task.await.unwrap());
+    }
+
+    let registered: Vec<_> = results.iter().filter(|result| result.is_ok()).collect();
+    assert_eq!(registered.len(), 1, "{results:?}");
+    let refused = results.into_iter().find_map(Result::err).unwrap();
+    assert!(
+        matches!(
+            refused,
+            RegisterError::Fields(FieldErrors {
+                number: Some(NumberProblem::Taken { .. }),
+                name: None
+            })
+        ),
+        "{refused:?}"
+    );
+    assert_eq!(setup.count("organisation").await, 1);
+    assert_eq!(org_files(&setup).len(), 1);
+}
