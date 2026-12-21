@@ -7,6 +7,7 @@ mod config;
 mod gate;
 mod http;
 mod mcp;
+mod organisation_form;
 
 use std::{
     io::{self, IsTerminal},

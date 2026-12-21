@@ -30,7 +30,7 @@ leptos = "0.8.23"
 leptos_axum = "0.8.10"
 leptos_meta = "0.8.7"
 leptos_router = "0.8.17"
-lucide-leptos = { version = "3.63", features = ["notifications", "security"] }
+lucide-leptos = { version = "3.63", features = ["arrows", "math", "notifications", "security"] }
 passkey-authenticator = "0.6.1"
 passkey-client = "0.6.1"
 passkey-crypto = { version = "0.1.2", default-features = false, features = ["rust-crypto"] }

@@ -7,6 +7,7 @@
 pub mod time;
 
 pub mod auth;
+pub mod organisation;
 mod pages;
 
 use leptos::prelude::*;
@@ -17,7 +18,9 @@ use leptos_router::{
     hooks::use_location,
     path,
 };
-use pages::{AccountPage, CreateAccountPage, LoginPage, NotFoundPage, StatusPage};
+use pages::{
+    AccountPage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage, StatusPage,
+};
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -56,6 +59,11 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/logga-in") view=LoginPage />
                     <Route path=path!("/skapa-konto") view=CreateAccountPage ssr=SsrMode::Async />
                     <Route path=path!("/konto") view=AccountPage ssr=SsrMode::Async />
+                    <Route
+                        path=path!("/foretag/nytt")
+                        view=NewOrganisationPage
+                        ssr=SsrMode::Async
+                    />
                 </Routes>
             </main>
         </Router>

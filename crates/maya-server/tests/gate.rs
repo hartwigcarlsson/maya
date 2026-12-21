@@ -1,5 +1,8 @@
 //! Sessionsgrinden: de öppna vägarna, och att varje annan route är stängd (krav S10 och Q7).
 
+// `generate_route_list(App)` bygger djupt nästlade typer, som i maya-app.
+#![recursion_limit = "256"]
+
 mod common;
 
 use common::Server;

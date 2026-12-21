@@ -8,7 +8,7 @@ use axum::{
     http::StatusCode,
     middleware,
     response::{IntoResponse, Response},
-    routing::get,
+    routing::{get, post},
 };
 use leptos::prelude::*;
 use leptos_axum::{LeptosRoutes, generate_route_list};
@@ -26,12 +26,31 @@ use tower_http::{
 };
 use tracing::{Level, error, info_span};
 
-use crate::{assets, gate, mcp};
+use crate::{assets, gate, mcp, organisation_form};
 
 #[derive(Clone, FromRef)]
 struct AppState {
     db: Database,
     leptos_options: LeptosOptions,
+    pages: Pages,
+}
+
+/// Det som sidorna och deras server functions når genom Leptos context. Samma för sidorna som
+/// renderas av Leptos routes och för de som formulären i `organisation_form` renderar på nytt.
+#[derive(Clone)]
+pub struct Pages {
+    db: Database,
+    auth: Auth,
+    public_url: Url,
+    pub options: LeptosOptions,
+}
+
+impl Pages {
+    pub fn provide(&self) {
+        provide_context(self.db.clone());
+        provide_context(self.auth.clone());
+        provide_context(self.public_url.clone());
+    }
 }
 
 /// `address` är adressen som servern lyssnar på och `public_url` den som användarna öppnar.
@@ -46,28 +65,32 @@ pub fn router(
     let mcp = mcp::service(db.clone(), address, shutdown);
     let leptos_options = LeptosOptions::builder().output_name("maya").build();
     let gate = gate::Gate::new(auth.clone(), public_url);
+    let pages = Pages {
+        db: db.clone(),
+        auth,
+        public_url: public_url.clone(),
+        options: leptos_options.clone(),
+    };
     // Sidornas server functions når kärnan genom Leptos context.
-    let provide_database = {
-        let db = db.clone();
-        let public_url = public_url.clone();
-        move || {
-            provide_context(db.clone());
-            provide_context(auth.clone());
-            provide_context(public_url.clone());
-        }
+    let context = {
+        let pages = pages.clone();
+        move || pages.provide()
     };
     let state = AppState {
         db,
         leptos_options: leptos_options.clone(),
+        pages,
     };
 
     Router::new()
         .route("/healthz", get(healthz))
         .route_service("/mcp", mcp)
+        // Formulären utan JavaScript. Leptos lägger till GET för samma sökvägar.
+        .route("/foretag/nytt", post(organisation_form::post_new))
         .leptos_routes_with_context(
             &state,
             generate_route_list(App),
-            provide_database,
+            context,
             move || shell(leptos_options.clone()),
         )
         .fallback(asset_or_page)
