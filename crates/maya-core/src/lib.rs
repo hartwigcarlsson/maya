@@ -2,6 +2,7 @@
 
 pub mod auth;
 mod db;
+pub mod organisation;
 mod status;
 
 pub use db::{Database, OpenError};

@@ -1,0 +1,45 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT o.id, o.name,\n                      EXISTS (SELECT 1 FROM organisation_user\n                              WHERE organisation_id = o.id AND user_id = ?) AS \"linked!: bool\"\n               FROM organisation AS o WHERE o.organisationsnummer = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "linked!: bool",
+        "ordinal": 2,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "130b4a213fd2296e2d99b3fd41d34a5b7d07080733efa8430d38c36c097fd34b"
+}

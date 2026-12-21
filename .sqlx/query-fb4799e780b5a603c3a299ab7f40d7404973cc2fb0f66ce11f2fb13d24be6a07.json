@@ -1,0 +1,86 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT o.id, o.organisationsnummer, o.name, o.registered_at, o.registered_by,\n                    u.name AS registered_by_name\n             FROM organisation_user AS ou\n             JOIN organisation AS o ON o.id = ou.organisation_id\n             JOIN user_account AS u ON u.id = o.registered_by\n             WHERE ou.user_id = ?",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "organisationsnummer",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "organisationsnummer"
+          }
+        }
+      },
+      {
+        "name": "name",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "registered_at",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "registered_at"
+          }
+        }
+      },
+      {
+        "name": "registered_by",
+        "ordinal": 4,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "organisation",
+            "name": "registered_by"
+          }
+        }
+      },
+      {
+        "name": "registered_by_name",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "user_account",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "fb4799e780b5a603c3a299ab7f40d7404973cc2fb0f66ce11f2fb13d24be6a07"
+}

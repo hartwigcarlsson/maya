@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO organisation (id, organisationsnummer, name, registered_at, registered_by)\n             VALUES (?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 5
+    },
+    "nullable": []
+  },
+  "hash": "82a100046a61306682b8831b15d7a55a02f64ed9c55bfefd31f5f5b886751f85"
+}

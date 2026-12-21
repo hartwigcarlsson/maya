@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO organisation_user (organisation_id, user_id, created_at) VALUES (?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": []
+  },
+  "hash": "aa11746de16bd035e597ca2e814eb26f3fcd4263e042c0be3f9d42cf7bb29ba9"
+}

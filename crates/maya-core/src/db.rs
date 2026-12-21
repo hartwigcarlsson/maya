@@ -131,7 +131,7 @@ mod tests {
 
         assert_eq!(db.path(), data_dir.join("maya.db"));
         assert!(db.path().is_file());
-        assert_eq!(system_status(&db).await.unwrap().schema_version, 2);
+        assert_eq!(system_status(&db).await.unwrap().schema_version, 3);
     }
 
     #[tokio::test]
@@ -282,6 +282,8 @@ mod tests {
             [
                 "account_event",
                 "instance",
+                "organisation",
+                "organisation_user",
                 "passkey",
                 "registration_code",
                 "session",
