@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 003: Registrera företag</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 15px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
+  .nav__links a:hover { color: var(--color-primary-hover); }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
+
+  /* Läget följer med överst när sidan skrollas. Menyn ovanför skrollar bort. */
+  .status { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .status__inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-direction: column; gap: 10px; }
+  .progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .status__row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .now { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 13px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 20px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  /* Det som just ändrades: en ljusgrön bakgrund och ring som tonar bort. */
+  @keyframes flash { from { background: var(--color-success-bg); box-shadow: 0 0 0 3px var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 28px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 12px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 14px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 12.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav, .doc, .status__inner { padding-left: 16px; padding-right: 16px; }
+    .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .meter__head { font-size: 12px; column-gap: 4px; }
+    .meter__value { font-size: 13px; }
+    .status__row { flex-wrap: wrap; gap: 6px 12px; }
+    .now { flex-basis: 100%; order: 1; -webkit-line-clamp: 1; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <nav class="nav__links" aria-label="Innehåll">
+    <a href="#fynd">Fynd</a>
+    <a href="#beslut">Beslut</a>
+    <a href="#etapper">Etapper</a>
+    <a href="#tackning">Kravtäckning</a>
+    <a href="#logg">Logg</a>
+  </nav>
+</header>
+
+<section class="status" id="laget" aria-label="Läget">
+  <div class="status__inner">
+    <div class="progress" id="meters"></div>
+    <div class="status__row">
+      <span class="chip" id="phase"></span>
+      <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <span class="live" id="live">Läser filen</span>
+    </div>
+  </div>
+</section>
+
+<main class="doc">
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen väntar på din granskning. Inget är implementerat.",
+  "updated": "2026-12-21 16:32",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    {
+      "at": "2026-12-21",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen skapad."
+    },
+    {
+      "at": "2026-12-21 16:29",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Granskningen mot specen är inlagd: fler bevis, rättade kommandon och fråga 1 om specens text. Svaren på frågorna om Origin och namnet är inlagda som beslut."
+    },
+    {
+      "at": "2026-12-21 16:32",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Alla frågor är besvarade. Specen rättas i slutprovet enligt beslutet."
+    }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '003',
+  file: '003-registrera-foretag.html',
+  title: 'Registrera företag',
+  date: '2026-12-21',
+  lead: 'Sex etapper. Först det som specen själv pekar ut som oprövat och som kan ändra resten: formuläret utan JavaScript bakom sessionsgrinden (R1), byggt som ett första, enkelt formulär på `/foretag/nytt`. Sedan inifrån och ut: kärnan för organisationsnummer och registret, företagets egen fil med städning och kontroller vid start, server functions och POST-vägarna, och sist sidorna och designsystemet. Slutprovet går igenom specens 13 acceptanstest i Chromium med film och skärmdumpar och sparar dem som regressionstester.',
+  commitPerStage: true,
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['R1, W34', 'server_fn 0.8.13 (`run_on_server` i `src/lib.rs`, featuren `form-redirects`): ett anrop med `Accept: text/html`, alltså ett vanligt formulär, får alltid 302 tillbaka till `Referer`. Svaret från server function kastas. Ett fel kodas in i adressen som `__path` och `__err`, och de ifyllda värdena följer inte med. En `ActionForm` mot en server function kan alltså inte ge "en ny rendering av sidan med värdena kvar".', 'Formuläret skickas i stället som ett vanligt POST till sidans egen adress, `/foretag/nytt` och `/foretag`. Två egna axum-handlers i maya-server läser formuläret, registrerar med samma kod som server function och svarar 303 till företagets sida eller renderar sidan på nytt med `leptos_axum::render_app_async_with_context`, med fel och värden i Leptos context. Felen och värdena läggs också i sidans data för hydrering, så att sidan inte tappar dem när den hydreras. Med JavaScript fångar sidan `submit` och anropar server function. Reservvägen i R1 (fel i adressen, värdena tappas) behövs inte, och W34 kan stå kvar som den är. Inte provat förrän i etapp 1.'],
+  ['R1, S12, S16', 'Grindens kontroll av `Origin` (S12 i spec 002) gäller bara POST till `/api/`. De nya POST-vägarna ligger på sidornas adresser. Cookien har `SameSite=Lax` och skickas inte med ett POST från en annan webbplats, men den skickas från en annan origin på samma webbplats, till exempel en annan port eller underdomän. Chromium skickar `Origin` även med ett vanligt formulär från samma origin.', 'Avviker från spec 002: kontrollen utvidgas till varje POST utom `/mcp`, se beslutet om Origin. `/mcp` har en egen kontroll som godtar `127.0.0.1`, `[::1]` och `localhost` (`mcp.rs`), och `origin_must_be_the_servers_own` i `tests/mcp.rs` ska gå igenom oförändrat. Listan över öppna vägar är oförändrad (S16), och POST-vägarna kräver session som allt annat.'],
+  ['W35', 'Specen säger inte hur beskedet "är registrerat i Maya" ska visas bara en gång, både med och utan JavaScript.', 'Registreringen sätter en kortlivad cookie, `maya_registrerat`, med företagets id (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age=60`, och `Secure` med en offentlig adress med https). `Path=/` behövs, eftersom server functions ligger under `/api/`. Server function som hämtar företaget läser den, tar bort den i samma svar och svarar om beskedet ska visas, bara när cookien har sidans id. Specen nämner ingen cookie, se beslutet om specen. Det fungerar på samma sätt efter 303 utan JavaScript och efter sidbyte i webbläsaren. Omladdning och bokmärke saknar cookien.'],
+  ['R2, N1', 'Ingen källa från Skatteverket som anger metoden hittades: SKV 709 och lagen säger bara "kontrollsiffra". Sekundära källor, bland andra python-stdnum (`stdnum/se/orgnr.py`), använder Luhn på de nio första siffrorna. Luhn godtar `556000-0100` (Skatteverkets exempel), `202100-5489` (Skatteverket), `212000-0142` (Stockholms stad), `556677-8899`, `802479-1231` och `811218-9876`, och avvisar `556677-8898`.', 'N1 står kvar. Etapp 2 sparar numren som test. Att ingen primärkälla finns står kvar som en risk i specen, inte som ett fel.'],
+  ['R3, W27', 'Rusts standardbibliotek har ingen collation. `str::cmp` jämför byte, och efter `to_lowercase` hamnar ä (U+00E4) före å (U+00E5) och ö (U+00F6), alltså i fel ordning.', 'Namnen jämförs tecken för tecken med en egen nyckel: gemener, och å, ä och ö efter z i den ordningen. Andra tecken med diakritiska tecken, som é och ü, sorteras efter sin kodpunkt och inte som e och y. Specen kräver inte mer, men det står i koden.'],
+  ['R4', 'lucide-leptos 3.63.0: `pub use plus::*` kräver bland annat `math`, `pub use arrow_left::*` kräver `arrows` (`src/lib.rs`). Båda featurerna är tomma listor i `Cargo.toml`.', 'Featurerna läggs till i etapp 1. Läst men inte byggt. Bygget bevisar det i P1.4.'],
+  ['D10, D13', 'sqlx 0.9.1 `create_if_missing(true)` öppnar med `SQLITE_OPEN_CREATE`, som också öppnar en fil som redan finns. Det finns ingen exklusiv create i sqlx.', 'Filen skapas tom med `File::create_new` (O_EXCL) och öppnas sedan av sqlx utan create. SQLite behandlar en tom fil som en ny databas. Inte provat förrän i etapp 3.'],
+  ['D11, sqlx', 'Kärnan använder `sqlx::query!` med `.sqlx/`. Makrona kontrollerar alla queries mot en och samma databas, och företagets fil har ett annat schema, med en tabell som också heter `organisation`.', 'Queries mot företagets fil skrivs med `sqlx::query` utan makro och prövas av testerna i Q7. Queries mot `maya.db` använder makrona som förut, och `.sqlx/` uppdateras.'],
+  ['F1, D13', 'F1 säger att ett id som redan finns ger ett nytt id. D13 och Q7 säger att en registrering misslyckas om `org/<id>.db` redan finns.', 'Planen läser dem så här: finns id:t i registret tas ett nytt fram innan filen skapas. Finns bara filen, utan rad i registret, misslyckas registreringen och filen lämnas orörd. Testerna styr id:t genom en generator som bara finns i testerna.'],
+  ['F3', 'Specen säger både att namnet är 1–200 tecken "efter att blanksteg i början och slutet tagits bort" och att det "sparas som användaren skrev det".', 'Planen sparar namnet utan blanksteg i början och slutet, men i övrigt som det skrevs. Annars kan ett sparat namn bli längre än 200 tecken. Se beslutet om namnet.'],
+  ['W28, W29', 'Chromium följer `autofocus` bara en gång per dokument. Vid sidbyte i webbläsaren, som klicket på "Företag" i punkt 1, sätts inget fokus.', 'Fälten får `autofocus` för sidladdning och utan JavaScript, och en effekt flyttar fokus när sidan visas efter ett sidbyte.'],
+  ['S17, W40', 'leptos_axum 0.8.10 lägger `ResponseOptions` på svaret först när hela appen är renderad, men bara i `SsrMode::Async`. Med strömmad rendering är statuskoden redan skickad när datan finns.', 'De tre routes får `ssr=SsrMode::Async`, som `/konto`. Ett företag som inte finns, inte är användarens eller har ett ogiltigt id renderar `NotFoundPage`, som sätter 404.'],
+  ['D11, D14, D15', 'Specen säger "när servern startar". Kommandot `maya registration-code` öppnar också `maya.db`.', 'Kontrollen av företagens filer görs bara när servern startar. Kommandot rör inte `org/`.'],
+  ['W38', '`/konto` har `.m-table--stack`, och dess sista cell, "Ta bort", saknar `data-label` (`pages/account.rs`).', 'Ändringen till `td:last-child:not([data-label])` påverkar inte `/konto`. P5.9 visar det.'],
+  ['Q5, avsnitt 7', 'Q5 kräver webbläsartest för punkterna 2, 3, 4, 5 och 9. Punkterna 1, 6, 7, 8, 10, 11 och 12 går också att automatisera i Chromium över CDP. Punkt 13 går att automatisera i Rust.', 'Planen gör alla 13 till regressionstester: 1–12 i `tests/browser/organisation.test.mjs`, 13 i `crates/maya-server/tests/organisation.rs`. `cdp.mjs` får en server som går att starta om med samma datakatalog, och ett sätt att stänga av JavaScript.'],
+  ['Avsnitt 2 och 5', 'Specens arkitektur har bara server functions under `/api/`, och projektstrukturen har inga ändringar i maya-server utöver testerna.', 'Två nya vägar, `POST /foretag` och `POST /foretag/nytt`. maya-server får `src/organisation_form.rs`, och `main.rs` kör kontrollen av företagens filer vid start. `gate.rs` ändras enligt beslutet om Origin. Även `maya-app/src/time.rs`, `pages/common.rs`, `pages/mod.rs`, `maya-core/build.rs`, `.sqlx/` och `tests/browser/cdp.mjs` ändras. Se beslutet om specen.'],
+  ['F6, avsnitt 2', 'Fyra saker läser registret utan inloggad användare: kontrollen vid start (D11, D14, D15), städningen i D13, kontrollen av id i F1 och uppslaget på organisationsnummer före registreringen.', 'De är inte publika för sidorna eller lämnar inte ut något företags uppgifter: kontrollen vid start ger bara fel eller inget, städningen och id-kontrollen är privata i modulen, och ett upptaget nummer ger bara namnet när användaren är kopplad (W32). F6 håller inte ordagrant, se beslutet om specen.'],
+  ['D13', 'D13 säger bara vad som händer när "det sista steget" misslyckas, inte när migreringen eller raden i filen misslyckas, och inte vad användaren ser när en samtidig registrering av samma nummer hinner före.', 'Planen städar filen när något steg efter att den skapats misslyckas. En förlorad kapplöpning ger meddelandet i W32. Går det inte att avgöra om id:t finns i registret loggas filen som varning direkt, och vid nästa start enligt D14. Se beslutet om specen.'],
+  ['W31, Q2', 'W31 ger bokstäver och fel antal samma meddelande, och Q2 säger "var och en med sitt eget fel". Ordningen mellan kontrollerna står inte: `811218-9875` har både tredje siffran 1 och fel kontrollsiffra.', 'Kontrollerna görs i ordningen tomt, tecken och antal, personnummer, kontrollsiffra. Tolv siffror med ett annat prefix än 16, 19 och 20 ger meddelandet om tio siffror. Kärnan har ett fel per fall, och sidan visar dem med texterna i W31. Se beslutet om specen.'],
+  ['W28', 'Ett POST till `/foretag` med fel kan komma från en flik som öppnades innan användaren hade ett företag.', 'POST till `/foretag` med fel renderar alltid välkomstlägets formulär med felen, oavsett hur många företag användaren har.'],
+  ['D14', 'Specen säger inte vilka filer i `org/` som räknas.', 'Bara filer som slutar på `.db`. `-wal` och `-shm` hör till sin `.db`.'],
+  ['Slutprovet', 'Chromium, ffmpeg, sqlite3, cargo-leptos 0.3.13, sqlx-cli 0.9.1 och Node 26 finns.', 'Inget behöver installeras.'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [];
+
+// Besvarade frågor: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-21. R1 skrivs som avgjord, med POST till sidans egen adress. Avsnitt 2 och 5 får de nya vägarna och filerna. F1 får tolkningen av ett id som redan finns. F6 gäller publika funktioner som lämnar ut ett företags uppgifter. D13 får städning efter varje steg, W32 vid en förlorad kapplöpning och en direkt varning. D14 räknar bara `.db`. W31 får ordningen mellan kontrollerna, och Q2 säger "med det fel W31 anger". W35 får cookien `maya_registrerat`. Q5 och avsnitt 7 säger att punkt 1–12 är webbläsartest och punkt 13 ett test i Rust. R2–R4 får svaren från förarbetet.'],
+  ['Ska grindens kontroll av Origin gälla alla POST, inte bara /api/?', 'Ja, alla POST utom `/mcp`', 'Beslutat 2026-12-21. Formulären på `/foretag` och `/foretag/nytt` får samma skydd som server functions. `/mcp` behåller sin egen kontroll, som godtar `127.0.0.1`, `[::1]` och `localhost`, så att `origin_must_be_the_servers_own` går igenom oförändrat. S12 i spec 002 blir i slutprovet: "Ett POST-anrop med en `Origin` som inte är den offentliga adressen avvisas med 403. Undantaget är `/mcp`, som har sin egen kontroll av `Origin` och `Host`."'],
+  ['Hur sparas namnet?', 'Utan blanksteg i början och slutet', 'Beslutat 2026-12-21. Namnet sparas i övrigt som det skrevs, och är då 1 till 200 tecken. F3 i specen får den texten i slutprovet.'],
+  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push. Samma som i plan 001. Main på GitHub kräver grön CI, så en push görs senare genom en gren och en pull request, som för spec 002, när du ber om det.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+const NOT_FOUND = 'Sidan finns inte: inloggad ger `/foretag` 404. Körs före etapp 1.';
+// Sätter sessionen från $TOKEN i capture.mjs och laddar om. Se första steget i etapp 5.
+const SESSION = '"cdp:Network.setCookie {\\"name\\":\\"maya_session\\",\\"value\\":\\"$TOKEN\\",\\"url\\":\\"http://localhost:3000\\"}" reload \'js:location.pathname\'';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest A<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: 'Formuläret utan JavaScript bakom grinden', goal: 'Svar på R1 innan något annat byggs: `/foretag/nytt` har ett formulär som utan JavaScript skickas som POST till sin egen adress, bakom grinden och dess kontroll av Origin, och kommer tillbaka med felen och värdena kvar. Ikonerna bygger.',
+    steps: [
+      'Kör förvillkoren för slutprovet, A1–A13 och P6.1–P6.4, i `$D`, en tillfällig katalog utanför repot, så att utgångsläget är dokumenterat.',
+      'Skriv testerna nedan och se dem falla.',
+      'Lägg till featurerna `math` och `arrows` för lucide-leptos.',
+      'Lägg till route `/foretag/nytt` med `SsrMode::Async` och en första sida med formuläret: fälten, `novalidate`, `aria-required` och felen för tomma fält.',
+      'Skriv `organisation_form.rs` i maya-server: POST till `/foretag/nytt` läser formuläret och renderar sidan på nytt med fel och värden i context, med samma context som de andra sidorna. Lägg också fel och värden i sidans data för hydrering.',
+      'Utvidga grindens kontroll av Origin till varje POST utom `/mcp`, enligt beslutet.',
+      'Avgör om R1 håller och skriv svaret i loggen. Håller den inte gäller reservvägen i specen, och du får veta det innan etapp 2 börjar.' ],
+    files: [
+      ['Ändras', 'Cargo.toml', 'lucide-leptos får `math` och `arrows`'],
+      ['Ändras', 'Cargo.lock', 'Featurerna'],
+      ['Ny', 'crates/maya-app/src/pages/new_organisation.rs', '`/foretag/nytt`, än så länge bara fälten och felen för tomma fält'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'De nya sidorna'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Route `/foretag/nytt` och typen för fel och värden från ett POST'],
+      ['Ny', 'crates/maya-server/src/organisation_form.rs', 'POST-handlers som renderar sidan på nytt med fel och värden'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'POST-vägarna läggs i routern, innanför grinden'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Modulen `organisation_form`'],
+      ['Ändras', 'crates/maya-server/src/gate.rs', 'Origin kontrolleras för varje POST'],
+      ['Ny', 'crates/maya-server/tests/organisation.rs', 'Q4 över HTTP, de första testerna'] ],
+    proofs: [
+      { id: 'P1.1', reqs: ['R1', 'W34'], title: 'Ett POST utan JavaScript ger sidan med felen och värdena kvar', cmd: 'cargo test -p maya-server --test organisation post_without_js_keeps_values', before: RED, after: 'POST med `organisationsnummer=&namn=Exempel%20AB` och session ger 200 och HTML med "Skriv organisationsnumret.", `value="Exempel AB"` och `autofocus` på Organisationsnummer. Ingen omdirigering.' },
+      { id: 'P1.2', reqs: ['S16', 'R1'], title: 'POST-vägen finns och kräver session', cmd: 'cargo test -p maya-server --test organisation post_without_session', before: RED + ' Grinden ger redan 303 för varje okänd sökväg, så testet kräver också att GET och POST med session svarar 200 och att `/foretag/nytt` står i `generate_route_list(App)`.', after: '`/foretag/nytt` finns i route-listan, och GET och POST med session ger 200. POST utan cookie ger 303 till `/logga-in?next=%2Fforetag%2Fnytt`. `every_route_is_gated` och `open_paths_are_exactly_those_in_s10` går igenom oförändrade.' },
+      { id: 'P1.3', reqs: ['S16', 'R1'], title: 'Ett POST från en annan origin nekas', cmd: 'cargo test -p maya-server --test organisation foreign_origin_post\ncargo test -p maya-server --test mcp origin', before: RED + ' mcp-testet går igenom.', after: 'POST till `/foretag/nytt` med giltig session och `Origin: https://example.com` ger 403. Med egen origin går det igenom. `foreign_origin` i `http.rs` och `origin_must_be_the_servers_own` i `mcp.rs` går igenom oförändrade.' },
+      { id: 'P1.4', reqs: ['R4'], title: 'Ikonerna bygger med featurerna', cmd: 'cargo tree -p maya-app -e features -i lucide-leptos | grep -cE \'feature "(math|arrows)"\'\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: '0 på första raden.', after: '2 på första raden. clippy ger felkod 0 med `Plus` och `ArrowLeft` importerade.' },
+      { id: 'P1.5', reqs: ['R1', 'W34'], title: 'Formuläret i Chromium utan JavaScript', media: 'Film', cmd: '# capture.mjs --no-js med session på /foretag/nytt: skriv bara namnet, klicka "Registrera företag"', before: 'Sidan finns inte. Körs före etapp 1.', after: 'En vanlig sidladdning. Felet står under Organisationsnummer, namnet står kvar och fokus står i Organisationsnummer.' },
+    ] },
+
+  { title: 'Kärnan för organisationsnummer och registret', goal: 'maya-core kontrollerar organisationsnummer, och registret i `maya.db` sparar företag och kopplingar, som inte går att ta bort eller ändra, och visar bara användarens egna företag.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Ändra de fem befintliga testerna i specens avsnitt 7 till schemaversion 3 och de nya tabellerna.',
+      'Skriv `organisationsnummer.rs`: inläsning enligt N3, tredje siffran enligt N2, Luhn enligt N1, ett eget fel för varje fall och visningen i N4.',
+      'Skriv `id.rs`: NanoID med 21 tecken ur `A-Za-z0-9_-` från `SysRng`, utan skevhet, och en generator som testerna kan styra.',
+      'Skriv migrationen `0003_organisation.sql`: `organisation` och `organisation_user`, STRICT, foreign keys, unikt par och triggers enligt F7, F9 och D9.',
+      'Skriv `mod.rs`: registrera, lista och hämta med användarens id (F4–F6), felen för upptaget nummer med och utan koppling (W32), loggarna i F8 och sorteringen i W27.',
+      'Skapa en databas med migrationerna i `$D/prep.db` och kör `DATABASE_URL=sqlite:$D/prep.db cargo sqlx prepare --workspace`, så att `.sqlx/` får de nya queries.' ],
+    files: [
+      ['Ny', 'crates/maya-core/migrations/0003_organisation.sql', '`organisation` och `organisation_user` med triggers'],
+      ['Ny', 'crates/maya-core/src/organisation/mod.rs', 'Registrering, lista och uppslag, alltid genom användarens koppling'],
+      ['Ny', 'crates/maya-core/src/organisation/organisationsnummer.rs', 'Inläsning, kontroll och visning, med tester'],
+      ['Ny', 'crates/maya-core/src/organisation/id.rs', 'NanoID och testernas generator'],
+      ['Ny', 'crates/maya-core/src/organisation/tests.rs', 'Q3'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `organisation`'],
+      ['Ändras', 'crates/maya-core/src/db.rs', '`creates_database_in_empty_dir` och `schema_has_only_strict_tables` enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-core/src/status.rs', 'Testet säger schemaversion 3'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', '`healthz_reports_ok` säger schemaversion 3'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', '`system_status_tool_matches_the_database` säger schemaversion 3'],
+      ['Ändras', '.sqlx/', 'Underlag för de nya queries'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['N1', 'N3', 'N4', 'Q2', 'R2'], title: 'Giltiga nummer godtas och sparas med tio siffror', cmd: 'cargo test -p maya-core organisationsnummer::valid', before: RED, after: '`556677-8899`, `5566778899`, `556677 8899`, `16 5566778899`, `165566778899`, `556000-0100`, `202100-5489` och `212000-0142` ger tio siffror. Visningen är `556677-8899`.' },
+      { id: 'P2.2', reqs: ['N1', 'N2', 'N3', 'Q2', 'W31'], title: 'Ogiltiga nummer avvisas med var sitt fel', cmd: 'cargo test -p maya-core organisationsnummer::invalid', before: RED, after: 'Tomt ger Saknas. `556677-889`, `556677-88990` och `55667a-8899` ger FelLängd. `556677-8898` ger FelKontrollsiffra. `811218-9876`, `811218-9875`, `191212121212` och `201212121212` ger Personnummer, i den ordningen före kontrollsiffran. `175566778899` ger FelLängd.' },
+      { id: 'P2.3', reqs: ['F1', 'Q3'], title: 'Ett nytt id är ett NanoID', cmd: 'cargo test -p maya-core organisation::id', before: RED, after: '1000 id har 21 tecken ur `A-Za-z0-9_-`, alla är olika, och alla 64 tecken förekommer.' },
+      { id: 'P2.4', reqs: ['F2', 'F4', 'F5', 'F6', 'Q3'], title: 'Registrering, koppling och åtkomst', cmd: 'cargo test -p maya-core organisation::tests::access', before: RED, after: 'En registrering ger en rad i `organisation` och en i `organisation_user`. Samma nummer igen ger UpptagetKopplad, från en annan användare UpptagetAnnan. Den andra användaren får tom lista och `None` för företagets id. Uppslag tar alltid ett `UserId`.' },
+      { id: 'P2.5', reqs: ['F6'], title: 'Ingen funktion lämnar ut ett företag med bara dess id', cmd: "grep -rnE 'pub(\\(crate\\))? (async )?fn' crates/maya-core/src/organisation crates/maya-core/src/db.rs", before: 'Katalogen finns inte. Bara funktionerna i `db.rs` listas.', after: 'Varje publik funktion som lämnar ut ett företag eller registrerar tar ett `UserId`. Kontrollen vid start ger bara fel eller inget. Städningen och kontrollen av id är privata i modulen.' },
+      { id: 'P2.6', reqs: ['F7', 'F9', 'D8', 'D9', 'Q3'], title: 'Registret går inte att ändra eller tömma', cmd: "cargo test -p maya-core organisation::tests::permanent\ngrep -rniE '^[^/]*(or replace|replace into)' crates/maya-core", before: RED + ' grep ger inga träffar: den enda förekomsten är en kommentar i `user.rs`.', after: 'DELETE och UPDATE av id och organisationsnummer i `organisation` nekas, liksom UPDATE av tidpunkt och användare. UPDATE och DELETE i `organisation_user` nekas. En direkt INSERT av ett organisationsnummer som finns, ett andra par med samma användare och företag, en okänd användare som registrerande och en koppling till ett okänt företag eller en okänd användare nekas. grep ger inga träffar.' },
+      { id: 'P2.7', reqs: ['D8', 'Q3'], title: 'Schemaversion 3 och STRICT', cmd: 'cargo test -p maya-core db::tests\ncargo test -p maya-core status\ncargo test -p maya-server --test http healthz_reports_ok\ncargo test -p maya-server --test mcp system_status_tool_matches_the_database', before: 'De fem testen är ändrade enligt avsnitt 7 och faller: versionen är 2 och tabellerna saknas.', after: 'Alla fem går igenom. Schemaversionen är 3, också i `/healthz` och MCP. `organisation` och `organisation_user` finns och är STRICT. Bara `_sqlx_migrations` är undantagen.' },
+      { id: 'P2.8', reqs: ['F3'], title: 'Namnet kontrolleras', cmd: 'cargo test -p maya-core organisation::tests::name', before: RED, after: '`  Exempel AB  ` sparas som `Exempel AB`. Bara blanksteg ger Saknas. 200 tecken med å godtas, 201 ger FörLångt.' },
+      { id: 'P2.9', reqs: ['W27', 'R3'], title: 'Svensk sortering', cmd: 'cargo test -p maya-core organisation::tests::sorting', before: RED, after: 'Namnen `Öst AB`, `ägare AB`, `Å AB`, `Alfa AB`, `aa AB`, `Zeta AB` och `Beta AB` listas `aa AB`, `Alfa AB`, `Beta AB`, `Zeta AB`, `Å AB`, `ägare AB`, `Öst AB`.' },
+    ] },
+
+  { title: 'Företagets fil', goal: 'Varje registrering skapar `org/<id>.db` med egna migrationer och en kopia av företaget, i ordningen i D13, och servern öppnar, migrerar och kontrollerar varje registrerat företags fil vid start.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv `org_migrations/0001_organisation.sql`: `organisation` med en rad, STRICT, med triggers för andra raden, DELETE och UPDATE av id och organisationsnummer. Låt `build.rs` bevaka katalogen.',
+      'Skriv `file.rs`: skapa filen med exklusiv create, öppna utan create med samma inställningar som `maya.db`, migrera, skriv raden och stäng.',
+      'Låt registreringen följa D13: kontrollera numret, skapa filen, spara i `maya.db` och städa filen med `-wal` och `-shm` om något steg efter att filen skapats misslyckas, men bara efter att ha läst att id:t saknas i registret. Går det inte att läsa ligger filen kvar och loggas som varning. En förlorad kapplöpning om numret ger felet i W32.',
+      'Skriv kontrollen vid start i `db.rs`: öppna varje registrerat företags fil utan create, migrera, jämför id och organisationsnummer, och varna för filer som slutar på `.db` i `org/` utan rad i registret.',
+      'Anropa kontrollen i `main.rs` före porten öppnas. Ett fel avslutar servern med felkod 1 och ett meddelande som namnger filen.' ],
+    files: [
+      ['Ny', 'crates/maya-core/org_migrations/0001_organisation.sql', '`organisation` i företagets fil, med triggers'],
+      ['Ny', 'crates/maya-core/src/organisation/file.rs', 'Skapa, öppna, migrera och städa företagets fil'],
+      ['Ändras', 'crates/maya-core/src/organisation/mod.rs', 'Registreringen i ordningen i D13'],
+      ['Ändras', 'crates/maya-core/src/organisation/tests.rs', 'Q7'],
+      ['Ändras', 'crates/maya-core/src/db.rs', 'Kontrollen av företagens filer vid start'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar kontrollen vid start och dess fel'],
+      ['Ändras', 'crates/maya-core/build.rs', 'Bevakar `org_migrations`'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Kör kontrollen vid start'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Start med saknad, främmande och kvarlämnad fil'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['D10', 'D11', 'D12', 'Q7'], title: 'Registreringen skapar filen med kopian', cmd: 'cargo test -p maya-core organisation::tests::file_is_created', before: RED, after: '`org/<id>.db` finns med schemaversion 1, bara STRICT-tabeller utom `_sqlx_migrations`, `journal_mode` wal och en rad i `organisation` lika med registret. Efter registreringen finns bara `<id>.db` i `org/`, inga `-wal` eller `-shm`.' },
+      { id: 'P3.2', reqs: ['D12', 'Q7'], title: 'Raden i filen går inte att ändra', cmd: 'cargo test -p maya-core organisation::tests::file_row_is_permanent', before: RED, after: 'En andra rad, DELETE och UPDATE av id och organisationsnummer nekas av triggers.' },
+      { id: 'P3.3', reqs: ['D13', 'Q7'], title: 'Ett upptaget nummer ger ingen fil', cmd: 'cargo test -p maya-core organisation::tests::taken_number_creates_no_file', before: RED, after: 'Andra registreringen av samma nummer ger felet, och `org/` har fortfarande en fil.' },
+      { id: 'P3.4', reqs: ['D13', 'R5', 'Q7'], title: 'Misslyckas registret tas filen bort', cmd: 'cargo test -p maya-core organisation::tests::failed_registry_write_removes_file\ncargo test -p maya-core organisation::file::tests::cleanup_removes_wal_and_shm', before: RED, after: 'Med en trigger i testets `maya.db` som stoppar INSERT i `organisation_user` misslyckas registreringen, inga rader finns, och `org/` är tomt. Städningen av en fil som en öppen connection håller i WAL-läge, där `-wal` och `-shm` finns före städningen, lämnar ingen av de tre filerna.' },
+      { id: 'P3.5', reqs: ['D13', 'F1', 'Q7'], title: 'En befintlig fil rörs inte', cmd: 'cargo test -p maya-core organisation::tests::existing_file_is_kept', before: RED, after: 'En fil med id:t från testets generator och innehållet `x` finns redan. Registreringen misslyckas och filen har kvar sitt innehåll. Städningen anropad med ett id som finns i registret lämnar filen, och städningen mot ett stängt `maya.db` lämnar filen och loggar en varning med filnamnet. Ett id som finns i registret men inte som fil ger ett nytt id.' },
+      { id: 'P3.11', reqs: ['D13', 'F2', 'W32'], title: 'Två samtidiga registreringar av samma nummer', cmd: 'cargo test -p maya-core organisation::tests::concurrent_registration', before: RED, after: 'Två registreringar av samma nummer startas samtidigt. En lyckas, den andra ger UpptagetKopplad. Registret har en rad, och `org/` har en fil.' },
+      { id: 'P3.6', reqs: ['D10'], title: 'Filen öppnas med samma inställningar som maya.db', cmd: 'cargo test -p maya-core organisation::file::tests::pragmas', before: RED, after: 'wal, `foreign_keys` 1, `synchronous` 2 och `busy_timeout` 5000.' },
+      { id: 'P3.7', reqs: ['D14', 'R5', 'Q7'], title: 'En fil utan rad i registret varnas och ligger kvar', cmd: 'cargo test -p maya-server --test organisation orphan_file_is_logged', before: RED, after: 'Servern startar. Loggen har en varning med filnamnet, och filen finns kvar med samma innehåll.' },
+      { id: 'P3.8', reqs: ['D11', 'D15', 'Q7'], title: 'En saknad fil stoppar starten', cmd: 'cargo test -p maya-server --test organisation missing_file_stops_start', before: RED, after: 'Felkod 1 och ett meddelande som namnger `org/<id>.db`. Filen har inte skapats.' },
+      { id: 'P3.9', reqs: ['D15', 'Q7'], title: 'En fil med fel innehåll stoppar starten', cmd: 'cargo test -p maya-server --test organisation mismatched_file_stops_start', before: RED, after: 'Två företags filer som bytt namn med varandra, en fil med rätt id men ett annat organisationsnummer och en fil vars rad saknas ger var för sig felkod 1 och ett meddelande med filnamnet. Ett ändrat namn i filen stoppar inte starten.' },
+      { id: 'P3.10', reqs: ['D11'], title: 'Nya migrationer körs och ändrade stoppar', cmd: 'cargo test -p maya-core db::tests::start_runs_new_org_migrations\ncargo test -p maya-server --test organisation changed_org_migration_stops_start', before: RED, after: 'Kontrollen vid start, körd med en migrator för testet som har en migration 2, ger filen schemaversion 2. En fil vars `_sqlx_migrations` har fått en annan checksumma ger felkod 1 och ett meddelande med filnamnet och migration 1.' },
+    ] },
+
+  { title: 'Server functions och POST-vägarna', goal: 'Listan, företagets sida och registreringen fungerar över HTTP, med och utan JavaScript, och ett företag som inte är användarens ger samma 404 som en okänd sökväg.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv `organisation.rs` i maya-app: server functions för listan, för ett företag och för registreringen, med `AuthClient`, och en gemensam funktion för registreringen som POST-vägarna också använder.',
+      'Sätt cookien `maya_registrerat` vid registreringen och läs och ta bort den när företaget hämtas (W35).',
+      'Lägg till routes `/foretag` och `/foretag/:id` med `SsrMode::Async`. Ett ogiltigt id, ett okänt id och ett företag som inte är användarens renderar `NotFoundPage`.',
+      'Låt POST till `/foretag` och `/foretag/nytt` svara 303 till `/foretag/<id>` efter en lyckad registrering och rendera sidan med felen annars.',
+      'Lägg till dagen i svensk tid i `time.rs`.',
+      'Låt POST till `/foretag` med fel alltid rendera välkomstlägets formulär.' ],
+    files: [
+      ['Ny', 'crates/maya-app/src/organisation.rs', 'Server functions, cookien för beskedet och registreringen som POST-vägarna delar'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Routes `/foretag` och `/foretag/:id`'],
+      ['Ändras', 'crates/maya-app/src/time.rs', 'Dagen i svensk tid, `2026-12-21`'],
+      ['Ny', 'crates/maya-app/src/pages/organisations.rs', '`/foretag`, än så länge listan och välkomstläget utan layout'],
+      ['Ny', 'crates/maya-app/src/pages/organisation.rs', '`/foretag/<id>`, än så länge uppgifterna och beskedet utan layout'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'De två nya sidorna'],
+      ['Ändras', 'crates/maya-server/src/organisation_form.rs', 'Registrering, 303 och POST till `/foretag`'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Q4'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['Q4', 'S16'], title: 'De tre sidorna finns och kräver session', cmd: 'cargo test -p maya-server --test organisation pages_without_session', before: RED + ' Testet kräver också att sidorna och server functions finns i `generate_route_list(App)` och `server_fn_paths()`, eftersom grinden redan ger 303 och 401 för det som inte finns.', after: 'De tre sidorna finns i route-listan och de nya server functions i `server_fn_paths()`. Utan session ger `/foretag`, `/foretag/nytt` och `/foretag/<id>` 303 till `/logga-in?next=...`, POST till `/foretag` likaså, och server functions ger 401.' },
+      { id: 'P4.2', reqs: ['Q4', 'F5', 'W28'], title: 'Listan visar välkomstläget eller bara användarens företag', cmd: 'cargo test -p maya-server --test organisation list_shows_own_organisations', before: RED, after: 'Utan företag har `/foretag` rubriken "Ditt första företag" och formuläret med `action="/foretag"`. Med två företag, och ett hos en annan användare, visas exakt de två, sorterade, med dagen i svensk tid.' },
+      { id: 'P4.3', reqs: ['S17', 'Q4', 'W40'], title: 'Tre sorters okänt företag ger samma 404', cmd: 'cargo test -p maya-server --test organisation unknown_organisation_is_404', before: RED, after: 'En annan användares företag, ett giltigt NanoID som inte finns och `/foretag/abc` ger 404 med titeln "Sidan finns inte – Maya". Kropparna är byte för byte lika.' },
+      { id: 'P4.4', reqs: ['Q4', 'W34', 'W35', 'F4'], title: 'POST utan JavaScript registrerar och leder till företagets sida', cmd: 'cargo test -p maya-server --test organisation post_registers', before: RED, after: 'POST till `/foretag/nytt` och till `/foretag` ger 303 till `/foretag/<id>` och cookien `maya_registrerat` med `HttpOnly`, `SameSite=Lax`, `Path=/` och `Max-Age=60`. Sidan visar "<namn> är registrerat i Maya." och tar bort cookien. Nästa GET saknar beskedet. Med `--public-url https://...` har cookien `Secure`.' },
+      { id: 'P4.5', reqs: ['Q4', 'W28', 'W31', 'W32', 'W34'], title: 'POST med fel ger sidan med felet och värdena', cmd: 'cargo test -p maya-server --test organisation post_errors', before: RED, after: 'Till både `/foretag/nytt` och `/foretag`, och `/foretag` i välkomstläget även när användaren redan har ett företag: tomt, bokstäver, fel antal siffror, fel kontrollsiffra, personnummer, 201 tecken, upptaget nummer med länken "Öppna <namn>" och upptaget hos en annan användare utan namnet ger texterna i W31 och W32, värdena kvar och `autofocus` på första fältet med fel. Inget sparas.' },
+      { id: 'P4.6', reqs: ['W35'], title: 'Beskedet hör till rätt företag', cmd: 'cargo test -p maya-server --test organisation notice_only_for_its_organisation', before: RED, after: 'Med cookien för ett företag visar ett annat företags sida inget besked, och cookien står kvar. Server function som hämtar företaget, anropad över `/api/` med cookien, svarar att beskedet ska visas och tar bort cookien.' },
+      { id: 'P4.7', reqs: ['M6'], title: '/mcp är oförändrad och kärnan är fri från webben', cmd: "cargo test -p maya-server --test mcp\ncargo tree -p maya-core -e normal | grep -cE ' (axum|leptos|server_fn) v'", before: 'Testerna går igenom. grep ger 0.', after: 'Samma tester går igenom, och listan över tools är fortfarande exakt `system_status`. grep ger 0: kärnans funktioner tar och ger egna typer, som ett tool senare kan översätta.' },
+      { id: 'P4.8', reqs: ['F8'], title: 'Loggen över HTTP', cmd: 'cargo test -p maya-server --test organisation registration_is_logged', before: RED, after: 'Loggen har användarens id och företagets id efter en registrering. Efter ett upptaget nummer har den användarens id och inget av organisationsnumrets siffror i följd.' },
+      { id: 'P4.9', reqs: ['W27'], title: 'Dagen i svensk tid', cmd: 'cargo test -p maya-app time::tests', before: RED, after: '`2026-12-21T23:30:00Z` ger `2026-12-22`, och `2026-07-21T22:30:00Z` ger `2026-07-22`.' },
+    ] },
+
+  { title: 'Sidorna och designsystemet', goal: 'De tre sidorna ser ut och beter sig som specen säger, med och utan JavaScript, med designsystemets komponenter och tokens, och designsystemet beskriver de nya mönstren.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. För bevisen med `capture.mjs`: skapa en session i `$D/data` med `sqlite3`, som `create_session` i testerna, och lägg token i `TOKEN`.',
+      'Lägg till "Företag" i toppmenyn med `aria-current` på `/foretag` och sidorna under den.',
+      'Bygg `/foretag` enligt W26–W28: rubriken med knappen, tabellen och välkomstläget.',
+      'Bygg `/foretag/nytt` enligt W29–W34 och W39: fälten, hjälptexterna, felen, "Registrerar …", meddelandena för nätverksfel och andra fel och fokus på första fältet med fel.',
+      'Bygg `/foretag/<id>` enligt W35–W37: "Alla företag", rubriken, beskedet med fokus på rubriken, kortet och texten under det.',
+      'Lägg till texterna för hämtning och fel vid sidbyte i W40.',
+      'Lägg sidornas layout i `style/main.css`, bara med tokens, med brytning av långa namn och knappen under rubriken på smal skärm.',
+      'Uppdatera `components.css`, `komponenter.md` och `README.md` i designsystemet enligt W26, W38 och W41.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Länken "Företag" i toppmenyn'],
+      ['Ändras', 'crates/maya-app/src/pages/organisations.rs', '`/foretag` med tabellen och välkomstläget'],
+      ['Ändras', 'crates/maya-app/src/pages/new_organisation.rs', 'Formuläret, som både `/foretag/nytt` och välkomstläget använder'],
+      ['Ändras', 'crates/maya-app/src/pages/organisation.rs', '`/foretag/<id>`'],
+      ['Ändras', 'crates/maya-app/src/pages/common.rs', 'Fält med hjälptext och fel, som formuläret använder'],
+      ['Ändras', 'style/main.css', 'Sidornas layout'],
+      ['Ändras', 'docs/design-system/components.css', '`a.m-button` behåller knappens färger, `.m-table--stack` med `td:last-child:not([data-label])`'],
+      ['Ändras', 'docs/design-system/komponenter.md', 'Knapp som länk, Tabell, Kort, "Välkomstläge" och "Formulär på egen sida"'],
+      ['Ändras', 'docs/design-system/README.md', '`plus` och `arrow-left` i "Ikoner i bruk"'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Sidornas HTML'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['W25'], title: 'Toppmenyn har "Företag"', cmd: 'cargo test -p maya-server --test organisation top_menu_has_foretag', before: RED, after: '"Företag" står efter "Systemstatus" och har `aria-current="page"` på `/foretag`, `/foretag/nytt` och `/foretag/<id>`, men inte på `/`. `top_menu_follows_w19` går igenom oförändrat.' },
+      { id: 'P5.2', reqs: ['W26', 'W27', 'W37'], title: '/foretag med företag', cmd: 'cargo test -p maya-server --test organisation list_page_html', before: RED, after: 'Titeln "Företag – Maya", meningen, en länk med `m-button--md m-button--primary` till `/foretag/nytt` med `plus` och `aria-hidden="true"`, och `.m-table--stack` i `.m-card--flush` med `aria-labelledby` på rubriken och `<th scope="row">` med länken.' },
+      { id: 'P5.3', reqs: ['W28', 'W37'], title: 'Välkomstläget', cmd: 'cargo test -p maya-server --test organisation welcome_html', before: RED, after: '`.m-ledger-lines`, `.m-card--form`, rubriken "Ditt första företag", texten, `m-button--lg m-button--primary m-button--block`, ingen "Avbryt", `autofocus` på Organisationsnummer, hjälptexterna i W30, texten i W39 och titeln "Företag – Maya".' },
+      { id: 'P5.4', reqs: ['W29', 'W30', 'W37', 'W39'], title: '/foretag/nytt', cmd: 'cargo test -p maya-server --test organisation new_page_html', before: RED, after: 'Titeln "Registrera företag – Maya", `novalidate`, `aria-required="true"` och inget `required`, attributen och hjälptexterna i W30, texten i W39 som `.m-field__hint`, och knapparna i rätt ordning och variant. Med fel pekar `aria-describedby` på hjälptexten och felet.' },
+      { id: 'P5.5', reqs: ['W36', 'W37'], title: '/foretag/<id>', cmd: 'cargo test -p maya-server --test organisation organisation_page_html', before: RED, after: 'Titeln "<namn> – Maya", "Alla företag" med `arrow-left`, rubriken, kortet med `556677-8899`, tiden i svensk tid och användarens namn i `.m-num` där det gäller, och texten om senare versioner.' },
+      { id: 'P5.6', reqs: ['W31', 'W33'], title: 'Fel med JavaScript, utan omladdning', media: 'Film', cmd: '# capture.mjs med session på /foretag/nytt: window.marker = 1, klicka "Registrera företag" tomt, skriv 556677-8898, klicka igen, läs window.marker', before: NOT_FOUND, after: 'Båda felen visas, sedan bara felet om kontrollsiffran. Fokus står i Organisationsnummer. `window.marker` är fortfarande 1.' },
+      { id: 'P5.7', reqs: ['W33'], title: 'Knappen medan servern svarar, och ett annat fel', media: 'Film', cmd: "# capture.mjs med 'js:' som fördröjer fetch med 1500 ms, klicka \"Registrera företag\"; sedan med 'js:' som ger 500 från /api/", before: NOT_FOUND, after: 'Knappen är inaktiv och säger "Registrerar …" medan anropet pågår, och tidigare fel är borta. Med 500 visas "Företaget gick inte att registrera. Försök igen." i `.m-notice--danger`.' },
+      { id: 'P5.8', reqs: ['W40', 'S17'], title: 'Hämtning och fel vid sidbyte', media: 'Film', cmd: "# capture.mjs: från / klicka \"Företag\" och sedan ett företag med fördröjd fetch, sedan samma med blockerad /api/, sedan en länk till en annan användares företag", before: NOT_FOUND, after: 'Först "Hämtar företagen …" och "Hämtar företaget …", sedan innehållet. Med blockerad hämtning "Företagen gick inte att hämta …" och "Företaget gick inte att hämta …" i `.m-notice--danger`. Den andra användarens företag ger rubriken "Sidan finns inte" utan omladdning.' },
+      { id: 'P5.9', reqs: ['W38'], title: 'Smal tabell och /konto oförändrad', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --width 320 --out $D/p5-9.png " + SESSION + " 'js:document.documentElement.scrollWidth <= innerWidth'\nnode --test --test-name-pattern AT15 tests/browser/acceptance.test.mjs", before: 'Pathname `/foretag` men sidan finns inte. AT15 går igenom.', after: 'Pathname `/foretag` och `true`. AT15 går igenom oförändrat. På `/foretag` står namn, nummer och dag under varandra. `/konto` ser ut som före.' },
+      { id: 'P5.10', reqs: ['W26', 'W38', 'W41'], title: 'Designsystemet beskriver det som byggs', cmd: "grep -c 'Välkomstläge\\|Formulär på egen sida' docs/design-system/komponenter.md\ngrep -c '`plus`\\|`arrow-left`' docs/design-system/README.md\ngrep -c 'a.m-button\\|td:last-child:not(\\[data-label\\])' docs/design-system/components.css", before: '0, 0 och 0.', after: 'Minst 2, 2 och 2. "Knapp" säger att en knapp som leder till en annan sida är en länk, och raden `--form` under "Kort" nämner välkomstläget.' },
+      { id: 'P5.11', reqs: ['W26'], title: 'En knapp som är en länk har knappens färger', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --out $D/p5-11.png " + SESSION + " 'js:[...document.querySelectorAll(\"a.m-button, button.m-button\")].map(b => [b.className, getComputedStyle(b).color, getComputedStyle(b).textDecorationLine, b.offsetHeight])'\n# samma för /foretag/nytt", before: 'Pathname `/foretag` men sidan finns inte.', after: '"Registrera företag" vid rubriken och "Avbryt" har samma färg som en `button` av samma variant, inte länkfärgen, och `none` som understrykning. Huvudhandlingen är minst 46 px hög.' },
+      { id: 'P5.12', reqs: ['W27'], title: 'Länken i tabellen fyller cellen', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --out $D/p5-12.png " + SESSION + " 'js:[...document.querySelectorAll(\"th[scope=row] a\")].map(a => a.offsetHeight)'", before: 'Pathname `/foretag` men sidan finns inte.', after: 'Varje länk är minst 36 px hög, också på 320 px bredd.' },
+      { id: 'P5.13', reqs: ['W34', 'R1'], title: 'Felen står kvar efter hydrering', media: 'Film', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag/nytt --out $D/p5-13.webm " + SESSION + " 'js:document.querySelector(\"[name=namn]\").value = \"Exempel AB\"; document.forms[0].submit()' wait:2000 'js:[document.querySelector(\"[name=namn]\").value, document.querySelectorAll(\".m-field__error\").length]'", before: 'Pathname `/foretag/nytt` men sidan finns inte.', after: 'Ett vanligt POST med JavaScript på. Efter hydreringen står felet kvar, svaret är `["Exempel AB", 1]`, och konsolen är utan fel.' },
+      { id: 'P5.14', reqs: ['W35'], title: 'Fokus på rubriken efter registreringen', media: 'Film', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag/nytt --out $D/p5-14.webm " + SESSION + " 'js:document.querySelector(\"[name=organisationsnummer]\").value = \"5566778899\"; document.querySelector(\"[name=namn]\").value = \"Fokus AB\"' 'click:button[type=submit]' wait:1500 'js:[document.activeElement.tagName, document.activeElement.textContent]'", before: 'Pathname `/foretag/nytt` men sidan finns inte.', after: 'Företagets sida visas utan omladdning, beskedet syns och svaret är `["H1", "Fokus AB"]`.' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt i Chromium och sparas som regressionstester.',
+    steps: [
+      'Kör kvalitetskontrollerna.',
+      'Kopiera repots filer utan byggresultat till `$D/ren` och kör testerna där.',
+      'Gå igenom A1–A13 med en tom datakatalog i `$D/data` och påhittade namn. Det som syns i webbläsaren bevisas med film eller skärmdump.',
+      'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
+      'Gör slutproven till regressionstester: A1–A12 i `tests/browser/organisation.test.mjs` och A13 i `crates/maya-server/tests/organisation.rs`, med samma handgrepp och väntade utfall som filmerna och skärmdumparna.',
+      'Rätta S12 i spec 002 och specen 003 enligt besluten, och sammanfatta resultatet och avvikelserna i loggen.' ],
+    files: [
+      ['Ny', 'tests/browser/organisation.test.mjs', 'Acceptanstesten 1–12 som regressionstester'],
+      ['Ändras', 'tests/browser/cdp.mjs', 'Starta om servern med samma datakatalog och stänga av JavaScript'],
+      ['Ändras', 'docs/specs/002-inloggning-med-passkeys.html', 'S12 gäller varje POST utom `/mcp`, enligt beslutet'],
+      ['Ändras', 'docs/specs/003-registrera-foretag.html', 'F3 enligt beslutet, och tolkningarna och tilläggen enligt beslutet om specen'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 2. Körs före etapp 1.', after: 'Felkod 0 på alla tre med all ny kod.' },
+      { id: 'P6.2', reqs: ['Q2', 'Q3', 'Q4', 'Q7'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 2 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `organisation/tests.rs` och `tests/organisation.rs` finns med.' },
+      { id: 'P6.3', reqs: ['Q6'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'grep ger inga träffar i steg 2. Inga nya filer att läsa.', after: '`organisation`, `organisationsnummer` och `organisation_user` i koden, engelska tekniska namn, "Företag" i gränssnittet. grep ger inga träffar, och nya mått kommer från tokens.' },
+      { id: 'P6.4', reqs: ['Q5'], title: 'Slutproven körs som regressionstester', cmd: "cargo leptos build && node --test 'tests/browser/*.test.mjs'", before: 'Testerna från steg 2 går igenom. `organisation.test.mjs` finns inte.', after: 'Ett test per acceptanstest i 1–12, och testerna från steg 2, går igenom. Ett test som får fel text faller. Jobbet i `ci.yml` kör filen utan ändring.' },
+      { id: 'A1', reqs: ['A1', 'W25', 'W28'], title: 'Välkomstläget första gången', media: 'Film', cmd: '# capture.mjs med en ny datakatalog: skapa kontot med länken, klicka "Företag" i toppmenyn', before: 'Toppmenyn har bara "Systemstatus". Körs före etapp 1.', after: 'Välkomstläget "Ditt första företag" på bokföringslinjer, båda fälten och en stor knapp i full bredd. Fokus i Organisationsnummer. "Företag" är markerad.' },
+      { id: 'A2', reqs: ['A2', 'W31', 'W33'], title: 'Tomt formulär', media: 'Film', cmd: '# capture.mjs: klicka "Registrera företag" i välkomstläget', before: NOT_FOUND, after: '"Skriv organisationsnumret." och "Skriv företagets namn." under fälten. Fokus i Organisationsnummer.' },
+      { id: 'A3', reqs: ['A3', 'N1', 'W31'], title: 'Fel kontrollsiffra', media: 'Skärmdump', cmd: '# capture.mjs: skriv 556677-8898 och Exempelbolaget AB, skicka', before: NOT_FOUND, after: '"Organisationsnumret stämmer inte …" under Organisationsnummer, och namnet står kvar.' },
+      { id: 'A4', reqs: ['A4', 'N3', 'N4', 'W35', 'W36', 'D10', 'D12'], title: 'Registrering med prefixet 16', media: 'Film', cmd: "# capture.mjs: ändra numret till 16 5566778899, skicka, läs document.activeElement\nsqlite3 $D/data/org/<id>.db 'SELECT * FROM organisation'", before: NOT_FOUND + ' `data/org/` finns inte.', after: '`/foretag/<id>` med rubriken, beskedet och `556677-8899`, och fokus på rubriken. sqlite3 visar en rad med id:t, `5566778899` och `Exempelbolaget AB`.' },
+      { id: 'A5', reqs: ['A5', 'W27', 'W32', 'F2', 'D13'], title: 'Listan och upptaget nummer', media: 'Film', cmd: "# capture.mjs: \"Alla företag\", \"Registrera företag\", 5566778899 och ett annat namn\nls $D/data/org/ | grep -c '\\.db$'", before: NOT_FOUND, after: 'Tabellen med Exempelbolaget AB. Formuläret ger "Organisationsnumret är redan registrerat i Maya." med länken "Öppna Exempelbolaget AB". ls räknar 1.' },
+      { id: 'A6', reqs: ['A6', 'N2'], title: 'Personnummer', media: 'Skärmdump', cmd: '# capture.mjs: skriv 811218-9876, skicka', before: NOT_FOUND, after: '"Numret ser ut som ett personnummer. Enskild firma går inte att registrera i Maya än."' },
+      { id: 'A7', reqs: ['A7', 'F5', 'S17'], title: 'En annan användare ser inget', media: 'Film', cmd: "cargo run -q -- registration-code --data-dir $D/data\n# capture.mjs i en annan profil: skapa kontot, öppna /foretag och /foretag/<id>", before: NOT_FOUND, after: '`/foretag` visar välkomstläget. `/foretag/<id>` visar "Sidan finns inte".' },
+      { id: 'A8', reqs: ['A8', 'W34', 'W35'], title: 'Utan JavaScript', media: 'Film', cmd: '# capture.mjs --no-js: /foretag/nytt, registrera 802479-1231 med ett namn, och en gång med fel nummer', before: NOT_FOUND, after: 'Företagets sida efter en vanlig sidladdning, med beskedet. Med fel nummer felet och värdena kvar.' },
+      { id: 'A9', reqs: ['A9', 'W38'], title: '320 px bredd', media: 'Skärmdump', cmd: "# capture.mjs --width 320 på /foretag, /foretag/nytt, /foretag/<id> och välkomstläget, med 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_FOUND, after: '`true` fyra gånger. Tabellen visar företagen under varandra, och välkomstläget får plats.' },
+      { id: 'A10', reqs: ['A10', 'W31'], title: 'Bara tangentbordet', media: 'Film', cmd: '# capture.mjs med key:Tab och key:Enter från toppmenyn: "Företag", "Registrera företag", fel nummer, rätt nummer', before: NOT_FOUND, after: 'Allt nås med Tab, fokusringen syns i varje steg, Enter skickar och fokus står i första fältet med fel.' },
+      { id: 'A11', reqs: ['A11', 'W33'], title: 'Servern går inte att nå', media: 'Film', cmd: "# capture.mjs: fyll i formuläret, 'sh:' som stoppar servern, klicka \"Registrera företag\"", before: NOT_FOUND, after: '"Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." ovanför knapparna, och värdena står kvar.' },
+      { id: 'A12', reqs: ['A12', 'W38', 'F3'], title: 'Ett namn på 200 tecken', media: 'Skärmdump', cmd: "# capture.mjs --width 320: registrera ett namn på 200 tecken, ett med ord och ett utan mellanslag, öppna de tre sidorna, och registrera samma nummer igen för länken i W32, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_FOUND, after: 'Namnet bryts på flera rader i rubriken, i beskedet, i tabellen och i länken "Öppna <namn>", även utan mellanslag. `true` på alla sidorna.' },
+      { id: 'A13', reqs: ['A13', 'D11', 'D15'], title: 'En flyttad fil stoppar starten', cmd: 'mv $D/data/org/<id>.db $D/\ncargo run -q -- --data-dir $D/data; echo $?\nmv $D/<id>.db $D/data/org/ && cargo run -q -- --data-dir $D/data', before: '`data/org/` finns inte, och servern startar. Körs före etapp 1.', after: 'Första gången felkod 1 och ett meddelande som namnger `org/<id>.db`. Andra gången startar servern, och `/foretag` visar företaget som förut.' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (A1, A2 ...) och risker i specen.
+const REQ_GROUPS = [
+  ['Organisationsnummer', ['N1', 'N2', 'N3', 'N4']],
+  ['Företag', ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9']],
+  ['Databas', ['D8', 'D9', 'D10', 'D11', 'D12', 'D13', 'D14', 'D15']],
+  ['Server', ['S16', 'S17']],
+  ['Webb', ['W25', 'W26', 'W27', 'W28', 'W29', 'W30', 'W31', 'W32', 'W33', 'W34', 'W35', 'W36', 'W37', 'W38', 'W39', 'W40', 'W41']],
+  ['MCP', ['M6']],
+  ['Kvalitet', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7']],
+  ['Acceptanstest', ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13']],
+  ['Risker', ['R1', 'R2', 'R3', 'R4', 'R5']],
+];
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  // Det som ändras när filen läses om blinkar till, så att ögat hittar ändringen.
+  // Första renderingen blinkar inte. Klassen tas bort efteråt, så att nästa ändring blinkar igen.
+  const marks = new WeakMap();
+  function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
+  function mark(node, value, first) {
+    const now = JSON.stringify(value ?? null);
+    if (!first && marks.has(node) && marks.get(node) !== now) flash(node);
+    marks.set(node, now);
+  }
+  document.addEventListener('animationend', e => { if (e.animationName === 'flash') e.target.classList.remove('flash'); });
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (stageDone(stage, no)) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    const box = el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill));
+    $('meters').append(box);
+    updaters.push(first => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; mark(box, n, first); });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(first => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    mark($('phase'), state.phase, first);
+    mark($('now-text'), now, first);
+  });
+
+  // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${$('laget').offsetHeight + 16}px`; }).observe($('laget'));
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      mark(box, r, first);
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip'), item = el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text)));
+      steps.append(item);
+      updaters.push(first => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); mark(item, v, first); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(first => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      mark(chip, st, first);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      mark(count, count.textContent, first);
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(first => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+        mark(b, st, first);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; flash(box); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg. Nya rader blinkar till. De står överst, eftersom den senaste visas först. */
+  let logged = state.log.length;
+  updaters.push(first => {
+    const rows = [...state.log].reverse().map(e => el('tr', null,
+      el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+      el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))));
+    $('log').replaceChildren(...rows);
+    if (!first) rows.slice(0, Math.max(0, state.log.length - logged)).forEach(flash);
+    logged = state.log.length;
+  });
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
