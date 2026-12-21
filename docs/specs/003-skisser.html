@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – skisser till spec 003: Registrera företag</title>
+<style>
+/* Typsnitten läses från datorn eller från repot om de finns. Annars används systemets typsnitt. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: local("Inter"), url("../../public/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: local("Space Grotesk"), url("../../public/fonts/space-grotesk-latin.woff2") format("woff2"); }
+
+/* === Kopia av docs/design-system/tokens.css === */
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-white: #FFFFFF;
+  --primitive-color-slate-50: #F7F9FA;
+  --primitive-color-slate-100: #F4F6F7;
+  --primitive-color-slate-150: #EDF0F2;
+  --primitive-color-slate-200: #E4E9EC;
+  --primitive-color-slate-300: #D5DDE1;
+  --primitive-color-slate-400: #B9C4CA;
+  --primitive-color-slate-450: #7C8B94;
+  --primitive-color-slate-500: #5F6E77;
+  --primitive-color-slate-600: #51616B;
+  --primitive-color-slate-700: #33454F;
+  --primitive-color-slate-900: #12222E;
+  --primitive-color-green-100: #E3F1EC;
+  --primitive-color-green-600: #1F6F5F;
+  --primitive-color-green-700: #134A3F;
+  --primitive-color-amber-100: #FBEBD9;
+  --primitive-color-amber-800: #7A3F0C;
+  --primitive-color-red-100: #F9DDE0;
+  --primitive-color-red-600: #B91C3C;
+  --primitive-color-red-800: #86132B;
+  --primitive-color-data-teal: #0B8F78;
+  --primitive-color-data-orange: #C96A1B;
+  --primitive-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --primitive-font-body: Inter, system-ui, sans-serif;
+  --primitive-fontSize-11: 11px;
+  --primitive-fontSize-12: 12px;
+  --primitive-fontSize-13: 13px;
+  --primitive-fontSize-14: 14px;
+  --primitive-fontSize-15: 15px;
+  --primitive-fontSize-16: 16px;
+  --primitive-fontSize-18: 18px;
+  --primitive-fontSize-24: 24px;
+  --primitive-fontSize-26: 26px;
+  --primitive-fontSize-28: 28px;
+  --primitive-fontSize-32: 32px;
+  --primitive-fontWeight-regular: 400;
+  --primitive-fontWeight-medium: 500;
+  --primitive-fontWeight-semibold: 600;
+  --primitive-fontWeight-bold: 700;
+  --primitive-lineHeight-tight: 1.1;
+  --primitive-lineHeight-snug: 1.2;
+  --primitive-lineHeight-normal: 1.45;
+  --primitive-lineHeight-relaxed: 1.5;
+  --primitive-letterSpacing-display: -0.02em;
+  --primitive-space-2: 2px;
+  --primitive-space-4: 4px;
+  --primitive-space-6: 6px;
+  --primitive-space-8: 8px;
+  --primitive-space-10: 10px;
+  --primitive-space-12: 12px;
+  --primitive-space-14: 14px;
+  --primitive-space-16: 16px;
+  --primitive-space-20: 20px;
+  --primitive-space-24: 24px;
+  --primitive-space-28: 28px;
+  --primitive-space-32: 32px;
+  --primitive-space-40: 40px;
+  --primitive-radius-3: 3px;
+  --primitive-radius-4: 4px;
+  --primitive-radius-6: 6px;
+  --primitive-radius-8: 8px;
+  --primitive-radius-12: 12px;
+  --primitive-radius-full: 999px;
+  --primitive-size-30: 30px;
+  --primitive-size-36: 36px;
+  --primitive-size-38: 38px;
+  --primitive-size-46: 46px;
+  --primitive-size-48: 48px;
+  --primitive-size-52: 52px;
+  --primitive-size-420: 420px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7F9FA;
+  --color-foreground: #12222E;
+  --color-foreground-secondary: #33454F;
+  --color-foreground-muted: #51616B;
+  --color-placeholder: #5F6E77;
+  --color-border: #D5DDE1;
+  --color-border-subtle: #E4E9EC;
+  --color-border-strong: #B9C4CA;
+  --color-border-field: #7C8B94;
+  --color-border-emphasis: #12222E;
+  --color-primary: #1F6F5F;
+  --color-primary-hover: #134A3F;
+  --color-primary-foreground: #FFFFFF;
+  --color-link: #1F6F5F;
+  --color-link-hover: #134A3F;
+  --color-ring: #1F6F5F;
+  --color-selected: #12222E;
+  --color-selected-foreground: #FFFFFF;
+  --color-success-bg: #E3F1EC;
+  --color-success-fg: #134A3F;
+  --color-warning-bg: #FBEBD9;
+  --color-warning-fg: #7A3F0C;
+  --color-danger: #B91C3C;
+  --color-danger-bg: #F9DDE0;
+  --color-danger-fg: #86132B;
+  --color-neutral-bg: #EDF0F2;
+  --color-neutral-fg: #33454F;
+  --color-overlay: rgba(18, 34, 46, 0.55);
+  --color-chart-income: #0B8F78;
+  --color-chart-cost: #C96A1B;
+  --color-chart-grid: #E4E9EC;
+  --color-chart-axis: #B9C4CA;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-figure: 'Space Grotesk', system-ui, sans-serif;
+  --font-text: Inter, system-ui, sans-serif;
+  --text-caption: 11px;
+  --text-label: 12px;
+  --text-meta: 13px;
+  --text-body: 14px;
+  --text-form: 15px;
+  --text-heading-card: 18px;
+  --text-heading-section: 26px;
+  --text-heading-page: 32px;
+  --text-figure: 28px;
+  --text-wordmark: 24px;
+  --space-page-x: 32px;
+  --space-page-top: 28px;
+  --space-page-bottom: 40px;
+  --space-section-gap: 16px;
+  --space-stack: 8px;
+  --space-inline: 8px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-bar: 4px;
+  --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --opacity-disabled: 0.35;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-radius: 8px;
+  --button-font-weight: 600;
+  --button-height-sm: 36px;
+  --button-height-md: 46px;
+  --button-height-lg: 52px;
+  --button-font-size-sm: 13px;
+  --button-font-size-md: 14px;
+  --button-font-size-lg: 16px;
+  --button-padding-x-sm: 12px;
+  --button-padding-x-md: 18px;
+  --button-primary-bg: #1F6F5F;
+  --button-primary-bg-hover: #134A3F;
+  --button-primary-fg: #FFFFFF;
+  --button-primary-shadow: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --button-secondary-bg: #FFFFFF;
+  --button-secondary-bg-hover: #F7F9FA;
+  --button-secondary-fg: #12222E;
+  --button-secondary-border: #B9C4CA;
+  --button-secondary-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --button-emphasis-border: #12222E;
+  --button-ghost-fg: #1F6F5F;
+  --button-ghost-bg-hover: #E3F1EC;
+  --input-height: 46px;
+  --input-height-compact: 38px;
+  --input-padding-x: 14px;
+  --input-radius: 8px;
+  --input-bg: #FFFFFF;
+  --input-bg-compact: #F7F9FA;
+  --input-border: #7C8B94;
+  --input-border-error: #B91C3C;
+  --input-bg-disabled: #EDF0F2;
+  --input-border-disabled: #D5DDE1;
+  --input-fg-disabled: #51616B;
+  --input-fg: #12222E;
+  --input-placeholder: #5F6E77;
+  --input-font-size: 15px;
+  --card-bg: #FFFFFF;
+  --card-border: #E4E9EC;
+  --card-shadow: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --card-radius: 12px;
+  --card-padding: 24px;
+  --card-padding-compact: 20px;
+  --card-padding-form: 40px;
+  --card-width-form: 420px;
+  --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --nav-bg: #FFFFFF;
+  --nav-border: #D5DDE1;
+  --nav-shadow: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --nav-padding-x: 32px;
+  --nav-link-padding: 20px 10px;
+  --nav-link-fg: #33454F;
+  --nav-link-fg-active: #12222E;
+  --nav-link-indicator: inset 0 -2px 0 #1F6F5F;
+  --nav-badge-bg: #1F6F5F;
+  --nav-badge-fg: #FFFFFF;
+  --table-cell-padding: 12px 16px;
+  --table-font-size: 14px;
+  --table-head-font-size: 12px;
+  --table-head-fg: #51616B;
+  --table-head-bg: #F7F9FA;
+  --table-row-border: #E4E9EC;
+  --table-row-bg-hover: #F7F9FA;
+  --chip-padding: 3px 10px;
+  --chip-radius: 999px;
+  --chip-font-size: 12px;
+  --chip-font-weight: 600;
+  --segmented-padding: 3px;
+  --segmented-gap: 2px;
+  --segmented-radius: 8px;
+  --segmented-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --segmented-item-height: 30px;
+  --segmented-item-radius: 6px;
+  --segmented-item-padding-x: 14px;
+  --segmented-item-fg: #33454F;
+  --segmented-item-bg-selected: #12222E;
+  --segmented-item-fg-selected: #FFFFFF;
+  --chart-plot-height: 240px;
+  --chart-bar-radius: 4px 4px 0 0;
+  --chart-bar-gap: 2px;
+  --chart-line-width: 2px;
+  --chart-label-font-size: 12px;
+  --chart-label-fg: #51616B;
+}
+
+/* === Kopia av docs/design-system/components.css === */
+/* Maya – Nordisk ljus. Referens-CSS för komponenterna.
+   Kräver tokens.css. Alla värden kommer från tokens, inga hårdkodade färger. */
+
+/* === Bas === */
+.m-root {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: var(--primitive-lineHeight-normal);
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.m-root a { color: var(--color-link); text-decoration: none; }
+.m-root a:hover { color: var(--color-link-hover); }
+.m-root :is(a, button, input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.m-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* === Rubriker och siffror === */
+.m-heading-page,
+.m-heading-section,
+.m-heading-card,
+.m-figure {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--primitive-fontWeight-semibold);
+}
+.m-heading-page { font-size: var(--text-heading-page); line-height: var(--primitive-lineHeight-tight); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-section { font-size: var(--text-heading-section); line-height: var(--primitive-lineHeight-snug); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-card { font-size: var(--text-heading-card); }
+.m-figure { font-size: var(--text-figure); letter-spacing: var(--primitive-letterSpacing-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-wordmark { font-family: var(--font-heading); font-weight: var(--primitive-fontWeight-bold); font-size: var(--text-wordmark); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-rule-double { height: 3px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+
+/* === Knappar === */
+.m-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--primitive-space-8);
+  height: var(--button-height-sm);
+  padding: 0 var(--button-padding-x-sm);
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  font: inherit;
+  font-size: var(--button-font-size-sm);
+  font-weight: var(--button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.m-button--md { min-height: var(--button-height-md); height: auto; padding: var(--primitive-space-8) var(--button-padding-x-md); font-size: var(--button-font-size-md); }
+.m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
+.m-button--block { display: flex; width: 100%; }
+
+.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
+.m-button--primary:hover:where(:not(:disabled)) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
+
+.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--secondary:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--emphasis:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
+.m-button--ghost:hover:where(:not(:disabled)) { background: var(--button-ghost-bg-hover); }
+
+.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* === Formulär === */
+.m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-label { font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); }
+.m-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 var(--input-padding-x);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font: inherit;
+  font-size: var(--input-font-size);
+}
+.m-input::placeholder { color: var(--input-placeholder); }
+.m-input[aria-invalid="true"] { border-color: var(--input-border-error); }
+.m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
+.m-field__error svg { flex: none; margin-top: 1px; }
+.m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+.m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
+.m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
+.m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
+
+/* Inaktivt fält: värdet ska gå att läsa, därför egna färger i stället för opacitet. */
+.m-input:disabled { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-fg-disabled); -webkit-text-fill-color: var(--input-fg-disabled); opacity: 1; cursor: default; }
+.m-input:disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.m-field:has(.m-input:disabled) .m-label,
+.m-check:has(input:disabled) { color: var(--color-foreground-muted); }
+
+/* === Kort === */
+.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
+.m-card--compact { padding: var(--card-padding-compact); }
+.m-card--form { max-width: var(--card-width-form); padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
+.m-card--flush { padding: 0; overflow: hidden; }
+
+/* === Nyckeltal === */
+.m-kpi { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-kpi__label { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.m-kpi__row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-16); }
+.m-kpi__spark { display: flex; flex-direction: column; align-items: flex-end; gap: var(--primitive-space-2); font-size: var(--text-caption); color: var(--color-foreground-muted); }
+.m-kpi__note { font-size: var(--text-meta); color: var(--color-foreground-secondary); }
+
+/* === Toppmeny === */
+.m-nav { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); box-shadow: var(--nav-shadow); }
+.m-nav__links { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-4); flex-grow: 1; }
+.m-root .m-nav__link { display: flex; align-items: center; gap: var(--primitive-space-8); padding: var(--nav-link-padding); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); color: var(--nav-link-fg); }
+.m-root .m-nav__link:hover { color: var(--nav-link-fg-active); }
+.m-root .m-nav__link[aria-current="page"] { font-weight: var(--primitive-fontWeight-semibold); color: var(--nav-link-fg-active); box-shadow: var(--nav-link-indicator); }
+.m-nav__badge { padding: 1px var(--primitive-space-8); border-radius: var(--radius-pill); background: var(--nav-badge-bg); color: var(--nav-badge-fg); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); }
+.m-avatar { width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--color-selected); color: var(--color-selected-foreground); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+
+/* === Chips och status === */
+.m-chip { display: inline-flex; align-items: center; gap: var(--primitive-space-6); padding: var(--chip-padding); border-radius: var(--chip-radius); font-size: var(--chip-font-size); font-weight: var(--chip-font-weight); background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.m-chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.m-chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-chip--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-count { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); font-size: var(--text-form); font-weight: var(--primitive-fontWeight-semibold); }
+.m-count--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-count--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-text-danger { color: var(--color-danger-fg); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence { display: inline-flex; align-items: center; gap: var(--primitive-space-8); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence__dots { font-size: 9px; letter-spacing: 2px; color: var(--color-primary); }
+.m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
+.m-notice svg { flex: none; margin-top: 1px; }
+.m-notice--danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-fg); }
+
+/* === Segmentväljare och filterflikar === */
+.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
+.m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-segmented__item:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
+.m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+.m-segmented__item:disabled,
+.m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
+.m-stepper__label { min-width: 132px; text-align: center; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
+
+/* === Tabell === */
+.m-table-scroll { overflow-x: auto; }
+.m-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-variant-numeric: tabular-nums; }
+.m-table th,
+.m-table td { padding: var(--table-cell-padding); text-align: left; font-size: var(--table-font-size); font-weight: var(--primitive-fontWeight-regular); border-bottom: 1px solid var(--table-row-border); white-space: nowrap; vertical-align: middle; }
+.m-table thead th { font-size: var(--table-head-font-size); font-weight: var(--primitive-fontWeight-semibold); color: var(--table-head-fg); background: var(--table-head-bg); }
+.m-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.m-table tbody tr:hover :is(th, td) { background: var(--table-row-bg-hover); }
+.m-table .m-table__amount { text-align: right; }
+.m-table .m-table__wrap { white-space: normal; }
+.m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
+.m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+
+/* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
+   under med sin kolumnrubrik från data-label, och sista cellen (åtgärden) till höger.
+   Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+@media (max-width: 560px) {
+  .m-table--stack,
+  .m-table--stack tbody { display: block; }
+  .m-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .m-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .m-table--stack tbody tr:last-child { border-bottom: 0; }
+  .m-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .m-table--stack td:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
+
+/* === Diagram === */
+.m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }
+.m-legend__item { display: flex; align-items: center; gap: var(--primitive-space-8); }
+.m-legend__item strong { color: var(--color-foreground); font-weight: var(--primitive-fontWeight-semibold); }
+.m-legend__swatch { width: 10px; height: 10px; border-radius: var(--primitive-radius-3); }
+.m-legend__swatch--income, .m-bar--income { background: var(--color-chart-income); }
+.m-legend__swatch--cost, .m-bar--cost { background: var(--color-chart-cost); }
+.m-chart { display: flex; gap: var(--primitive-space-12); }
+.m-chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--chart-plot-height) + 16px); margin-top: -8px; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); text-align: right; font-variant-numeric: tabular-nums; }
+.m-chart__body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.m-chart__plot { height: var(--chart-plot-height); display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 1px solid var(--color-chart-axis); background-image: repeating-linear-gradient(to bottom, var(--color-chart-grid) 0, var(--color-chart-grid) 1px, transparent 1px, transparent calc(var(--chart-plot-height) / 3)); }
+.m-chart__group { display: flex; align-items: flex-end; gap: var(--chart-bar-gap); }
+.m-bar { width: 14px; border-radius: var(--chart-bar-radius); }
+.m-chart__labels { display: flex; justify-content: space-around; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); }
+.m-chart__labels span { width: 44px; text-align: center; }
+.m-spark__line { fill: none; stroke: var(--color-chart-income); stroke-width: var(--chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+.m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
+
+/* === Dialog === */
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+
+/* === Sidlayout === */
+.m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }
+.m-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-section-gap); }
+.m-ledger-lines { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--color-border-subtle) 39px, var(--color-border-subtle) 40px); }
+
+
+/* === Bara för skissfilen: dokumentet runt skisserna === */
+.sk-doc { box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: var(--primitive-space-40) var(--space-page-x) var(--primitive-space-40); display: flex; flex-direction: column; gap: var(--primitive-space-40); }
+.sk-intro { display: flex; flex-direction: column; gap: var(--primitive-space-14); max-width: 760px; }
+.sk-intro p, .sk-alt__lead { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); }
+.sk-meta { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-alt { display: flex; flex-direction: column; gap: var(--primitive-space-16); padding-top: var(--primitive-space-32); border-top: 1px solid var(--color-border); }
+.sk-alt__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-alt__lead { max-width: 760px; }
+.sk-pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-pros h3 { margin: 0 0 var(--primitive-space-8); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-pros ul { margin: 0; padding-left: var(--primitive-space-20); display: flex; flex-direction: column; gap: var(--primitive-space-6); color: var(--color-foreground-secondary); }
+.sk-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: var(--space-section-gap); align-items: stretch; }
+.sk-frame { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); overflow: hidden; background: var(--color-background); }
+.sk-frame--wide { grid-column: 1 / -1; }
+.sk-frame--phone { max-width: 360px; }
+.sk-frame__cap { padding: var(--primitive-space-8) var(--primitive-space-16); border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-toc { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.sk-stack { display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.9em; background: var(--color-neutral-bg); padding: 1px var(--primitive-space-4); border-radius: var(--primitive-radius-4); }
+
+/* === Bara för skissfilen: sidornas egen layout, det som i appen hamnar i style/main.css === */
+.sk-frame .m-page { flex-grow: 1; }
+.sk-nav__account { display: flex; align-items: center; gap: var(--primitive-space-12); margin-left: auto; padding: var(--primitive-space-10) 0; }
+.sk-avatar { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+/* En knapp som är en länk behåller knappens färger. Regeln saknas i components.css. */
+.m-root a.m-button--primary, .m-root a.m-button--primary:hover { color: var(--button-primary-fg); }
+.m-root a.m-button--secondary, .m-root a.m-button--secondary:hover { color: var(--button-secondary-fg); }
+.sk-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12) var(--primitive-space-16); }
+.sk-text { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); max-width: 68ch; }
+.sk-back { display: inline-flex; align-items: center; gap: var(--primitive-space-6); align-self: flex-start; min-height: var(--primitive-size-36); font-weight: var(--primitive-fontWeight-medium); }
+.m-root .sk-text a, .m-root .m-field__error a { text-decoration: underline; }
+.sk-form { box-sizing: border-box; width: 100%; max-width: var(--card-width-form); display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8); }
+.sk-actions--end { justify-content: flex-end; }
+.sk-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--primitive-space-16); }
+.sk-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-section-gap); margin: 0; }
+.sk-values--list { grid-template-columns: 1fr; gap: var(--primitive-space-12); }
+.sk-values dt { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.sk-values dd { margin: var(--primitive-space-4) 0 0; font-size: var(--text-form); overflow-wrap: anywhere; }
+.sk-card-stack { display: flex; flex-direction: column; gap: var(--primitive-space-16); }
+.sk-table { min-width: 560px; }
+.m-root .sk-table th a { display: flex; align-items: center; min-height: var(--primitive-size-36); margin: calc(-1 * var(--primitive-space-8)) 0; font-weight: var(--primitive-fontWeight-semibold); white-space: normal; overflow-wrap: anywhere; }
+.sk-overlay-wrap { position: relative; display: flex; flex-direction: column; flex-grow: 1; min-height: 640px; }
+.sk-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+.sk-dialog { box-sizing: border-box; width: 100%; max-width: var(--card-width-form); display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-steps { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6) var(--primitive-space-16); margin: 0; padding: 0; list-style: none; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-steps li { display: flex; align-items: center; gap: var(--primitive-space-6); }
+.sk-steps [aria-current="step"] { color: var(--color-foreground); }
+.sk-steps [aria-current="step"] .m-chip { background: var(--color-selected); color: var(--color-selected-foreground); }
+.sk-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: var(--space-section-gap); align-items: start; }
+.sk-split .sk-form { max-width: none; }
+.sk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-company { display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+.sk-company .m-heading-card { overflow-wrap: anywhere; }
+.sk-welcome { flex-grow: 1; display: flex; flex-direction: column; align-items: center; padding: var(--primitive-space-32) var(--primitive-space-24) var(--primitive-space-40); }
+.sk-welcome .m-card--form { box-sizing: border-box; width: 100%; display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sk-focus { outline: var(--focus-ring-width) solid var(--color-ring); outline-offset: var(--focus-ring-offset); }
+
+/* Smal skärm. Ramarna är containers, så att en smal ram visar sidan som på en telefon. */
+@container (max-width: 760px) {
+  .sk-split { grid-template-columns: 1fr; }
+}
+@container (max-width: 560px) {
+  .sk-table--stack { min-width: 0; }
+  .sk-table--stack, .sk-table--stack tbody { display: block; }
+  .sk-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sk-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .sk-table--stack tbody tr:last-child { border-bottom: 0; }
+  .sk-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .sk-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .sk-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .m-root .sk-table--stack th a { margin: 0; }
+}
+@container (max-width: 480px) {
+  .m-nav { padding-inline: var(--primitive-space-16); column-gap: var(--primitive-space-12); }
+  .m-page { padding: var(--primitive-space-16); }
+  .sk-welcome { padding: var(--primitive-space-16); }
+  .sk-welcome .m-card--form, .sk-dialog.m-card--form { padding: var(--card-padding); }
+  .sk-overlay { padding: var(--primitive-space-16); }
+}
+@media (max-width: 480px) {
+  .sk-doc { padding-inline: var(--primitive-space-16); }
+}
+</style>
+</head>
+<body class="m-root">
+
+<!-- Ikoner från Lucide: plus, circle-alert, check, arrow-left. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+</svg>
+
+<main class="sk-doc">
+
+  <div class="sk-intro">
+    <span class="sk-meta">Skisser till spec 003 · 2026-12-21</span>
+    <h1 class="m-heading-page">Registrera företag</h1>
+    <div class="m-rule-double" aria-hidden="true"></div>
+    <p>Spec 003 inför tre sidor som inte är skissade förut: listan över användarens företag, formuläret som registrerar ett företag och företagets egen sida. Här är fem sätt att lägga upp dem. Toppmenyn med länken Företag är densamma i alla.</p>
+    <p>Skisserna använder granskningens förslag till texter, till exempel "Registrerat i Maya". Företagen och organisationsnumren är påhittade, men numren har rätt kontrollsiffra.</p>
+    <nav class="sk-toc" aria-label="Alternativ">
+      <a class="m-tab" href="#a">A · Lista, formulärsida och företagssida</a>
+      <a class="m-tab" href="#b">B · Dialog över listan</a>
+      <a class="m-tab" href="#c">C · Granska före registrering</a>
+      <a class="m-tab" href="#d">D · Formuläret bredvid listan</a>
+      <a class="m-tab" href="#e">E · Välkomstläge och företagskort</a>
+    </nav>
+  </div>
+
+  <section class="m-card sk-stack" aria-labelledby="rek">
+    <h2 class="m-heading-card" id="rek">Rekommendation: A · Lista, formulärsida och företagssida</h2>
+    <p class="sk-text">A är specens upplägg och det enda där varje läge har en adress, formuläret fungerar utan JavaScript och allt byggs av komponenter som redan finns. Tabellen håller när företagen blir många, och företagets sida är den plats som senare steg bygger vidare på. Mot specen har A fyra ändringar: formulärkortet är smalt i stället för sidbrett, det tomma läget har knappen i kortet, en rad över knappen säger att registreringen inte går att ångra, och tabellen på smal skärm lägger alla tre uppgifterna under varandra.</p>
+    <p class="sk-text">C är alternativet om en rad text inte räcker som skydd mot en registrering som inte går att ta bort. E:s välkomstläge går att lägga till A senare utan att något görs om.</p>
+  </section>
+
+  <!-- ================= A ================= -->
+  <section class="sk-alt" id="a" aria-labelledby="a-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="a-h">A · Lista, formulärsida och företagssida</h2><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Rekommenderas</span></div>
+    <p class="sk-alt__lead">Specen som den står, med granskningens ändringar. Menyn har länken Företag. Listan är en tabell i full bredd, formuläret ligger på en egen sida i ett smalt kort och registreringen slutar på företagets sida. När listan är tom står knappen i kortet, bredvid texten som förklarar den.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul><li>Varje läge har en egen adress. Formuläret fungerar utan JavaScript, går att länka till och går att backa ur.</li><li>Bara komponenter som redan finns: tabell, kort, fält, meddelande.</li><li>Företagets sida är platsen där räkenskapsår, kontoplan och verifikat senare hängs på.</li><li>Tabellen tål fyrtio företag lika bra som fyra.</li></ul></div>
+      <div><h3>Talar emot</h3><ul><li>Tre sidor för två fält. Det första företaget kräver två klick innan fälten syns.</li><li>Registreringen går inte att ångra, och det enda som säger det är en rad text över knappen.</li><li>Företagets sida är nästan tom tills bokföringen finns.</li></ul></div>
+    </div>
+    <div class="sk-frames ">
+      <div class="sk-frame ">
+        <div class="sk-frame__cap">1 · /foretag – inga företag än</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A1"><a class="m-nav__link" href="#a">Systemstatus</a><a class="m-nav__link" href="#a" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-card sk-empty">
+            <p class="sk-text">Du har inga företag i Maya än. Börja med att registrera det företag eller den förening du sköter ekonomin för.</p>
+            <a class="m-button m-button--md m-button--primary" href="#a"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a>
+          </div>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">2 · /foretag/nytt – fel kontrollsiffra, fokus i fältet</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A2"><a class="m-nav__link" href="#a">Systemstatus</a><a class="m-nav__link" href="#a" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Registrera företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <form class="m-card sk-form" action="#a">
+            <div class="m-field">
+              <label class="m-label" for="a2-org">Organisationsnummer</label>
+              <input class="m-input sk-focus" id="a2-org" type="text" value="556677-8898" aria-invalid="true" aria-describedby="a2-org-hint a2-org-error" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="a2-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              <p class="m-field__error" id="a2-org-error"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Organisationsnumret stämmer inte. Kontrollera siffrorna, någon är fel eller har bytt plats.</span></p>
+            </div><div class="m-field">
+              <label class="m-label" for="a2-namn">Namn</label>
+              <input class="m-input" id="a2-namn" type="text" value="Exempelbolaget AB" aria-describedby="a2-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="a2-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+            <p class="m-field__hint">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>
+            <div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera företag</button><a class="m-button m-button--md m-button--ghost" href="#a">Avbryt</a></div>
+          </form>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">3 · /foretag/1 – direkt efter registreringen</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A4"><a class="m-nav__link" href="#a">Systemstatus</a><a class="m-nav__link" href="#a" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <a class="sk-back" href="#a"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Alla företag</a>
+          <div class="m-heading-page">Exempelbolaget AB</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><span>Exempelbolaget AB är registrerat i Maya.</span></div>
+          <div class="m-card sk-card-stack">
+            <div class="m-heading-card">Företagsuppgifter</div>
+            <dl class="sk-values">
+              <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+              <div><dt>Namn</dt><dd>Exempelbolaget AB</dd></div>
+              <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21 14:32</dd></div>
+              <div><dt>Registrerat av</dt><dd>Anna Andersson</dd></div>
+            </dl>
+          </div>
+          <p class="sk-text">Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya.</p>
+        </div>
+      </div><div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">4 · /foretag – listan</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A3"><a class="m-nav__link" href="#a">Systemstatus</a><a class="m-nav__link" href="#a" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="sk-page-head"><div class="m-heading-page">Företag</div><a class="m-button  m-button--primary" href="#a"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a></div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <p class="sk-text">Företag och föreningar du sköter ekonomin för i Maya.</p>
+          <div class="m-card m-card--flush">
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack" aria-label="Företag, skiss A3">
+                <thead><tr><th scope="col" style="width: 46%">Namn</th><th scope="col" style="width: 27%">Organisationsnummer</th><th scope="col" style="width: 27%">Registrerat i Maya</th></tr></thead>
+                <tbody><tr><th scope="row"><a href="#a">Brf Solgläntan</a></th><td data-label="Organisationsnummer">769612-0489</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#a">Exempelbolaget AB</a></th><td data-label="Organisationsnummer">556677-8899</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#a">Kajakklubben Strömmen</a></th><td data-label="Organisationsnummer">802479-1231</td><td data-label="Registrerat i Maya">2026-12-18</td></tr><tr><th scope="row"><a href="#a">Nordanvind Bygg HB</a></th><td data-label="Organisationsnummer">969712-3058</td><td data-label="Registrerat i Maya">2026-12-02</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div><div class="sk-frame sk-frame--phone">
+        <div class="sk-frame__cap">5 · /foretag vid 360 px</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss A5"><a class="m-nav__link" href="#a">Systemstatus</a><a class="m-nav__link" href="#a" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="sk-page-head"><div class="m-heading-page">Företag</div><a class="m-button  m-button--primary" href="#a"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a></div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <p class="sk-text">Företag och föreningar du sköter ekonomin för i Maya.</p>
+          <div class="m-card m-card--flush">
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack" aria-label="Företag, skiss A5">
+                <thead><tr><th scope="col" style="width: 46%">Namn</th><th scope="col" style="width: 27%">Organisationsnummer</th><th scope="col" style="width: 27%">Registrerat i Maya</th></tr></thead>
+                <tbody><tr><th scope="row"><a href="#a">Brf Solgläntan</a></th><td data-label="Organisationsnummer">769612-0489</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#a">Exempelbolaget AB</a></th><td data-label="Organisationsnummer">556677-8899</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#a">Kajakklubben Strömmen</a></th><td data-label="Organisationsnummer">802479-1231</td><td data-label="Registrerat i Maya">2026-12-18</td></tr><tr><th scope="row"><a href="#a">Nordanvind Bygg HB</a></th><td data-label="Organisationsnummer">969712-3058</td><td data-label="Registrerat i Maya">2026-12-02</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ================= B ================= -->
+  <section class="sk-alt" id="b" aria-labelledby="b-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="b-h">B · Dialog över listan</h2></div>
+    <p class="sk-alt__lead">Knappen Registrera företag öppnar designsystemets dialog över listan. Sidan <code>/foretag/nytt</code> finns inte. Efter registreringen stängs dialogen, företaget står i listan och ett meddelande länkar till dess sida.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul><li>Användaren lämnar aldrig listan och ser direkt att företaget kom med.</li><li>Formuläret är litet nog för en dialog, och dialogen finns redan i designsystemet.</li><li>Bra när flera företag registreras i följd, till exempel på en byrå.</li></ul></div>
+      <div><h3>Talar emot</h3><ul><li>Kräver JavaScript. Krav W34 om ett vanligt POST går inte att hålla, och formuläret har ingen adress att länka till.</li><li>En dialog är till för att bekräfta något, inte för huvudflödet. Fel från servern, laddning och fokus ska skötas i ett modalt lager.</li><li>På 320 px fyller dialogen hela skärmen och blir i praktiken en sida ändå.</li><li>Ett första företag registreras från en tom sida med en dialog över, vilket ser tomt ut.</li></ul></div>
+    </div>
+    <div class="sk-frames ">
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">1 · /foretag – dialogen öppen över listan</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss B1"><a class="m-nav__link" href="#b">Systemstatus</a><a class="m-nav__link" href="#b" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="sk-overlay-wrap">
+          <div class="m-page">
+            <div class="sk-page-head"><div class="m-heading-page">Företag</div><a class="m-button  m-button--primary" href="#b"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a></div>
+            <div class="m-rule-double" aria-hidden="true"></div>
+            <div class="m-card m-card--flush">
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack" aria-label="Företag, skiss B1">
+                <thead><tr><th scope="col" style="width: 46%">Namn</th><th scope="col" style="width: 27%">Organisationsnummer</th><th scope="col" style="width: 27%">Registrerat i Maya</th></tr></thead>
+                <tbody><tr><th scope="row"><a href="#b">Brf Solgläntan</a></th><td data-label="Organisationsnummer">769612-0489</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#b">Kajakklubben Strömmen</a></th><td data-label="Organisationsnummer">802479-1231</td><td data-label="Registrerat i Maya">2026-12-18</td></tr><tr><th scope="row"><a href="#b">Nordanvind Bygg HB</a></th><td data-label="Organisationsnummer">969712-3058</td><td data-label="Registrerat i Maya">2026-12-02</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          </div>
+          <div class="sk-overlay">
+            <form class="m-card m-card--form sk-dialog" role="group" aria-label="Skiss av dialogen" action="#b">
+              <div class="m-heading-section">Registrera företag</div>
+              <div class="m-field">
+              <label class="m-label" for="b1-org">Organisationsnummer</label>
+              <input class="m-input" id="b1-org" type="text" value="556677-8899" aria-describedby="b1-org-hint" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="b1-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              
+            </div><div class="m-field">
+              <label class="m-label" for="b1-namn">Namn</label>
+              <input class="m-input sk-focus" id="b1-namn" type="text" value="Exempelbolaget AB" aria-describedby="b1-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="b1-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+              <p class="m-field__hint">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>
+              <div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avbryt</button><button class="m-button m-button--md m-button--primary" type="button">Registrera företag</button></div>
+            </form>
+          </div>
+        </div>
+      </div><div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">2 · /foretag – dialogen stängd, företaget i listan</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss B2"><a class="m-nav__link" href="#b">Systemstatus</a><a class="m-nav__link" href="#b" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="sk-page-head"><div class="m-heading-page">Företag</div><a class="m-button  m-button--primary" href="#b"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a></div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><span>Exempelbolaget AB är registrerat i Maya. <a href="#b">Öppna Exempelbolaget AB</a></span></div>
+          <div class="m-card m-card--flush">
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack" aria-label="Företag, skiss B2">
+                <thead><tr><th scope="col" style="width: 46%">Namn</th><th scope="col" style="width: 27%">Organisationsnummer</th><th scope="col" style="width: 27%">Registrerat i Maya</th></tr></thead>
+                <tbody><tr><th scope="row"><a href="#b">Brf Solgläntan</a></th><td data-label="Organisationsnummer">769612-0489</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#b">Exempelbolaget AB</a></th><td data-label="Organisationsnummer">556677-8899</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#b">Kajakklubben Strömmen</a></th><td data-label="Organisationsnummer">802479-1231</td><td data-label="Registrerat i Maya">2026-12-18</td></tr><tr><th scope="row"><a href="#b">Nordanvind Bygg HB</a></th><td data-label="Organisationsnummer">969712-3058</td><td data-label="Registrerat i Maya">2026-12-02</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ================= C ================= -->
+  <section class="sk-alt" id="c" aria-labelledby="c-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="c-h">C · Granska före registrering</h2></div>
+    <p class="sk-alt__lead">Samma sidor som A, men formuläret har två steg. Först fylls uppgifterna i och kontrolleras. Sedan visar Maya dem som de kommer att sparas, med numret i formen <code>556677-8899</code>, och användaren godkänner. Det är mönstret Maya föreslår, du godkänner, tillämpat på något som inte går att ångra.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul><li>Användaren ser numret och namnet som de sparas innan det är för sent. Det väger upp att företaget inte går att ta bort.</li><li>Samma mönster kan användas när ett MCP-tool senare föreslår ett företag: AI:n fyller i, användaren granskar steg 2.</li><li>Varningen får en egen plats i stället för en rad över knappen.</li></ul></div>
+      <div><h3>Talar emot</h3><ul><li>Ett extra klick för två fält som användaren skrev för tio sekunder sedan. Risken är att steget klickas förbi.</li><li>Kontrollsiffran fångar redan de flesta felskrivningar. Det som återstår är fel företag och stavfel i namnet.</li><li>Två steg ska fungera utan JavaScript, med uppgifterna burna mellan två POST.</li><li>Stavfel i namnet löses bättre av att namnet går att ändra, vilket kommer i ett senare steg.</li></ul></div>
+    </div>
+    <div class="sk-frames ">
+      <div class="sk-frame ">
+        <div class="sk-frame__cap">1 · /foretag/nytt – uppgifterna</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss C1"><a class="m-nav__link" href="#c">Systemstatus</a><a class="m-nav__link" href="#c" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Registrera företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <form class="m-card sk-form" action="#c">
+            <ol class="sk-steps"><li aria-current="step"><span class="m-chip">1</span>Uppgifter</li><li><span class="m-chip">2</span>Granska</li></ol>
+            <div class="m-field">
+              <label class="m-label" for="c1-org">Organisationsnummer</label>
+              <input class="m-input" id="c1-org" type="text" value="16 5566778899" aria-describedby="c1-org-hint" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="c1-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              
+            </div><div class="m-field">
+              <label class="m-label" for="c1-namn">Namn</label>
+              <input class="m-input" id="c1-namn" type="text" value="Exempelbolaget AB" aria-describedby="c1-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="c1-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+            <div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Fortsätt</button><a class="m-button m-button--md m-button--ghost" href="#c">Avbryt</a></div>
+          </form>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">2 · /foretag/nytt – granska och godkänn</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss C2"><a class="m-nav__link" href="#c">Systemstatus</a><a class="m-nav__link" href="#c" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Registrera företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <form class="m-card sk-form" action="#c">
+            <ol class="sk-steps"><li><span class="m-chip m-chip--success"><svg class="sk-ic" width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg></span>Uppgifter</li><li aria-current="step"><span class="m-chip">2</span>Granska</li></ol>
+            <dl class="sk-values sk-values--list">
+              <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+              <div><dt>Namn</dt><dd>Exempelbolaget AB</dd></div>
+            </dl>
+            <div class="m-notice" role="status"><span>Stämmer uppgifterna? Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</span></div>
+            <div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera företag</button><button class="m-button m-button--md m-button--ghost" type="button">Ändra uppgifterna</button></div>
+          </form>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">3 · /foretag/1 – direkt efter registreringen</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss C3"><a class="m-nav__link" href="#c">Systemstatus</a><a class="m-nav__link" href="#c" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <a class="sk-back" href="#c"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Alla företag</a>
+          <div class="m-heading-page">Exempelbolaget AB</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><span>Exempelbolaget AB är registrerat i Maya.</span></div>
+          <div class="m-card sk-card-stack">
+            <div class="m-heading-card">Företagsuppgifter</div>
+            <dl class="sk-values">
+              <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+              <div><dt>Namn</dt><dd>Exempelbolaget AB</dd></div>
+              <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21 14:32</dd></div>
+              <div><dt>Registrerat av</dt><dd>Anna Andersson</dd></div>
+            </dl>
+          </div>
+          <p class="sk-text">Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ================= D ================= -->
+  <section class="sk-alt" id="d" aria-labelledby="d-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="d-h">D · Formuläret bredvid listan</h2></div>
+    <p class="sk-alt__lead">En sida i stället för två. Listan står till vänster och formuläret alltid till höger, och på smal skärm hamnar formuläret under listan. Det finns ingen knapp att leta efter och ingen sida <code>/foretag/nytt</code>. När listan är tom är formuläret det enda på sidan.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul><li>Inga klick före fälten, varken första gången eller senare.</li><li>Det tomma läget löser sig självt: formuläret är uppmaningen.</li><li>Fungerar utan JavaScript, med ett POST till samma sida.</li></ul></div>
+      <div><h3>Talar emot</h3><ul><li>Bredden tas från tabellen, mot principen att bredden går till siffrorna. När listan får fler kolumner blir det trångt.</li><li>Att registrera företag görs sällan, men formuläret tar en tredjedel av sidan varje dag.</li><li>På smal skärm ligger formuläret under hela listan, och fel i fälten hamnar långt ned.</li><li>Sidan har två uppgifter, och fokus kan inte stå i formuläret när sidan öppnas utan att störa den som bara vill läsa listan.</li></ul></div>
+    </div>
+    <div class="sk-frames ">
+      <div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">1 · /foretag – listan och formuläret på samma sida</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss D1"><a class="m-nav__link" href="#d">Systemstatus</a><a class="m-nav__link" href="#d" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <p class="sk-text">Företag och föreningar du sköter ekonomin för i Maya.</p>
+          <div class="sk-split">
+            <div class="m-card m-card--flush">
+            <div class="m-table-scroll">
+              <table class="m-table sk-table sk-table--stack" aria-label="Företag, skiss D1">
+                <thead><tr><th scope="col" style="width: 46%">Namn</th><th scope="col" style="width: 27%">Organisationsnummer</th><th scope="col" style="width: 27%">Registrerat i Maya</th></tr></thead>
+                <tbody><tr><th scope="row"><a href="#d">Brf Solgläntan</a></th><td data-label="Organisationsnummer">769612-0489</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#d">Exempelbolaget AB</a></th><td data-label="Organisationsnummer">556677-8899</td><td data-label="Registrerat i Maya">2026-12-21</td></tr><tr><th scope="row"><a href="#d">Kajakklubben Strömmen</a></th><td data-label="Organisationsnummer">802479-1231</td><td data-label="Registrerat i Maya">2026-12-18</td></tr><tr><th scope="row"><a href="#d">Nordanvind Bygg HB</a></th><td data-label="Organisationsnummer">969712-3058</td><td data-label="Registrerat i Maya">2026-12-02</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+            <form class="m-card sk-form" action="#d">
+              <div class="m-heading-card">Registrera företag</div>
+              <div class="m-field">
+              <label class="m-label" for="d1-org">Organisationsnummer</label>
+              <input class="m-input" id="d1-org" type="text" value="" aria-describedby="d1-org-hint" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="d1-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              
+            </div><div class="m-field">
+              <label class="m-label" for="d1-namn">Namn</label>
+              <input class="m-input" id="d1-namn" type="text" value="" aria-describedby="d1-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="d1-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+              <p class="m-field__hint">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>
+              <div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera företag</button></div>
+            </form>
+          </div>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">2 · /foretag – inga företag än</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss D2"><a class="m-nav__link" href="#d">Systemstatus</a><a class="m-nav__link" href="#d" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="m-heading-page">Företag</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <p class="sk-text">Du har inga företag i Maya än. Registrera det företag eller den förening du sköter ekonomin för.</p>
+          <form class="m-card sk-form" action="#d">
+              <div class="m-heading-card">Registrera företag</div>
+              <div class="m-field">
+              <label class="m-label" for="d2-org">Organisationsnummer</label>
+              <input class="m-input sk-focus" id="d2-org" type="text" value="" aria-describedby="d2-org-hint" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="d2-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              
+            </div><div class="m-field">
+              <label class="m-label" for="d2-namn">Namn</label>
+              <input class="m-input" id="d2-namn" type="text" value="" aria-describedby="d2-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="d2-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+              <p class="m-field__hint">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>
+              <div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera företag</button></div>
+            </form>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">3 · /foretag/1 – direkt efter registreringen</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss D3"><a class="m-nav__link" href="#d">Systemstatus</a><a class="m-nav__link" href="#d" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <a class="sk-back" href="#d"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Alla företag</a>
+          <div class="m-heading-page">Exempelbolaget AB</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><span>Exempelbolaget AB är registrerat i Maya.</span></div>
+          <div class="m-card sk-card-stack">
+            <div class="m-heading-card">Företagsuppgifter</div>
+            <dl class="sk-values">
+              <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+              <div><dt>Namn</dt><dd>Exempelbolaget AB</dd></div>
+              <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21 14:32</dd></div>
+              <div><dt>Registrerat av</dt><dd>Anna Andersson</dd></div>
+            </dl>
+          </div>
+          <p class="sk-text">Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ================= E ================= -->
+  <section class="sk-alt" id="e" aria-labelledby="e-h">
+    <div class="sk-alt__head"><h2 class="m-heading-section" id="e-h">E · Välkomstläge och företagskort</h2></div>
+    <p class="sk-alt__lead">Den som inte har något företag får formuläret direkt på <code>/foretag</code>, i samma kort och på samma bokföringslinjer som inloggningen. När det finns företag visas de som kort i ett rutnät i stället för en tabell, och fler registreras på <code>/foretag/nytt</code> som i A.</p>
+    <div class="sk-pros">
+      <div><h3>Talar för</h3><ul><li>Första gången är vägen kortast möjlig: logga in, fyll i två fält.</li><li>Korten har plats för mer per företag senare, till exempel aktuellt räkenskapsår och antal förslag som väntar.</li><li>Känns igen från inloggningen och ger steget en tydlig början.</li></ul></div>
+      <div><h3>Talar emot</h3><ul><li>Två olika utseenden på samma adress, beroende på om listan är tom.</li><li>Kort är svåra att överblicka och sortera när företagen blir många. En byrå med fyrtio kunder behöver tabellen.</li><li>Avviker från designsystemets regel att listor är tabeller, och korten är mest luft tills det finns mer att visa.</li><li>Mer att bygga och testa än A för samma funktion.</li></ul></div>
+    </div>
+    <div class="sk-frames ">
+      <div class="sk-frame ">
+        <div class="sk-frame__cap">1 · /foretag – första gången visas formuläret direkt</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss E1"><a class="m-nav__link" href="#e">Systemstatus</a><a class="m-nav__link" href="#e" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="sk-welcome m-ledger-lines">
+          <form class="m-card m-card--form" action="#e">
+            <div class="sk-stack"><div class="m-heading-page">Ditt första företag</div><div class="m-rule-double" aria-hidden="true"></div></div>
+            <p class="sk-text">Registrera det företag eller den förening du sköter ekonomin för. Fler lägger du till senare.</p>
+            <div class="m-field">
+              <label class="m-label" for="e1-org">Organisationsnummer</label>
+              <input class="m-input sk-focus" id="e1-org" type="text" value="" aria-describedby="e1-org-hint" inputmode="numeric" autocomplete="off">
+              <p class="m-field__hint" id="e1-org-hint">Tio siffror, till exempel 556677-8899.</p>
+              
+            </div><div class="m-field">
+              <label class="m-label" for="e1-namn">Namn</label>
+              <input class="m-input" id="e1-namn" type="text" value="" aria-describedby="e1-namn-hint" autocomplete="off">
+              <p class="m-field__hint" id="e1-namn-hint">Som det står i registreringsbeviset eller stadgarna.</p>
+              
+            </div>
+            <p class="m-field__hint">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>
+            <button class="m-button m-button--lg m-button--primary m-button--block" type="button">Registrera företag</button>
+          </form>
+        </div>
+      </div><div class="sk-frame ">
+        <div class="sk-frame__cap">2 · /foretag/1 – direkt efter registreringen</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss E3"><a class="m-nav__link" href="#e">Systemstatus</a><a class="m-nav__link" href="#e" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <a class="sk-back" href="#e"><svg class="sk-ic" width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Alla företag</a>
+          <div class="m-heading-page">Exempelbolaget AB</div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="m-notice" role="status"><span>Exempelbolaget AB är registrerat i Maya.</span></div>
+          <div class="m-card sk-card-stack">
+            <div class="m-heading-card">Företagsuppgifter</div>
+            <dl class="sk-values">
+              <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+              <div><dt>Namn</dt><dd>Exempelbolaget AB</dd></div>
+              <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21 14:32</dd></div>
+              <div><dt>Registrerat av</dt><dd>Anna Andersson</dd></div>
+            </dl>
+          </div>
+          <p class="sk-text">Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya.</p>
+        </div>
+      </div><div class="sk-frame sk-frame--wide">
+        <div class="sk-frame__cap">3 · /foretag – ett kort per företag</div>
+        <header class="m-nav">
+          <span class="m-wordmark">maya</span>
+          <nav class="m-nav__links" aria-label="Huvudmeny, skiss E2"><a class="m-nav__link" href="#e">Systemstatus</a><a class="m-nav__link" href="#e" aria-current="page">Företag</a></nav>
+          <div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div>
+        </header>
+        <div class="m-page">
+          <div class="sk-page-head"><div class="m-heading-page">Företag</div><a class="m-button  m-button--primary" href="#e"><svg class="sk-ic" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera företag</a></div>
+          <div class="m-rule-double" aria-hidden="true"></div>
+          <div class="sk-cards">
+            <div class="m-card sk-company">
+              <div class="m-heading-card">Brf Solgläntan</div>
+              <dl class="sk-values sk-values--list">
+                <div><dt>Organisationsnummer</dt><dd class="m-num">769612-0489</dd></div>
+                <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21</dd></div>
+              </dl>
+              <div class="sk-actions"><a class="m-button m-button--secondary" href="#e">Öppna</a></div>
+            </div><div class="m-card sk-company">
+              <div class="m-heading-card">Exempelbolaget AB</div>
+              <dl class="sk-values sk-values--list">
+                <div><dt>Organisationsnummer</dt><dd class="m-num">556677-8899</dd></div>
+                <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-21</dd></div>
+              </dl>
+              <div class="sk-actions"><a class="m-button m-button--secondary" href="#e">Öppna</a></div>
+            </div><div class="m-card sk-company">
+              <div class="m-heading-card">Kajakklubben Strömmen</div>
+              <dl class="sk-values sk-values--list">
+                <div><dt>Organisationsnummer</dt><dd class="m-num">802479-1231</dd></div>
+                <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-18</dd></div>
+              </dl>
+              <div class="sk-actions"><a class="m-button m-button--secondary" href="#e">Öppna</a></div>
+            </div><div class="m-card sk-company">
+              <div class="m-heading-card">Nordanvind Bygg HB</div>
+              <dl class="sk-values sk-values--list">
+                <div><dt>Organisationsnummer</dt><dd class="m-num">969712-3058</dd></div>
+                <div><dt>Registrerat i Maya</dt><dd class="m-num">2026-12-02</dd></div>
+              </dl>
+              <div class="sk-actions"><a class="m-button m-button--secondary" href="#e">Öppna</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 003: Registrera företag</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 003</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--success">Godkänd 2026-12-21</span>
+      <span>Steg 3</span>
+    </div>
+    <h1>Registrera företag</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 3 låter en inloggad användare registrera ett företag som hen sköter ekonomin för, med organisationsnummer och namn. Organisationsnumret kontrolleras med sin kontrollsiffra, och företaget syns sedan i en lista och på en egen sida för de användare som är kopplade till det. Varje företag får redan nu sin egen databasfil, med en kopia av organisationsnummer och namn. Räkenskapsår, kontoplan och allt annat som hör till bokföringen ingår inte. Steget finns för att varje senare del av bokföringen ska ha ett företag och en fil att höra till.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li>Toppmenyn har länken "Företag". Den leder till <code>/foretag</code>, som listar användarens företag. Har användaren inga företag visar sidan välkomstläget "Ditt första företag" med formuläret direkt.</li>
+          <li>"Registrera företag" öppnar ett formulär med Organisationsnummer och Namn. Ett giltigt organisationsnummer och ett namn sparar företaget, och användaren hamnar på företagets sida.</li>
+          <li>Efter registreringen finns företagets databasfil <code>data/org/&lt;id&gt;.db</code> med organisationsnumret och namnet.</li>
+          <li>Ett organisationsnummer med fel antal siffror, fel kontrollsiffra eller som redan är registrerat ger ett felmeddelande under fältet, och inget sparas.</li>
+          <li>En annan användare ser inte företaget i sin lista och får 404 på dess adress.</li>
+          <li><code>cargo test</code> och webbläsartesterna går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>Räkenskapsår, kontoplan, verifikat och all annan bokföring.</li>
+          <li>Tabeller för bokföring i företagets databasfil. Filen har bara kopian av företagets uppgifter. Se beslut <a href="#b3">B3</a>.</li>
+          <li>Enskild firma, som identifieras med ägarens personnummer (<a href="https://www.skatteverket.se/foretag/drivaforetag/startaochregistrera/fordigsomvillstartaforetag.4.6e8a1495181dad540842251.html">Skatteverket, "För dig som vill starta företag"</a>, läst 2026-12-21). Se beslut <a href="#b1">B1</a>.</li>
+          <li>Att ändra namn, ta bort ett företag eller koppla fler användare till det.</li>
+          <li>Andra uppgifter om företaget: adress, bolagsform, momsregistrering, F-skatt.</li>
+          <li>Att hämta uppgifter från Bolagsverket eller Skatteverket. Maya ska fungera utan externa tjänster, enligt <code>AGENTS.md</code>.</li>
+          <li>Bolagsväljaren i toppmenyn. Den kommer när det finns något att göra i ett företag.</li>
+          <li>Ett MCP-tool för företag. Krav M4 i spec 001 spärrar sådana tools tills OAuth2 finns.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Steget lägger till ett register över företag i systemdatabasen <code>maya.db</code>, med en koppling mellan företag och användare. Varje registrerat företag får också sin egen databasfil, <code>data/org/&lt;id&gt;.db</code>, enligt beslut B3 i spec 001, med egna migrationer och en kopia av organisationsnummer och namn. Logiken för organisationsnummer, registrering och företagets fil ligger i en ny modul i <code>maya-core</code>, och webben får tre sidor bakom sessionsgrinden från steg 2. Ingen ny väg blir öppen.</p>
+
+    <div class="arch" role="img" aria-label="Webbläsaren talar HTTP med cookie med programmet maya. Sessionsgrinden släpper igenom inloggade användare till de nya sidorna /foretag, /foretag/nytt och /foretag/id och deras server functions. maya-core kontrollerar organisationsnumret, skapar företagets fil org/id.db och sparar sedan företaget och kopplingen till användaren i maya.db. MCP är oförändrad.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>inloggad med passkey</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>över MCP, oförändrat</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP med cookie</div>
+        <div class="arch__wire">HTTP</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum · sessionsgrinden från steg 2</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/foretag</code><span>Ny, användarens företag</span></div>
+          <div class="arch__route"><code>/foretag/nytt</code><span>Ny, formuläret</span></div>
+          <div class="arch__route"><code>/foretag/&lt;id&gt;</code><span>Ny, företagets sida</span></div>
+          <div class="arch__route"><code>/api/…</code><span>Nya server functions, kräver inloggning</span></div>
+          <div class="arch__route"><code>/mcp</code><span>Oförändrad</span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · organisationsnummer, registrering, företagets fil och vilka företag en användare ser</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL, sist</div>
+        <div class="arch__wire">SQL, först</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>systemdatabasen, två nya tabeller</span></div>
+        <div class="arch__node"><b>data/org/&lt;id&gt;.db</b><span>ny, en fil per företag, egna migrationer</span></div>
+      </div>
+    </div>
+
+    <h3>Regeln: ett företag nås bara genom användarens koppling</h3>
+    <p>Varje funktion i <code>maya-core</code> som läser eller ändrar ett företag tar emot den inloggade användaren och slår upp företaget genom kopplingen mellan användare och företag. Det finns ingen funktion som hämtar ett företag bara med dess id. Ett företag som användaren inte är kopplad till beter sig då som ett som inte finns, och en sida eller ett MCP-tool i ett senare steg kan inte råka visa ett annat företags data. Se beslut <a href="#b2">B2</a>.</p>
+    <p>Företaget står i adressen, <code>/foretag/&lt;id&gt;</code>, och inte i sessionen. Id:t är ett NanoID, samma i adressen, i registret, i filnamnet och i loggarna. Senare sidor för samma företag läggs under den sökvägen. Se beslut <a href="#b4">B4</a>.</p>
+
+    <h3>Regeln: filen först, registret sist</h3>
+    <p>Systemdatabasen och företagets fil har ingen gemensam transaktion. Registreringen skapar därför först företagets fil, kör dess migrationer och skriver kopian, och sparar sedan företaget och kopplingen i <code>maya.db</code> i en skrivtransaktion. Det är raden i registret som gör att företaget finns. En fil utan rad i registret är en rest av en registrering som inte blev klar: den visas aldrig och öppnas aldrig av sidorna. Ordningen gör att det aldrig finns ett registrerat företag utan fil. Se beslut <a href="#b3">B3</a> och risk <a href="#r5">R5</a>.</p>
+
+    <h3>Nya tabeller i systemdatabasen</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>organisation</code></td><td>Företagets id, organisationsnummer, namn, när det registrerades och av vilken användare.</td><td>Aldrig, se krav F7.</td></tr>
+          <tr><td class="nowrap"><code>organisation_user</code></td><td>Vilka användare som är kopplade till vilket företag, och när kopplingen skapades.</td><td>Aldrig, och raden ändras aldrig, se F7 och F9. Det går inte att ta bort en koppling än.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Tabeller i företagets fil</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>organisation</code></td><td>En enda rad: företagets id, organisationsnummer och namn, så att filen säger vilket företag den hör till även om den kopieras eller byter namn.</td><td>Aldrig, se D12.</td></tr>
+          <tr><td class="nowrap"><code>_sqlx_migrations</code></td><td>Filens egna migrationer, skilda från systemdatabasens.</td><td>Sköts av sqlx.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <p>Steget lägger inte till några nya crates. Kontrollen av organisationsnummer är några rader egen kod och behöver inget bibliotek.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>Företagets id</td><td>NanoID med standardvärdena, genererat med <code>rand</code></td><td class="nowrap">0.10.5</td><td>21 tecken ur <code>A-Za-z0-9_-</code>. <code>rand</code> med <code>SysRng</code> finns redan i <code>maya-core</code> för sessionernas tokens, så formatet kräver ingen ny crate. Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td>Företagets fil</td><td>sqlx med en egen <code>Migrator</code> för företagets migrationer</td><td class="nowrap">oförändrad</td><td>Samma inställningar som <code>maya.db</code>, enligt D3 i spec 001. Se beslut <a href="#b3">B3</a>.</td></tr>
+          <tr><td>Ikoner</td><td><code>lucide-leptos</code> med featurerna <code>math</code> och <code>arrows</code> utöver de befintliga</td><td class="nowrap">3.63.0</td><td>Ger ikonerna <code>plus</code> till "Registrera företag" och <code>arrow-left</code> till "Alla företag". Versionen är oförändrad.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">3.63.0 är den senaste versionen enligt <a href="https://crates.io/crates/lucide-leptos">crates.io, lucide-leptos</a>, läst 2026-12-21. NanoID:s standardvärden: "By default, Nano ID uses URL-friendly symbols (<code>A-Za-z0-9_-</code>)" och "returns an ID with 21 characters", med 126 slumpbitar mot 122 i UUID v4 (<a href="https://github.com/ai/nanoid">ai/nanoid, README</a>, läst 2026-12-21).</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester. Kraven från spec 001 och 002 gäller fortfarande. Nummer som fortsätter en serie från en tidigare spec, som W25, är nya krav.</p>
+
+    <h3>Organisationsnummer</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">N1</td><td>Ett organisationsnummer har tio siffror, och den sista är en kontrollsiffra (4 § i <a href="https://data.riksdagen.se/dokument/sfs-1974-174.html">lag (1974:174) om identitetsbeteckning för juridiska personer m.fl.</a>). Maya kontrollerar den med Luhn-algoritmen på de nio första. Källorna säger inte hur kontrollsiffran räknas ut, se risk <a href="#r2">R2</a>.</td></tr>
+          <tr><td class="id">N2</td><td>Den tredje siffran är minst 2: "Den tredje siffran är alltid lägst en tvåa för att undvika förväxling med personnummer" (<a href="https://docs.swedenconnect.se/technical-framework/mirror/skv/skv709-8.pdf">Skatteverket, SKV 709 utgåva 8, "Organisationsnummer"</a>, och samma mening i <a href="https://www.skatteverket.se/download/18.1927c51b15e7ee438721ff0/1506342397217/atagande_20170921.pdf">Skatteverket, "XML-schema för åtagande", typen OrganisationsnummerTYPE</a>). Ett nummer där den är 0 eller 1 kan därför inte vara ett organisationsnummer och godtas inte. Se beslut <a href="#b1">B1</a>.</td></tr>
+          <tr><td class="id">N3</td><td>Vid inmatning tas mellanslag och bindestreck bort. Tolv siffror som börjar med <code>16</code> godtas, och <code>16</code> tas bort. Skatteverket skriver organisationsnummer med tolv siffror och sekelsiffrorna <code>16</code> för juridiska personer, och <code>19</code> och <code>20</code> för personer (<a href="https://www.skatteverket.se/foretag/inkomstdeklaration/forredovisningsbyraer/tekniskinformationomfiloverforing.4.13948c0e18e810bfa0cca8.html">Skatteverket, "Teknisk information om filöverföring"</a>, läst 2026-12-21). Tolv siffror med ett annat prefix avvisas. Andra tecken än siffror, mellanslag och bindestreck gör numret ogiltigt.</td></tr>
+          <tr><td class="id">N4</td><td>Numret sparas som tio siffror utan bindestreck och visas överallt som <code>556677-8899</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Företag</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">F1</td><td>Ett företag har ett id, ett organisationsnummer, ett namn, tidpunkten då det registrerades, i UTC, och id:t för användaren som registrerade det. Id:t är ett NanoID med 21 tecken ur <code>A-Za-z0-9_-</code>, som Maya tar fram slumpvis när företaget registreras. Det återanvänds aldrig och ändras aldrig, eftersom företagets fil, loggar och adresser pekar på det. Finns id:t redan, vilket i praktiken inte händer, tas ett nytt fram. Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="id">F2</td><td>Organisationsnumret är unikt i Maya. Samma företag kan inte registreras två gånger, inte heller av två olika användare. Ett organisationsnummer följer den juridiska personen och två identiska nummer förekommer inte (<a href="https://docs.swedenconnect.se/technical-framework/mirror/skv/skv709-8.pdf">Skatteverket, SKV 709 utgåva 8, "Organisationsnummer"</a>).</td></tr>
+          <tr><td class="id">F3</td><td>Namnet är 1 till 200 tecken efter att blanksteg i början och slutet tagits bort. Det sparas som användaren skrev det.</td></tr>
+          <tr><td class="id">F4</td><td>Den som registrerar ett företag kopplas till det. Företaget, kopplingen och tidpunkten sparas i samma skrivtransaktion i <code>maya.db</code>, efter att företagets fil har skapats enligt D13.</td></tr>
+          <tr><td class="id">F5</td><td>En användare ser bara de företag hen är kopplad till, i listan och på företagets sida. Se beslut <a href="#b2">B2</a>.</td></tr>
+          <tr><td class="id">F6</td><td>Funktionerna i <code>maya-core</code> som läser eller registrerar företag tar emot den inloggade användarens id. Det finns ingen funktion som hämtar ett företag med bara dess id.</td></tr>
+          <tr><td class="id">F7</td><td>Det går inte att ta bort ett företag eller en koppling, och inte att ändra ett företags id eller organisationsnummer. Tabellerna har triggers som stoppar det, som <code>user_account</code> i steg 2. <code>INSERT OR REPLACE</code> och <code>REPLACE</code> används aldrig mot tabellerna, eftersom raderna de tar bort bara utlöser DELETE-triggers när recursive triggers är påslaget (<a href="https://www.sqlite.org/lang_conflict.html">SQLite, "The ON CONFLICT Clause"</a>). Senare verifikat kommer att höra till företaget, och ett organisationsnummer som byts skulle ge dem en annan ägare. Ett tilldelat organisationsnummer får inte heller ändras (4 § i <a href="https://data.riksdagen.se/dokument/sfs-1974-174.html">lag (1974:174) om identitetsbeteckning för juridiska personer m.fl.</a>).</td></tr>
+          <tr><td class="id">F8</td><td>En registrering loggas med användarens id och företagets id. Ett försök med ett organisationsnummer som redan finns loggas också, med användarens id men utan numret.</td></tr>
+          <tr><td class="id">F9</td><td>Tidpunkten och användaren för registreringen i <code>organisation</code> ändras aldrig, och en rad i <code>organisation_user</code> ändras aldrig. Triggers stoppar UPDATE av dem. Raderna är det som i efterhand visar vem som registrerade ett företag och vem som har haft tillgång till det sedan när. Kolumnen för användaren som registrerade företaget har en foreign key till <code>user_account</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Databas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">D8</td><td>Migrationen <code>0003_organisation.sql</code> skapar <code>organisation</code> och <code>organisation_user</code> i systemdatabasen. Båda är STRICT. Schemaversionen blir 3.</td></tr>
+          <tr><td class="id">D9</td><td><code>organisation_user</code> har en foreign key till både <code>organisation</code> och <code>user_account</code>, och paret är unikt.</td></tr>
+          <tr><td class="id">D10</td><td>Registreringen skapar företagets fil <code>org/&lt;id&gt;.db</code> i datakatalogen, med företagets id från F1 i filnamnet. Katalogen <code>org/</code> skapas vid den första registreringen. Filen öppnas med samma inställningar som <code>maya.db</code> enligt D3 i spec 001, och dess tabeller är STRICT enligt D5. Steget håller inga connections öppna mot filen mellan registreringarna. Se beslut <a href="#b3">B3</a>.</td></tr>
+          <tr><td class="id">D11</td><td>Företagets fil har egna migrationer i <code>crates/maya-core/org_migrations/</code>, skilda från systemdatabasens. Den första, <code>0001_organisation.sql</code>, skapar tabellen <code>organisation</code>, och filens schemaversion blir 1. När servern startar öppnas varje registrerat företags fil och nya migrationer körs. Migrationerna bäddas in i programmet och ändras aldrig efter att de har körts, som D2 i spec 001. Saknas en fil eller går den inte att migrera avslutas servern med en felkod och ett meddelande som namnger filen, enligt S6 i spec 001.</td></tr>
+          <tr><td class="id">D12</td><td><code>organisation</code> i företagets fil har exakt en rad, med företagets id, organisationsnummer och namn, lika med raden i registret. Triggers stoppar en andra rad, DELETE och UPDATE av id och organisationsnummer, som F7 för registret.</td></tr>
+          <tr><td class="id">D13</td><td>Registreringen sker i den här ordningen, eftersom de två filerna inte har någon gemensam transaktion: organisationsnumret kontrolleras mot registret, företagets fil skapas, migreras och får sin rad, och först därefter sparas företaget och kopplingen i <code>maya.db</code>. Misslyckas det sista steget, till exempel för att numret hann registreras av någon annan, tar Maya bort filen den just skapade, med dess <code>-wal</code> och <code>-shm</code>, och inget registreras. Filen skapas med exklusiv create, så att registreringen misslyckas om <code>org/&lt;id&gt;.db</code> redan finns. Städningen tar bara bort filen efter att ha läst i registret att företagets id saknas där. Går det inte att avgöra ligger filen kvar och loggas enligt D14. Så kan städningen aldrig ta bort filen för ett företag som blev registrerat trots att registreringen såg ett fel.</td></tr>
+          <tr><td class="id">D14</td><td>En fil i <code>org/</code> utan rad i registret öppnas aldrig av sidorna. När servern startar loggas varje sådan fil som en varning med filnamnet, och filen ligger kvar. Maya har ingen funktion som tar bort ett registrerat företags fil. Det enda som tar bort en fil är städningen i D13, av en fil som aldrig kom med i registret.</td></tr>
+          <tr><td class="id">D15</td><td>När servern startar öppnas ett registrerat företags fil utan create, så att en fil som saknas aldrig ersätts av en tom. <code>maya.db</code> öppnas med create, och den koden återanvänds inte oförändrad. Efter migrationerna kontrolleras att <code>organisation</code> i filen har exakt en rad med samma id och organisationsnummer som registret. Stämmer det inte avslutas servern med en felkod och ett meddelande som namnger filen, som i D11. Namnet jämförs inte, eftersom det senare ska ändras på två ställen utan gemensam transaktion. Kontrollen gör att två filer som bytt plats vid en återställning inte ger ett företag ett annat företags bokföring.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S16</td><td>Listan över öppna vägar i sessionsgrinden (S10) är oförändrad. De nya sidorna och server functions kräver inloggning.</td></tr>
+          <tr><td class="id">S17</td><td><code>/foretag/&lt;id&gt;</code> där id:t inte finns, inte är ett NanoID med 21 tecken ur <code>A-Za-z0-9_-</code> eller är ett företag som användaren inte är kopplad till svarar 404 med sidan från W6. Svaret är detsamma i alla tre fallen, så att sidan inte avslöjar vilka företag som finns.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Webb</h3>
+    <p>Sidorna och flödet följer alternativ A i <a href="003-skisser.html">skissfilen</a>, med välkomstläget från alternativ E (den första bilden) när användaren inte har några företag. Se beslut <a href="#b5">B5</a>. Varje knapp anger variant och storlek enligt "Knapp" i <code>komponenter.md</code>, och sidans huvudhandling är minst 46 px hög enligt "Gemensamt" där.</p>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W25</td><td>Toppmenyn har länken "Företag" till <code>/foretag</code>, efter "Systemstatus". Den har <code>aria-current="page"</code> på <code>/foretag</code> och alla sidor under den.</td></tr>
+          <tr><td class="id">W26</td><td>Har användaren minst ett företag har <code>/foretag</code> rubriken "Företag" med dubbellinjen och meningen "Företag och föreningar du sköter ekonomin för i Maya." Till höger om rubriken står "Registrera företag" som mellanstor primärknapp (<code>.m-button--md .m-button--primary</code>), eftersom den är sidans huvudhandling, med ikonen <code>plus</code> på 18 px med <code>aria-hidden="true"</code>, som en länk till <code>/foretag/nytt</code>. <code>components.css</code> får en regel så att <code>a.m-button</code> behåller knappens färger i stället för länkfärgen, i varje variant, och "Knapp" i <code>komponenter.md</code> säger att en knapp som leder till en annan sida är en länk.</td></tr>
+          <tr><td class="id">W27</td><td>Företagen visas i en tabell enligt "Tabell" i <code>komponenter.md</code>, med varianten <code>.m-table--stack</code> i <code>.m-card--flush</code>. Tabellen har <code>aria-labelledby</code> som pekar på sidrubriken. Kolumnerna är Namn, Organisationsnummer och Registrerat i Maya. Namnet är <code>&lt;th scope="row"&gt;</code> och en länk till företagets sida som fyller cellens höjd, så att klickytan är minst 36 px. Registrerat i Maya visas som dagen i svensk tid, <code>2026-12-21</code>. Raderna är sorterade efter namn i svensk alfabetisk ordning, utan hänsyn till skiftläge och med å, ä och ö sist. Sorteringen görs i Rust, se risk <a href="#r3">R3</a>.</td></tr>
+          <tr><td class="id">W28</td><td>Har användaren inga företag visar <code>/foretag</code> välkomstläget i stället för rubriken och tabellen, som den första bilden i alternativ E i skissfilen och med samma layout som <code>/logga-in</code>: bokföringslinjer bakom (<code>.m-ledger-lines</code>) och ett centrerat <code>.m-card--form</code> med rubriken "Ditt första företag", dubbellinjen och texten "Registrera det företag eller den förening du sköter ekonomin för. Fler lägger du till senare." Under texten står samma formulär som på <code>/foretag/nytt</code>, med fälten, texterna och felen i W30 till W34 och W39, och knappen "Registrera företag" som stor primärknapp i full bredd (<code>.m-button--lg .m-button--primary .m-button--block</code>), som huvudknappen på <code>/logga-in</code>. Välkomstläget har ingen "Avbryt", eftersom det inte finns något att gå tillbaka till. Fokus står i Organisationsnummer när sidan öppnas. Utan JavaScript visas felen på en ny rendering av <code>/foretag</code> i välkomstläget.</td></tr>
+          <tr><td class="id">W29</td><td><code>/foretag/nytt</code> har rubriken "Registrera företag" med dubbellinjen och ett kort med formuläret. Kortet är <code>.m-card</code> med högst <code>--card-width-form</code> (420 px) bredd, vänsterställt under rubriken. Fälten är Organisationsnummer och Namn, i den ordningen. Under dem står "Registrera företag" som mellanstor primärknapp (<code>.m-button--md .m-button--primary</code>) och "Avbryt" som mellanstor textknapp (<code>.m-button--md .m-button--ghost</code>), en lågmäld handling enligt "Knapp", som en länk tillbaka till <code>/foretag</code>. Primärknappen står först, och kortet har ingen annan primärknapp. Fokus står i Organisationsnummer när sidan öppnas. Formuläret har <code>novalidate</code>, och fälten har <code>aria-required="true"</code> i stället för <code>required</code>, så att webbläsarens egna valideringsbubblor inte visas.</td></tr>
+          <tr><td class="id">W30</td><td>Organisationsnummer har <code>inputmode="numeric"</code>, <code>autocomplete="off"</code>, <code>spellcheck="false"</code> och hjälptexten "Tio siffror, till exempel 556677-8899." Namn har <code>autocomplete="organization"</code>, <code>spellcheck="false"</code> och hjälptexten "Som det står i registreringsbeviset eller stadgarna." Hjälptexten står kvar när ett fel visas, och <code>aria-describedby</code> pekar då på båda, som på <code>/skapa-konto</code>.</td></tr>
+          <tr><td class="id">W31</td><td>Felen står under fältet enligt designsystemets ogiltiga fält: "Skriv organisationsnumret.", "Organisationsnumret ska ha tio siffror, till exempel 556677-8899.", "Organisationsnumret stämmer inte. Kontrollera siffrorna, någon är fel eller har bytt plats.", "Numret ser ut som ett personnummer. Enskild firma går inte att registrera i Maya än.", "Skriv företagets namn." och "Namnet får ha högst 200 tecken." Bokstäver och fel antal siffror ger meddelandet om tio siffror, och fel kontrollsiffra meddelandet om att numret inte stämmer. Tredje siffran 0 eller 1, och tolv siffror som börjar med 19 eller 20, ger meddelandet om personnummer. Alla fält kontrolleras på en gång, och fokus flyttas till det första fältet med fel.</td></tr>
+          <tr><td class="id">W32</td><td>Är organisationsnumret redan registrerat och användaren kopplad till det företaget står "Organisationsnumret är redan registrerat i Maya." under fältet, följt av länken "Öppna &lt;namn&gt;". Är hen inte kopplad står "Organisationsnumret är redan registrerat i Maya av en annan användare. Det går inte att få tillgång till ett företag som någon annan har registrerat än." Namnet på ett företag som användaren inte är kopplad till visas aldrig.</td></tr>
+          <tr><td class="id">W33</td><td>Knapparna är aktiva även när fälten är tomma och visar felen vid klick. Ifyllda värden står kvar efter ett fel. Från klicket tills servern har svarat är "Registrera företag" inaktiv och har texten "Registrerar …". Ett tidigare meddelande och tidigare fel under fälten tas bort när ett nytt försök börjar. Går servern inte att nå visas <code>.m-notice--danger</code> ovanför knapparna: "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." Svarar servern med ett annat fel: "Företaget gick inte att registrera. Försök igen."</td></tr>
+          <tr><td class="id">W34</td><td>Formuläret fungerar före hydration och utan JavaScript: det skickas som ett vanligt POST, och fel visas på en ny rendering av sidan med värdena kvar. På den nya renderingen har det första fältet med fel <code>autofocus</code>, så att W31 gäller även utan JavaScript.</td></tr>
+          <tr><td class="id">W35</td><td>Efter en lyckad registrering hamnar användaren på <code>/foretag/&lt;id&gt;</code>, där <code>.m-notice</code> direkt under dubbellinjen visar "&lt;namn&gt; är registrerat i Maya." Meddelandet visas även utan JavaScript och bara en gång: inte vid omladdning och inte när sidan öppnas från ett bokmärke. Fokus flyttas till rubriken, så att en skärmläsare läser namnet och beskedet.</td></tr>
+          <tr><td class="id">W36</td><td><code>/foretag/&lt;id&gt;</code> har över rubriken länken "Alla företag" med ikonen <code>arrow-left</code> på 16 px, till <code>/foretag</code>. Rubriken är företagets namn med dubbellinjen. Ett kort med rubriken "Företagsuppgifter" visar Organisationsnummer, Namn, Registrerat i Maya, med tid i svensk tid enligt W7, <code>2026-12-21 14:32</code>, och Registrerat av, med användarens namn. Nummer och tid sätts med <code>.m-num</code>. Under kortet står "Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya."</td></tr>
+          <tr><td class="id">W37</td><td>Sidorna har titlarna "Företag – Maya", "Registrera företag – Maya" och "&lt;namn&gt; – Maya".</td></tr>
+          <tr><td class="id">W38</td><td>De tre sidorna fungerar ner till 320 px bredd utan att sidan rullar i sidled, även <code>/foretag</code> i välkomstläget. Knappen "Registrera företag" hamnar under rubriken när den inte får plats bredvid. Under 560 px visas tabellen på <code>/foretag</code> som rader under varandra enligt <code>.m-table--stack</code>, med alla tre uppgifterna under varandra. <code>.m-table--stack</code> ändras så att bara en sista cell utan <code>data-label</code> läggs till höger (<code>td:last-child:not([data-label])</code>), och "Tabell" i <code>komponenter.md</code> uppdateras. <code>/konto</code> påverkas inte. Ett namn på 200 tecken bryts i rubriken, i tabellen (<code>.m-table__wrap</code>), i meddelandet i W35 och i länken i W32.</td></tr>
+          <tr><td class="id">W39</td><td>Över knapparna på <code>/foretag/nytt</code> står, som <code>.m-field__hint</code>: "Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än."</td></tr>
+          <tr><td class="id">W40</td><td>Medan data hämtas vid sidbyte i webbläsaren står "Hämtar företagen …" respektive "Hämtar företaget …". Går de inte att hämta visas <code>.m-notice--danger</code>: "Företagen gick inte att hämta. Ladda om sidan för att försöka igen." respektive "Företaget gick inte att hämta. Ladda om sidan för att försöka igen." Ett företag som inte finns eller inte är användarens ger samma innehåll som W6 även vid sidbyte i webbläsaren.</td></tr>
+          <tr><td class="id">W41</td><td>Designsystemet får det som steget inför: <code>plus</code> och <code>arrow-left</code> i tabellen "Ikoner i bruk" i <code>README.md</code>, och avsnitten "Välkomstläge" (det första som skapas, direkt i ett <code>.m-card--form</code> på bokföringslinjer, med stor primärknapp i full bredd) och "Formulär på egen sida" (kort med högst <code>--card-width-form</code>, mellanstor primärknapp och textknappen "Avbryt" under fälten, fel enligt "Fält") i <code>komponenter.md</code>, så att senare steg använder samma mönster. Raden <code>--form</code> under "Kort" får välkomstläget bland det den används till.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M6</td><td><code>/mcp</code> är oförändrad. Inget tool för företag läggs till, eftersom krav M4 i spec 001 gäller tills OAuth2 finns. Funktionerna i <code>maya-core</code> skrivs så att ett tool senare bara behöver översätta till och från dem.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av kärnan för organisationsnummer: giltiga nummer med och utan bindestreck och med prefixet <code>16</code> godtas och sparas med tio siffror. Fel kontrollsiffra, nio och elva siffror, bokstäver, personnummer och tolv siffror med ett annat prefix än <code>16</code> avvisas, var och en med sitt eget fel. Visningen är <code>NNNNNN-NNNN</code>.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av kärnan för företag: en registrering ger ett företag och en koppling, samma organisationsnummer kan inte registreras igen, inte heller av en annan användare, och en användare som inte är kopplad hittar inte företaget. DELETE och UPDATE av id och organisationsnummer misslyckas, liksom UPDATE av registreringens tidpunkt och användare i <code>organisation</code> och varje UPDATE och DELETE i <code>organisation_user</code>. De nya tabellerna är STRICT. Ett nytt id har 21 tecken ur <code>A-Za-z0-9_-</code>.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av servern: <code>/foretag</code>, <code>/foretag/nytt</code> och <code>/foretag/&lt;id&gt;</code> utan session ger 303 till <code>/logga-in</code>. Med session visar <code>/foretag</code> välkomstläget när användaren inte har några företag och annars bara användarens företag. En annan användares företag, ett giltigt NanoID som inte finns och <code>/foretag/abc</code> ger alla 404 med samma innehåll. Ett POST utan JavaScript från <code>/foretag/nytt</code> och från välkomstläget registrerar företaget och leder till dess sida, och ett POST med fel ger samma sida med felet och värdena kvar.</td></tr>
+          <tr><td class="id">Q5</td><td>Webbläsartest i Chromium för acceptanstestets punkter 2, 3, 4, 5 och 9 i <code>tests/browser/</code>, som slutproven från steg 2.</td></tr>
+          <tr><td class="id">Q6</td><td>Verksamhetstermer skrivs på svenska och tekniska termer på engelska, enligt Q5 i spec 001 och Q8 i spec 002. Organisation och organisationsnummer är verksamhetstermer, till exempel tabellen <code>organisation</code> och kolumnen <code>organisationsnummer</code>. Gränssnittet säger "företag", se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">Q7</td><td>Test av företagets fil: en registrering skapar <code>org/&lt;id&gt;.db</code> med schemaversion 1, STRICT-tabeller och en rad i <code>organisation</code> som är lika med registret. En andra rad, DELETE och UPDATE av id och organisationsnummer i filen misslyckas. Ett organisationsnummer som redan finns ger ingen ny fil. Misslyckas skrivningen till <code>maya.db</code> efter att filen skapats finns ingen fil kvar (D13). Vid start loggas en fil utan rad i registret som varning och ligger kvar, och ett registrerat företag vars fil saknas gör att servern avslutas med felkod utan att filen skapas på nytt (D11, D14, D15). En fil vars rad i <code>organisation</code> saknas eller har ett annat id eller organisationsnummer än registret gör att servern avslutas med felkod (D15). En registrering vars id redan finns som fil i <code>org/</code> misslyckas utan att filen ändras eller tas bort, och städningen i D13 rör aldrig filen för ett företag som finns i registret.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── Cargo.toml                     <span class="c">lucide-leptos får featurerna math och arrows</span>
+├── style/main.css                 <span class="c">sidorna för företag</span>
+├── docs/
+│   ├── design-system/
+│   │   ├── components.css         <span class="c">a.m-button behåller knappens färger, .m-table--stack (W26, W38)</span>
+│   │   ├── komponenter.md         <span class="c">knapp som länk, tabell, kort, "Välkomstläge", "Formulär på egen sida" (W41)</span>
+│   │   └── README.md              <span class="c">plus och arrow-left i "Ikoner i bruk"</span>
+│   └── specs/
+│       └── 003-skisser.html       <span class="c">skisserna från UX-granskningen, se B5</span>
+├── tests/browser/
+│   └── organisation.test.mjs      <span class="c">Q5</span>
+└── crates/
+    ├── maya-core/
+    │   ├── migrations/
+    │   │   └── 0003_organisation.sql  <span class="c">organisation, organisation_user</span>
+    │   ├── org_migrations/        <span class="c">ny, migrationerna för företagets fil (D11)</span>
+    │   │   └── 0001_organisation.sql  <span class="c">organisation med en rad</span>
+    │   └── src/
+    │       ├── lib.rs             <span class="c">exporterar organisation</span>
+    │       ├── db.rs              <span class="c">öppnar, migrerar och kontrollerar företagens filer vid start (D11, D14, D15)</span>
+    │       └── organisation/      <span class="c">mod.rs, id.rs, organisationsnummer.rs, file.rs, tests.rs</span>
+    ├── maya-app/
+    │   └── src/
+    │       ├── lib.rs             <span class="c">länken "Företag" i toppmenyn, nya routes</span>
+    │       ├── organisation.rs    <span class="c">server functions för listan, sidan och registreringen</span>
+    │       └── pages/             <span class="c">organisations.rs, new_organisation.rs, organisation.rs</span>
+    └── maya-server/
+        └── tests/
+            └── organisation.rs    <span class="c">Q4</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <p>Steget lägger inte till någon konfiguration. Flaggorna från steg 1 och 2 är oförändrade.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># Utveckling, som förut. Öppna http://localhost:3000</span>
+cargo leptos watch
+
+<span class="c"># Tester</span>
+cargo test
+cargo leptos build &amp;&amp; node --test 'tests/browser/*.test.mjs'</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium. Andra webbläsare behöver inte provas. Punkterna 1 till 4 förutsätter ett konto och en inloggning enligt steg 2. Punkterna 2, 3, 4, 5, 6, 7, 9 och 13 täcks också av automatiska tester. <code>&lt;id&gt;</code> är företagets id från adressfältet, 21 tecken. Organisationsnumret <code>556677-8899</code> har rätt kontrollsiffra, <code>556677-8898</code> har fel.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Ta bort <code>data/</code>, kör <code>cargo leptos watch</code>, skapa kontot med länken i terminalen och klicka "Företag" i toppmenyn.</td><td><code>/foretag</code> visar välkomstläget "Ditt första företag" på bokföringslinjer, med fälten Organisationsnummer och Namn och en stor knapp "Registrera företag" i full bredd. Fokus står i Organisationsnummer. Länken "Företag" är markerad som aktiv.</td></tr>
+          <tr><td class="id">2</td><td>Klicka "Registrera företag" i välkomstläget utan att fylla i något.</td><td>Under fälten står "Skriv organisationsnumret." och "Skriv företagets namn." Fokus står i Organisationsnummer.</td></tr>
+          <tr><td class="id">3</td><td>Skriv <code>556677-8898</code> och namnet <code>Exempelbolaget AB</code> och skicka.</td><td>"Organisationsnumret stämmer inte …" står under Organisationsnummer. Namnet står kvar.</td></tr>
+          <tr><td class="id">4</td><td>Ändra numret till <code>16 5566778899</code> och skicka.</td><td><code>/foretag/&lt;id&gt;</code> visar rubriken "Exempelbolaget AB", "Exempelbolaget AB är registrerat i Maya." och Organisationsnummer <code>556677-8899</code>. <code>sqlite3 data/org/&lt;id&gt;.db 'SELECT * FROM organisation'</code> visar en rad med id:t, <code>5566778899</code> och <code>Exempelbolaget AB</code>.</td></tr>
+          <tr><td class="id">5</td><td>Klicka "Alla företag", sedan "Registrera företag" vid rubriken, skriv <code>5566778899</code> och ett annat namn och skicka.</td><td><code>/foretag</code> visar tabellen med Exempelbolaget AB. Formuläret ger "Organisationsnumret är redan registrerat i Maya." med länken "Öppna Exempelbolaget AB". <code>data/org/</code> har fortfarande bara en fil som slutar på <code>.db</code>.</td></tr>
+          <tr><td class="id">6</td><td>Skriv organisationsnumret <code>811218-9876</code> och skicka.</td><td>"Numret ser ut som ett personnummer. Enskild firma går inte att registrera i Maya än."</td></tr>
+          <tr><td class="id">7</td><td>Kör <code>maya registration-code</code> och skapa ett andra konto med länken i ett privat fönster. Öppna <code>/foretag</code> och <code>/foretag/&lt;id&gt;</code> där.</td><td><code>/foretag</code> visar välkomstläget. <code>/foretag/&lt;id&gt;</code> ger sidan för en okänd sökväg.</td></tr>
+          <tr><td class="id">8</td><td>Stäng av JavaScript i det första fönstret, öppna <code>/foretag/nytt</code> och registrera <code>802479-1231</code> med ett namn.</td><td>Företagets sida visas efter en vanlig sidladdning. Med fel nummer visas felet på den nya sidan och värdena står kvar.</td></tr>
+          <tr><td class="id">9</td><td>Öppna <code>/foretag</code>, <code>/foretag/nytt</code> och <code>/foretag/&lt;id&gt;</code> med fönsterbredden 320 px, och <code>/foretag</code> i det privata fönstret.</td><td>Ingen sida rullar i sidled. Tabellen visar företagen som rader under varandra, och välkomstläget får plats.</td></tr>
+          <tr><td class="id">10</td><td>Registrera ett företag med bara tangentbordet, från toppmenyn.</td><td>Allt går att nå med Tab, och Enter skickar formuläret. Fokusringen syns i varje steg, och efter ett fel står fokus i det första fältet med fel.</td></tr>
+          <tr><td class="id">11</td><td>Fyll i formuläret, stoppa servern och klicka "Registrera företag".</td><td>"Det gick inte att nå servern …" visas ovanför knapparna, och värdena står kvar.</td></tr>
+          <tr><td class="id">12</td><td>Starta servern igen och registrera ett företag med ett namn på 200 tecken. Öppna de tre sidorna med fönsterbredden 320 px.</td><td>Namnet bryts på flera rader, och ingen sida rullar i sidled.</td></tr>
+          <tr><td class="id">13</td><td>Stoppa servern, flytta <code>data/org/&lt;id&gt;.db</code> för Exempelbolaget AB till en annan katalog och starta servern. Flytta tillbaka filen och starta igen.</td><td>Första gången avslutas servern med en felkod och ett meddelande som namnger filen. Andra gången startar den, och företaget syns som förut.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Regressionstester som ändras</h3>
+    <p>Övriga tester ska gå igenom oförändrade.</p>
+    <ul>
+      <li><code>creates_database_in_empty_dir</code> i <code>crates/maya-core/src/db.rs</code>: schemaversionen blir 3 enligt D8.</li>
+      <li><code>schema_has_only_strict_tables</code> i <code>crates/maya-core/src/db.rs</code>: listan över tabeller får <code>organisation</code> och <code>organisation_user</code>.</li>
+      <li>Testet av <code>system_status</code> i <code>crates/maya-core/src/status.rs</code>: schemaversionen blir 3.</li>
+      <li><code>healthz_reports_ok</code> i <code>crates/maya-server/tests/http.rs</code>: <code>schema_version</code> i svaret blir 3.</li>
+      <li><code>system_status_tool_matches_the_database</code> i <code>crates/maya-server/tests/mcp.rs</code>: <code>schema_version</code> blir 3.</li>
+    </ul>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Sex val som specen bygger på och som är dyra att ändra i efterhand. Alla är fattade.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>Bara juridiska personer, inte enskild firma</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Maya godtar organisationsnummer där tredje siffran är minst 2: aktiebolag, handelsbolag, ekonomiska och ideella föreningar, stiftelser och liknande. Ett personnummer avvisas med ett eget meddelande.</dd>
+        <dt>Bortvalt</dt><dd>Även enskild firma, med ägarens personnummer sparat med tolv siffror och maskerat där det inte behövs.</dd>
+        <dt>Varför</dt><dd>Ett personnummer får behandlas utan samtycke "endast när det är klart motiverat" med hänsyn till ändamålet, vikten av en säker identifiering eller något annat beaktansvärt skäl (<a href="https://data.riksdagen.se/dokument/sfs-2018-218.text">dataskyddslagen (2018:218) 3 kap. 10 §</a>). Att lagra och visa det kräver därför ett prövat skäl och regler för maskering, vem som får se det och hur länge det sparas, och de reglerna hör hemma i ett eget steg. Att tillåta enskild firma senare ändrar inget som redan är sparat.</dd>
+        <dt>Kostnad</dt><dd>Den som har enskild firma kan inte registrera den än.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>Användare kopplas till företag, och bara de kopplade ser det</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Tabellen <code>organisation_user</code> kopplar användare till företag. Den som registrerar ett företag kopplas till det, och andra användare ser det inte. Roller finns inte än: alla kopplade får göra samma sak.</dd>
+        <dt>Bortvalt</dt><dd>Alla inloggade användare ser alla företag, och kopplingen kommer med roller i ett senare steg.</dd>
+        <dt>Varför</dt><dd>Maya ska kunna sköta flera företags ekonomi, och den som sköter ett företag ska inte se ett annat. Kopplingen är billig nu och dyr att föra in när det finns data som redan har visats för fel person. Regeln i avsnitt 2 gör att senare sidor inte behöver tänka på det.</dd>
+        <dt>Kostnad</dt><dd>En tabell till och tester för åtkomst. Det går inte att ge en annan användare tillgång till ett företag förrän inbjudan finns, och ett organisationsnummer som någon annan redan har registrerat går inte att använda.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>Företagets databasfil skapas vid registreringen</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Registreringen skapar <code>org/&lt;id&gt;.db</code> från beslut B3 i spec 001, med egna migrationer och en kopia av id, organisationsnummer och namn, så att filen beskriver sig själv. Filen skapas först och registret skrivs sist. Se D10 till D15 och regeln i avsnitt 2.</dd>
+        <dt>Bortvalt</dt><dd>Spara företaget bara i systemdatabasen och skapa filen i steget med räkenskapsår och kontoplan.</dd>
+        <dt>Varför</dt><dd>Varje registrerat företag har från början den fil som bokföringen ska ligga i, och nästa steg behöver inte skapa filer i efterhand för företag som redan finns. Mönstret med migrationer per fil prövas nu, när filen bara har en tabell, i stället för samtidigt med räkenskapsår och kontoplan. En kopierad eller arkiverad fil säger själv vilket företag den hör till.</dd>
+        <dt>Kostnad</dt><dd>De två filerna har ingen gemensam transaktion: i WAL-läge är en transaktion över två filer bara atomär inom varje fil (<a href="https://www.sqlite.org/lang_attach.html">SQLite, "ATTACH DATABASE"</a>). Registreringen måste därför ske i en bestämd ordning och städa efter sig när den misslyckas (D13), och en krasch kan lämna en fil utan företag (D14, risk <a href="#r5">R5</a>). Servern öppnar och migrerar varje företags fil vid start, och en fil som saknas stoppar starten. Kopian av namnet måste ändras på två ställen när namnet går att ändra.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>Företaget står i adressen med ett NanoID</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Sidor för ett företag ligger under <code>/foretag/&lt;id&gt;</code>, där id är företagets NanoID med 21 tecken ur <code>A-Za-z0-9_-</code>. Samma id står i registret, i filnamnet <code>org/&lt;id&gt;.db</code> och i loggarna. Se F1 och S17.</dd>
+        <dt>Bortvalt</dt><dd>Ett heltal som id, det valda företaget i sessionen med en bolagsväljare, eller organisationsnumret i adressen.</dd>
+        <dt>Varför</dt><dd>En adress pekar alltid på samma företag: den går att spara som bokmärke, skicka till en kollega och öppna i två flikar med olika företag utan att de blandas ihop. Ett slumpat id avslöjar inte hur många företag Maya har eller i vilken ordning de registrerades, och ett id går inte att gissa fram genom att räkna uppåt. Det läcker inget om företaget och fungerar även för en enskild firma, vars identitetsbeteckning är ägarens personnummer (<a href="https://www.skatteverket.se/foretag/drivaforetag/startaochregistrera/fordigsomvillstartaforetag.4.6e8a1495181dad540842251.html">Skatteverket, "För dig som vill starta företag"</a>). NanoID-formatet tas fram med <code>rand</code>, som redan finns, så inget nytt beroende behövs.</dd>
+        <dt>Kostnad</dt><dd>Adresserna och filnamnen får ett id på 21 tecken som är längre än ett heltal och inte säger något för den som läser det, och ett id går inte att skriva av för hand utan risk för fel. En bolagsväljare kan läggas till senare ändå, som en genväg mellan adresserna.</dd>
+        <dt>Kommentar</dt><dd>Använd NanoID</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>Lista, formulär på egen sida och företagets sida (skiss A), med välkomstläget från skiss E</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Alternativ A i <a href="003-skisser.html">skissfilen</a>: tabell i full bredd på <code>/foretag</code>, formuläret i ett smalt kort på <code>/foretag/nytt</code>, och registreringen slutar på företagets sida. Har användaren inga företag visar <code>/foretag</code> välkomstläget "Ditt första företag" från den första bilden i alternativ E, med formuläret direkt. Knapparna har variant och storlek enligt designsystemet. Se W26, W28, W29 och W41.</dd>
+        <dt>Bortvalt</dt><dd>B · dialog över listan, C · granskning i två steg, D · formuläret bredvid listan, och E i sin helhet med kort per företag i stället för en tabell.</dd>
+        <dt>Varför</dt><dd>Varje läge har en egen adress, formuläret fungerar utan JavaScript, tabellen håller när företagen blir många, och företagets sida är platsen senare steg bygger på. Välkomstläget gör vägen kortast första gången: logga in, klicka "Företag", fyll i två fält. Det har samma kort och knapp som <code>/logga-in</code> och känns igen därifrån. Genomgången av knapparna gav två ändringar: knappen vid rubriken på <code>/foretag</code> är sidans huvudhandling och blir mellanstor, minst 46 px enligt "Gemensamt" i <code>komponenter.md</code>, och regeln för <code>a.m-button</code> gäller varje variant, eftersom även "Avbryt" är en länk.</dd>
+        <dt>Kostnad</dt><dd>Två utseenden på samma adress, beroende på om användaren har företag, och formuläret finns på två ställen som båda ska testas. Den som registrerar fel nummer får bara varningen i W39, ingen granskning.</dd>
+        <dt>Kommentar</dt><dd>A men också med välkomstläge som visar "Ditt första företag". Se också över knapparna så dom följer designsystemet</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>"Företag" i menyn, rubrikerna och adressen</h3><span class="chip chip--success">Beslutat 2026-12-21</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Gränssnittet säger "Företag", och adresserna är <code>/foretag</code>. Texterna nämner föreningar där det behövs, som i W26 och W28.</dd>
+        <dt>Bortvalt</dt><dd>"Organisationer" och <code>/organisationer</code>.</dd>
+        <dt>Varför</dt><dd>Det är användarens eget ord och det de flesta säger. Beslut B1 tar med föreningar, men de är färre.</dd>
+        <dt>Kostnad</dt><dd>En förening kallas företag i menyn. Adressen ska enligt B4 hålla länge, så ordet är dyrt att byta senare.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>Formulär utan JavaScript.</strong> Det är inte provat att en Leptos <code>ActionForm</code> mot en server function, bakom sessionsgrinden och dess Origin-kontroll (S12), ger en ny rendering med fel och värden kvar när JavaScript är avstängt. Det prövas först i implementationen. Går det inte svarar server function med en omdirigering till formuläret med felen i adressen, och W34 formuleras om så att bara lyckad registrering och felen krävs, inte att ifyllda värden står kvar.</td></tr>
+          <tr id="r2"><td class="id">R2</td><td><strong>Uträkningen av kontrollsiffran.</strong> Lagen säger bara att den sista siffran är en kontrollsiffra och att Skatteverket utfärdar anvisningar (4 och 5 §§ i <a href="https://data.riksdagen.se/dokument/sfs-1974-174.html">lag (1974:174) om identitetsbeteckning för juridiska personer m.fl.</a>). <a href="https://docs.swedenconnect.se/technical-framework/mirror/skv/skv709-8.pdf">Skatteverket, SKV 709 utgåva 8, "Organisationsnummer"</a> och <a href="https://www.skatteverket.se/download/18.1927c51b15e7ee438721ff0/1506342397217/atagande_20170921.pdf">Skatteverket, "XML-schema för åtagande", typen OrganisationsnummerTYPE</a> säger "en s.k. kontrollsiffra" utan att ange metoden. Att det är Luhn-algoritmen, som för personnummer, har ingen läst källa. Det som stöder det är att Skatteverkets exempel <code>556000-0100</code> i <a href="https://www.skatteverket.se/foretag/inkomstdeklaration/forredovisningsbyraer/tekniskinformationomfiloverforing.4.13948c0e18e810bfa0cca8.html">Skatteverket, "Teknisk information om filöverföring"</a> går igenom kontrollen. Det prövas innan N1 byggs, genom att Skatteverkets anvisningar söks fram och genom att numren i källorna ovan körs genom kontrollen. Hittas en annan metod rättas N1, Q2 och exempelnumren i avsnitt 7.</td></tr>
+          <tr id="r3"><td class="id">R3</td><td><strong>Svensk sortering.</strong> SQLite har bara collations för BINARY, NOCASE och RTRIM, och NOCASE gör bara om ASCII-tecken till gemener (<a href="https://www.sqlite.org/datatype3.html">SQLite, "Datatypes In SQLite", avsnittet Collating Sequences</a>). Därför sorteras listan i W27 i Rust. Det är inte undersökt hur det görs utan ett nytt beroende. Det prövas med namn som börjar med A, Å, Ä, Ö och a. Går det inte rent med standardbiblioteket jämförs namnen tecken för tecken med å, ä och ö sist i den ordningen.</td></tr>
+          <tr id="r4"><td class="id">R4</td><td><strong>Ikonernas features.</strong> Att <code>plus</code> finns bakom featuren <code>math</code> och <code>arrow-left</code> bakom <code>arrows</code> i <code>lucide-leptos</code> 3.63.0 är läst i <a href="https://docs.rs/crate/lucide-leptos/3.63.0/source/src/lib.rs"><code>src/lib.rs</code> i lucide-leptos 3.63.0</a>, men inte byggt. Fungerar det inte väljs en annan av featurerna som ikonen finns bakom.</td></tr>
+          <tr id="r5"><td class="id">R5</td><td><strong>Två filer utan gemensam transaktion.</strong> I WAL-läge är en transaktion över två filer bara atomär inom varje fil (<a href="https://www.sqlite.org/lang_attach.html">SQLite, "ATTACH DATABASE"</a>), och Maya skriver dessutom filerna i två separata transaktioner. Ordningen i D13 är tänkt att göra att en krasch bara kan lämna en fil utan företag, aldrig ett företag utan fil. Det är inte provat att städningen i D13 tar bort filen med dess <code>-wal</code> och <code>-shm</code> när skrivningen till <code>maya.db</code> misslyckas, eller att en fil som lämnats kvar efter en krasch går att känna igen vid start. Det prövas med ett test som får skrivningen till <code>maya.db</code> att misslyckas efter att filen skapats, och med ett test som startar servern med en fil utan rad i registret. Går städningen inte att göra pålitlig får filen ligga kvar och loggas enligt D14, och D13 formuleras om så att filen inte tas bort.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg. Spec 002 lade OAuth2 för MCP före organisationerna. Det här steget kommer före, på användarens begäran, och OAuth2 står kvar som nästa steg.</p>
+    <ol start="4">
+      <li><strong>OAuth2 för MCP.</strong> Maya blir sin egen auktoriseringsserver, och <code>/mcp</code> kräver en giltig token. Då kan tools för företag läggas till, med samma funktioner i <code>maya-core</code> som webben använder.</li>
+      <li><strong>Räkenskapsår och kontoplan.</strong> Företagets fil <code>org/&lt;id&gt;.db</code>, som finns sedan det här steget, får räkenskapsår och kontoplan enligt BAS i nya migrationer i <code>org_migrations/</code>. Filen visar redan organisationsnummer och namn. Den ska också kunna visa tidigare namn och vem en användare var, så att en kopierad eller arkiverad fil går att läsa för sig (BFL 5 kap. 5, 9 och 11 §§, 7 kap. 2 §). Skyddet i F7 och D14 gäller redan: filen går inte att radera från Maya under bevarandetiden. Från det här steget körs migrationerna i <code>org_migrations/</code> mot filer med räkenskapsinformation. De får aldrig ändra eller ta bort bokförda poster, verifikat eller underlag, filen säkerhetskopieras före en migration, och ett test migrerar en fil med data och jämför innehållet före och efter (7 kap. 6 §). Företagsformen måste finnas innan ett räkenskapsår skapas, eftersom kravet på kalenderår och valet mellan årsredovisning och årsbokslut beror på den (3 kap. 1 §, 6 kap. 1 och 3 §§). Räkenskapsåren är tolv månader, kortare eller högst arton månader första året och vid omläggning, utan överlapp och luckor (3 kap. 1 och 3 §§). Användaren bekräftar organisationsnumret innan det första räkenskapsåret skapas.</li>
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, lika i webben och via MCP. Varje verifikat pekar på användaren som registrerade det, med <code>user_account.id</code> och tidpunkt, aldrig på en session eller passkey. Systemdokumentationen (5 kap. 11 §) finns från det steg där det första verifikatet bokförs och beskriver hur företag, användare och databasfiler hänger ihop. Steget prövar också om en saknad eller skadad fil bara ska spärra det drabbade företaget i stället för att stoppa hela servern som i D11, så att andra företag når sin räkenskapsinformation (7 kap. 2 §, 5 kap. 2 §).</li>
+    </ol>
+    <p>Utan bestämd plats i ordningen:</p>
+    <ul>
+      <li>Enskild firma, som beslut <a href="#b1">B1</a> lämnade utanför det här steget. Den identifieras med ägarens personnummer (<a href="https://www.skatteverket.se/foretag/drivaforetag/startaochregistrera/fordigsomvillstartaforetag.4.6e8a1495181dad540842251.html">Skatteverket, "För dig som vill starta företag"</a>). Lagring och visning av personnummer prövas då mot dataskyddsförordningen och <a href="https://data.riksdagen.se/dokument/sfs-2018-218.text">dataskyddslagen (2018:218) 3 kap. 10 §</a>. För enskild firma gäller kalenderår (BFL 3 kap. 1 §).</li>
+      <li>Säkerhetskopiering och återställning tar <code>maya.db</code> och <code>org/</code> tillsammans (7 kap. 2 §). När ett senare steg håller en connection pool öppen mot företagets fil ligger de senaste transaktionerna i <code>-wal</code>, och då räcker det inte att kopiera <code>.db</code>-filen. Kopian görs med SQLites backup-API eller <code>VACUUM INTO</code>. Det gäller också löftet i beslut <a href="#b3">B3</a> om att filen kan kopieras och arkiveras för sig.</li>
+      <li>En fil utan rad i registret (D14) kan senare innehålla räkenskapsinformation, till exempel när <code>maya.db</code> återställs från en äldre säkerhetskopia än filen. Då räcker inte en varning i loggen: filen måste gå att koppla in igen, och en ny registrering av samma organisationsnummer får inte ge företaget en andra, tom fil bredvid den gamla (4 kap. 4 §, 7 kap. 2 §).</li>
+      <li>Bjuda in fler användare till ett företag, och roller. Först då får meddelandet i W32 en väg framåt. En koppling avslutas med tidpunkt och vem som gjorde det och raderas inte. Den sista kopplingen till ett företag med räkenskapsinformation kan inte avslutas, och den som kör servern behöver en väg att ge en ny användare tillgång när den enda kopplade användaren är borta (7 kap. 2 §). Regeln i avsnitt 2 får då ett uttalat undantag för sådana kommandon och för export och säkerhetskopiering.</li>
+      <li>Ändra företagets namn, med historik över tidigare namn, både i registret och i kopian i företagets fil (D12). Historiken är ett krav: verifikat, rapporter och bokslut som redan är sammanställda ska visa det namn företaget hade då (7 kap. 1 §).</li>
+      <li>Fler uppgifter om företaget: adress, momsregistrering och F-skatt. Bolagsformen kommer med räkenskapsåren.</li>
+      <li>Bolagsväljare eller undermeny, när det finns flera sidor inne i ett företag. Länken "Alla företag" räcker bara så länge företaget har en enda sida.</li>
+      <li>Ändra namn bör komma tidigt. Tills dess står ett stavfel i namnet kvar.</li>
+      <li>Ett MCP-tool som registrerar företag går genom godkännandet: AI:n föreslår uppgifterna och användaren godkänner i webben, eftersom registreringen inte går att ångra. Andra steget i skiss C är den vyn.</li>
+      <li>Startsidan <code>/</code> är fortfarande Systemstatus. När företagen har innehåll bör en inloggad användare landa på sina företag eller en översikt.</li>
+      <li>Toppmenyn får två rader under ungefär 440 px redan nu. Med fler länkar behövs mobilmenyn, som står som öppen fråga i designsystemets <code>README.md</code>.</li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>

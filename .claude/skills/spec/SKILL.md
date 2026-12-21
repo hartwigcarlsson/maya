@@ -32,7 +32,7 @@ Filer i skillen:
 - **Titta i koden.** Det som faktiskt är byggt kan skilja sig från förra specen. Specen ska bygga på koden som den är.
 - **Välj nummer och namn.** Nästa lediga nummer med tre siffror. Filnamnet är `NNN-kort-namn.html` med gemener och bindestreck, utan å, ä och ö.
 - **Avgränsa steget.** Ett steg ska gå att bygga och visa upp som en helhet. Rymmer begäran flera steg, skriv specen för det första och lägg resten under "Framåt". Är avgränsningen oklar, välj den minsta som ger något körbart och säg det i slutmeddelandet.
-- **Slå upp fakta, minns dem inte.** Hämta versioner från crates.io samma dag och skriv datumet i avsnitt 3. Kontrollera vad som är installerat på datorn. Det som inte gick att verifiera blir en risk i avsnitt 9 och får inte stå som ett påstående. En spec som bygger på en gissad version leder till fel som upptäcks först när steget byggs.
+- **Slå upp fakta, minns dem inte.** Hämta versioner från crates.io samma dag och skriv datumet i avsnitt 3. Kontrollera vad som är installerat på datorn. Spara länken till varje källa du läser, eftersom påståendet ska ha en källhänvisning, se "Källor" nedan. Det som inte gick att verifiera blir en risk i avsnitt 9 och får inte stå som ett påstående. En spec som bygger på en gissad version leder till fel som upptäcks först när steget byggs.
 
 ### 2. Skriv specen
 
@@ -76,6 +76,13 @@ Behåll alla tio även när ett avsnitt har lite att säga. Skriv då en mening,
 - Finns det inga beslut, skriv "Inga beslut att ta i det här steget." och hoppa över beslutssidan.
 
 **Risker.** En risk har tre delar: vad som är osäkert, hur det prövas och reservvägen om det inte går. Hit hör också det du inte kunde verifiera under förberedelsen.
+
+**Källor.** Ett påstående om något utanför projektet ska ha en källhänvisning på samma rad som påståendet. Det gäller till exempel regler från myndigheter, lagar, standarder, format och hur ett bibliotek eller en webbläsare beter sig.
+- Hänvisningen är en länk till källan med dess titel. För en lag räcker paragrafen, till exempel "BFL 5 kap. 7 §". Skriv datumet då källan lästes, om den kan ändras.
+- Hänvisa bara till en källa du själv har läst, och bara till det den faktiskt säger. Ett sökresultat eller en sammanfattning från en subagent är inte en läst källa. Säger källan mindre än påståendet, skriv om påståendet efter källan eller gör resten till en risk.
+- Ett påstående utan källa blir en risk i avsnitt 9 och står inte som ett faktum. Det gäller även sådant du är säker på men inte har kunnat slå upp.
+- Det som är bestämt i projektet behöver ingen källa utöver hänvisningen till kravet, beslutet eller filen, till exempel "krav A4 i spec 002" eller `docs/design-system/komponenter.md`.
+- En länk är tillåten i en fristående fil. Det som inte får finnas är resurser som hämtas när sidan öppnas.
 
 **Fristående fil.** Specen ska gå att öppna direkt från disk och se likadan ut om fem år. Därför: ingen länkad CSS, inga typsnitt eller bilder från nätet och ingen JavaScript. CSS-variablerna i mallen är kopior av värden i `docs/design-system/tokens.css`. `check_spec.py` jämför dem, och har designsystemet ändrats kopierar du in de nya värdena.
 
