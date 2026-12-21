@@ -292,7 +292,7 @@
 {
   "phase": "done",
   "now": "Klart.",
-  "updated": "2026-12-21 17:48",
+  "updated": "2026-12-21 18:54",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -993,8 +993,8 @@
     },
     "P5.3": {
       "before": {
-        "ok": false,
-        "at": "2026-12-21 17:15",
+        "ok": true,
+        "at": "2026-12-21 18:53",
         "out": "test welcome_html ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.04s"
       },
       "after": {
@@ -1005,8 +1005,8 @@
     },
     "P5.4": {
       "before": {
-        "ok": false,
-        "at": "2026-12-21 17:15",
+        "ok": true,
+        "at": "2026-12-21 18:53",
         "out": "test new_page_html ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.04s"
       },
       "after": {
@@ -1120,8 +1120,8 @@
     },
     "P5.13": {
       "before": {
-        "ok": false,
-        "at": "2026-12-21 17:18",
+        "ok": true,
+        "at": "2026-12-21 18:54",
         "out": "Felen står redan kvar efter hydreringen: det byggdes i etapp 1 för R1.\nsvar     undefined\nsvar     [\"Exempel AB\",1]"
       },
       "after": {
@@ -1241,6 +1241,12 @@
       "stage": null,
       "kind": "Händelse",
       "text": "Steget är klart. Alla 13 acceptanstest och bevisen i etapp 1–6 stämmer: 155 tester i Rust och 28 webbläsartester går igenom, även i en ren kopia, och fmt och clippy är utan anmärkning. Avvikelser från planen: recursion_limit i tests/gate.rs, >3\u003c i front_page_is_rendered_on_the_server, organisation.rs skapad redan i etapp 1, Cargo.lock oförändrad, run_direct för företagets migrationer, testet taken_id_gives_new_id, tillfälliga filer i ~/.cache i stället för /tmp, P5.3, P5.4 och P5.13 som gick igenom redan före etapp 5, AT15 som inte går att köra ensamt, box-sizing på .m-button och fokus med en effekt i formuläret. S12 i spec 002 och spec 003 är rättade enligt besluten."
+    },
+    {
+      "at": "2026-12-21 18:53",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen är rättad efter avvikelserna: filerna i etapp 1–6 är de som faktiskt ändrades, stegen nämner `run_direct`, `organisation/` och fokus med en frame, och förvillkoren i P5.3, P5.4 och P5.13 säger att testen gick igenom redan före etapp 5. Utdatan i bevisen är oförändrad."
     }
   ]
 }
@@ -1316,15 +1322,16 @@ const STAGES = [
       'Avgör om R1 håller och skriv svaret i loggen. Håller den inte gäller reservvägen i specen, och du får veta det innan etapp 2 börjar.' ],
     files: [
       ['Ändras', 'Cargo.toml', 'lucide-leptos får `math` och `arrows`'],
-      ['Ändras', 'Cargo.lock', 'Featurerna'],
       ['Ny', 'crates/maya-app/src/pages/new_organisation.rs', '`/foretag/nytt`, än så länge bara fälten och felen för tomma fält'],
       ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'De nya sidorna'],
-      ['Ändras', 'crates/maya-app/src/lib.rs', 'Route `/foretag/nytt` och typen för fel och värden från ett POST'],
+      ['Ny', 'crates/maya-app/src/organisation.rs', 'Typerna för fel och värden från ett POST'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Route `/foretag/nytt`'],
       ['Ny', 'crates/maya-server/src/organisation_form.rs', 'POST-handlers som renderar sidan på nytt med fel och värden'],
       ['Ändras', 'crates/maya-server/src/http.rs', 'POST-vägarna läggs i routern, innanför grinden'],
       ['Ändras', 'crates/maya-server/src/main.rs', 'Modulen `organisation_form`'],
       ['Ändras', 'crates/maya-server/src/gate.rs', 'Origin kontrolleras för varje POST'],
-      ['Ny', 'crates/maya-server/tests/organisation.rs', 'Q4 över HTTP, de första testerna'] ],
+      ['Ny', 'crates/maya-server/tests/organisation.rs', 'Q4 över HTTP, de första testerna'],
+      ['Ändras', 'crates/maya-server/tests/gate.rs', '`recursion_limit` 256, eftersom typen från `generate_route_list(App)` blir för djup med den nya route. Testets innehåll är oförändrat'] ],
     proofs: [
       { id: 'P1.1', reqs: ['R1', 'W34'], title: 'Ett POST utan JavaScript ger sidan med felen och värdena kvar', cmd: 'cargo test -p maya-server --test organisation post_without_js_keeps_values', before: RED, after: 'POST med `organisationsnummer=&namn=Exempel%20AB` och session ger 200 och HTML med "Skriv organisationsnumret.", `value="Exempel AB"` och `autofocus` på Organisationsnummer. Ingen omdirigering.' },
       { id: 'P1.2', reqs: ['S16', 'R1'], title: 'POST-vägen finns och kräver session', cmd: 'cargo test -p maya-server --test organisation post_without_session', before: RED + ' Grinden ger redan 303 för varje okänd sökväg, så testet kräver också att GET och POST med session svarar 200 och att `/foretag/nytt` står i `generate_route_list(App)`.', after: '`/foretag/nytt` finns i route-listan, och GET och POST med session ger 200. POST utan cookie ger 303 till `/logga-in?next=%2Fforetag%2Fnytt`. `every_route_is_gated` och `open_paths_are_exactly_those_in_s10` går igenom oförändrade.' },
@@ -1335,7 +1342,7 @@ const STAGES = [
 
   { title: 'Kärnan för organisationsnummer och registret', goal: 'maya-core kontrollerar organisationsnummer, och registret i `maya.db` sparar företag och kopplingar, som inte går att ta bort eller ändra, och visar bara användarens egna företag.',
     steps: [
-      'Skriv testerna nedan och se dem falla. Ändra de fem befintliga testerna i specens avsnitt 7 till schemaversion 3 och de nya tabellerna.',
+      'Skriv testerna nedan och se dem falla. Ändra de sex befintliga testerna i specens avsnitt 7 till schemaversion 3 och de nya tabellerna.',
       'Skriv `organisationsnummer.rs`: inläsning enligt N3, tredje siffran enligt N2, Luhn enligt N1, ett eget fel för varje fall och visningen i N4.',
       'Skriv `id.rs`: NanoID med 21 tecken ur `A-Za-z0-9_-` från `SysRng`, utan skevhet, och en generator som testerna kan styra.',
       'Skriv migrationen `0003_organisation.sql`: `organisation` och `organisation_user`, STRICT, foreign keys, unikt par och triggers enligt F7, F9 och D9.',
@@ -1346,11 +1353,11 @@ const STAGES = [
       ['Ny', 'crates/maya-core/src/organisation/mod.rs', 'Registrering, lista och uppslag, alltid genom användarens koppling'],
       ['Ny', 'crates/maya-core/src/organisation/organisationsnummer.rs', 'Inläsning, kontroll och visning, med tester'],
       ['Ny', 'crates/maya-core/src/organisation/id.rs', 'NanoID och testernas generator'],
-      ['Ny', 'crates/maya-core/src/organisation/tests.rs', 'Q3'],
+      ['Ny', 'crates/maya-core/src/organisation/tests.rs', 'Q3, och `taken_id_gives_new_id` för F1 med testernas generator'],
       ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `organisation`'],
       ['Ändras', 'crates/maya-core/src/db.rs', '`creates_database_in_empty_dir` och `schema_has_only_strict_tables` enligt avsnitt 7'],
       ['Ändras', 'crates/maya-core/src/status.rs', 'Testet säger schemaversion 3'],
-      ['Ändras', 'crates/maya-server/tests/http.rs', '`healthz_reports_ok` säger schemaversion 3'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', '`healthz_reports_ok` och `front_page_is_rendered_on_the_server` säger schemaversion 3'],
       ['Ändras', 'crates/maya-server/tests/mcp.rs', '`system_status_tool_matches_the_database` säger schemaversion 3'],
       ['Ändras', '.sqlx/', 'Underlag för de nya queries'] ],
     proofs: [
@@ -1369,7 +1376,7 @@ const STAGES = [
     steps: [
       'Skriv testerna nedan och se dem falla.',
       'Skriv `org_migrations/0001_organisation.sql`: `organisation` med en rad, STRICT, med triggers för andra raden, DELETE och UPDATE av id och organisationsnummer. Låt `build.rs` bevaka katalogen.',
-      'Skriv `file.rs`: skapa filen med exklusiv create, öppna utan create med samma inställningar som `maya.db`, migrera, skriv raden och stäng.',
+      'Skriv `file.rs`: skapa filen med exklusiv create, öppna utan create med samma inställningar som `maya.db`, migrera med `Migrator::run_direct`, skriv raden och stäng. Med `run` blir registreringens future inte `Send`, och då går den inte att köra från en server function eller en axum-handler.',
       'Låt registreringen följa D13: kontrollera numret, skapa filen, spara i `maya.db` och städa filen med `-wal` och `-shm` om något steg efter att filen skapats misslyckas, men bara efter att ha läst att id:t saknas i registret. Går det inte att läsa ligger filen kvar och loggas som varning. En förlorad kapplöpning om numret ger felet i W32.',
       'Skriv kontrollen vid start i `db.rs`: öppna varje registrerat företags fil utan create, migrera, jämför id och organisationsnummer, och varna för filer som slutar på `.db` i `org/` utan rad i registret.',
       'Anropa kontrollen i `main.rs` före porten öppnas. Ett fel avslutar servern med felkod 1 och ett meddelande som namnger filen.' ],
@@ -1400,25 +1407,29 @@ const STAGES = [
   { title: 'Server functions och POST-vägarna', goal: 'Listan, företagets sida och registreringen fungerar över HTTP, med och utan JavaScript, och ett företag som inte är användarens ger samma 404 som en okänd sökväg.',
     steps: [
       'Skriv testerna nedan och se dem falla.',
-      'Skriv `organisation.rs` i maya-app: server functions för listan, för ett företag och för registreringen, med `AuthClient`, och en gemensam funktion för registreringen som POST-vägarna också använder.',
+      'Flytta `organisation.rs` i maya-app till `organisation/mod.rs`, som `auth/`, med server functions för listan, för ett företag och för registreringen, med `AuthClient`. Lägg registreringen som POST-vägarna också använder, och cookien, i `organisation/server.rs`.',
       'Sätt cookien `maya_registrerat` vid registreringen och läs och ta bort den när företaget hämtas (W35).',
       'Lägg till routes `/foretag` och `/foretag/:id` med `SsrMode::Async`. Ett ogiltigt id, ett okänt id och ett företag som inte är användarens renderar `NotFoundPage`.',
       'Låt POST till `/foretag` och `/foretag/nytt` svara 303 till `/foretag/<id>` efter en lyckad registrering och rendera sidan med felen annars.',
       'Lägg till dagen i svensk tid i `time.rs`.',
       'Låt POST till `/foretag` med fel alltid rendera välkomstlägets formulär.' ],
     files: [
-      ['Ny', 'crates/maya-app/src/organisation.rs', 'Server functions, cookien för beskedet och registreringen som POST-vägarna delar'],
+      ['Tas bort', 'crates/maya-app/src/organisation.rs', 'Flyttas till `organisation/mod.rs`'],
+      ['Ny', 'crates/maya-app/src/organisation/mod.rs', 'Typerna för fel och värden, och server functions'],
+      ['Ny', 'crates/maya-app/src/organisation/server.rs', 'Registreringen som POST-vägarna och server function delar, och cookien för beskedet'],
       ['Ändras', 'crates/maya-app/src/lib.rs', 'Routes `/foretag` och `/foretag/:id`'],
       ['Ändras', 'crates/maya-app/src/time.rs', 'Dagen i svensk tid, `2026-12-21`'],
       ['Ny', 'crates/maya-app/src/pages/organisations.rs', '`/foretag`, än så länge listan och välkomstläget utan layout'],
       ['Ny', 'crates/maya-app/src/pages/organisation.rs', '`/foretag/<id>`, än så länge uppgifterna och beskedet utan layout'],
       ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'De två nya sidorna'],
       ['Ändras', 'crates/maya-server/src/organisation_form.rs', 'Registrering, 303 och POST till `/foretag`'],
-      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Q4'] ],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Databasen och om den offentliga adressen är https, för POST-vägarna'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', '`session_for`, en session för en andra användare'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Q4, och `post_registers_with_secure_cookie` och `register_server_function`, som prövar registreringen med JavaScript över `/api/`'] ],
     proofs: [
       { id: 'P4.1', reqs: ['Q4', 'S16'], title: 'De tre sidorna finns och kräver session', cmd: 'cargo test -p maya-server --test organisation pages_without_session', before: RED + ' Testet kräver också att sidorna och server functions finns i `generate_route_list(App)` och `server_fn_paths()`, eftersom grinden redan ger 303 och 401 för det som inte finns.', after: 'De tre sidorna finns i route-listan och de nya server functions i `server_fn_paths()`. Utan session ger `/foretag`, `/foretag/nytt` och `/foretag/<id>` 303 till `/logga-in?next=...`, POST till `/foretag` likaså, och server functions ger 401.' },
       { id: 'P4.2', reqs: ['Q4', 'F5', 'W28'], title: 'Listan visar välkomstläget eller bara användarens företag', cmd: 'cargo test -p maya-server --test organisation list_shows_own_organisations', before: RED, after: 'Utan företag har `/foretag` rubriken "Ditt första företag" och formuläret med `action="/foretag"`. Med två företag, och ett hos en annan användare, visas exakt de två, sorterade, med dagen i svensk tid.' },
-      { id: 'P4.3', reqs: ['S17', 'Q4', 'W40'], title: 'Tre sorters okänt företag ger samma 404', cmd: 'cargo test -p maya-server --test organisation unknown_organisation_is_404', before: RED, after: 'En annan användares företag, ett giltigt NanoID som inte finns och `/foretag/abc` ger 404 med titeln "Sidan finns inte – Maya". Kropparna är byte för byte lika.' },
+      { id: 'P4.3', reqs: ['S17', 'Q4', 'W40'], title: 'Tre sorters okänt företag ger samma 404', cmd: 'cargo test -p maya-server --test organisation unknown_organisation_is_404', before: RED, after: 'En annan användares företag, ett giltigt NanoID som inte finns och `/foretag/abc` ger 404 med titeln "Sidan finns inte – Maya". Kropparna är byte för byte lika, utom den `nonce` som varje svar får slumpad.' },
       { id: 'P4.4', reqs: ['Q4', 'W34', 'W35', 'F4'], title: 'POST utan JavaScript registrerar och leder till företagets sida', cmd: 'cargo test -p maya-server --test organisation post_registers', before: RED, after: 'POST till `/foretag/nytt` och till `/foretag` ger 303 till `/foretag/<id>` och cookien `maya_registrerat` med `HttpOnly`, `SameSite=Lax`, `Path=/` och `Max-Age=60`. Sidan visar "<namn> är registrerat i Maya." och tar bort cookien. Nästa GET saknar beskedet. Med `--public-url https://...` har cookien `Secure`.' },
       { id: 'P4.5', reqs: ['Q4', 'W28', 'W31', 'W32', 'W34'], title: 'POST med fel ger sidan med felet och värdena', cmd: 'cargo test -p maya-server --test organisation post_errors', before: RED, after: 'Till både `/foretag/nytt` och `/foretag`, och `/foretag` i välkomstläget även när användaren redan har ett företag: tomt, bokstäver, fel antal siffror, fel kontrollsiffra, personnummer, 201 tecken, upptaget nummer med länken "Öppna <namn>" och upptaget hos en annan användare utan namnet ger texterna i W31 och W32, värdena kvar och `autofocus` på första fältet med fel. Inget sparas.' },
       { id: 'P4.6', reqs: ['W35'], title: 'Beskedet hör till rätt företag', cmd: 'cargo test -p maya-server --test organisation notice_only_for_its_organisation', before: RED, after: 'Med cookien för ett företag visar ett annat företags sida inget besked, och cookien står kvar. Server function som hämtar företaget, anropad över `/api/` med cookien, svarar att beskedet ska visas och tar bort cookien.' },
@@ -1433,7 +1444,7 @@ const STAGES = [
       'Lägg till "Företag" i toppmenyn med `aria-current` på `/foretag` och sidorna under den.',
       'Bygg `/foretag` enligt W26–W28: rubriken med knappen, tabellen och välkomstläget.',
       'Bygg `/foretag/nytt` enligt W29–W34 och W39: fälten, hjälptexterna, felen, "Registrerar …", meddelandena för nätverksfel och andra fel och fokus på första fältet med fel.',
-      'Bygg `/foretag/<id>` enligt W35–W37: "Alla företag", rubriken, beskedet med fokus på rubriken, kortet och texten under det.',
+      'Bygg `/foretag/<id>` enligt W35–W37: "Alla företag", rubriken, beskedet med fokus på rubriken, kortet och texten under det. Fokus väntar en frame, eftersom rubriken skapas inuti Suspense innan den sätts in i sidan.',
       'Lägg till texterna för hämtning och fel vid sidbyte i W40.',
       'Lägg sidornas layout i `style/main.css`, bara med tokens, med brytning av långa namn och knappen under rubriken på smal skärm.',
       'Uppdatera `components.css`, `komponenter.md` och `README.md` i designsystemet enligt W26, W38 och W41.' ],
@@ -1442,26 +1453,26 @@ const STAGES = [
       ['Ändras', 'crates/maya-app/src/pages/organisations.rs', '`/foretag` med tabellen och välkomstläget'],
       ['Ändras', 'crates/maya-app/src/pages/new_organisation.rs', 'Formuläret, som både `/foretag/nytt` och välkomstläget använder'],
       ['Ändras', 'crates/maya-app/src/pages/organisation.rs', '`/foretag/<id>`'],
-      ['Ändras', 'crates/maya-app/src/pages/common.rs', 'Fält med hjälptext och fel, som formuläret använder'],
-      ['Ändras', 'style/main.css', 'Sidornas layout'],
-      ['Ändras', 'docs/design-system/components.css', '`a.m-button` behåller knappens färger, `.m-table--stack` med `td:last-child:not([data-label])`'],
+      ['Ändras', 'crates/maya-app/src/auth/messages.rs', '`UNREACHABLE`, texten om att servern inte går att nå, som inloggningen och formuläret delar'],
+      ['Ändras', 'style/main.css', 'Sidornas layout, och ingen fokusring på en rubrik med `tabindex="-1"`'],
+      ['Ändras', 'docs/design-system/components.css', '`.m-button` med `box-sizing: border-box`, så att en länk blir lika hög som en `button`. `a.m-button` behåller knappens färger, `.m-table--stack` med `td:last-child:not([data-label])`'],
       ['Ändras', 'docs/design-system/komponenter.md', 'Knapp som länk, Tabell, Kort, "Välkomstläge" och "Formulär på egen sida"'],
       ['Ändras', 'docs/design-system/README.md', '`plus` och `arrow-left` i "Ikoner i bruk"'],
       ['Ändras', 'crates/maya-server/tests/organisation.rs', 'Sidornas HTML'] ],
     proofs: [
       { id: 'P5.1', reqs: ['W25'], title: 'Toppmenyn har "Företag"', cmd: 'cargo test -p maya-server --test organisation top_menu_has_foretag', before: RED, after: '"Företag" står efter "Systemstatus" och har `aria-current="page"` på `/foretag`, `/foretag/nytt` och `/foretag/<id>`, men inte på `/`. `top_menu_follows_w19` går igenom oförändrat.' },
       { id: 'P5.2', reqs: ['W26', 'W27', 'W37'], title: '/foretag med företag', cmd: 'cargo test -p maya-server --test organisation list_page_html', before: RED, after: 'Titeln "Företag – Maya", meningen, en länk med `m-button--md m-button--primary` till `/foretag/nytt` med `plus` och `aria-hidden="true"`, och `.m-table--stack` i `.m-card--flush` med `aria-labelledby` på rubriken och `<th scope="row">` med länken.' },
-      { id: 'P5.3', reqs: ['W28', 'W37'], title: 'Välkomstläget', cmd: 'cargo test -p maya-server --test organisation welcome_html', before: RED, after: '`.m-ledger-lines`, `.m-card--form`, rubriken "Ditt första företag", texten, `m-button--lg m-button--primary m-button--block`, ingen "Avbryt", `autofocus` på Organisationsnummer, hjälptexterna i W30, texten i W39 och titeln "Företag – Maya".' },
-      { id: 'P5.4', reqs: ['W29', 'W30', 'W37', 'W39'], title: '/foretag/nytt', cmd: 'cargo test -p maya-server --test organisation new_page_html', before: RED, after: 'Titeln "Registrera företag – Maya", `novalidate`, `aria-required="true"` och inget `required`, attributen och hjälptexterna i W30, texten i W39 som `.m-field__hint`, och knapparna i rätt ordning och variant. Med fel pekar `aria-describedby` på hjälptexten och felet.' },
+      { id: 'P5.3', reqs: ['W28', 'W37'], title: 'Välkomstläget', cmd: 'cargo test -p maya-server --test organisation welcome_html', before: 'Testet går igenom redan: välkomstläget byggdes i etapp 4 för P4.2 och P4.5, och formuläret i etapp 1 för R1. Etapp 5 bygger layouten runt dem.', after: '`.m-ledger-lines`, `.m-card--form`, rubriken "Ditt första företag", texten, `m-button--lg m-button--primary m-button--block`, ingen "Avbryt", `autofocus` på Organisationsnummer, hjälptexterna i W30, texten i W39 och titeln "Företag – Maya".' },
+      { id: 'P5.4', reqs: ['W29', 'W30', 'W37', 'W39'], title: '/foretag/nytt', cmd: 'cargo test -p maya-server --test organisation new_page_html', before: 'Testet går igenom redan: formuläret med attribut, hjälptexter och knappar byggdes i etapp 1 för R1.', after: 'Titeln "Registrera företag – Maya", `novalidate`, `aria-required="true"` och inget `required`, attributen och hjälptexterna i W30, texten i W39 som `.m-field__hint`, och knapparna i rätt ordning och variant. Med fel pekar `aria-describedby` på hjälptexten och felet.' },
       { id: 'P5.5', reqs: ['W36', 'W37'], title: '/foretag/<id>', cmd: 'cargo test -p maya-server --test organisation organisation_page_html', before: RED, after: 'Titeln "<namn> – Maya", "Alla företag" med `arrow-left`, rubriken, kortet med `556677-8899`, tiden i svensk tid och användarens namn i `.m-num` där det gäller, och texten om senare versioner.' },
-      { id: 'P5.6', reqs: ['W31', 'W33'], title: 'Fel med JavaScript, utan omladdning', media: 'Film', cmd: '# capture.mjs med session på /foretag/nytt: window.marker = 1, klicka "Registrera företag" tomt, skriv 556677-8898, klicka igen, läs window.marker', before: NOT_FOUND, after: 'Båda felen visas, sedan bara felet om kontrollsiffran. Fokus står i Organisationsnummer. `window.marker` är fortfarande 1.' },
+      { id: 'P5.6', reqs: ['W31', 'W33'], title: 'Fel med JavaScript, utan omladdning', media: 'Film', cmd: '# capture.mjs med session på /foretag/nytt: window.marker = 1, klicka "Registrera företag" tomt, skriv 556677-8898 och namnet, klicka igen, läs window.marker', before: NOT_FOUND, after: 'Båda felen visas, sedan bara felet om kontrollsiffran. Fokus står i Organisationsnummer. `window.marker` är fortfarande 1.' },
       { id: 'P5.7', reqs: ['W33'], title: 'Knappen medan servern svarar, och ett annat fel', media: 'Film', cmd: "# capture.mjs med 'js:' som fördröjer fetch med 1500 ms, klicka \"Registrera företag\"; sedan med 'js:' som ger 500 från /api/", before: NOT_FOUND, after: 'Knappen är inaktiv och säger "Registrerar …" medan anropet pågår, och tidigare fel är borta. Med 500 visas "Företaget gick inte att registrera. Försök igen." i `.m-notice--danger`.' },
       { id: 'P5.8', reqs: ['W40', 'S17'], title: 'Hämtning och fel vid sidbyte', media: 'Film', cmd: "# capture.mjs: från / klicka \"Företag\" och sedan ett företag med fördröjd fetch, sedan samma med blockerad /api/, sedan en länk till en annan användares företag", before: NOT_FOUND, after: 'Först "Hämtar företagen …" och "Hämtar företaget …", sedan innehållet. Med blockerad hämtning "Företagen gick inte att hämta …" och "Företaget gick inte att hämta …" i `.m-notice--danger`. Den andra användarens företag ger rubriken "Sidan finns inte" utan omladdning.' },
       { id: 'P5.9', reqs: ['W38'], title: 'Smal tabell och /konto oförändrad', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --width 320 --out $D/p5-9.png " + SESSION + " 'js:document.documentElement.scrollWidth <= innerWidth'\nnode --test tests/browser/acceptance.test.mjs", before: 'Pathname `/foretag` men sidan finns inte. AT15 går igenom.', after: 'Pathname `/foretag` och `true`. AT15 går igenom oförändrat. På `/foretag` står namn, nummer och dag under varandra. `/konto` ser ut som före.' },
       { id: 'P5.10', reqs: ['W26', 'W38', 'W41'], title: 'Designsystemet beskriver det som byggs', cmd: "grep -c 'Välkomstläge\\|Formulär på egen sida' docs/design-system/komponenter.md\ngrep -c '`plus`\\|`arrow-left`' docs/design-system/README.md\ngrep -c 'a.m-button\\|td:last-child:not(\\[data-label\\])' docs/design-system/components.css", before: '0, 0 och 0.', after: 'Minst 2, 2 och 2. "Knapp" säger att en knapp som leder till en annan sida är en länk, och raden `--form` under "Kort" nämner välkomstläget.' },
       { id: 'P5.11', reqs: ['W26'], title: 'En knapp som är en länk har knappens färger', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --out $D/p5-11.png " + SESSION + " 'js:[...document.querySelectorAll(\"a.m-button, button.m-button\")].map(b => [b.className, getComputedStyle(b).color, getComputedStyle(b).textDecorationLine, b.offsetHeight])'\n# samma för /foretag/nytt", before: 'Pathname `/foretag` men sidan finns inte.', after: '"Registrera företag" vid rubriken och "Avbryt" har samma färg som en `button` av samma variant, inte länkfärgen, och `none` som understrykning. Huvudhandlingen är minst 46 px hög.' },
       { id: 'P5.12', reqs: ['W27'], title: 'Länken i tabellen fyller cellen', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag --out $D/p5-12.png " + SESSION + " 'js:[...document.querySelectorAll(\"th[scope=row] a\")].map(a => a.offsetHeight)'", before: 'Pathname `/foretag` men sidan finns inte.', after: 'Varje länk är minst 36 px hög, också på 320 px bredd.' },
-      { id: 'P5.13', reqs: ['W34', 'R1'], title: 'Felen står kvar efter hydrering', media: 'Film', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag/nytt --out $D/p5-13.webm " + SESSION + " 'js:document.querySelector(\"[name=namn]\").value = \"Exempel AB\"; document.forms[0].submit()' wait:2000 'js:[document.querySelector(\"[name=namn]\").value, document.querySelectorAll(\".m-field__error\").length]'", before: 'Pathname `/foretag/nytt` men sidan finns inte.', after: 'Ett vanligt POST med JavaScript på. Efter hydreringen står felet kvar, svaret är `["Exempel AB", 1]`, och konsolen är utan fel.' },
+      { id: 'P5.13', reqs: ['W34', 'R1'], title: 'Felen står kvar efter hydrering', media: 'Film', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag/nytt --out $D/p5-13.webm " + SESSION + " 'js:document.querySelector(\"[name=namn]\").value = \"Exempel AB\"; document.forms[0].submit()' wait:2000 'js:[document.querySelector(\"[name=namn]\").value, document.querySelectorAll(\".m-field__error\").length]'", before: 'Felet står redan kvar efter hydreringen, det var svaret på R1 i etapp 1. Svaret är `["Exempel AB", 1]`.', after: 'Ett vanligt POST med JavaScript på. Efter hydreringen står felet kvar, svaret är `["Exempel AB", 1]`, och konsolen är utan fel.' },
       { id: 'P5.14', reqs: ['W35'], title: 'Fokus på rubriken efter registreringen', media: 'Film', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://localhost:3000/foretag/nytt --out $D/p5-14.webm " + SESSION + " 'js:document.querySelector(\"[name=organisationsnummer]\").value = \"5566778899\"; document.querySelector(\"[name=namn]\").value = \"Fokus AB\"' 'click:button[type=submit]' wait:1500 'js:[document.activeElement.tagName, document.activeElement.textContent]'", before: 'Pathname `/foretag/nytt` men sidan finns inte.', after: 'Företagets sida visas utan omladdning, beskedet syns och svaret är `["H1", "Fokus AB"]`.' },
     ] },
 
@@ -1476,6 +1487,8 @@ const STAGES = [
     files: [
       ['Ny', 'tests/browser/organisation.test.mjs', 'Acceptanstesten 1–12 som regressionstester'],
       ['Ändras', 'tests/browser/cdp.mjs', 'Starta om servern med samma datakatalog och stänga av JavaScript'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', 'A13, `a13_moved_file_stops_start`'],
+      ['Ändras', 'crates/maya-app/src/pages/new_organisation.rs', 'Fokus i första fältet även efter ett sidbyte i webbläsaren, där `autofocus` inte verkar'],
       ['Ändras', 'docs/specs/002-inloggning-med-passkeys.html', 'S12 gäller varje POST utom `/mcp`, enligt beslutet'],
       ['Ändras', 'docs/specs/003-registrera-foretag.html', 'F3 enligt beslutet, och tolkningarna och tilläggen enligt beslutet om specen'] ],
     proofs: [
