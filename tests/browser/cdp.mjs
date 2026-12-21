@@ -45,9 +45,19 @@ export async function startMaya() {
   delete env.MAYA_PUBLIC_URL;
   delete env.MAYA_DATA_DIR;
   delete env.MAYA_LISTEN;
-  const child = spawn(binary, ['--data-dir', dataDir, '--listen', `127.0.0.1:${port}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
-  let log = '';
-  child.stderr.on('data', d => { log += d; });
+  let log = '', child = null;
+  const launch = () => {
+    child = spawn(binary, ['--data-dir', dataDir, '--listen', `127.0.0.1:${port}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    child.stderr.on('data', d => { log += d; });
+  };
+  const halt = async () => {
+    if (!child) return;
+    const gone = new Promise(r => child.once('exit', r));
+    child.kill('SIGTERM');
+    await Promise.race([gone, sleep(5000)]);
+    child = null;
+  };
+  launch();
   // Länken med engångskoden skrivs efter raden "nås på", eftersom datakatalogen är tom.
   await until('Maya startade inte', () => log.includes('nås på http') && log.includes('/skapa-konto#'), 15000);
   const url = `http://localhost:${port}`;
@@ -71,10 +81,17 @@ export async function startMaya() {
       const db = new DatabaseSync(join(dataDir, 'maya.db'));
       try { return db.prepare(statement).all(); } finally { db.close(); }
     },
+    /** Stoppar servern men behåller datakatalogen, som när servern stängs av. */
+    halt,
+    /** Startar servern igen med samma datakatalog och port. */
+    async restart() {
+      await halt();
+      const started = log.split('nås på http').length;
+      launch();
+      await until('Maya startade inte igen', () => log.split('nås på http').length > started, 15000);
+    },
     async stop() {
-      const gone = new Promise(r => child.once('exit', r));
-      child.kill('SIGTERM');
-      await Promise.race([gone, sleep(5000)]);
+      await halt();
       rmSync(dataDir, { recursive: true, force: true });
     },
   };
@@ -154,6 +171,13 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     async hydrated() {
       await until('sidan laddades inte', () => page.eval('document.readyState === "complete"'));
       await until('sidan hydrerades inte', () => page.eval('document.documentElement.hasAttribute("data-hydrated")'));
+    },
+    /** Slår av eller på JavaScript i sidan. Utan JavaScript hydreras sidorna inte. */
+    javascript: on => send('Emulation.setScriptExecutionDisabled', { value: !on }),
+    /** Väntar på en ny sida efter en vanlig sidladdning, utan att vänta på hydrering. */
+    async waitForLoad(path) {
+      await until(`adressen blev inte ${path}`, async () => (await page.eval('location.pathname + location.search')) === path);
+      await until('sidan laddades inte', () => page.eval('document.readyState === "complete"'));
     },
     /** Väntar på en ny sida efter en omdirigering eller ett klick. */
     async waitForPath(path) {

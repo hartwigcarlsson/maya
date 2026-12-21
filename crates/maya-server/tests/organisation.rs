@@ -1035,3 +1035,29 @@ async fn organisation_page_html() {
         "{body}"
     );
 }
+
+/// Acceptanstest 13 i spec 003: en flyttad fil stoppar starten, och servern startar igen när
+/// filen är tillbaka (krav D11 och D15).
+#[tokio::test]
+async fn a13_moved_file_stops_start() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "16 5566778899", "Exempelbolaget AB").await;
+    let dir = server.into_data_dir();
+    let path = org_file(dir.path(), &id);
+    let moved = dir.path().join("flyttad.db");
+    std::fs::rename(&path, &moved).unwrap();
+
+    let (code, log) = failed_start(dir.path());
+    assert_eq!(code, Some(1), "{log}");
+    assert!(log.contains(&format!("org/{id}.db")), "{log}");
+    assert!(!path.exists(), "filen skapades vid starten");
+
+    std::fs::rename(&moved, &path).unwrap();
+    let server = Server::start_in(dir, &[]);
+    let body = html(&server, &token, "/foretag").await;
+    assert!(
+        body.contains(&format!("<a href=\"/foretag/{id}\">Exempelbolaget AB</a>")),
+        "{body}"
+    );
+}

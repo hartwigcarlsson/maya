@@ -58,6 +58,22 @@ pub fn RegistrationForm(
     let name_input = NodeRef::<Input>::new();
     let navigate = use_navigate();
 
+    // Fokus i första fältet när formuläret visas (krav W28 och W29). `autofocus` gäller bara
+    // när sidan laddas, inte när formuläret visas efter ett sidbyte i webbläsaren. Effekter
+    // körs bara i webbläsaren, och fokus väntar en frame tills fältet finns i sidan.
+    Effect::new(move |_| {
+        let input = if first == NAME_FIELD {
+            name_input.get()
+        } else {
+            number_input.get()
+        };
+        if let Some(input) = input {
+            request_animation_frame(move || {
+                let _ = input.focus();
+            });
+        }
+    });
+
     // Med JavaScript skickas formuläret till server function, och felen visas utan att sidan
     // laddas om (krav W31–W33). Före hydreringen finns ingen handler, och formuläret skickas
     // som ett vanligt POST (krav W34).
