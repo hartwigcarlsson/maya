@@ -19,7 +19,10 @@ export async function until(what, check, ms = 10000) {
   const end = Date.now() + ms;
   let last;
   while (Date.now() < end) {
-    try { last = await check(); if (last) return last; } catch (e) { last = e.message; }
+    // Ett svar som aldrig kommer får inte hålla kvar testet efter tidsgränsen.
+    let timer;
+    const left = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('inget svar')), Math.max(end - Date.now(), 0)); });
+    try { last = await Promise.race([check(), left]); if (last) return last; } catch (e) { last = e.message; } finally { clearTimeout(timer); }
     await sleep(100);
   }
   throw new Error(`${what}: väntade i ${ms} ms, senaste svar ${JSON.stringify(last)}`);
@@ -142,9 +145,15 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     }
     for (const listener of listeners) listener(message);
   });
+  // Ett anrop som Chrome aldrig svarar på blir ett fel i stället för ett test som hänger.
   const send = (method, params = {}) => new Promise((ok, fail) => {
-    pending.set(++nextId, ({ result, error }) => error ? fail(new Error(`${method}: ${error.message}`)) : ok(result));
-    ws.send(JSON.stringify({ id: nextId, method, params }));
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); fail(new Error(`${method}: inget svar på 30 s`)); }, 30000);
+    pending.set(id, ({ result, error }) => {
+      clearTimeout(timer);
+      error ? fail(new Error(`${method}: ${error.message}`)) : ok(result);
+    });
+    ws.send(JSON.stringify({ id, method, params }));
   });
   for (const domain of ['Page', 'Runtime', 'Network', 'WebAuthn']) await send(`${domain}.enable`);
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
