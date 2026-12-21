@@ -291,7 +291,7 @@
 {
   "phase": "done",
   "now": "Steg 002 är byggt.",
-  "updated": "2026-12-21 08:23",
+  "updated": "2026-12-21 08:25",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -1321,8 +1321,8 @@
     "P7.4": {
       "after": {
         "ok": true,
-        "at": "2026-12-21 08:23",
-        "out": "AT3 (skapa konto med passkey), AT7 (logga in) och AT13 (kort och lång session efter omstart) går igenom i Chromium på http://localhost. Cookien sätts utan Secure på http (P5.3).\nSafari och Firefox är inte provade."
+        "at": "2026-12-21 08:25",
+        "out": "AT3 (skapa konto med passkey), AT7 (logga in) och AT13 (kort och lång session efter omstart) går igenom i Chromium på http://localhost. Cookien sätts utan Secure på http (P5.3). Bara Chromium behöver provas, enligt ditt beslut 2026-12-21."
       }
     }
   },
@@ -1548,6 +1548,18 @@
       "stage": 7,
       "kind": "Händelse",
       "text": "Slutprovet är klart. Alla 88 krav, acceptanspunkter och risker har bevis, och alla 80 bevis stämmer. 16 webbläsartester går igenom, AT13 inräknat. Bara Chromium är provat. CI-jobbet Webbläsartester har inte körts, eftersom grenen inte är pushad."
+    },
+    {
+      "at": "2026-12-21 08:23",
+      "stage": 7,
+      "kind": "Commit",
+      "text": "16b5b65 AT13 som regressionstest och plan 002 klar"
+    },
+    {
+      "at": "2026-12-21 08:25",
+      "stage": 7,
+      "kind": "Händelse",
+      "text": "Beslut 2026-12-21: bara Chromium behöver provas. Avsnittet om acceptanstestet och risk R6 i specen säger det nu, och P7.4 är omskrivet. Safari och Firefox är alltså ingen begränsning i slutprovet."
     }
   ]
 }
@@ -1805,7 +1817,7 @@ const STAGES = [
       'Gå igenom AT1–AT16 med en tom datakatalog i `$D/data`. Det som syns i webbläsaren bevisas med film eller skärmdump, med påhittade namn och adresser.',
       'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
       'Gör slutproven till regressionstester: AT2–AT10, AT12, AT14 och AT15 i `tests/browser/acceptance.test.mjs`, med samma handgrepp och väntade utfall som filmerna och skärmdumparna. Lägg till jobbet i CI.',
-      'Rätta krav P6 i specen enligt beslutet, för in övriga avvikelser du godkänner och sammanfatta resultatet och begränsningarna, Safari och Firefox som inte är provade, i loggen.' ],
+      'Rätta krav P6 i specen enligt beslutet, för in övriga avvikelser du godkänner och sammanfatta resultatet och begränsningarna i loggen.' ],
     files: [
       ['Ändras', 'docs/specs/002-inloggning-med-passkeys.html', 'Krav P6 säger "inte har ökat" i stället för "gått bakåt"'],
       ['Ny', 'tests/browser/cdp.mjs', 'Startar Chromium och servern och styr sidan och den virtuella authenticatorn över CDP'],
@@ -1815,7 +1827,7 @@ const STAGES = [
       { id: 'P7.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 1. Körs före etapp 1 som utgångsläge.', after: 'Felkod 0 på alla tre med all ny kod.' },
       { id: 'P7.2', reqs: ['Q2', 'Q3', 'Q4', 'Q5'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 1 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `auth.rs`, `gate.rs` och `cli.rs` finns med.' },
       { id: 'P7.3', reqs: ['Q8'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'grep ger inga träffar i steg 1. Inga nya filer att läsa.', after: 'Engelska namn som `user_account` och `registration_code` i koden, svensk gränssnittstext. grep ger fortfarande inga träffar, och nya mått i CSS kommer från tokens.' },
-      { id: 'P7.4', reqs: ['R6'], title: 'Passkeys och cookies på http://localhost', cmd: '# sammanfattning av AT3, AT7 och AT13', before: 'Inget att pröva.', after: 'AT3 och AT7 går igenom i Chromium på `http://localhost`. Safari och Firefox står som inte provade i slutrapporten.' },
+      { id: 'P7.4', reqs: ['R6'], title: 'Passkeys och cookies på http://localhost', cmd: '# sammanfattning av AT3, AT7 och AT13', before: 'Inget att pröva.', after: 'AT3, AT7 och AT13 går igenom i Chromium på `http://localhost`. Bara Chromium behöver provas.' },
       { id: 'P7.5', reqs: ['Q5'], title: 'Slutproven körs som regressionstester', cmd: 'cargo leptos build && node --test tests/browser/', before: 'Katalogen `tests/browser/` finns inte, och node svarar att inga tester hittades.', after: 'Ett test per acceptanstest i AT2–AT10, AT12, AT14 och AT15, alla går igenom. AT1, AT11 och AT16 täcks av `cli.rs` och `http.rs`. Ett test som får fel adress eller fel text faller. Jobbet finns i `ci.yml`.' },
       { id: 'AT1', reqs: ['AT1', 'K4'], title: 'Första start skriver engångskoden', cmd: 'MAYA_DATA_DIR=$D/data cargo leptos watch', before: 'Bara startloggen från steg 1, ingen kod. Körs före etapp 1.', after: 'Utskriften i K4: `http://localhost:3000/skapa-konto#<kod>`, koden, tiden i svensk tid och `maya registration-code`.' },
       { id: 'AT2', reqs: ['AT2', 'S9', 'W17'], title: '127.0.0.1 leder till localhost och skapa konto', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://127.0.0.1:3000/ --out $D/at2.png 'js:location.href'", before: 'Startsidan från steg 1 på `127.0.0.1`. Körs före etapp 1.', after: 'Adressen är `http://localhost:3000/skapa-konto` och sidan säger "Maya har inget konto ännu …".' },

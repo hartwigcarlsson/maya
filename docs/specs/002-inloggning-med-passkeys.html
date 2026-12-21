@@ -521,7 +521,7 @@ maya --public-url https://maya.example.se</code></pre>
 
   <section id="acceptans">
     <h2><span class="num">7</span>Acceptanstest</h2>
-    <p>En manuell genomgång som görs när steget är byggt, i Chromium och Firefox. En riktig passkey går bra, liksom den virtuella authenticatorn i Chromiums DevTools (fliken WebAuthn). Punkterna 2, 4, 5, 9, 10, 11 och 12 täcks också av automatiska tester.</p>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium. Andra webbläsare behöver inte provas. En riktig passkey går bra, liksom den virtuella authenticatorn i Chromiums DevTools (fliken WebAuthn). Punkterna 2, 4, 5, 9, 10, 11 och 12 täcks också av automatiska tester.</p>
     <div class="table-scroll">
       <table>
         <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
@@ -632,7 +632,7 @@ maya --public-url https://maya.example.se</code></pre>
           <tr id="r3"><td class="id">R3</td><td><strong>Authenticator i mjukvara för testerna.</strong> Det är inte verifierat vilken crate som fungerar utan OpenSSL och med webauthn-rs 0.6: <code>webauthn-authenticator-rs</code> eller <code>passkey-authenticator</code>. Det prövas först i implementationen. Fungerar ingen körs Q5 i stället i Chromium med en virtuell authenticator genom DevTools-protokollet, som ett test som hoppas över när Chromium saknas.</td></tr>
           <tr id="r4"><td class="id">R4</td><td><strong>WASM-bindningarna.</strong> Det är inte provat att featuren <code>wasm</code> i webauthn-rs-proto 0.6.3 bygger mot web-sys 0.3.107. Går det inte görs översättningen i <code>maya-app</code> med <code>serde-wasm-bindgen</code>.</td></tr>
           <tr id="r5"><td class="id">R5</td><td><strong>Byte av offentlig adress.</strong> En passkey är bunden till sitt RP ID. Flyttas Maya från <code>localhost</code> till ett eget domännamn fungerar ingen befintlig passkey. Det är en egenskap hos WebAuthn och går inte att undvika. Vägen ut är en engångskod per användare enligt K5, och det står i hjälptexten till <code>--public-url</code>.</td></tr>
-          <tr id="r6"><td class="id">R6</td><td><strong>Passkeys och cookies på <code>http://localhost</code>.</strong> Chromium och Firefox räknar <code>localhost</code> som en säker kontext. Safari kan inte provas på den här datorn. Det står som en begränsning i slutrapporten om det inte går att pröva.</td></tr>
+          <tr id="r6"><td class="id">R6</td><td><strong>Passkeys och cookies på <code>http://localhost</code>.</strong> Chromium räknar <code>localhost</code> som en säker kontext. Bara Chromium behöver provas.</td></tr>
           <tr id="r7"><td class="id">R7</td><td><strong>Grinden och Leptos.</strong> Det är inte provat att en middleware framför <code>leptos_routes</code> kan svara <code>303</code> för sidor och <code>401</code> för server functions utan att hydration eller felhanteringen i Leptos tar skada. Går det inte görs kontrollen i en gemensam layout-komponent och i en hjälpfunktion som varje server function anropar, och Q7 får stå kvar som skyddet mot att någon glöms.</td></tr>
           <tr id="r8"><td class="id">R8</td><td><strong>Tillstånd i minnet.</strong> En pågående registrering eller inloggning försvinner om servern startas om. Användaren får då försöka igen. Det är godtagbart och kräver ingen åtgärd.</td></tr>
         </tbody>
