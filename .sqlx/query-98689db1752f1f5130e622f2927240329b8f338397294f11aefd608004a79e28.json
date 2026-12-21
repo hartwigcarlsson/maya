@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n               SELECT 1 FROM registration_code\n               WHERE id = ? AND user_id IS ? AND used_at IS NULL AND revoked_at IS NULL\n                 AND expires_at > ?\n           ) AS \"usable!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "usable!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "98689db1752f1f5130e622f2927240329b8f338397294f11aefd608004a79e28"
+}

@@ -6,10 +6,42 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
 jiff.workspace = true
+rand.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+webauthn-rs.workspace = true
+webauthn-rs-proto.workspace = true
+
+# En authenticator i mjukvara för testerna, här och i maya-server.
+async-trait = { workspace = true, optional = true }
+passkey-authenticator = { workspace = true, optional = true }
+passkey-client = { workspace = true, optional = true }
+passkey-crypto = { workspace = true, optional = true }
+passkey-types = { workspace = true, optional = true }
+public-suffix = { workspace = true, optional = true }
+
+[features]
+test-support = [
+    "dep:async-trait",
+    "dep:passkey-authenticator",
+    "dep:passkey-client",
+    "dep:passkey-crypto",
+    "dep:passkey-types",
+    "dep:public-suffix",
+]
 
 [dev-dependencies]
+async-trait.workspace = true
+passkey-authenticator.workspace = true
+passkey-client.workspace = true
+passkey-crypto.workspace = true
+passkey-types.workspace = true
+public-suffix.workspace = true
 tempfile.workspace = true

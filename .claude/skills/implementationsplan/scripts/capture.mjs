@@ -10,6 +10,11 @@
 //   js:KOD               kör kod i sidan och skriver ut svaret, för det som inte syns i bild
 //   sh:KOMMANDO          kör ett kommando, till exempel för att stoppa servern
 //   reload               laddar om sidan
+//   cdp:METOD JSON       skickar ett kommando över Chrome DevTools Protocol och skriver ut svaret,
+//                        till exempel 'cdp:WebAuthn.enable {}'. Fälten i svaret går att använda i
+//                        senare steg som ${namn}, till exempel ${authenticatorId}
+//   key:TANGENT          trycker på en tangent: Tab, Shift+Tab, Enter, Escape eller Space
+//   type:TEXT            skriver texten i fältet som har fokus
 //
 // Skriver svar från js, fel i konsolen och nätverksanrop till stdout, så att de kan
 // läggas i planen som utdata bredvid bilden. Felkod 1 om ett steg misslyckas.
@@ -30,7 +35,7 @@ while (argv.length) {
 const [url, ...steps] = rest;
 const film = /\.webm$/.test(opt.out || '');
 if (!url || !/\.(png|webm)$/.test(opt.out || '')) { console.error('Användning: node capture.mjs URL --out bild.png|film.webm [STEG ...]'); process.exit(1); }
-const unknown = steps.find(s => !/^((click|wait|js|sh):.|reload$)/.test(s));
+const unknown = steps.find(s => !/^((click|wait|js|sh|cdp|key|type):.|reload$)/.test(s));
 if (unknown) { console.error(`Okänt steg: ${unknown}`); process.exit(1); }
 const width = Number(opt.width), height = Number(opt.height);
 
@@ -60,6 +65,7 @@ try {
   await new Promise((ok, fail) => { ws.addEventListener('open', ok); ws.addEventListener('error', fail); });
 
   let nextId = 0;
+  const vars = {};
   const pending = new Map(), frames = [];
   const send = (method, params = {}) => new Promise(r => { pending.set(++nextId, r); ws.send(JSON.stringify({ id: nextId, method, params })); });
   ws.addEventListener('message', m => {
@@ -102,6 +108,26 @@ try {
       if (r.stdout || r.stderr) console.log((r.stdout + r.stderr).trim());
       if (r.status !== 0) throw new Error(`Kommandot gav felkod ${r.status}.`);
     }
+    if (kind === 'cdp') {
+      const filled = value.replace(/\$\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+      const space = filled.indexOf(' ');
+      const method = space === -1 ? filled : filled.slice(0, space);
+      const { result, error } = await send(method, space === -1 ? {} : JSON.parse(filled.slice(space + 1)));
+      if (error) throw new Error(`${method}: ${error.message}`);
+      Object.assign(vars, result);
+      console.log(`svar     ${JSON.stringify(result)}`);
+    }
+    if (kind === 'key') {
+      const shift = value.startsWith('Shift+'), key = shift ? value.slice(6) : value;
+      const codes = { Tab: 9, Enter: 13, Escape: 27, Space: 32 };
+      if (!codes[key]) throw new Error(`Okänd tangent: ${value}`);
+      const event = { key: key === 'Space' ? ' ' : key, code: key, windowsVirtualKeyCode: codes[key], modifiers: shift ? 8 : 0 };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+      if (key === 'Enter' || key === 'Space') await send('Input.dispatchKeyEvent', { type: 'char', ...event, text: key === 'Enter' ? '\r' : ' ' });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+      await sleep(film ? 500 : 150);
+    }
+    if (kind === 'type') { await send('Input.insertText', { text: value }); await sleep(150); }
     if (kind === 'click') {
       const point = await run(`(() => {
         const e = document.querySelector(${JSON.stringify(value)});

@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "DELETE FROM session WHERE passkey_id = ? AND token_hash != ?",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "95b70fd00b0c311960ba5c9c6b7f93453fd9193d260e6e7dbe1e89da1a67e889"
+}

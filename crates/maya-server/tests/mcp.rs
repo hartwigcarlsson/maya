@@ -83,7 +83,7 @@ async fn system_status_tool_matches_the_database() {
         .unwrap();
     let expected = json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "schema_version": 1,
+        "schema_version": 2,
         "instance_id": row.get::<String, _>(0),
         "created_at": row.get::<String, _>(1),
     });
@@ -129,7 +129,7 @@ async fn only_system_status_is_exposed() {
 async fn origin_must_be_the_servers_own() {
     let server = Server::start();
     let port = server.address.rsplit(':').next().unwrap();
-    let own = format!("http://{}", server.address);
+    let own = format!("http://127.0.0.1:{port}");
     let localhost = format!("http://localhost:{port}");
 
     for (origin, expected) in [

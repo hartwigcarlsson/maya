@@ -18,14 +18,31 @@ pub struct Server {
     child: Child,
     log: Arc<Mutex<Vec<String>>>,
     pub data_dir: TempDir,
-    /// Adressen som servern skriver i loggen, till exempel `127.0.0.1:41234`.
+    /// Värd och port i den offentliga adressen, till exempel `localhost:41234`. Tom om
+    /// adressen inte är http.
     pub address: String,
 }
 
 impl Server {
+    /// Startar med en tom datakatalog och väntar tills servern svarar.
     pub fn start() -> Self {
-        let data_dir = tempfile::tempdir().unwrap();
-        let mut child = maya(data_dir.path()).spawn().unwrap();
+        Self::start_in(tempfile::tempdir().unwrap(), &[])
+    }
+
+    /// Startar med en befintlig datakatalog.
+    pub fn start_in(data_dir: TempDir, args: &[&str]) -> Self {
+        Self::spawn(data_dir, args, &[], "nås på http")
+    }
+
+    /// Startar med flaggor och miljövariabler och väntar på en rad med `ready` i loggen.
+    pub fn launch(args: &[&str], env: &[(&str, &str)], ready: &str) -> Self {
+        Self::spawn(tempfile::tempdir().unwrap(), args, env, ready)
+    }
+
+    fn spawn(data_dir: TempDir, args: &[&str], env: &[(&str, &str)], ready: &str) -> Self {
+        let mut command = maya(data_dir.path());
+        command.args(args).envs(env.iter().copied());
+        let mut child = command.spawn().unwrap();
         let log = collect_log(&mut child);
         let mut server = Self {
             child,
@@ -33,18 +50,36 @@ impl Server {
             data_dir,
             address: String::new(),
         };
-        let line = server.wait_for_log("lyssnar på http://");
-        server.address = line
+        server.wait_for_log(ready);
+        // Adressen står i startloggen, eller i länken med engångskoden när loggnivån är lägre.
+        let log = server.log();
+        server.address = log
             .split("http://")
             .nth(1)
-            .and_then(|rest| rest.split_whitespace().next())
-            .unwrap()
+            .and_then(|rest| rest.split(['/', ' ']).next())
+            .unwrap_or_default()
             .to_owned();
         server
     }
 
     pub fn url(&self, path: &str) -> String {
         format!("http://{}{path}", self.address)
+    }
+
+    pub fn port(&self) -> u16 {
+        self.address.rsplit(':').next().unwrap().parse().unwrap()
+    }
+
+    /// Allt som har loggats hittills.
+    pub fn log(&self) -> String {
+        self.log.lock().unwrap().join("\n")
+    }
+
+    /// Stoppar servern och lämnar över datakatalogen.
+    pub fn into_data_dir(mut self) -> TempDir {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        std::mem::replace(&mut self.data_dir, tempfile::tempdir().unwrap())
     }
 
     /// Väntar på en rad i loggen som innehåller `text`.
@@ -99,10 +134,12 @@ impl Drop for Server {
 pub fn maya(data_dir: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_maya"));
     command
-        .env_remove("MAYA_LISTEN")
+        // En ledig port. Som miljövariabel, så att ett test kan ange --listen.
+        .env("MAYA_LISTEN", "127.0.0.1:0")
         .env_remove("MAYA_DATA_DIR")
         .env_remove("MAYA_LOG_LEVEL")
-        .args(["--listen", "127.0.0.1:0", "--data-dir"])
+        .env_remove("MAYA_PUBLIC_URL")
+        .arg("--data-dir")
         .arg(data_dir)
         .stderr(Stdio::piped());
     command
@@ -113,6 +150,262 @@ pub async fn sql(data_dir: &Path, statement: &'static str) {
     let mut conn = SqliteConnection::connect(&url).await.unwrap();
     sqlx::query(statement).execute(&mut conn).await.unwrap();
     conn.close().await.unwrap();
+}
+
+/// En användare med en passkey och en session, direkt i databasen. Svarar med cookiens värde.
+/// Sessionen upphör vid `expires_at`, i UTC som `2999-01-01T00:00:00Z`.
+pub async fn create_session(data_dir: &Path, expires_at: &str) -> String {
+    use sha2::{Digest, Sha256};
+
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT OR IGNORE INTO user_account (id, user_handle, email, name, created_at)
+         VALUES (1, '7d5a2c8e-0f6b-4b1e-9d3a-2f1c0e9b8a77', 'anna@example.se', 'Anna Andersson',
+                 '2026-12-20T12:00:00Z')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT OR IGNORE INTO passkey (id, user_id, credential_id, data, name, created_at)
+         VALUES (1, 1, x'01', '{}', 'Firefox på Linux', '2026-12-20T12:00:00Z')",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let token = format!("test-{expires_at}");
+    sqlx::query(
+        "INSERT INTO session (token_hash, user_id, passkey_id, created_at, expires_at)
+         VALUES (?, 1, 1, '2026-12-20T12:00:00Z', ?)",
+    )
+    .bind(Sha256::digest(token.as_bytes()).to_vec())
+    .bind(expires_at)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+    token
+}
+
+/// En giltig session.
+pub async fn session(server: &Server) -> String {
+    create_session(server.data_dir.path(), "2999-01-01T00:00:00Z").await
+}
+
+/// En klient som inte följer omdirigeringar och skickar `token` som `maya_session`.
+pub fn client_with(token: Option<&str>) -> reqwest::Client {
+    let mut headers = reqwest::header::HeaderMap::new();
+    if let Some(token) = token {
+        headers.insert(
+            reqwest::header::COOKIE,
+            format!("maya_session={token}").parse().unwrap(),
+        );
+    }
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .default_headers(headers)
+        .build()
+        .unwrap()
+}
+
+/// Engångskoden som servern skrev vid första start. Den skrivs efter raden som
+/// `Server::start` väntar på, så den kan behöva några millisekunder till.
+pub fn first_code(server: &Server) -> String {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let log = server.log();
+        if let Some(code) = log
+            .lines()
+            .find_map(|line| line.split("/skapa-konto#").nth(1))
+        {
+            return code.trim().to_owned();
+        }
+        assert!(
+            Instant::now() < deadline,
+            "ingen engångskod i loggen:\n{log}"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// En webbläsare i mjukvara: anropar server functions med JSON, som sidorna gör, och
+/// håller reda på cookien.
+pub struct Browser {
+    client: reqwest::Client,
+    base: String,
+    origin: String,
+    pub cookie: Option<String>,
+    /// `Set-Cookie` i det senaste svaret.
+    pub set_cookie: Option<String>,
+}
+
+/// Ett fel från en server function: statuskoden och problemets kod.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CallError {
+    pub status: u16,
+    pub problem: String,
+}
+
+pub const USER_AGENT: &str =
+    "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0";
+
+impl Browser {
+    pub fn new(server: &Server) -> Self {
+        Self::at(&server.url(""), &server.url(""))
+    }
+
+    /// `base` är adressen som anropen går till och `origin` den som webbläsaren skickar.
+    pub fn at(base: &str, origin: &str) -> Self {
+        Self {
+            client: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .user_agent(USER_AGENT)
+                .build()
+                .unwrap(),
+            base: base.to_owned(),
+            origin: origin.to_owned(),
+            cookie: None,
+            set_cookie: None,
+        }
+    }
+
+    pub fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
+        let mut request = self
+            .client
+            .request(method, format!("{}{path}", self.base))
+            .header(reqwest::header::ORIGIN, &self.origin);
+        if let Some(cookie) = &self.cookie {
+            request = request.header(reqwest::header::COOKIE, format!("maya_session={cookie}"));
+        }
+        request
+    }
+
+    /// Läser `Set-Cookie` i ett svar, som webbläsaren gör.
+    pub fn remember(&mut self, response: &reqwest::Response) {
+        self.set_cookie = response
+            .headers()
+            .get(reqwest::header::SET_COOKIE)
+            .map(|value| value.to_str().unwrap().to_owned());
+        if let Some(set_cookie) = &self.set_cookie {
+            let value = set_cookie
+                .split(';')
+                .next()
+                .unwrap()
+                .trim_start_matches("maya_session=");
+            self.cookie =
+                (!value.is_empty() && !set_cookie.contains("Max-Age=0")).then(|| value.to_owned());
+        }
+    }
+
+    /// Anropar en server function med JSON och svarar med JSON eller felet.
+    pub async fn call(
+        &mut self,
+        path: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, CallError> {
+        let response = self
+            .request(reqwest::Method::POST, path)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        self.remember(&response);
+        let status = response.status();
+        let text = response.text().await.unwrap();
+        if status.is_success() {
+            Ok(serde_json::from_str(&text).unwrap_or(serde_json::Value::Null))
+        } else {
+            let problem = text.split('|').nth(1).unwrap_or(&text).to_owned();
+            Err(CallError {
+                status: status.as_u16(),
+                problem,
+            })
+        }
+    }
+
+    /// Registrerar en passkey på `device` med en påbörjad registrering.
+    pub async fn register(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        started: Result<serde_json::Value, CallError>,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = started?;
+        let credential = device.register(started["challenge"].clone()).await;
+        self.call(
+            "/api/auth/finish_registration",
+            serde_json::json!({ "ceremony": started["ceremony"], "credential": credential }),
+        )
+        .await
+    }
+
+    /// Skapar ett konto med `code` och en passkey på `device`.
+    pub async fn create_account(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        code: &str,
+        name: &str,
+        email: &str,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = self
+            .call(
+                "/api/auth/start_new_account",
+                serde_json::json!({ "code": code, "name": name, "email": email }),
+            )
+            .await;
+        self.register(device, started).await
+    }
+
+    /// Loggar in med `device` och svarar med sökvägen att gå till.
+    pub async fn login(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        persistent: bool,
+    ) -> Result<serde_json::Value, CallError> {
+        let started = self
+            .call("/api/auth/start_login", serde_json::json!({}))
+            .await?;
+        let credential = device.login(started["challenge"].clone()).await;
+        self.call(
+            "/api/auth/finish_login",
+            serde_json::json!({
+                "ceremony": started["ceremony"],
+                "credential": credential,
+                "persistent": persistent,
+                "next": "/konto",
+            }),
+        )
+        .await
+    }
+}
+
+/// En enhet med egna passkeys för serverns offentliga adress.
+pub fn device(server: &Server) -> maya_core::auth::soft_authenticator::SoftAuthenticator {
+    maya_core::auth::soft_authenticator::SoftAuthenticator::new(server.url("").parse().unwrap())
+}
+
+/// Kör en query med en kolumn av BLOB i serverns databas.
+pub async fn count(data_dir: &Path, table: &'static str) -> i64 {
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    let query = format!("SELECT count(*) FROM {table}");
+    let count = sqlx::query_scalar(sqlx::AssertSqlSafe(query))
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    count
+}
+
+pub async fn query_blobs(data_dir: &Path, query: &'static str) -> Vec<Vec<u8>> {
+    let url = format!("sqlite://{}", data_dir.join("maya.db").display());
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    let rows = sqlx::query_scalar(query)
+        .fetch_all(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    rows
 }
 
 fn collect_log(child: &mut Child) -> Arc<Mutex<Vec<String>>> {

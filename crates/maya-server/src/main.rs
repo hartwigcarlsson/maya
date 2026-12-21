@@ -4,6 +4,7 @@
 
 mod assets;
 mod config;
+mod gate;
 mod http;
 mod mcp;
 
@@ -15,25 +16,38 @@ use std::{
 };
 
 use clap::Parser;
-use config::Config;
-use maya_core::{Database, OpenError};
+use config::{Command, Config, PublicUrlError};
+use maya_core::{
+    Database, OpenError,
+    auth::{Actor, Auth, AuthError, Clock, CodeTarget, IssuedCode, SetupError, Url, User},
+};
 use tokio::{
     net::TcpListener,
     signal::unix::{Signal, SignalKind, signal},
-    time::timeout,
+    time::{MissedTickBehavior, interval, timeout},
 };
 use tokio_util::sync::CancellationToken;
-use tracing::{info, level_filters::LevelFilter, warn};
+use tracing::{debug, error, info, level_filters::LevelFilter, warn};
 
 /// Så länge får pågående anrop på sig när servern stängs.
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(10);
 /// Så länge väntar servern på att databasen stängs. Bara ett avbrutet anrop kan hålla kvar den.
 const CLOSE_LIMIT: Duration = Duration::from_secs(1);
+/// Hur ofta utgångna sessioner raderas (krav I8).
+const PURGE_INTERVAL: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Debug, thiserror::Error)]
 enum RunError {
     #[error(transparent)]
     Database(#[from] OpenError),
+    #[error(transparent)]
+    PublicUrl(#[from] PublicUrlError),
+    #[error(transparent)]
+    Setup(#[from] SetupError),
+    #[error("inloggningen: {0}")]
+    Auth(#[from] AuthError),
+    #[error("Det finns ingen användare med e-postadressen {0}.")]
+    UnknownEmail(String),
     #[error(
         "porten är upptagen: {0} används av ett annat program. Stäng det eller välj en annan port med --listen"
     )]
@@ -57,9 +71,19 @@ async fn main() -> ExitCode {
         .with_target(false)
         .init();
 
-    match run(config).await {
+    let result = match &config.command {
+        None => run(&config).await,
+        Some(Command::RegistrationCode { email }) => {
+            registration_code(&config, email.as_deref()).await
+        }
+    };
+    match result {
         Ok(()) => ExitCode::SUCCESS,
         // Skrivs alltid, oavsett loggnivå.
+        Err(RunError::UnknownEmail(email)) => {
+            eprintln!("{}", RunError::UnknownEmail(email));
+            ExitCode::FAILURE
+        }
         Err(error) => {
             eprintln!("maya avbröts: {error}");
             ExitCode::FAILURE
@@ -67,8 +91,14 @@ async fn main() -> ExitCode {
     }
 }
 
-async fn run(config: Config) -> Result<(), RunError> {
+async fn run(config: &Config) -> Result<(), RunError> {
     let mut stop = StopSignal::new()?;
+    // En adress som inte går att använda stoppar starten innan något annat görs.
+    let given_url = config
+        .public_url
+        .as_deref()
+        .map(|url| config::public_url(Some(url), 0))
+        .transpose()?;
 
     // Databasen först. Porten öppnas när det går att svara.
     let db = Database::open(&config.data_dir).await?;
@@ -83,15 +113,42 @@ async fn run(config: Config) -> Result<(), RunError> {
         }
     })?;
     let address = listener.local_addr()?;
+    let public_url = match given_url {
+        Some(url) => url,
+        None => config::public_url(None, address.port())?,
+    };
+    let auth = Auth::new(db.clone(), &public_url, Clock::default())?;
+    purge_sessions(&auth).await?;
+    debug!("lyssnar på {address}");
     info!(
-        "maya {} lyssnar på http://{address} med databasen {}",
+        "maya {} nås på {public_url} med databasen {}",
         env!("CARGO_PKG_VERSION"),
         std::path::absolute(db.path())?.display()
     );
+    if !auth.has_users().await? {
+        let issued = auth
+            .create_registration_code(CodeTarget::NewAccount, Actor::Operator)
+            .await?;
+        info!("ny engångskod för ett nytt konto");
+        // Skrivs alltid, oavsett loggnivå (krav K4).
+        eprintln!(
+            "{}",
+            code_text(
+                "Maya har inget konto ännu. Skapa det första på",
+                &public_url,
+                &issued
+            )
+        );
+        eprintln!("En ny kod får du med: maya registration-code");
+    }
 
     let shutdown = CancellationToken::new();
-    let server = axum::serve(listener, http::router(db.clone(), address, &shutdown))
-        .with_graceful_shutdown(shutdown.clone().cancelled_owned());
+    tokio::spawn(purge_every_hour(auth.clone(), shutdown.clone()));
+    let server = axum::serve(
+        listener,
+        http::router(db.clone(), auth.clone(), &public_url, address, &shutdown),
+    )
+    .with_graceful_shutdown(shutdown.clone().cancelled_owned());
     let mut server = tokio::spawn(server.into_future());
 
     tokio::select! {
@@ -111,6 +168,81 @@ async fn run(config: Config) -> Result<(), RunError> {
     }
     info!("stängd");
     Ok(())
+}
+
+/// `maya registration-code`: skriver en engångskod på stdout (krav K5).
+async fn registration_code(config: &Config, email: Option<&str>) -> Result<(), RunError> {
+    let public_url = config::public_url(config.public_url.as_deref(), config.listen.port())?;
+    let db = Database::open(&config.data_dir).await?;
+    let auth = Auth::new(db.clone(), &public_url, Clock::default())?;
+    let user = match email {
+        None => None,
+        Some(email) => Some(
+            auth.user_by_email(email)
+                .await?
+                .ok_or_else(|| RunError::UnknownEmail(email.to_owned()))?,
+        ),
+    };
+    let target = user
+        .as_ref()
+        .map_or(CodeTarget::NewAccount, |user| CodeTarget::User(user.id));
+    let issued = auth
+        .create_registration_code(target, Actor::Operator)
+        .await?;
+    db.close().await;
+
+    let heading = match &user {
+        None => {
+            info!("ny engångskod för ett nytt konto");
+            "Engångskod för ett nytt konto. Skapa det på".to_owned()
+        }
+        Some(User {
+            id, name, email, ..
+        }) => {
+            info!(user_id = id.0, "ny engångskod för en ny passkey");
+            format!("Engångskod för en ny passkey till {name} ({email}). Lägg till den på")
+        }
+    };
+    println!("{}", code_text(&heading, &public_url, &issued));
+    Ok(())
+}
+
+/// Texten i krav K4 och K5. Koden står efter #, som aldrig skickas till servern.
+fn code_text(heading: &str, public_url: &Url, issued: &IssuedCode) -> String {
+    let code = &issued.code;
+    let link = public_url
+        .join(&format!("skapa-konto#{code}"))
+        .expect("sökvägen är giltig");
+    format!(
+        "{heading}\n  {link}\nEngångskoden {code} gäller till {}.",
+        maya_app::time::to_minute(issued.expires_at)
+    )
+}
+
+async fn purge_sessions(auth: &Auth) -> Result<(), AuthError> {
+    let purged = auth.purge_expired_sessions().await?;
+    if purged > 0 {
+        info!("raderade {purged} utgångna sessioner");
+    }
+    Ok(())
+}
+
+/// Raderar utgångna sessioner en gång i timmen tills servern stängs.
+async fn purge_every_hour(auth: Auth, shutdown: CancellationToken) {
+    let mut ticks = interval(PURGE_INTERVAL);
+    ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    // Den första tickningen kommer direkt, och rensningen vid start är redan gjord.
+    ticks.tick().await;
+    loop {
+        tokio::select! {
+            _ = ticks.tick() => {
+                if let Err(purge_error) = purge_sessions(&auth).await {
+                    error!("utgångna sessioner gick inte att radera: {purge_error}");
+                }
+            }
+            () = shutdown.cancelled() => return,
+        }
+    }
 }
 
 /// Ctrl+C eller SIGTERM. Lyssnar från det att den skapas, alltså redan under starten.

@@ -48,6 +48,8 @@ Kopiera mallen till `docs/plans/` med **samma filnamn som specen**. Fyll i `<tit
 - Den största osäkerheten kommer först, eftersom svaret kan ändra resten. Därefter inifrån och ut: kärnan före ingångarna.
 - Varje etapp lämnar något som fungerar och går att committa för sig.
 - Sista etappen är slutprovet: kvalitetskontroller, en ren checkout och specens acceptanstest punkt för punkt.
+- Slutproven sparas som regressionstester, så att de inte går sönder i framtiden. Varje acceptanstest som går att automatisera blir ett test i repot som körs av `cargo test` och i CI: ett test över HTTP i `crates/maya-server/tests` för det som syns i svar och loggar, och ett webbläsartest för det som bara syns i webbläsaren. Planen säger för varje acceptanstest vilket test som blir dess regressionstest, och vilka punkter som förblir manuella och varför.
+- Befintliga regressionstester som ändras ska stå i specens lista över inaktuella regressionstester (avsnitt 7). Ett test som måste ändras men inte står där är en avvikelse från specen, och den skrivs i `FINDINGS` och blir en fråga.
 - Ett steg går att bocka av. Undvik villkorade steg ("om det inte går ..."), de kan aldrig bli klara. Skriv "Avgör om ..." i stället.
 - Lista varje fil som skapas, ändras eller tas bort. Säg vad ändringen gör, inte hur koden ser ut.
 
@@ -81,9 +83,20 @@ node <skill>/scripts/check_plan.mjs docs/plans/NNN-kort-namn.html --screenshots 
 
 Rätta tills den går igenom. Den hittar krav utan bevis och bevis utan krav, men inte om ett bevis är svagt. Läs därför igenom bevisen en gång till och fråga: kan det här gå igenom fast kravet är brutet? Titta sedan på skärmbilderna. Felkod 2 betyder att webbläsare saknas, och då säger du att sidan inte är provkörd.
 
-### 4. Lämna över
+### 4. Låt en subagent granska planen mot specen
 
-Committa inte och publicera inte. Slutmeddelandet är kort: en `file://`-länk till planen, avvikelserna från specen, frågorna och det som är osäkert.
+När planen är färdig och `check_plan.mjs` går igenom startar du en subagent som granskar att planen uppfyller det som står i specen:
+
+- Starta den med Agent-verktyget, `model: "fable"` (Fable 5.2) och `effort: "high"`.
+- Ge den sökvägarna till specen, planen och repot. Be den läsa specen från början till slut och sedan planens fynd, frågor, beslut, etapper och bevis, och pröva för varje krav, acceptanstest och risk i specen om planen bygger och bevisar det så som det står.
+- Ge den inte dina egna slutsatser om vad som stämmer, så att granskningen inte bara bekräftar dem.
+- Den ändrar ingenting. Den rapporterar tillbaka vad som måste uppdateras i specen: krav som planen avviker från, fynd som gör att ett krav inte håller som det står, och krav som inte går att bevisa. Varje punkt har kravets nummer, vad specen säger, vad planen gör och ett förslag till ny text. Brister i planen, där specen är rätt men planen inte uppfyller den, rapporteras för sig.
+
+Brister i planen rättar du och kör `check_plan.mjs` igen. Ändringarna i specen gör du inte själv: de blir frågor i `QUESTIONS` eller avvikelser i `FINDINGS`, så att användaren tar ställning till dem.
+
+### 5. Lämna över
+
+Committa inte och publicera inte. Slutmeddelandet är kort: en `file://`-länk till planen, avvikelserna från specen, det som granskningen säger måste uppdateras i specen, frågorna och det som är osäkert.
 
 ## Lägg in svar
 
@@ -120,11 +133,12 @@ För varje etapp:
 3. Kör eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
 4. Avviker något, åtgärda orsaken och kör om beviset. Mjuka inte upp ett villkor för att få det att gå igenom. Är villkoret fel formulerat rättas det i planen och ändringen loggas som avvikelse.
 5. Ändras kod som ett tidigare bevis vilar på, kör om det beviset.
-6. När allt stämmer markeras commit-steget som klart och etappen committas tillsammans med planen, så som `DECISIONS` säger.
+6. Ändra bara de befintliga tester som specen säger blir inaktuella. Måste ett annat test ändras, logga det som avvikelse och fråga först om det är specen som är fel.
+7. När allt stämmer markeras commit-steget som klart och etappen committas tillsammans med planen, så som `DECISIONS` säger.
 
 Kräver arbetet en ändring i specen, eller något utanför repot som planen inte nämner, frågar du först. Utdata hamnar i en fil som committas: ta bort lösenord, nycklar och personuppgifter innan den skrivs in. Detsamma gäller bilder och filmer, så använd påhittade uppgifter när de tas.
 
-När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
+Slutprovets regressionstester committas tillsammans med sista etappen, och hela testsviten ska gå igenom på den rena checkouten. När alla etapper är klara sätts `phase done`, och du sammanfattar resultatet och avvikelserna.
 
 ## Språk och ton
 

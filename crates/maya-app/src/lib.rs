@@ -4,8 +4,9 @@
 #![recursion_limit = "256"]
 
 #[cfg(feature = "ssr")]
-mod time;
+pub mod time;
 
+pub mod auth;
 mod pages;
 
 use leptos::prelude::*;
@@ -13,9 +14,10 @@ use leptos_meta::{MetaTags, Stylesheet, Title, provide_meta_context};
 use leptos_router::{
     SsrMode,
     components::{Route, Router, Routes},
+    hooks::use_location,
     path,
 };
-use pages::{NotFoundPage, StatusPage};
+use pages::{AccountPage, CreateAccountPage, LoginPage, NotFoundPage, StatusPage};
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -46,15 +48,57 @@ pub fn App() -> impl IntoView {
         <Stylesheet id="maya" href="/pkg/maya.css" />
         <Title text="Maya" />
         <Router>
-            <header class="m-nav app-nav">
-                <span class="m-wordmark">"maya"</span>
-            </header>
+            <TopMenu />
             <main class="m-page">
                 <Routes fallback=NotFoundPage>
                     // Async: sidan skickas när all data finns, så att den går att läsa utan JavaScript.
                     <Route path=path!("/") view=StatusPage ssr=SsrMode::Async />
+                    <Route path=path!("/logga-in") view=LoginPage />
+                    <Route path=path!("/skapa-konto") view=CreateAccountPage ssr=SsrMode::Async />
+                    <Route path=path!("/konto") view=AccountPage ssr=SsrMode::Async />
                 </Routes>
             </main>
         </Router>
+    }
+}
+
+/// Toppmenyn (krav W19). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
+#[component]
+fn TopMenu() -> impl IntoView {
+    let user = Resource::new(|| (), |()| auth::current_user());
+    let location = use_location();
+    let path = move || location.pathname.get();
+    let open_page = move || matches!(path().as_str(), "/logga-in" | "/skapa-konto");
+    let current = move |page: &'static str| move || (path() == page).then_some("page");
+
+    view! {
+        <header class="m-nav app-nav">
+            <span class="m-wordmark">"maya"</span>
+            <Suspense>
+                {move || Suspend::new(async move {
+                    let user = user.await.ok().flatten().filter(|_| !open_page());
+                    user.map(|user| {
+                        let label = format!("Konto, {}", user.name);
+                        view! {
+                            <nav class="m-nav__links" aria-label="Huvudmeny">
+                                <a class="m-nav__link" href="/" aria-current=current("/")>
+                                    "Systemstatus"
+                                </a>
+                            </nav>
+                            <div class="app-nav__account">
+                                <form class="app-nav__logout" method="post" action="/api/logout">
+                                    <button class="m-button m-button--ghost" type="submit">
+                                        "Logga ut"
+                                    </button>
+                                </form>
+                                <a class="m-avatar" href="/konto" aria-label=label>
+                                    {user.initials}
+                                </a>
+                            </div>
+                        }
+                    })
+                })}
+            </Suspense>
+        </header>
     }
 }

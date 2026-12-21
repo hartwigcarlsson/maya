@@ -72,6 +72,7 @@
   --primitive-size-46: 46px;
   --primitive-size-48: 48px;
   --primitive-size-52: 52px;
+  --primitive-size-420: 420px;
 }
 
 /* === SEMANTIC === */
@@ -189,6 +190,7 @@
   --card-padding: 24px;
   --card-padding-compact: 20px;
   --card-padding-form: 40px;
+  --card-width-form: 420px;
   --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
   --nav-bg: #FFFFFF;
   --nav-border: #D5DDE1;

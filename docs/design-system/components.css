@@ -102,7 +102,7 @@
 /* === Kort === */
 .m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
 .m-card--compact { padding: var(--card-padding-compact); }
-.m-card--form { padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
+.m-card--form { max-width: var(--card-width-form); padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
 .m-card--flush { padding: 0; overflow: hidden; }
 
 /* === Nyckeltal === */
@@ -163,6 +163,21 @@
 .m-table .m-table__wrap { white-space: normal; }
 .m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
 .m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+
+/* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
+   under med sin kolumnrubrik från data-label, och sista cellen (åtgärden) till höger.
+   Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+@media (max-width: 560px) {
+  .m-table--stack,
+  .m-table--stack tbody { display: block; }
+  .m-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .m-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .m-table--stack tbody tr:last-child { border-bottom: 0; }
+  .m-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .m-table--stack td:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+}
 
 /* === Diagram === */
 .m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }

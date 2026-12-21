@@ -38,7 +38,7 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 |---|---|---|
 | Primär | `--primary` | Det som för arbetet framåt: Godkänn, Logga in. Högst en per rad eller kort |
 | Sekundär | `--secondary` | Jämbördiga alternativ: Granska |
-| Framhävd kontur | `--emphasis` | En viktig handling som inte får konkurrera med primärknappen: Ladda upp underlag, Använd en annan enhet |
+| Framhävd kontur | `--emphasis` | En viktig handling som inte får konkurrera med primärknappen: Ladda upp underlag |
 | Text | `--ghost` | Lågmälda handlingar: Ångra |
 | Ikon | `--icon` | Stegpilar. Ikon från Lucide, 14 px. Kräver `aria-label` |
 
@@ -101,7 +101,7 @@ Vit yta, kant 1 px `--color-border-subtle`, hörn 12, skugga `--shadow-card`.
 |---|---|---|
 | Standard | 24 | Diagram, text, sammanfattningar |
 | `--compact` | 20 | Nyckeltal |
-| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet. Högst 420 px brett |
+| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet och dialoger. Högst 420 px brett (`--card-width-form`). Under 480 px luft 24 |
 | `--flush` | 0 | Kort som innehåller en tabell |
 
 Kortrubriken är `.m-heading-card`. Rubrik och verktyg (periodval, filter) ligger på samma rad och radbryts vid behov.
@@ -210,6 +210,13 @@ Regler:
 - Tabellen ligger i `.m-table-scroll` och har en minsta bredd, så att den rullar i sidled i stället för att tryckas ihop.
 - Underlag är en länk till filen. Saknas det står "Saknas" i varningsfärgen.
 
+Variant `.m-table--stack` (*tillägg*), för listor som ska gå att läsa på smal skärm utan att rulla i sidled:
+
+- Under 560 px blir varje rad ett block. Rubrikcellen (`<th scope="row">`) står överst, de andra cellerna under den och sista cellen, till exempel "Ta bort", till höger.
+- Varje cell under rubrikcellen har sin kolumnrubrik i `data-label`, som visas framför värdet i `--color-foreground-muted`.
+- Kolumnrubrikerna i `<thead>` finns kvar för skärmläsare men syns inte.
+- Används på `/konto` för passkeys.
+
 ## Diagram
 
 ### Staplar, intäkter och kostnader
@@ -257,21 +264,35 @@ Regler:
 
 ## Inloggning med passkey
 
-| Del           | Utseende                                                                           |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Sida          | Ordmärke uppe till vänster, "Hjälp och support" till höger, bokföringslinjer bakom |
-| Kort          | `.m-card--form`, högst 420 px brett, centrerat                                     |
-| Rubrik        | `.m-heading-page` "Logga in", dubbellinje, en förklarande mening i 15 px           |
-| Huvudknapp    | Stor primärknapp "Logga in med passkey" med ikonen `fingerprint`, 20 px            |
-| Andrahandsval | Framhävd konturknapp "Använd en annan enhet", med en rad under om vad det gäller   |
-| Under kortet  | "Ny på Maya? Skapa ett konto med passkey"                                          |
+Sidan `/logga-in`.
+
+| Del           | Utseende                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------- |
+| Sida          | Toppmenyn med bara ordmärket, bokföringslinjer (`.m-ledger-lines`) bakom                      |
+| Kort          | `.m-card--form`, högst 420 px brett (`--card-width-form`), centrerat                          |
+| Rubrik        | `.m-heading-page` "Logga in", dubbellinje, meningen "Maya använder passkeys i stället för lösenord." i 15 px |
+| Kryssruta     | "Håll mig inloggad på den här enheten" med hjälptexten "Annars loggas du ut när webbläsaren stängs, senast efter 12 timmar." |
+| Huvudknapp    | Stor primärknapp i full bredd, "Logga in med passkey" med ikonen `fingerprint-pattern`, 20 px |
+| Under kortet  | "Har du fått en engångskod? Använd den här", länk till `/skapa-konto`                         |
 
 Flödet:
 
-1. Huvudknappen öppnar enhetens egen dialogruta. Den ritas av webbläsaren eller systemet, inte av Maya.
-2. Bekräftad passkey leder till översikten.
-3. Avbruten inloggning visar ett meddelande i kortet. Inget fel, ingen röd färg.
-4. "Använd en annan enhet" ger QR-kod för mobilen eller säkerhetsnyckel.
+1. Huvudknappen renderas inaktiv från servern och blir aktiv när sidan är klar. Utan JavaScript står "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om." i kortet.
+2. Huvudknappen öppnar enhetens egen dialogruta. Den ritas av webbläsaren eller systemet, inte av Maya. Medan den är öppen är knappen inaktiv och visar "Väntar på passkey …".
+3. Bekräftad passkey leder till sidan i `next`, annars till startsidan.
+4. Avbruten inloggning visar ett neutralt meddelande i kortet. Inget fel, ingen röd färg. Fel som användaren behöver göra något åt visas som `.m-notice--danger` ovanför huvudknappen.
+
+## Skapa konto med engångskod
+
+Sidan `/skapa-konto` har samma layout som inloggningen. Kortet visar ett steg i taget, och varje steg är ett formulär där Enter gör samma sak som huvudknappen. När steget byts flyttas fokus till det första fältet.
+
+| Steg | Innehåll |
+|---|---|
+| Kod | Fältet Engångskod med hjälptext och `autocomplete="off"`, `autocapitalize="characters"`, `spellcheck="false"`. Knappen "Fortsätt", som visar "Kontrollerar koden …" medan koden kontrolleras |
+| Nytt konto | Rubriken "Skapa konto", koden och när den slutar gälla med länken "Byt kod", fälten Namn och E-postadress, knappen "Skapa konto med passkey" |
+| Ny passkey | Rubriken "Ny passkey", användarens namn och e-postadress som text, knappen "Lägg till passkey" |
+
+Under kortet står "Har du redan en passkey? Logga in". Fel i fälten visas under fältet enligt "Fält", och knapparna är aktiva även när fälten är tomma.
 
 ## Dialog `.m-overlay`
 

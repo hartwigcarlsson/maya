@@ -131,7 +131,7 @@ mod tests {
 
         assert_eq!(db.path(), data_dir.join("maya.db"));
         assert!(db.path().is_file());
-        assert_eq!(system_status(&db).await.unwrap().schema_version, 1);
+        assert_eq!(system_status(&db).await.unwrap().schema_version, 2);
     }
 
     #[tokio::test]
@@ -269,6 +269,25 @@ mod tests {
 
         // Den enda tabellen som Maya inte skapar själv.
         assert_eq!(loose, ["_sqlx_migrations"]);
+
+        let strict: Vec<String> = sqlx::query_scalar(
+            "SELECT name FROM pragma_table_list
+             WHERE schema = 'main' AND type = 'table' AND strict = 1 ORDER BY name",
+        )
+        .fetch_all(&db.read)
+        .await
+        .unwrap();
+        assert_eq!(
+            strict,
+            [
+                "account_event",
+                "instance",
+                "passkey",
+                "registration_code",
+                "session",
+                "user_account",
+            ]
+        );
     }
 
     #[tokio::test]

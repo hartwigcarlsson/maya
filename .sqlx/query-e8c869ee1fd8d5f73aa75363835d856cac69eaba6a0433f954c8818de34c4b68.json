@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "UPDATE registration_code SET revoked_at = ?\n                 WHERE user_id = ? AND used_at IS NULL AND revoked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": []
+  },
+  "hash": "e8c869ee1fd8d5f73aa75363835d856cac69eaba6a0433f954c8818de34c4b68"
+}

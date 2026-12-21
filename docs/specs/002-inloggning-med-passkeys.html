@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 002: Inloggning med passkeys</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 002</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--success">Godkänd 2026-12-20</span>
+      <span>Steg 2</span>
+    </div>
+    <h1>Inloggning med passkeys</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 2 ger inloggning med passkeys i webben. Användaren loggar in med enhetens egen dialog, utan lösenord och utan att skriva något, och alla sidor utom inloggningen kräver från och med nu en inloggad användare. Konton skapas med en engångskod som bara den som kör servern kan ta fram, och samma slags kod ger en ny passkey till den som har förlorat sina. OAuth2 för MCP, roller och organisationer ingår inte. Steget finns för att ingen ekonomisk data ska kunna läggas in innan systemet vet vem som gör vad.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li>Vid första start skriver servern en engångskod. Länken bredvid den öppnar <code>/skapa-konto</code> med koden ifylld. Där skapas det första kontot och en passkey registreras, och användaren hamnar inloggad på sidan Konto.</li>
+          <li>Den som inte är inloggad och öppnar <code>/</code> hamnar på <code>/logga-in</code>. Där loggar en passkey in användaren, som sedan kommer till startsidan.</li>
+          <li>Sidan Konto visar kontots passkeys. Det går att lägga till en ny och att ta bort en som inte är den sista.</li>
+          <li>"Logga ut" i toppmenyn avslutar sessionen.</li>
+          <li><code>maya registration-code --email &lt;adress&gt;</code> ger en kod som låter en användare utan fungerande passkey registrera en ny.</li>
+          <li><code>cargo test</code> går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>OAuth2 för MCP. <code>/mcp</code> fungerar som i steg 1, utan inloggning och med bara <code>system_status</code>.</li>
+          <li>Lösenord, inloggning med e-post eller SMS och all annan inloggning än passkeys. Maya skickar ingen e-post.</li>
+          <li>Öppen registrering. Det går inte att skapa ett konto utan engångskod.</li>
+          <li>Roller, behörigheter och organisationer. Alla inloggade användare ser samma sak.</li>
+          <li>Att ta bort eller inaktivera en användare och att ändra namn eller e-postadress.</li>
+          <li>En lista över aktiva sessioner och utloggning på andra enheter.</li>
+          <li>Att byta namn på en passkey.</li>
+          <li>En meny för smal skärm. Toppmenyn får bara en länk i det här steget.</li>
+          <li>TLS. Servern talar fortfarande HTTP. Passkeys fungerar därför bara på <code>localhost</code> eller bakom en proxy med HTTPS, se krav <a href="#krav-s">S8</a>.</li>
+          <li>Knapparna "Använd en annan enhet" och "Hjälp och support" från designsystemets inloggningsskiss. Webbläsarens egen dialog erbjuder redan QR-kod och säkerhetsnyckel.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Steget lägger en grind framför alla sidor och server functions. Grinden läser sessionscookien och släpper bara igenom inloggade användare, utom till de få vägar som måste vara öppna. Användare, passkeys, sessioner, engångskoder och kontots händelser ligger i systemdatabasen <code>maya.db</code>, och kontrollen av passkeys görs i <code>maya-core</code>.</p>
+
+    <div class="arch" role="img" aria-label="Skiss: webbläsaren anropar programmet maya över HTTP, AI-klienten anropar /mcp. I programmet går alla anrop genom sessionsgrinden. Öppna vägar är /logga-in, /skapa-konto, inloggningens server functions, /healthz, /mcp och webbfilerna. Vägarna /, /konto och övriga server functions kräver inloggning. Alla vägar anropar maya-core, som har databasen, migrationerna, användare, passkeys, sessioner, engångskoder och kontots händelser och läser och skriver maya.db. Kommandot maya registration-code skriver engångskoder direkt i maya.db.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>passkey-dialogen ritas av webbläsaren eller systemet</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>över MCP, oförändrat</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP med cookie</div>
+        <div class="arch__wire">HTTP</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum</div>
+        <div class="arch__route"><code>Sessionsgrind</code><span>läser <code>maya_session</code>, släpper igenom inloggade och de öppna vägarna, kontrollerar <code>Origin</code> och värdnamn</span></div>
+        <div class="arch__title">Öppna</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/logga-in</code><span>Ny</span></div>
+          <div class="arch__route"><code>/skapa-konto</code><span>Ny, kräver engångskod</span></div>
+          <div class="arch__route"><code>/api/auth/…</code><span>Inloggningens server functions</span></div>
+          <div class="arch__route"><code>/healthz</code><span>Oförändrad</span></div>
+          <div class="arch__route"><code>/mcp</code><span>Oförändrad</span></div>
+          <div class="arch__route"><code>/pkg</code> <code>/fonts</code><span>Webbfiler</span></div>
+        </div>
+        <div class="arch__title">Kräver inloggning</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/</code><span>Systemstatus</span></div>
+          <div class="arch__route"><code>/konto</code><span>Ny, kontots passkeys</span></div>
+          <div class="arch__route"><code>/api/…</code><span>Övriga server functions</span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · databas, migrationer, användare, passkeys, sessioner, engångskoder och kontots händelser</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL</div>
+        <div class="arch__wire">SQL</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>systemdatabasen, fem nya tabeller</span></div>
+        <div class="arch__node"><b>maya registration-code</b><span>kommando, skriver engångskoder</span></div>
+      </div>
+    </div>
+
+    <h3>Regeln: allt är stängt om det inte uttryckligen är öppet</h3>
+    <p>Grinden har en lista över öppna vägar. Allt annat kräver inloggning, även sidor och server functions som läggs till i senare steg utan att någon tänker på det. En ny öppen väg kräver alltså en ändring i listan, och den ändringen syns vid granskning. Sidkomponenter och MCP-tools kontrollerar aldrig inloggningen själva.</p>
+    <p>Grinden ger den inloggade användaren vidare till sidor och server functions. En funktion i <code>maya-core</code> som ändrar data tar emot vem som gör ändringen som parameter. I steg 2 gäller det bara kontots egna uppgifter, men mönstret behövs när verifikat ska visa vem som har registrerat dem.</p>
+
+    <h3>Nya tabeller i systemdatabasen</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>user_account</code></td><td>Användarens id, WebAuthn user handle, e-postadress, namn och när kontot skapades.</td><td>Aldrig, se krav <a href="#krav-a">A4</a>.</td></tr>
+          <tr><td class="nowrap"><code>passkey</code></td><td>Credential-id, den sparade passkeyn, namn, när den skapades och senast användes.</td><td>När användaren tar bort den.</td></tr>
+          <tr><td class="nowrap"><code>session</code></td><td>Hash av sessionens token, användare, passkeyn som användes, när den skapades och när den upphör.</td><td>Vid utloggning, när den har gått ut och när passkeyn tas bort, se <a href="#krav-p">P8</a>.</td></tr>
+          <tr><td class="nowrap"><code>registration_code</code></td><td>Hash av koden, vad den gäller, när den upphör, om den är använd.</td><td>Aldrig. En använd eller utgången kod står kvar som spår.</td></tr>
+          <tr><td class="nowrap"><code>account_event</code></td><td>Händelser för kontot enligt <a href="#krav-i">I10</a>: användare, tidpunkt, vad som hände och hur.</td><td>Aldrig. Tabellen kan bara få nya rader.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>WebAuthn på servern</td><td>webauthn-rs med feature <code>conditional-ui</code></td><td class="nowrap">0.6.3</td><td>Används i <code>maya-core</code>. Ren Rust genom RustCrypto, ingen OpenSSL. Featuren behövs för inloggning utan e-postadress. Se beslut <a href="#b1">B1</a> och <a href="#b2">B2</a>.</td></tr>
+          <tr><td>WebAuthn-typer i webbläsaren</td><td>webauthn-rs-proto med feature <code>wasm</code></td><td class="nowrap">0.6.3</td><td>Samma typer på båda sidor. Översätter till och från <code>web-sys</code>.</td></tr>
+          <tr><td>Webbläsarens API</td><td>web-sys</td><td class="nowrap">0.3.107</td><td>Redan i <code>Cargo.lock</code> genom Leptos. Features för <code>CredentialsContainer</code> och <code>PublicKeyCredential</code> slås på.</td></tr>
+          <tr><td>Cookies</td><td>axum-extra med feature <code>cookie</code></td><td class="nowrap">0.12.6</td><td>Byggd för axum 0.8.9.</td></tr>
+          <tr><td>Hashning av token och koder</td><td>sha2</td><td class="nowrap">0.11.3</td><td>SHA-256. Räcker eftersom token och koder är slumpade med hög entropi, se <a href="#krav-k">K1</a> och <a href="#krav-i">I4</a>.</td></tr>
+          <tr><td>Slumptal</td><td>rand</td><td class="nowrap">0.10.5</td><td>Operativsystemets slumpkälla.</td></tr>
+          <tr><td>User handle</td><td>uuid med feature <code>v4</code></td><td class="nowrap">1.29.3</td><td>webauthn-rs tar user handle som <code>Uuid</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Versionerna är de senaste på crates.io 2026-12-20. webauthn-rs 0.6.3 släpptes 2026-12-10, se risk <a href="#r2">R2</a>.</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester. Kraven från spec 001 gäller fortfarande. Nummer som fortsätter en serie från spec 001, som <code>S8</code>, är nya krav.</p>
+
+    <h3 id="krav-a">Användare</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">A1</td><td>En användare har ett id, en e-postadress, ett namn och tidpunkten då kontot skapades, i UTC. Id:t är ett heltal som aldrig återanvänds, eftersom senare loggar och verifikat kommer att peka på det.</td></tr>
+          <tr><td class="id">A2</td><td>E-postadressen sparas med gemener och är unik. Den ska innehålla ett <code>@</code> och vara högst 254 tecken. Den identifierar användaren och visas i passkey-dialogen. Maya skickar ingen e-post till den. Se beslut <a href="#b5">B5</a>.</td></tr>
+          <tr><td class="id">A3</td><td>Namnet är 1 till 100 tecken efter att blanksteg i början och slutet tagits bort.</td></tr>
+          <tr><td class="id">A4</td><td>Det går inte att ta bort en användare och inte att ändra en användares id. Tabellen har triggers som stoppar <code>DELETE</code> och <code>UPDATE</code> av <code>id</code>, som tabellen <code>instance</code> i steg 1. <code>INSERT OR REPLACE</code> och <code>REPLACE</code> används aldrig mot tabellen, eftersom de går förbi en <code>DELETE</code>-trigger. Senare verifikat i en organisations egen databasfil kan inte ha en foreign key hit, så triggerna är det enda skyddet.</td></tr>
+          <tr><td class="id">A5</td><td>Varje användare får ett slumpat WebAuthn user handle, en UUID v4, som lagras i passkeyn. Det innehåller ingen personuppgift.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="krav-k">Engångskoder</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">K1</td><td>En engångskod har 12 tecken ur Crockford base32, alltså 60 slumpade bitar, och visas i grupper om fyra: <code>7KQM-4XPD-R2HT</code>. Vid inmatning spelar gemener, mellanslag och bindestreck ingen roll, och O läses som 0 och I och L som 1, som Crockford base32 föreskriver.</td></tr>
+          <tr><td class="id">K2</td><td>En kod gäller i 60 minuter och kan användas en gång. Bara kodens SHA-256-hash sparas i databasen.</td></tr>
+          <tr><td class="id">K3</td><td>En kod gäller antingen ett nytt konto eller en befintlig användare. En kod för en befintlig användare lägger till en passkey hos den användaren och kan inte skapa ett konto.</td></tr>
+          <tr><td class="id">K4</td><td>Finns ingen användare när servern startar skapar servern en kod för ett nytt konto. Utskriften går till stderr oavsett loggnivå och har den här formen, med tiden i svensk tid enligt W7:<pre><code>Maya har inget konto ännu. Skapa det första på
+  http://localhost:3000/skapa-konto#7KQM-4XPD-R2HT
+Engångskoden 7KQM-4XPD-R2HT gäller till 2026-12-20 15:32.
+En ny kod får du med: maya registration-code</code></pre>Koden står efter <code>#</code> i länken. Den delen av adressen skickas aldrig till servern och hamnar därför inte i någon logg.</td></tr>
+          <tr><td class="id">K5</td><td><code>maya registration-code</code> skapar en kod för ett nytt konto. Med <code>--email &lt;adress&gt;</code> skapar det en kod för den användaren. Finns adressen inte avslutas kommandot med en felkod och meddelandet "Det finns ingen användare med e-postadressen &lt;adress&gt;." Länken med koden, koden för sig och tiden då den slutar gälla skrivs på stdout i samma form som i K4. Kommandot fungerar medan servern körs. Se beslut <a href="#b3">B3</a>.</td></tr>
+          <tr><td class="id">K6</td><td>En ny kod för en befintlig användare gör användarens tidigare oanvända koder ogiltiga.</td></tr>
+          <tr><td class="id">K7</td><td>Efter tio felaktiga koder inom 15 minuter avvisar servern alla koder i 15 minuter, även giltiga, och loggar en varning. Gissning blir då meningslös.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="krav-p">Passkeys</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">P1</td><td>En passkey registreras med krav på user verification och som discoverable credential (resident key <code>required</code>), så att inloggningen inte behöver någon e-postadress. Attestation begärs inte. Se beslut <a href="#b2">B2</a>.</td></tr>
+          <tr><td class="id">P2</td><td>Tillståndet för en pågående registrering eller inloggning ligger i serverns minne i högst 5 minuter, under ett slumpat id. Det skickas aldrig till webbläsaren och kan användas en gång.</td></tr>
+          <tr><td class="id">P3</td><td>Ett nytt konto, dess första passkey och att koden förbrukas sparas i samma skrivtransaktion. Avbryts dialogen, eller går koden ut innan passkeyn kommer tillbaka, skapas inget konto och koden gäller som förut.</td></tr>
+          <tr><td class="id">P4</td><td>En passkey får ett namn efter webbläsare och operativsystem när den registreras, till exempel "Firefox på Linux". Får två av användarens passkeys samma namn läggs en siffra till: "Firefox på Linux 2". Namnet visas på sidan Konto och kan inte ändras i det här steget.</td></tr>
+          <tr><td class="id">P5</td><td>En användares befintliga passkeys skickas som <code>excludeCredentials</code>, så att samma passkey inte kan registreras två gånger.</td></tr>
+          <tr><td class="id">P6</td><td>Vid varje inloggning sparas passkeyns nya signaturräknare och tidpunkten då den användes. En räknare som inte har ökat sedan förra inloggningen avvisar inloggningen och loggas som varning, eftersom passkeyn kan vara kopierad. En passkey vars räknare alltid är 0 räknas inte, eftersom den inte använder räknaren.</td></tr>
+          <tr><td class="id">P7</td><td>En användare kan ta bort sina egna passkeys, men inte den sista. Varje användare har därmed alltid minst en passkey. Se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">P8</td><td>När en passkey tas bort avslutas alla sessioner som loggade in med den, utom den aktuella. Den som tar bort en passkey från en förlorad enhet ska kunna lita på att enheten inte längre är inloggad. Sessionen sparar därför vilken passkey den loggade in med.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="krav-i">Inloggning och sessioner</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">I1</td><td>Inloggningen startar utan e-postadress. Webbläsaren låter användaren välja bland sina passkeys för Maya, och servern hittar användaren genom passkeyns user handle och credential-id.</td></tr>
+          <tr><td class="id">I2</td><td>En lyckad inloggning skapar en ny session och leder till sökvägen i parametern <code>next</code>, eller till <code>/</code>. <code>next</code> godtas bara om den är en lokal sökväg som börjar med ett snedstreck och inte med två.</td></tr>
+          <tr><td class="id">I3</td><td>Sessionens token är 32 slumpade byte i base64url. Bara dess SHA-256-hash sparas i databasen.</td></tr>
+          <tr><td class="id">I4</td><td>Cookien heter <code>maya_session</code> och har <code>HttpOnly</code>, <code>SameSite=Lax</code> och <code>Path=/</code>. <code>Secure</code> sätts när den offentliga adressen börjar med <code>https://</code>.</td></tr>
+          <tr><td class="id">I5</td><td>Utan "Håll mig inloggad på den här enheten" saknar cookien <code>Max-Age</code>, så den försvinner när webbläsaren stängs, och sessionen upphör 12 timmar efter inloggningen. Med rutan ikryssad har cookien <code>Max-Age</code> 30 dagar och sessionen upphör 30 dagar efter inloggningen.</td></tr>
+          <tr><td class="id">I6</td><td>En inloggning skapar alltid en ny token, även om webbläsaren redan hade en. En gammal token i samma webbläsare raderas.</td></tr>
+          <tr><td class="id">I7</td><td>"Logga ut" är ett <code>POST</code>-anrop. Det raderar sessionen i databasen, tar bort cookien och leder till <code>/logga-in</code>, som visar "Du är utloggad."</td></tr>
+          <tr><td class="id">I8</td><td>Utgångna sessioner raderas när servern startar och sedan en gång i timmen. En utgången session släpps aldrig igenom, även om den inte har raderats än.</td></tr>
+          <tr><td class="id">I9</td><td>Lyckade och misslyckade inloggningar, utloggningar, nya konton, nya och borttagna passkeys och nya engångskoder loggas med användarens id. Token, koder och credential-data loggas aldrig, med undantag för koden i krav <a href="#krav-k">K4</a>.</td></tr>
+          <tr><td class="id">I10</td><td>Nya konton, nya och borttagna passkeys och skapade och använda engångskoder sparas också i tabellen <code>account_event</code> i systemdatabasen, med användarens id, tidpunkten i UTC och, för en ny passkey, om den kom till med en engångskod eller från en inloggad session. Tabellen kan bara få nya rader: triggers stoppar <code>UPDATE</code> och <code>DELETE</code>. Inloggningar och utloggningar sparas inte där. Loggen på stderr bevaras inte, och utan tabellen går det inte att visa i efterhand vem som kunde logga in som en användare.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="krav-s">Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S8</td><td>Den offentliga adressen anges med <code>--public-url</code> eller <code>MAYA_PUBLIC_URL</code>. Standard är <code>http://localhost:&lt;port&gt;</code> med porten från <code>--listen</code>. Dess värdnamn blir WebAuthn RP ID och adressen blir den enda origin som godtas. En adress med en IP-adress som värd, eller med <code>http://</code> till något annat än <code>localhost</code>, avvisas vid start med ett meddelande, eftersom webbläsare då inte tillåter passkeys.</td></tr>
+          <tr><td class="id">S9</td><td>En sida som efterfrågas med ett annat värdnamn än den offentliga adressens, till exempel <code>127.0.0.1</code>, omdirigeras med <code>308</code> till samma sökväg på den offentliga adressen. <code>/healthz</code> och <code>/mcp</code> omdirigeras inte.</td></tr>
+          <tr><td class="id">S10</td><td>Sessionsgrinden släpper bara igenom anrop med en giltig session. Undantagen är exakt dessa: <code>/logga-in</code>, <code>/skapa-konto</code>, inloggningens server functions under <code>/api/auth/</code>, <code>/healthz</code>, <code>/mcp</code>, <code>/pkg/</code> och <code>/fonts/</code>.</td></tr>
+          <tr><td class="id">S11</td><td>En sida som kräver inloggning svarar <code>303</code> till <code>/logga-in?next=&lt;sökväg&gt;</code> när sessionen saknas eller har gått ut. En server function svarar <code>401</code> utan innehåll.</td></tr>
+          <tr><td class="id">S12</td><td>Ett <code>POST</code>-anrop till <code>/api/</code> med en <code>Origin</code> som inte är den offentliga adressen avvisas med <code>403</code>. Det skyddar mot förfalskade anrop även i webbläsare som inte följer <code>SameSite</code>.</td></tr>
+          <tr><td class="id">S13</td><td>Sidor som kräver inloggning svarar med <code>Cache-Control: no-store</code>.</td></tr>
+          <tr><td class="id">S14</td><td>Startloggen enligt S3 visar den offentliga adressen i stället för lyssningsadressen när de skiljer sig.</td></tr>
+          <tr><td class="id">S15</td><td><code>maya</code> utan underkommando startar servern som förut. Underkommandot <code>registration-code</code> tar samma <code>--data-dir</code> och <code>--public-url</code> som servern.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="krav-w">Webb</h3>
+    <p>Sidorna och flödet följer alternativ B i skissfilen, se beslut <a href="#b7">B7</a>.</p>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W8</td><td><code>/logga-in</code> följer "Inloggning med passkey" i <code>komponenter.md</code>: ordmärket uppe till vänster, bokföringslinjer bakom, kortet <code>.m-card--form</code> med rubriken "Logga in", dubbellinjen, meningen "Maya använder passkeys i stället för lösenord.", kryssrutan "Håll mig inloggad på den här enheten" med hjälptexten "Annars loggas du ut när webbläsaren stängs, senast efter 12 timmar." och huvudknappen "Logga in med passkey" med ikonen <code>fingerprint</code>. Under kortet står länken "Har du fått en engångskod? Använd den här" till <code>/skapa-konto</code>. "Använd en annan enhet" och "Hjälp och support" ingår inte, och <code>komponenter.md</code> uppdateras efter det.</td></tr>
+          <tr><td class="id">W9</td><td>Avbryts dialogen visar kortet ett neutralt meddelande (<code>.m-notice</code>): "Inloggningen avbröts. Inget har ändrats – försök igen när du vill." Hör passkeyn inte till något konto visas <code>.m-notice--danger</code> med ikonen <code>circle-alert</code>: "Den här passkeyn hör inte till något konto i Maya. Den kan vara borttagen. Välj en annan passkey, eller använd en engångskod."</td></tr>
+          <tr><td class="id">W10</td><td><code>/skapa-konto</code> har samma layout. Har adressen en kod efter <code>#</code>, som i länken från K4 och K5, fyller sidan i koden, kontrollerar den direkt och tar bort den ur adressfältet. Formuläret visar då koden och när den slutar gälla, med länken "Byt kod". Utan kod i adressen är första steget fältet Engångskod och knappen "Fortsätt". Gäller koden ett nytt konto har kortet rubriken "Skapa konto", fälten Namn och E-postadress och knappen "Skapa konto med passkey". Gäller den en befintlig användare har kortet rubriken "Ny passkey", användarens namn och e-postadress som text och knappen "Lägg till passkey". Rubriken har dubbellinjen och följs av en mening om vad som händer. Under kortet står "Har du redan en passkey? Logga in". Varje steg är ett formulär där Enter gör samma sak som huvudknappen, och när steget byts flyttas fokus till det första fältet.</td></tr>
+          <tr><td class="id">W11</td><td>Fälten: Engångskod har hjälptexten "Tolv tecken. Koden står i terminalen där Maya startades, eller kommer från den som kör Maya." och <code>autocomplete="off"</code>, <code>autocapitalize="characters"</code> och <code>spellcheck="false"</code>. Namn har <code>autocomplete="name"</code>. E-postadress har <code>type="email"</code>, <code>autocomplete="email"</code> och hjälptexten "Visas när du väljer passkey. Maya skickar ingen e-post. Adressen går inte att ändra ännu."</td></tr>
+          <tr><td class="id">W12</td><td>Namn, e-postadress och att adressen är ledig kontrolleras innan passkey-dialogen öppnas, så att ingen passkey sparas på enheten för ett konto som inte blir till. Felen står under fältet enligt designsystemets ogiltiga fält: "Skriv engångskoden.", "Skriv ditt namn.", "Namnet får ha högst 100 tecken.", "Skriv en e-postadress, till exempel anna@example.se." och "Det finns redan ett konto med den e-postadressen." En kod som inte gäller ger "Koden gäller inte. Den kan vara använd, för gammal eller felskriven. Be den som kör Maya om en ny." Är koderna spärrade enligt <a href="#krav-k">K7</a> står det "För många felaktiga koder. Försök igen om 15 minuter." Knapparna är aktiva även när fälten är tomma och visar felet vid klick. Ifyllda värden står kvar efter ett fel eller en avbruten dialog. Går koden ut mellan stegen visas kodfältet igen med felet.</td></tr>
+          <tr><td class="id">W13</td><td>Efter en lyckad registrering på <code>/skapa-konto</code> är användaren inloggad med den korta sessionen i I5 och kommer till <code>/konto</code>. För ett nytt konto visar sidan "Kontot är skapat och du är inloggad. Lägg till en passkey på en enhet till, så kommer du in även om den här försvinner." För en befintlig användare: "Passkeyn &lt;namn&gt; är tillagd och du är inloggad."</td></tr>
+          <tr><td class="id">W14</td><td>Utan JavaScript visar <code>/logga-in</code> och <code>/skapa-konto</code> sitt innehåll och meddelandet "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om." Saknar webbläsaren stöd för passkeys står det "Den här webbläsaren kan inte använda passkeys. Byt till en aktuell version av Firefox, Chrome, Edge eller Safari." Huvudknappen renderas inaktiv från servern och blir aktiv när sidan är klar att använda.</td></tr>
+          <tr><td class="id">W15</td><td>Från klicket tills servern har svarat är knappen som startade passkey-dialogen inaktiv och har texten "Väntar på passkey …". "Fortsätt" visar "Kontrollerar koden …". Ett tidigare meddelande tas bort när ett nytt försök börjar.</td></tr>
+          <tr><td class="id">W16</td><td>Övriga fel visas i kortet ovanför huvudknappen. Servern svarar inte: <code>--danger</code>, "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." Tillståndet i P2 har gått ut eller servern har startats om: neutralt, "Det tog för lång tid. Försök igen." Räknaren i P6 har inte ökat: <code>--danger</code>, "Inloggningen stoppades eftersom passkeyn kan vara kopierad. Logga in med en annan passkey, eller be den som kör Maya om en engångskod." Enheten har redan en passkey för kontot (P5): neutralt, "Den här enheten har redan en passkey för kontot. Välj en annan enhet eller en säkerhetsnyckel." Avbruten registrering: neutralt, "Registreringen avbröts. Inget konto har skapats och koden gäller fortfarande.", på <code>/konto</code> "Ingen passkey lades till." Övrigt: <code>--danger</code>, "Det gick inte att skapa en passkey på den här enheten. Försök igen eller använd en annan enhet."</td></tr>
+          <tr><td class="id">W17</td><td>En inloggad användare som öppnar <code>/logga-in</code> leds till <code>next</code> eller <code>/</code>. Finns ingen användare leder <code>/logga-in</code> till <code>/skapa-konto</code>, som visar "Maya har inget konto ännu. Engångskoden för det första kontot står i terminalen där servern startades."</td></tr>
+          <tr><td class="id">W18</td><td>Svarar en server function <code>401</code> leder webbläsaren till <code>/logga-in?next=&lt;aktuell sökväg&gt;</code>, där <code>.m-notice</code> visar "Du har loggats ut. Logga in igen för att fortsätta." Byte mellan sidor sker i webbläsaren och når därför inte S11.</td></tr>
+          <tr><td class="id">W19</td><td>För en inloggad användare har toppmenyn länken "Systemstatus" till vänster, med <code>aria-current="page"</code> på den aktiva sidan. Till höger står textknappen "Logga ut" och kontoknappen <code>.m-avatar</code> med användarens initialer, som är en länk till <code>/konto</code> med <code>aria-label="Konto, &lt;namn&gt;"</code>. "Logga ut" är en knapp i ett formulär och fungerar före hydration. På <code>/logga-in</code> och <code>/skapa-konto</code> har toppmenyn bara ordmärket.</td></tr>
+          <tr><td class="id">W20</td><td><code>/konto</code> har rubriken "Konto" med dubbellinjen. Namn, e-postadress och när kontot skapades visas som text i ett kort. Under det finns kortet "Passkeys" med knappen "Lägg till passkey" som primärknapp i kortets huvud, och tabellen enligt "Tabell" i <code>komponenter.md</code>: <code>.m-table</code> i <code>.m-card--flush</code> med <code>.m-table-scroll</code> och namnet som <code>&lt;th scope="row"&gt;</code>. Kolumnerna är namn, skapad och senast använd, i svensk tid enligt W7. En passkey som inte har använts visar "Inte använd än". Passkeyn som den aktuella sessionen loggade in med har chipet "Används nu".</td></tr>
+          <tr><td class="id">W21</td><td>"Lägg till passkey" registrerar en ny passkey för den inloggade användaren utan engångskod. Den nya raden syns utan att sidan laddas om, och <code>.m-notice</code> visar "Passkeyn &lt;namn&gt; är tillagd."</td></tr>
+          <tr><td class="id">W22</td><td>Varje rad har knappen "Ta bort" med <code>aria-label="Ta bort passkeyn &lt;namn&gt;"</code>. Den öppnar en dialog enligt "Dialog" i <code>komponenter.md</code> med rubriken "Ta bort passkeyn &lt;namn&gt;?", texten "Du kan inte längre logga in med den, och de sessioner som loggade in med den avslutas. Passkeyn ligger kvar på enheten tills du tar bort den där." och knapparna "Avbryt" (sekundär, har fokus när dialogen öppnas) och "Ta bort passkey" (primär). Efter borttagningen visar <code>.m-notice</code> "Passkeyn &lt;namn&gt; är borttagen." och fokus flyttas till "Lägg till passkey". Har användaren bara en passkey är "Ta bort" inaktiv, och hjälptexten "Lägg till en passkey till innan du tar bort den här." står under tabellen, kopplad med <code>aria-describedby</code>.</td></tr>
+          <tr><td class="id">W23</td><td>Sidorna har titlarna "Logga in – Maya", "Skapa konto – Maya" och "Konto – Maya".</td></tr>
+          <tr><td class="id">W24</td><td><code>/logga-in</code>, <code>/skapa-konto</code> och <code>/konto</code> fungerar ner till 320 px bredd utan att sidan rullar i sidled. Under 480 px får <code>.m-card--form</code> luften <code>--card-padding</code> och sidan marginalen <code>--primitive-space-16</code>. Under 560 px visas tabellen på <code>/konto</code> som rader under varandra: namnet med chipet överst, Skapad och Senast använd under, och "Ta bort" till höger. Kolumnrubrikerna finns kvar för skärmläsare men syns inte. Varianten läggs till under "Tabell" i <code>komponenter.md</code>, så att senare listor kan använda den.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+<h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M5</td><td><code>/mcp</code> är oförändrad och kräver ingen inloggning. Krav M4 i spec 001 gäller fortfarande: inget tool som läser eller ändrar ekonomisk data, eller uppgifter om användare, läggs till innan OAuth2 finns.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av kärnan för engångskoder: en kod skapar ett konto en gång, går ut efter 60 minuter, gäller rätt användare och spärras efter tio fel enligt K7. En ny kod för samma användare gör den gamla ogiltig.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av kärnan för sessioner: en session hittas med sin token, inte med en annan, inte efter att den har gått ut och inte efter utloggning. Databasen innehåller aldrig token i klartext.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av kärnan för användare och passkeys: e-postadressen är unik oavsett skiftläge, en användare kan inte raderas, den sista passkeyn kan inte tas bort, och när en passkey tas bort avslutas sessionerna som loggade in med den, men inte den aktuella. Ett <code>UPDATE</code> av en användares id misslyckas, och en <code>INSERT</code> med en e-postadress som redan finns misslyckas utan att den befintliga raden ändras. Varje händelse i I10 ger en rad i <code>account_event</code>, och den raden går inte att ändra eller radera. Alla nya tabeller är <code>STRICT</code>.</td></tr>
+          <tr><td class="id">Q5</td><td>Test av registrering och inloggning från början till slut mot en authenticator i mjukvara: skapa konto med kod, logga in, lägg till en andra passkey, logga in med den. En inloggning med en räknare som inte har ökat avvisas. Se risk <a href="#r3">R3</a>.</td></tr>
+          <tr><td class="id">Q6</td><td>Test av servern: <code>/</code> utan session ger <code>303</code> till <code>/logga-in?next=%2F</code>, <code>/api/system_status</code> utan session ger <code>401</code>, <code>/healthz</code> och <code>/mcp</code> fungerar utan session, ett <code>POST</code> med främmande <code>Origin</code> ger <code>403</code>, <code>127.0.0.1</code> ger <code>308</code> till <code>localhost</code>, och cookien har attributen i I4 och I5.</td></tr>
+          <tr><td class="id">Q7</td><td>Test av grinden: varje route som routern känner till, utom listan i S10, ger <code>303</code> eller <code>401</code> utan session. Testet går igenom routerns vägar, så att en ny route utan skydd upptäcks.</td></tr>
+          <tr><td class="id">Q8</td><td>Verksamhetstermer skrivs på svenska och tekniska termer på engelska, enligt Q5 i spec 001. Användare, session, passkey och engångskod räknas som tekniska termer i koden, till exempel <code>user_account</code> och <code>registration_code</code>. Gränssnittstexten är svensk.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── Cargo.toml                     <span class="c">nya beroenden: webauthn-rs, webauthn-rs-proto, axum-extra, sha2, rand, uuid</span>
+├── docs/
+│   ├── design-system/
+│   │   └── komponenter.md         <span class="c">"Inloggning med passkey" följer W8, nya sidor, tabell för smal skärm (W24)</span>
+│   └── specs/
+│       └── 002-skisser.html       <span class="c">skisserna från UX-granskningen, se B7</span>
+└── crates/
+    ├── maya-core/
+    │   ├── migrations/
+    │   │   └── 0002_login.sql     <span class="c">user_account, passkey, session, registration_code, account_event</span>
+    │   └── src/
+    │       ├── lib.rs             <span class="c">exporterar auth</span>
+    │       └── auth/              <span class="c">mod.rs, user.rs, passkey.rs, session.rs, registration_code.rs, webauthn.rs</span>
+    ├── maya-app/
+    │   └── src/
+    │       ├── lib.rs             <span class="c">toppmenyn med kontoknapp och "Logga ut", nya routes</span>
+    │       ├── auth.rs            <span class="c">server functions under /api/auth/ och anropen till navigator.credentials</span>
+    │       └── pages/             <span class="c">login.rs, create_account.rs, account.rs</span>
+    └── maya-server/
+        ├── src/
+        │   ├── config.rs          <span class="c">--public-url, underkommandot registration-code</span>
+        │   ├── gate.rs            <span class="c">sessionsgrinden, listan över öppna vägar, Origin och värdnamn</span>
+        │   ├── http.rs            <span class="c">grinden läggs framför routern</span>
+        │   └── main.rs            <span class="c">kod vid första start, rensning av sessioner</span>
+        └── tests/
+            ├── http.rs            <span class="c">utökad enligt Q6</span>
+            ├── gate.rs            <span class="c">Q7</span>
+            └── auth.rs            <span class="c">Q5, med authenticator i mjukvara</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Flagga</th><th>Miljövariabel</th><th>Standard</th><th>Betydelse</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>--public-url</code></td><td class="nowrap"><code>MAYA_PUBLIC_URL</code></td><td class="nowrap"><code>http://localhost:3000</code></td><td>Adressen som användarna öppnar Maya på. Ger RP ID och origin för passkeys. Porten följer <code>--listen</code> om flaggan inte anges. Byts adressen slutar befintliga passkeys att fungera, se risk <a href="#r5">R5</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Flaggorna från steg 1 är oförändrade. Det finns fortfarande ingen konfigurationsfil.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># Utveckling, som förut. Öppna http://localhost:3000, inte 127.0.0.1</span>
+cargo leptos watch
+
+<span class="c"># Engångskod för ett nytt konto</span>
+maya registration-code
+
+<span class="c"># Engångskod som ger en befintlig användare en ny passkey</span>
+maya registration-code --email anna@example.se
+
+<span class="c"># Bakom en proxy med HTTPS</span>
+maya --public-url https://maya.example.se</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium. Andra webbläsare behöver inte provas. En riktig passkey går bra, liksom den virtuella authenticatorn i Chromiums DevTools (fliken WebAuthn). Punkterna 2, 4, 5, 9, 10, 11 och 12 täcks också av automatiska tester.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Ta bort <code>data/</code> och kör <code>cargo leptos watch</code>.</td><td>stderr visar utskriften i K4: länken <code>http://localhost:3000/skapa-konto#&lt;kod&gt;</code>, koden, när den slutar gälla i svensk tid och kommandot för en ny kod.</td></tr>
+          <tr><td class="id">2</td><td>Öppna <code>http://127.0.0.1:3000</code>.</td><td>Webbläsaren hamnar på <code>http://localhost:3000/skapa-konto</code> med texten "Maya har inget konto ännu …", eftersom det inte finns någon användare.</td></tr>
+          <tr><td class="id">3</td><td>Öppna länken från punkt 1. Fyll i namn och e-postadress och klicka "Skapa konto med passkey". Bekräfta i dialogen.</td><td>Koden är ifylld och borta ur adressfältet. Efter dialogen visar <code>/konto</code> "Kontot är skapat och du är inloggad …" och en passkey. Toppmenyn har kontoknappen med initialerna och "Logga ut".</td></tr>
+          <tr><td class="id">4</td><td>Öppna <code>/skapa-konto</code>, skriv samma kod och klicka "Fortsätt".</td><td>"Koden gäller inte …" visas under fältet.</td></tr>
+          <tr><td class="id">5</td><td>Klicka "Logga ut".</td><td><code>/logga-in</code> visar "Du är utloggad." Att öppna <code>/</code> leder tillbaka till <code>/logga-in?next=%2F</code>.</td></tr>
+          <tr><td class="id">6</td><td>Klicka "Logga in med passkey" och avbryt dialogen.</td><td>Medan dialogen är öppen står det "Väntar på passkey …" på knappen. Efteråt visar kortet "Inloggningen avbröts. Inget har ändrats – försök igen när du vill."</td></tr>
+          <tr><td class="id">7</td><td>Klicka "Logga in med passkey" och bekräfta.</td><td>Startsidan visas utan att någon e-postadress har efterfrågats.</td></tr>
+          <tr><td class="id">8</td><td>Öppna <code>/konto</code>, klicka "Lägg till passkey" och bekräfta med en annan authenticator.</td><td>Tabellen har två rader, den första med chipet "Används nu". "Ta bort" går nu att klicka på.</td></tr>
+          <tr><td class="id">9</td><td>Logga in med den andra passkeyn i ett privat fönster. Ta sedan bort den andra passkeyn i det första fönstret och bekräfta i dialogen.</td><td>En rad är kvar, dess "Ta bort" är inaktiv och hjälptexten visas. Det privata fönstret leds till <code>/logga-in</code> vid nästa sidbyte eller klick på "Uppdatera".</td></tr>
+          <tr><td class="id">10</td><td>Kör <code>maya registration-code --email &lt;adressen&gt;</code> medan servern kör. Logga ut, ta bort den återstående authenticatorn och öppna länken som kommandot skrev.</td><td>Kortet har rubriken "Ny passkey" och visar namn och e-postadress. Efter registreringen visar <code>/konto</code> "Passkeyn &lt;namn&gt; är tillagd och du är inloggad."</td></tr>
+          <tr><td class="id">11</td><td>Kör <code>curl -i http://localhost:3000/api/system_status -X POST</code> och <code>curl -i http://localhost:3000/healthz</code>.</td><td>Det första ger <code>401</code>, det andra <code>200</code> som i steg 1.</td></tr>
+          <tr><td class="id">12</td><td>Logga in på startsidan, ta bort sessionens rad ur tabellen <code>session</code> med <code>sqlite3</code> och klicka "Uppdatera".</td><td>Webbläsaren hamnar på <code>/logga-in?next=%2F</code> med "Du har loggats ut. Logga in igen för att fortsätta."</td></tr>
+          <tr><td class="id">13</td><td>Logga in utan "Håll mig inloggad", stäng webbläsaren helt och öppna den igen.</td><td><code>/</code> leder till <code>/logga-in</code>. Med rutan ikryssad är användaren fortfarande inloggad.</td></tr>
+          <tr><td class="id">14</td><td>Gå igenom inloggning, <code>/konto</code> och borttagning av en passkey med bara tangentbordet.</td><td>Allt går att nå med Tab. Enter skickar formulären. Dialogen öppnas med fokus på "Avbryt", Esc stänger den och fokus går tillbaka.</td></tr>
+          <tr><td class="id">15</td><td>Öppna <code>/logga-in</code>, <code>/skapa-konto</code> och <code>/konto</code> med fönsterbredden 360 px.</td><td>Ingen sida rullar i sidled, och "Ta bort" syns på varje rad.</td></tr>
+          <tr><td class="id">16</td><td>Starta servern med <code>--public-url http://192.168.1.10:3000</code>.</td><td>Servern startar inte och säger att passkeys kräver ett värdnamn och HTTPS, eller <code>localhost</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Sju val som specen bygger på och som är dyra att ändra i efterhand. Alla sju beslutades 2026-12-20.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>webauthn-rs för kontrollen av passkeys</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>webauthn-rs 0.6.3 med featuren <code>conditional-ui</code>, i <code>maya-core</code>.</dd>
+        <dt>Bortvalt</dt><dd>passkey-rs från 1Password, eller en egen kontroll ovanpå RustCrypto.</dd>
+        <dt>Varför</dt><dd>Det mest använda serverbiblioteket i Rust, granskat av SUSE och använt i Kanidm. Sedan 0.6 bygger det på RustCrypto och kräver inte OpenSSL, så programmet förblir en fil utan systemberoenden.</dd>
+        <dt>Kostnad</dt><dd>Biblioteket bestämmer formatet på den sparade passkeyn. Byts det senare måste sparade passkeys översättas eller registreras om. <code>conditional-ui</code> räknas som förhandsversion, se risk <a href="#r1">R1</a>.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>Inloggning utan att skriva e-postadress</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Passkeys registreras som discoverable credentials. Inloggningen är en enda knapp, och webbläsaren visar vilka konton som finns.</dd>
+        <dt>Bortvalt</dt><dd>Användaren skriver först sin e-postadress, och servern frågar efter just den användarens passkeys.</dd>
+        <dt>Varför</dt><dd>Ett steg mindre, och sidan avslöjar inte vilka e-postadresser som har konto. Alla stora plattformar skapar discoverable passkeys i dag.</dd>
+        <dt>Kostnad</dt><dd>Äldre säkerhetsnycklar med lite minne kan inte spara discoverable credentials och fungerar inte.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>Konton skapas bara med en engångskod från servern</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Det första kontot skapas med en kod som skrivs på stderr vid första start. Fler konton, och en ny passkey till den som förlorat sina, kräver en kod från <code>maya registration-code</code>.</dd>
+        <dt>Bortvalt</dt><dd>Den första besökaren skapar kontot utan kod, och fler användare bjuds in från webben.</dd>
+        <dt>Varför</dt><dd>En nyinstallerad server bakom en proxy kan inte kapas av den som hinner först. Samma mekanism löser det första kontot, nya användare och återställning, utan e-post.</dd>
+        <dt>Kostnad</dt><dd>Att lägga till en användare kräver tillgång till servern. Inbjudan från webben kommer med roller i ett senare steg. Länken under inloggningskortet får en annan text än i designsystemet, som uppdateras.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>Sessioner i databasen med en slumpad token i cookien</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Cookien innehåller en slumpad token. Databasen har dess hash, användaren, passkeyn och när sessionen upphör.</dd>
+        <dt>Bortvalt</dt><dd>En signerad cookie med användaren och utgångstiden, utan något sparat på servern.</dd>
+        <dt>Varför</dt><dd>En session kan avslutas på riktigt: utloggning gäller direkt, och sessionerna för en borttagen passkey avslutas enligt P8. Det behövs ingen hemlig signeringsnyckel.</dd>
+        <dt>Kostnad</dt><dd>En databasläsning per anrop, från read-poolen. SQLite i samma process gör den billig.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>E-postadressen identifierar användaren</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>E-postadressen är unik och visas i passkey-dialogen. Maya skickar ingen e-post till den.</dd>
+        <dt>Bortvalt</dt><dd>Ett användarnamn som användaren väljer själv.</dd>
+        <dt>Varför</dt><dd>Alla har en e-postadress och kommer ihåg den. Den behövs ändå när Maya senare kan bjuda in eller skicka påminnelser.</dd>
+        <dt>Kostnad</dt><dd>E-postadressen är en personuppgift och lagras i passkeyn på användarens enhet. Den kan inte ändras i det här steget.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>Sidan Konto med flera passkeys per användare</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Användaren kan ha flera passkeys och lägger till och tar bort dem på <code>/konto</code>. Den sista kan inte tas bort.</dd>
+        <dt>Bortvalt</dt><dd>En passkey per användare, där en ny alltid kräver en engångskod.</dd>
+        <dt>Varför</dt><dd>En passkey på en enda enhet är en enda felpunkt. Med en reserv behöver användaren inte be om en kod när datorn byts.</dd>
+        <dt>Kostnad</dt><dd>En sida till med tabell, dialog och två server functions, och fler tester.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b7">
+      <span class="id">B7</span><div class="decision__head"><h3>Länk med koden som landar på sidan Konto (skiss B)</h3><span class="chip chip--success">Beslutat 2026-12-20</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Alternativ B i <a href="002-skisser.html">skissfilen</a>. Terminalen skriver en länk med koden efter <code>#</code>, sidan fyller i koden och visar formuläret direkt, och efter registreringen hamnar användaren på <code>/konto</code>, som bekräftar och föreslår en passkey till.</dd>
+        <dt>Bortvalt</dt><dd>A · stegvis i inloggningskortet, C · guide i fyra steg, D · två ingångar och E · två kolumner med förklaring.</dd>
+        <dt>Varför</dt><dd>Minst att skriva av och minst att bygga utöver A. Flödet håller sig till inloggningskortet och befintliga komponenter, och rådet om en reservpasskey hamnar där knappen finns.</dd>
+        <dt>Kostnad</dt><dd>Koden står i webbläsarens historik tills den är använd eller har gått ut. Den når aldrig servern eller loggen.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>Discoverable credentials i webauthn-rs.</strong> Inloggning utan e-postadress finns bara med featuren <code>conditional-ui</code>, och det är inte kontrollerat att <code>start_passkey_registration</code> begär resident key <code>required</code>. Det prövas först i implementationen genom att läsa källkoden och registrera med Chromiums virtuella authenticator. Begär biblioteket inte resident key sätts fältet i svaret innan det skickas till webbläsaren. Går det inte alls tas beslut <a href="#b2">B2</a> upp igen, med det bortvalda alternativet att e-postadressen skrivs först.</td></tr>
+          <tr id="r2"><td class="id">R2</td><td><strong>Ny version av webauthn-rs.</strong> 0.6.3 är tio dagar gammal, och övergången till RustCrypto skedde i 0.6. API:t läses i aktuell dokumentation innan koden skrivs. Detaljer i P1, P6 och I1 kan behöva formuleras om, men inte innebörden.</td></tr>
+          <tr id="r3"><td class="id">R3</td><td><strong>Authenticator i mjukvara för testerna.</strong> Det är inte verifierat vilken crate som fungerar utan OpenSSL och med webauthn-rs 0.6: <code>webauthn-authenticator-rs</code> eller <code>passkey-authenticator</code>. Det prövas först i implementationen. Fungerar ingen körs Q5 i stället i Chromium med en virtuell authenticator genom DevTools-protokollet, som ett test som hoppas över när Chromium saknas.</td></tr>
+          <tr id="r4"><td class="id">R4</td><td><strong>WASM-bindningarna.</strong> Det är inte provat att featuren <code>wasm</code> i webauthn-rs-proto 0.6.3 bygger mot web-sys 0.3.107. Går det inte görs översättningen i <code>maya-app</code> med <code>serde-wasm-bindgen</code>.</td></tr>
+          <tr id="r5"><td class="id">R5</td><td><strong>Byte av offentlig adress.</strong> En passkey är bunden till sitt RP ID. Flyttas Maya från <code>localhost</code> till ett eget domännamn fungerar ingen befintlig passkey. Det är en egenskap hos WebAuthn och går inte att undvika. Vägen ut är en engångskod per användare enligt K5, och det står i hjälptexten till <code>--public-url</code>.</td></tr>
+          <tr id="r6"><td class="id">R6</td><td><strong>Passkeys och cookies på <code>http://localhost</code>.</strong> Chromium räknar <code>localhost</code> som en säker kontext. Bara Chromium behöver provas.</td></tr>
+          <tr id="r7"><td class="id">R7</td><td><strong>Grinden och Leptos.</strong> Det är inte provat att en middleware framför <code>leptos_routes</code> kan svara <code>303</code> för sidor och <code>401</code> för server functions utan att hydration eller felhanteringen i Leptos tar skada. Går det inte görs kontrollen i en gemensam layout-komponent och i en hjälpfunktion som varje server function anropar, och Q7 får stå kvar som skyddet mot att någon glöms.</td></tr>
+          <tr id="r8"><td class="id">R8</td><td><strong>Tillstånd i minnet.</strong> En pågående registrering eller inloggning försvinner om servern startas om. Användaren får då försöka igen. Det är godtagbart och kräver ingen åtgärd.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="3">
+      <li><strong>OAuth2 för MCP.</strong> Maya blir sin egen auktoriseringsserver. Användaren loggar in med passkey och godkänner AI-klienten, och <code>/mcp</code> kräver en giltig token. En token leder alltid till en enda användare, så att en ändring via MCP sparas med samma användar-id som i webben.</li>
+      <li><strong>Organisationer.</strong> Företag, räkenskapsår och kontoplan enligt BAS, med en databasfil per organisation. Användare kopplas till organisationer, och inbjudan från webben kan ersätta engångskoden för nya användare. Då kan designsystemets "Ny på Maya?" komma tillbaka. Organisationens databasfil måste själv kunna visa vem en användare var, till exempel med namn och e-postadress bredvid id:t, så att en kopierad eller arkiverad fil går att läsa för sig (BFL 5 kap. 5, 9 och 11 §§, 7 kap. 2 §).</li>
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, lika i webben och via MCP. Varje verifikat pekar på användaren som registrerade det, med <code>user_account.id</code> och tidpunkt, aldrig på en session eller passkey, eftersom de raderna raderas.</li>
+    </ol>
+    <p>Utan bestämd plats i ordningen:</p>
+    <ul>
+      <li>Byta namn på en passkey och visa vad den är. "Firefox på Linux" är missvisande för en säkerhetsnyckel eller en synkad passkey.</li>
+      <li>Ändra namn och e-postadress. Tills dess står en felstavad adress kvar. Ett konto får inte kunna gå över till en annan person, och äldre verifikat ska fortfarande visa vem det var.</li>
+      <li>Inaktivera en användare. Raden står kvar under bevarandetiden enligt A4, och hur länge personuppgifterna sparas prövas mot dataskyddsförordningen.</li>
+      <li>Lista över sessioner och utloggning på andra enheter.</li>
+      <li>Meny för smal skärm. Designsystemets öppna fråga behöver lösas innan toppmenyn får fler länkar.</li>
+      <li>Ett mönster i designsystemet för förstörande handlingar.</li>
+      <li>Samtyckessidan för OAuth2 bygger på inloggningskortet och <code>next</code> och skissas i det steget.</li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>

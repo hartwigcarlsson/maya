@@ -1,0 +1,12 @@
+{
+  "db_name": "SQLite",
+  "query": "INSERT INTO account_event\n             (at, kind, user_id, actor_id, passkey_id, passkey_name, via, registration_code_id)\n         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Right": 8
+    },
+    "nullable": []
+  },
+  "hash": "7ebe97469a6b5f1c63a74b9d83c8d10eb82f667a8fd4a54327770368b73a4724"
+}
