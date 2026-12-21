@@ -292,7 +292,7 @@
 {
   "phase": "done",
   "now": "Klart.",
-  "updated": "2026-12-21 18:54",
+  "updated": "2026-12-21 23:38",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -338,7 +338,8 @@
     "6.2": "done",
     "6.3": "done",
     "6.4": "done",
-    "6.6": "done"
+    "6.6": "done",
+    "6.7": "done"
   },
   "proofs": {
     "P6.1": {
@@ -1136,6 +1137,11 @@
         "ok": true,
         "at": "2026-12-21 17:26",
         "out": "$ grep -c 'Välkomstläge\\|Formulär på egen sida' docs/design-system/komponenter.md\n2\n$ grep -c '`plus`\\|`arrow-left`' docs/design-system/README.md\n2\n$ grep -c 'a.m-button\\|td:last-child:not(\\[data-label\\])' docs/design-system/components.css\n5\n\n61:En knapp som leder till en annan sida är en länk, `\u003ca class=\"m-button ...\">`, och en knapp som gör något på sidan är \n106:| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet, välkomstläget och dialoger. Högst 420 px brett (`--card-w"
+      },
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 23:38",
+        "out": "Körd mot 65de4ba, etapp 4, före etapp 5:\n$ git show 65de4ba:docs/design-system/komponenter.md | grep -c 'Välkomstläge\\|Formulär på egen sida'\n0\n$ git show 65de4ba:docs/design-system/README.md | grep -c '`plus`\\|`arrow-left`'\n0\n$ git show 65de4ba:docs/design-system/components.css | grep -c 'a.m-button\\|td:last-child:not(\\[data-label\\])'\n0"
       }
     }
   },
@@ -1247,6 +1253,12 @@
       "stage": null,
       "kind": "Händelse",
       "text": "Planen är rättad efter avvikelserna: filerna i etapp 1–6 är de som faktiskt ändrades, stegen nämner `run_direct`, `organisation/` och fokus med en frame, och förvillkoren i P5.3, P5.4 och P5.13 säger att testen gick igenom redan före etapp 5. Utdatan i bevisen är oförändrad."
+    },
+    {
+      "at": "2026-12-21 23:38",
+      "stage": 6,
+      "kind": "Avvikelse",
+      "text": "Förvillkoret i P5.10 skrevs inte in före etapp 5. Det är kört i efterhand mot 65de4ba, koden efter etapp 4, och ger 0, 0 och 0 som planen väntade sig. Commit-steget i etapp 6 markerades inte när etappen committades i a25521d. Båda gjorde att etapp 5 och 6 stod som pågående."
     }
   ]
 }
