@@ -290,8 +290,8 @@
 <script type="application/json" id="state">
 {
   "phase": "done",
-  "now": "Steg 002 är byggt.",
-  "updated": "2026-12-21 08:26",
+  "now": "",
+  "updated": "2026-12-21 08:30",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -353,7 +353,8 @@
     "7.2": "done",
     "7.4": "done",
     "7.5": "done",
-    "7.6": "done"
+    "7.6": "done",
+    "7.7": "done"
   },
   "proofs": {
     "P7.1": {
@@ -1316,6 +1317,11 @@
         "ok": true,
         "at": "2026-12-21 00:19",
         "out": "$ grep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'\nfelkod 1\n\nMått i style/main.css utan token (git diff mot etapp 1):\n      4 100%\n      1 100vh\n      3 1px\n      1 200px\n      2 480px\n      1 50%\n\nMått i components.css som etappen lade till:\n      3 1px\n      1 50%\n      1 560px\n\nInline-stil i sidorna:\ncrates/maya-app/src/pages/account.rs:164:                            \u003cth scope=\"col\" style=\"width: 40%\">\"Namn\"\u003c/th>\ncrates/maya-app/src/pages/account.rs:165:                            \u003cth scope=\"col\" style=\"width: 22%\">\"Skapad\"\u003c/th>\ncrates/maya-app/src/pages/account.rs:166:                            \u003cth scope=\"col\" style=\"width: 22%\">\"Senast använd\"\u003c/th>\ncrates/maya-app/src/pages/account.rs:167:                            \u003cth scope=\"col\" style=\"width: 16%\">\n\nBedömning efter genomläsning:\n- Inga färger i koden. Färger och avstånd kommer från tokens, och den nya bredden 420 px är token --card-width-form.\n- Måtten som står kvar är kanter på 1 px och procent, som i resten av components.css, min(200px, 100%) som i statuskortet, 100vh för bokföringslinjerna, och brytpunkterna 480 och 560 px från W24. CSS-variabler går inte att använda i media queries.\n- Kolumnbredderna i procent på första raden följer regeln under \"Tabell\" i komponenter.md.\n- Namnen i koden är engelska (user_account, registration_code, session, Problem, Notice, AuthClient, ceremony). Gränssnittets texter, kommentarer och testernas meddelanden är svenska. Sökvägarna (/logga-in, /skapa-konto, /konto) och frågan ?utloggad är svenska, som i specen."
+      },
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 08:27",
+        "out": "Koden i steg 1 (6e769b7, före etapp 1):\n$ git grep -nE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' 6e769b7 -- 'crates/*.rs' 'style/*.css'\nfelkod 1\nInga nya filer att läsa."
       }
     },
     "P7.4": {
@@ -1323,6 +1329,11 @@
         "ok": true,
         "at": "2026-12-21 08:25",
         "out": "AT3 (skapa konto med passkey), AT7 (logga in) och AT13 (kort och lång session efter omstart) går igenom i Chromium på http://localhost. Cookien sätts utan Secure på http (P5.3). Bara Chromium behöver provas, enligt ditt beslut 2026-12-21."
+      },
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 08:27",
+        "out": "Koden i steg 1 (6e769b7, före etapp 1):\n$ git grep -nE 'maya_session|webauthn|navigator.credentials' 6e769b7 -- crates\nfelkod 1\nDet finns inga passkeys och ingen sessionscookie att pröva på http://localhost."
       }
     }
   },
@@ -1566,6 +1577,24 @@
       "stage": 7,
       "kind": "Händelse",
       "text": "W16 och Q5 i specen säger nu \"inte har ökat\" om räknaren, som P6. Det rättar avvikelsen som loggades för P6."
+    },
+    {
+      "at": "2026-12-21 08:27",
+      "stage": 7,
+      "kind": "Avvikelse",
+      "text": "Förvillkoren för P7.3 och P7.4 saknades, så etapp 7 stod kvar som pågående fast planen var satt som klar. De är nu tagna mot koden i steg 1 (6e769b7) med git grep."
+    },
+    {
+      "at": "2026-12-21 08:30",
+      "stage": 7,
+      "kind": "Händelse",
+      "text": "Commit-steget 7.7 var inte markerat, så etapp 7 stod som pågående. Det är nu klart. Besluten om Firefox och AT13 och fyndet om AT13 har fått de senare besluten tillagda."
+    },
+    {
+      "at": "2026-12-21 08:30",
+      "stage": 7,
+      "kind": "Commit",
+      "text": "Plan 002 färdigställd (committen som innehåller den här posten)"
     }
   ]
 }
@@ -1600,7 +1629,7 @@ const FINDINGS = [
   ['W8', 'lucide-leptos 3.63 har ingen ikon `Fingerprint`. Lucide har bytt namn på den till `fingerprint-pattern`, och komponenten `FingerprintPattern` kräver featuren `security`.', 'Featuren slås på. Namnet rättas i designsystemets `README.md` och `komponenter.md`, som ändras ändå enligt W8.'],
   ['Slutprovet', 'Chromium 159, sqlite3 och cargo-leptos 0.3.13 finns. ffmpeg och Firefox saknas. Chromium har en virtuell authenticator genom DevTools-protokollet (`WebAuthn.addVirtualAuthenticator`), men `capture.mjs` kan inte skicka sådana kommandon eller riktiga tangenttryck.', 'Du installerar ffmpeg före etapp 6. Firefox installeras inte, så acceptanstestet görs bara i Chromium. `capture.mjs` får stegen `cdp:` och `key:` i etapp 6.'],
   ['Avsnitt 5', 'Specen har `auth.rs` i maya-app. Webbläsarens anrop, server functions, clienten för 401 och meddelandena blir för mycket för en fil.', 'maya-app får katalogen `auth/` med `mod.rs`, `browser.rs`, `client.rs` och `messages.rs`. Innehållet är detsamma som specen säger.'],
-  ['AT13', 'Chromium och Firefox sparar sessionscookies när de startas om med "Fortsätt där du slutade". Att stänga webbläsaren helt säger då inget om cookien.', 'Cookiens attribut bevisas automatiskt i P5.3. Själva omstarten gör du i din vanliga webbläsare.'],
+  ['AT13', 'Chromium och Firefox sparar sessionscookies när de startas om med "Fortsätt där du slutade". Att stänga webbläsaren helt säger då inget om cookien.', 'Cookiens attribut bevisas automatiskt i P5.3. Omstarten görs av `tests/browser/session.test.mjs`, i headless Chromium utan återställning av sessionen.'],
 ];
 
 // Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
@@ -1609,10 +1638,10 @@ const QUESTIONS = [];
 // Beslutade 2026-12-20: [fråga, beslut, innebörd]
 const DECISIONS = [
   ['Var hamnar commits?', 'En egen gren, `steg-002-inloggning-med-passkeys`', 'En commit per etapp i grenen, som utgår från den lokala main. Ingen push. Steget når main genom en pull request när du ber om det, eftersom main kräver grön CI.'],
-  ['Får ffmpeg och Firefox installeras?', 'Bara ffmpeg', 'Du kör `sudo pacman -S ffmpeg` innan etapp 6, där den första filmen tas. Acceptanstestet görs bara i Chromium, och Firefox står som inte provad i slutrapporten.'],
+  ['Får ffmpeg och Firefox installeras?', 'Bara ffmpeg', 'Du kör `sudo pacman -S ffmpeg` innan etapp 6, där den första filmen tas. Acceptanstestet görs bara i Chromium. Ändrat 2026-12-21: bara Chromium behöver provas, så Firefox står inte som en begränsning.'],
   ['Hur styrs Chromiums virtuella authenticator i proven?', 'Två nya steg i `capture.mjs`: `cdp:` och `key:`', 'Ändringen ligger i skillen och committas med etapp 6.'],
-  ['Vem gör AT13?', 'Du, i din vanliga webbläsare', 'Claude bevisar cookiens attribut och sessionens livslängd automatiskt i P5.3. Du gör omstarten och säger vad du ser, och svaret skrivs in i planen.'],
-  ['Ska slutproven sparas som regressionstester?', 'Ja, med ett webbläsartest som körs i CI', 'Beslutat under bygget, efter etapp 5. Acceptanstesten som syns i webbläsaren blir tester i `tests/browser/` som körs med `node --test` mot Chromium och dess virtuella authenticator, utan npm-paket. Ett nytt jobb i CI bygger med cargo-leptos och kör dem. De som syns i svar och loggar finns redan som tester i `crates/maya-server/tests`. AT13 förblir manuellt, eftersom det kräver en omstart av en riktig webbläsare. CI på grenen syns först när grenen pushas.'],
+  ['Vem gör AT13?', 'Du, i din vanliga webbläsare', 'Claude bevisar cookiens attribut och sessionens livslängd automatiskt i P5.3. Du gör omstarten och säger vad du ser, och svaret skrivs in i planen. Ändrat 2026-12-21: på din begäran görs AT13 i stället av `tests/browser/session.test.mjs`.'],
+  ['Ska slutproven sparas som regressionstester?', 'Ja, med ett webbläsartest som körs i CI', 'Beslutat under bygget, efter etapp 5. Acceptanstesten som syns i webbläsaren blir tester i `tests/browser/` som körs med `node --test` mot Chromium och dess virtuella authenticator, utan npm-paket. Ett nytt jobb i CI bygger med cargo-leptos och kör dem. De som syns i svar och loggar finns redan som tester i `crates/maya-server/tests`. AT13 kom till senare, i `tests/browser/session.test.mjs`. CI på grenen syns först när grenen pushas.'],
   ['Får krav P6 i specen säga "inte har ökat"?', 'Ja, rätta specen i slutprovet', 'P6 får beskriva det som webauthn-rs gör: en räknare som står still avvisas också, utom när den är 0.'],
 ];
 
