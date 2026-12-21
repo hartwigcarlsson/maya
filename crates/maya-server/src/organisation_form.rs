@@ -8,14 +8,15 @@ use axum::{
     Form,
     body::Body,
     extract::{Request, State},
-    http::request::Parts,
+    http::{StatusCode, header, request::Parts},
     response::{IntoResponse, Response},
 };
 use leptos::prelude::*;
 use maya_app::{
-    organisation::{PostedForm, empty_fields},
+    organisation::{Outcome, PostedForm, notice_cookie, register},
     shell,
 };
+use maya_core::auth::Session;
 use serde::Deserialize;
 
 use crate::http::Pages;
@@ -28,18 +29,39 @@ pub struct Fields {
     namn: String,
 }
 
-/// `POST /foretag/nytt`.
-pub async fn post_new(
+/// `POST /foretag/nytt` och `POST /foretag`, i välkomstläget. Efter en lyckad registrering
+/// leder svaret till företagets sida, annars renderas samma sida med felen och värdena.
+pub async fn post(
     State(pages): State<Pages>,
     parts: Parts,
     Form(fields): Form<Fields>,
 ) -> Response {
-    let errors = empty_fields(&fields.organisationsnummer, &fields.namn);
+    // Grinden släpper inte igenom ett POST hit utan session.
+    let Some(user) = parts
+        .extensions
+        .get::<Session>()
+        .map(|session| session.user.id)
+    else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    let (errors, failed) =
+        match register(pages.db(), user, &fields.organisationsnummer, &fields.namn).await {
+            Outcome::Registered(id) => {
+                return Response::builder()
+                    .status(StatusCode::SEE_OTHER)
+                    .header(header::LOCATION, format!("/foretag/{id}"))
+                    .header(header::SET_COOKIE, notice_cookie(Some(&id), pages.secure()))
+                    .body(Body::empty())
+                    .expect("svaret är giltigt");
+            }
+            Outcome::Invalid(errors) => (errors, false),
+            Outcome::Failed => (Default::default(), true),
+        };
     let posted = PostedForm {
         organisationsnummer: fields.organisationsnummer,
         namn: fields.namn,
         errors,
-        failed: false,
+        failed,
     };
     render(pages, parts, posted).await
 }

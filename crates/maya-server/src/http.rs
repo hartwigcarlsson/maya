@@ -46,6 +46,15 @@ pub struct Pages {
 }
 
 impl Pages {
+    pub fn db(&self) -> &Database {
+        &self.db
+    }
+
+    /// Om webbläsaren når Maya med https, så att cookies får `Secure`.
+    pub fn secure(&self) -> bool {
+        self.public_url.scheme() == "https"
+    }
+
     pub fn provide(&self) {
         provide_context(self.db.clone());
         provide_context(self.auth.clone());
@@ -86,7 +95,8 @@ pub fn router(
         .route("/healthz", get(healthz))
         .route_service("/mcp", mcp)
         // Formulären utan JavaScript. Leptos lägger till GET för samma sökvägar.
-        .route("/foretag/nytt", post(organisation_form::post_new))
+        .route("/foretag", post(organisation_form::post))
+        .route("/foretag/nytt", post(organisation_form::post))
         .leptos_routes_with_context(
             &state,
             generate_route_list(App),

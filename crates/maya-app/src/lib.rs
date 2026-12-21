@@ -19,7 +19,8 @@ use leptos_router::{
     path,
 };
 use pages::{
-    AccountPage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage, StatusPage,
+    AccountPage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage, OrganisationPage,
+    OrganisationsPage, StatusPage,
 };
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
@@ -59,9 +60,15 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/logga-in") view=LoginPage />
                     <Route path=path!("/skapa-konto") view=CreateAccountPage ssr=SsrMode::Async />
                     <Route path=path!("/konto") view=AccountPage ssr=SsrMode::Async />
+                    <Route path=path!("/foretag") view=OrganisationsPage ssr=SsrMode::Async />
                     <Route
                         path=path!("/foretag/nytt")
                         view=NewOrganisationPage
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id")
+                        view=OrganisationPage
                         ssr=SsrMode::Async
                     />
                 </Routes>

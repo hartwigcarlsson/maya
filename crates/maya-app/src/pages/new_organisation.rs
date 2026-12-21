@@ -11,15 +11,23 @@ use crate::{
 /// Svarar servern med ett annat fel än fälten (krav W33).
 pub const FAILED: &str = "Företaget gick inte att registrera. Försök igen.";
 
+/// Formuläret som skickades utan JavaScript, om sidan är svaret på ett POST. Följer med i
+/// datan för hydrering, så att sidan inte tappar felen och värdena när den tas över i
+/// webbläsaren (krav W34).
+pub fn posted() -> Option<PostedForm> {
+    SharedValue::new(posted_form).into_inner()
+}
+
 /// `/foretag/nytt` (krav W29).
 #[component]
 pub fn NewOrganisationPage() -> impl IntoView {
+    let posted = posted();
     view! {
         <Title text="Registrera företag – Maya" />
         <h1 class="m-heading-page">"Registrera företag"</h1>
         <div class="m-rule-double" aria-hidden="true"></div>
         <section class="m-card app-org-card" aria-label="Företagets uppgifter">
-            <RegistrationForm action="/foretag/nytt" welcome=false />
+            <RegistrationForm action="/foretag/nytt" welcome=false posted />
         </section>
     }
 }
@@ -27,12 +35,12 @@ pub fn NewOrganisationPage() -> impl IntoView {
 /// Formuläret för ett nytt företag, på `/foretag/nytt` och i välkomstläget på `/foretag`
 /// (krav W28–W34 och W39). Utan JavaScript skickas det som ett vanligt POST till `action`.
 #[component]
-pub fn RegistrationForm(action: &'static str, welcome: bool) -> impl IntoView {
-    // Felen och värdena från ett POST utan JavaScript följer med i datan för hydrering, så att
-    // sidan inte tappar dem när den tas över i webbläsaren.
-    let posted: PostedForm = SharedValue::new(posted_form)
-        .into_inner()
-        .unwrap_or_default();
+pub fn RegistrationForm(
+    action: &'static str,
+    welcome: bool,
+    posted: Option<PostedForm>,
+) -> impl IntoView {
+    let posted = posted.unwrap_or_default();
     let errors = RwSignal::new(posted.errors.clone());
     let notice = RwSignal::new(posted.failed.then(|| Notice::danger(FAILED)));
     let first = posted.errors.first_field().unwrap_or(NUMBER_FIELD);

@@ -291,8 +291,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Committar etapp 3.",
-  "updated": "2026-12-21 17:07",
+  "now": "Committar etapp 4.",
+  "updated": "2026-12-21 17:13",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -315,7 +315,15 @@
     "3.4": "done",
     "3.5": "done",
     "3.6": "done",
-    "3.7": "done"
+    "3.7": "done",
+    "4.1": "done",
+    "4.2": "done",
+    "4.3": "done",
+    "4.4": "done",
+    "4.5": "done",
+    "4.6": "done",
+    "4.7": "done",
+    "4.8": "done"
   },
   "proofs": {
     "P6.1": {
@@ -738,6 +746,114 @@
         "at": "2026-12-21 17:07",
         "out": "test db::tests::start_runs_new_org_migrations ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s\ntest changed_org_migration_stops_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.04s"
       }
+    },
+    "P4.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'pages_without_session' (987819) panicked at crates/maya-server/tests/organisation.rs:353:9:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test pages_without_session ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.03s\ntest every_route_is_gated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s"
+      }
+    },
+    "P4.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'list_shows_own_organisations' (987814) panicked at crates/maya-server/tests/organisation.rs:414:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test list_shows_own_organisations ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s"
+      }
+    },
+    "P4.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'unknown_organisation_is_404' (987840) panicked at crates/maya-server/tests/organisation.rs:314:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test unknown_organisation_is_404 ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.05s"
+      }
+    },
+    "P4.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'post_registers' (987821) panicked at crates/maya-server/tests/organisation.rs:478:9:\nthread 'post_registers_with_secure_cookie' (987829) panicked at crates/maya-server/tests/organisation.rs:549:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test post_registers_with_secure_cookie ... ok\ntest post_registers ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.06s"
+      }
+    },
+    "P4.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'post_errors' (987820) panicked at crates/maya-server/tests/organisation.rs:314:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test post_errors ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.10s"
+      }
+    },
+    "P4.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'notice_only_for_its_organisation' (987817) panicked at crates/maya-server/tests/organisation.rs:314:5:\nthread 'register_server_function' (987832) panicked at crates/maya-server/tests/organisation.rs:731:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test notice_only_for_its_organisation ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s\ntest register_server_function ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.04s"
+      }
+    },
+    "P4.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'registration_is_logged' (987837) panicked at crates/maya-server/tests/organisation.rs:314:5:\ntest result: FAILED. 7 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test registration_is_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.04s"
+      }
+    },
+    "P4.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "thread 'time::tests::day_is_the_swedish_day' (988833) panicked at crates/maya-app/src/time.rs:8:5:\ntest result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test time::tests::day_is_the_swedish_day ... ok\ntest time::tests::stockholm_time_follows_daylight_saving ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s"
+      }
+    },
+    "P4.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-21 17:10",
+        "out": "test origin_check_covers_a_foreign_host_header ... ok\ntest client_connects ... ok\ntest only_system_status_is_exposed ... ok\ntest client_connects_without_session ... ok\ntest origin_must_be_the_servers_own ... ok\ntest system_status_tool_hides_the_cause_of_an_error ... ok\ntest system_status_tool_matches_the_database ... ok\ntest shutdown_closes_mcp_sessions ... ok\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n$ cargo tree -p maya-core -e normal | grep -cE ' (axum|leptos|server_fn) v'\n0"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-21 17:13",
+        "out": "test origin_check_covers_a_foreign_host_header ... ok\ntest client_connects ... ok\ntest only_system_status_is_exposed ... ok\ntest client_connects_without_session ... ok\ntest system_status_tool_hides_the_cause_of_an_error ... ok\ntest origin_must_be_the_servers_own ... ok\ntest system_status_tool_matches_the_database ... ok\ntest shutdown_closes_mcp_sessions ... ok\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n$ cargo tree -p maya-core -e normal | grep -cE ' (axum|leptos|server_fn) v'\n0"
+      }
     }
   },
   "log": [
@@ -800,6 +916,12 @@
       "stage": 3,
       "kind": "Avvikelse",
       "text": "Företagets fil migreras med `Migrator::run_direct` i stället för `run`. Med `run` blir registreringens future inte `Send` (\"implementation of `Acquire` is not general enough\"), och då går den inte att köra från en server function eller en axum-handler. `run_direct` är publik men `doc(hidden)` i sqlx 0.9.1, och sqlx har den just för det felet. Den gör samma kontroller av ändrade migrationer."
+    },
+    {
+      "at": "2026-12-21 17:13",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "`maya-app/src/organisation.rs` blev `maya-app/src/organisation/mod.rs` med serverdelen i `organisation/server.rs`, som `auth/`. `tests/common/mod.rs` får `session_for`, en session för en andra användare. Två nya tester utöver planen: `post_registers_with_secure_cookie` och `register_server_function`, som prövar registreringen med JavaScript över `/api/`. P4.3 jämför kropparna utan den `nonce` som varje svar får slumpad."
     }
   ]
 }

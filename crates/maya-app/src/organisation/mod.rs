@@ -1,6 +1,13 @@
-//! Företagen i webben: formulärets fält, fel och värden.
+//! Företagen i webben: formulärets fält, fel och värden, och server functions för listan,
+//! företagets sida och registreringen.
 
+use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
+
+#[cfg(feature = "ssr")]
+mod server;
+#[cfg(feature = "ssr")]
+pub use server::{NOTICE_COOKIE, Outcome, notice_cookie, register};
 
 /// Fältens namn i formuläret, som också är nycklarna i ett POST utan JavaScript.
 pub const NUMBER_FIELD: &str = "organisationsnummer";
@@ -105,13 +112,55 @@ pub fn posted_form() -> Option<PostedForm> {
     }
 }
 
-/// Fälten som är tomma, tills kärnan kontrollerar resten.
-pub fn empty_fields(organisationsnummer: &str, namn: &str) -> FormErrors {
-    FormErrors {
-        number: organisationsnummer
-            .trim()
-            .is_empty()
-            .then_some(NumberError::Missing),
-        name: namn.trim().is_empty().then_some(NameError::Missing),
-    }
+/// Ett företag i listan på `/foretag` (krav W27).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OrganisationRow {
+    pub id: String,
+    pub name: String,
+    /// Som `556677-8899`.
+    pub organisationsnummer: String,
+    /// Dagen i svensk tid, som `2026-12-21`.
+    pub registered_on: String,
+}
+
+/// Företagets sida (krav W36).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OrganisationView {
+    pub id: String,
+    pub name: String,
+    pub organisationsnummer: String,
+    /// I svensk tid, som `2026-12-21 14:32`.
+    pub registered_at: String,
+    pub registered_by: String,
+    /// Företaget registrerades just nu, och sidan visar beskedet (krav W35).
+    pub just_registered: bool,
+}
+
+/// Svaret på en registrering med JavaScript.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Registration {
+    Registered { id: String },
+    Invalid(FormErrors),
+}
+
+/// Användarens företag, sorterade efter namn.
+#[server(prefix = "/api", endpoint = "organisations", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn organisations() -> Result<Vec<OrganisationRow>, ServerFnError> {
+    server::organisations().await
+}
+
+/// Ett företag som användaren är kopplad till. `None` om det inte finns, inte är användarens
+/// eller om `id` inte är ett NanoID, så att de tre fallen ser likadana ut (krav S17).
+#[server(prefix = "/api", endpoint = "organisation", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn organisation(id: String) -> Result<Option<OrganisationView>, ServerFnError> {
+    server::organisation(id).await
+}
+
+/// Registrerar ett företag från formuläret med JavaScript.
+#[server(prefix = "/api", endpoint = "register_organisation", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn register_organisation(
+    organisationsnummer: String,
+    namn: String,
+) -> Result<Registration, ServerFnError> {
+    server::register_organisation(organisationsnummer, namn).await
 }

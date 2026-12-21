@@ -13,7 +13,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use common::{Server, client_with, create_session, maya, session};
+use common::{Server, client_with, create_session, maya, session, session_for};
+use leptos::server_fn::axum::server_fn_paths;
 use leptos_axum::generate_route_list;
 use maya_app::App;
 use reqwest::{StatusCode, header};
@@ -285,4 +286,505 @@ async fn changed_org_migration_stops_start() {
     assert_eq!(code, Some(1), "{log}");
     assert!(log.contains(&format!("org/{a}.db")), "{log}");
     assert!(log.contains("migration 1 "), "{log}");
+}
+
+/// En GET med sessionen och eventuellt cookien för beskedet efter registreringen.
+async fn get(server: &Server, token: &str, notice: Option<&str>, path: &str) -> reqwest::Response {
+    let mut cookie = format!("maya_session={token}");
+    if let Some(id) = notice {
+        cookie.push_str(&format!("; maya_registrerat={id}"));
+    }
+    client_with(None)
+        .get(server.url(path))
+        .header(header::COOKIE, cookie)
+        .send()
+        .await
+        .unwrap()
+}
+
+/// Registrerar ett företag med ett formulär utan JavaScript och svarar med dess id.
+async fn register(server: &Server, token: &str, number: &str, name: &str) -> String {
+    let response = post_form(
+        server,
+        Some(token),
+        "/foretag/nytt",
+        &[("organisationsnummer", number), ("namn", name)],
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    response.headers()[header::LOCATION]
+        .to_str()
+        .unwrap()
+        .strip_prefix("/foretag/")
+        .unwrap()
+        .to_owned()
+}
+
+fn set_cookies(response: &reqwest::Response) -> Vec<String> {
+    response
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .map(|value| value.to_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Sidan utan den nonce som varje svar får slumpad, så att två svar går att jämföra.
+fn without_nonce(html: &str) -> String {
+    let mut out = String::new();
+    let mut rest = html;
+    while let Some(at) = ["nonce=\"", "crossorigin=\""]
+        .iter()
+        .filter_map(|key| rest.find(key).map(|at| at + key.len()))
+        .min()
+    {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        rest = &rest[rest.find('"').unwrap()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Dagen i dag i svensk tid, som `2026-12-21`.
+fn today() -> String {
+    let output = std::process::Command::new("date")
+        .env("TZ", "Europe/Stockholm")
+        .arg("+%F")
+        .output()
+        .unwrap();
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+async fn count(server: &Server, table: &'static str) -> i64 {
+    common::count(server.data_dir.path(), table).await
+}
+
+#[tokio::test]
+async fn pages_without_session() {
+    let pages: Vec<String> = generate_route_list(App)
+        .iter()
+        .map(|route| route.path().to_owned())
+        .collect();
+    for page in ["/foretag", "/foretag/nytt", "/foretag/{id}"] {
+        assert!(pages.contains(&page.to_owned()), "{page}: {pages:?}");
+    }
+    let functions: Vec<&str> = server_fn_paths().map(|(path, _)| path).collect();
+    for function in [
+        "/api/organisations",
+        "/api/organisation",
+        "/api/register_organisation",
+    ] {
+        assert!(functions.contains(&function), "{function}: {functions:?}");
+    }
+
+    let server = Server::start();
+    let client = client_with(None);
+    for (path, next) in [
+        ("/foretag", "%2Fforetag"),
+        ("/foretag/nytt", "%2Fforetag%2Fnytt"),
+        (
+            "/foretag/V1StGXR8_Z5jdHi6B-myT",
+            "%2Fforetag%2FV1StGXR8_Z5jdHi6B-myT",
+        ),
+    ] {
+        let response = client.get(server.url(path)).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        assert_eq!(
+            response.headers()[header::LOCATION],
+            format!("/logga-in?next={next}").as_str()
+        );
+    }
+    let response = post_form(&server, None, "/foretag", &[]).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        response.headers()[header::LOCATION],
+        "/logga-in?next=%2Fforetag"
+    );
+    for function in [
+        "/api/organisations",
+        "/api/organisation",
+        "/api/register_organisation",
+    ] {
+        let status = client
+            .post(server.url(function))
+            .header(header::ORIGIN, server.url(""))
+            .send()
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{function}");
+    }
+}
+
+#[tokio::test]
+async fn list_shows_own_organisations() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let other = session_for(&server, 2).await;
+
+    let html = get(&server, &token, None, "/foretag")
+        .await
+        .text()
+        .await
+        .unwrap();
+    assert!(html.contains("Ditt första företag"), "{html}");
+    assert!(html.contains("action=\"/foretag\""), "{html}");
+
+    register(&server, &token, "556677-8899", "Ödla AB").await;
+    register(&server, &token, "556000-0100", "Alfa AB").await;
+    register(&server, &other, "802479-1231", "Annans förening").await;
+
+    let response = get(&server, &token, None, "/foretag").await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = response.text().await.unwrap();
+    assert!(!html.contains("Ditt första företag"), "{html}");
+    assert!(!html.contains("Annans förening"), "{html}");
+    let (alfa, odla) = (html.find("Alfa AB").unwrap(), html.find("Ödla AB").unwrap());
+    assert!(alfa < odla, "{html}");
+    assert!(
+        html.contains("556677-8899") && html.contains("556000-0100"),
+        "{html}"
+    );
+    assert!(html.contains(&today()), "{html}");
+}
+
+#[tokio::test]
+async fn unknown_organisation_is_404() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let other = session_for(&server, 2).await;
+    let foreign = register(&server, &other, "556677-8899", "Annans AB").await;
+
+    let mut bodies = Vec::new();
+    for path in [
+        format!("/foretag/{foreign}"),
+        "/foretag/V1StGXR8_Z5jdHi6B-myT".to_owned(),
+        "/foretag/abc".to_owned(),
+    ] {
+        let response = get(&server, &token, None, &path).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+        let html = response.text().await.unwrap();
+        assert!(
+            html.contains("<title>Sidan finns inte – Maya</title>"),
+            "{path}: {html}"
+        );
+        assert!(!html.contains("Annans AB"), "{path}: {html}");
+        bodies.push(without_nonce(&html));
+    }
+    assert_eq!(bodies[0], bodies[1]);
+    assert_eq!(bodies[1], bodies[2]);
+}
+
+#[tokio::test]
+async fn post_registers() {
+    let server = Server::start();
+    let token = session(&server).await;
+
+    for (path, number, name) in [
+        ("/foretag/nytt", "556677-8899", "Exempel AB"),
+        ("/foretag", "16 5560000100", "Välkommen AB"),
+    ] {
+        let response = post_form(
+            &server,
+            Some(&token),
+            path,
+            &[("organisationsnummer", number), ("namn", name)],
+        )
+        .await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        let location = response.headers()[header::LOCATION]
+            .to_str()
+            .unwrap()
+            .to_owned();
+        let id = location.strip_prefix("/foretag/").unwrap().to_owned();
+        assert_eq!(id.len(), 21, "{location}");
+        assert_eq!(
+            set_cookies(&response),
+            [format!(
+                "maya_registrerat={id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=60"
+            )]
+        );
+
+        // Beskedet visas en gång, och cookien tas bort i samma svar (krav W35).
+        let response = get(&server, &token, Some(&id), &location).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            set_cookies(&response),
+            ["maya_registrerat=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"]
+        );
+        let html = response.text().await.unwrap();
+        assert!(
+            html.contains(&format!("{name} är registrerat i Maya.")),
+            "{html}"
+        );
+        let html = get(&server, &token, None, &location)
+            .await
+            .text()
+            .await
+            .unwrap();
+        assert!(html.contains(name), "{html}");
+        assert!(!html.contains("är registrerat i Maya."), "{html}");
+    }
+    assert_eq!(count(&server, "organisation").await, 2);
+}
+
+#[tokio::test]
+async fn post_registers_with_secure_cookie() {
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let listen = format!("127.0.0.1:{port}");
+    let server = Server::launch(
+        &[
+            "--listen",
+            &listen,
+            "--public-url",
+            "https://maya.example.se",
+        ],
+        &[],
+        "nås på",
+    );
+    let token = session(&server).await;
+
+    // Som bakom en proxy med HTTPS: anropet går till porten med det offentliga värdnamnet.
+    let response = client_with(Some(&token))
+        .post(format!("http://{listen}/foretag/nytt"))
+        .header(header::HOST, "maya.example.se")
+        .header(header::ORIGIN, "https://maya.example.se")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(form_body(&[
+            ("organisationsnummer", "5566778899"),
+            ("namn", "Exempel AB"),
+        ]))
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let cookies = set_cookies(&response);
+    assert!(cookies[0].ends_with("; Max-Age=60; Secure"), "{cookies:?}");
+}
+
+#[tokio::test]
+async fn post_errors() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let other = session_for(&server, 2).await;
+    let taken = register(&server, &token, "556677-8899", "Exempel AB").await;
+    let too_long = "x".repeat(201);
+
+    let cases: Vec<(&str, &str, &str, Vec<&str>, &str)> = vec![
+        (
+            "",
+            "",
+            &token,
+            vec!["Skriv organisationsnumret.", "Skriv företagets namn."],
+            "organisationsnummer",
+        ),
+        (
+            "55667a-8899",
+            "Nytt AB",
+            &token,
+            vec!["Organisationsnumret ska ha tio siffror, till exempel 556677-8899."],
+            "organisationsnummer",
+        ),
+        (
+            "556677-889",
+            "Nytt AB",
+            &token,
+            vec!["Organisationsnumret ska ha tio siffror, till exempel 556677-8899."],
+            "organisationsnummer",
+        ),
+        (
+            "556677-8898",
+            "Nytt AB",
+            &token,
+            vec![
+                "Organisationsnumret stämmer inte. Kontrollera siffrorna, någon är fel eller har bytt plats.",
+            ],
+            "organisationsnummer",
+        ),
+        (
+            "811218-9876",
+            "Nytt AB",
+            &token,
+            vec![
+                "Numret ser ut som ett personnummer. Enskild firma går inte att registrera i Maya än.",
+            ],
+            "organisationsnummer",
+        ),
+        (
+            "556000-0100",
+            &too_long,
+            &token,
+            vec!["Namnet får ha högst 200 tecken."],
+            "namn",
+        ),
+        (
+            "556677-8899",
+            "Nytt AB",
+            &token,
+            vec![
+                "Organisationsnumret är redan registrerat i Maya.",
+                "Öppna Exempel AB",
+            ],
+            "organisationsnummer",
+        ),
+        (
+            "556677-8899",
+            "Nytt AB",
+            &other,
+            vec![
+                "Organisationsnumret är redan registrerat i Maya av en annan användare. Det går inte att få tillgång till ett företag som någon annan har registrerat än.",
+            ],
+            "organisationsnummer",
+        ),
+    ];
+    for path in ["/foretag/nytt", "/foretag"] {
+        for (number, name, user, messages, focused) in &cases {
+            let response = post_form(
+                &server,
+                Some(user),
+                path,
+                &[("organisationsnummer", number), ("namn", name)],
+            )
+            .await;
+            assert_eq!(response.status(), StatusCode::OK, "{path} {number}");
+            let html = response.text().await.unwrap();
+            for message in messages {
+                assert!(
+                    html.contains(message),
+                    "{path} {number}: {message} saknas i\n{html}"
+                );
+            }
+            assert!(
+                input_tag(&html, "organisationsnummer").contains(&format!("value=\"{number}\"")),
+                "{path} {number}: {html}"
+            );
+            assert!(
+                input_tag(&html, "namn").contains(&format!("value=\"{name}\"")),
+                "{path} {number}: {html}"
+            );
+            assert!(
+                input_tag(&html, focused).contains("autofocus"),
+                "{path} {number}: {html}"
+            );
+            // Välkomstläget, även när användaren redan har ett företag (krav W28).
+            assert_eq!(
+                html.contains("Ditt första företag"),
+                path == "/foretag",
+                "{path}: {html}"
+            );
+            if messages[0].starts_with("Organisationsnumret är redan registrerat i Maya.") {
+                let linked = *user == token.as_str();
+                assert_eq!(
+                    html.contains(&format!("href=\"/foretag/{taken}\"")),
+                    linked,
+                    "{html}"
+                );
+                assert_eq!(html.contains("Exempel AB"), linked, "{html}");
+            }
+        }
+    }
+    assert_eq!(count(&server, "organisation").await, 1);
+}
+
+#[tokio::test]
+async fn notice_only_for_its_organisation() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let a = register(&server, &token, "556677-8899", "Första AB").await;
+    let b = register(&server, &token, "556000-0100", "Andra AB").await;
+
+    // Cookien för A visar inget besked på B:s sida och står kvar.
+    let response = get(&server, &token, Some(&a), &format!("/foretag/{b}")).await;
+    assert!(
+        set_cookies(&response).is_empty(),
+        "{:?}",
+        set_cookies(&response)
+    );
+    let html = response.text().await.unwrap();
+    assert!(!html.contains("är registrerat i Maya."), "{html}");
+
+    // Server function som sidan anropar vid sidbyte i webbläsaren.
+    let response = client_with(None)
+        .post(server.url("/api/organisation"))
+        .header(header::ORIGIN, server.url(""))
+        .header(
+            header::COOKIE,
+            format!("maya_session={token}; maya_registrerat={a}"),
+        )
+        .json(&serde_json::json!({ "id": a }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        set_cookies(&response),
+        ["maya_registrerat=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"]
+    );
+    let view: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(view["name"], "Första AB");
+    assert_eq!(view["just_registered"], true);
+}
+
+#[tokio::test]
+async fn register_server_function() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let call = |number: &'static str| {
+        client_with(None)
+            .post(server.url("/api/register_organisation"))
+            .header(header::ORIGIN, server.url(""))
+            .header(header::COOKIE, format!("maya_session={token}"))
+            .json(&serde_json::json!({ "organisationsnummer": number, "namn": "Exempel AB" }))
+            .send()
+    };
+
+    let response = call("556677-8899").await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let cookies = set_cookies(&response);
+    let registered: serde_json::Value = response.json().await.unwrap();
+    let id = registered["Registered"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        cookies,
+        [format!(
+            "maya_registrerat={id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=60"
+        )]
+    );
+
+    let refused: serde_json::Value = call("556677-8898").await.unwrap().json().await.unwrap();
+    assert_eq!(refused["Invalid"]["number"], "CheckDigit", "{refused}");
+    assert_eq!(count(&server, "organisation").await, 1);
+}
+
+#[tokio::test]
+async fn registration_is_logged() {
+    let mut server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "556677-8899", "Exempel AB").await;
+
+    let line = server.wait_for_log("nytt företag");
+    assert!(
+        line.contains("user_id=1") && line.contains(&format!("organisation_id={id}")),
+        "{line}"
+    );
+
+    let response = post_form(
+        &server,
+        Some(&token),
+        "/foretag/nytt",
+        &[("organisationsnummer", "556677-8899"), ("namn", "Igen AB")],
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let line = server.wait_for_log("organisationsnumret är redan registrerat");
+    assert!(line.contains("user_id=1"), "{line}");
+    let log = server.log();
+    for digits in ["556677", "778899", "5566778899"] {
+        assert!(!log.contains(digits), "{digits} finns i loggen:\n{log}");
+    }
 }

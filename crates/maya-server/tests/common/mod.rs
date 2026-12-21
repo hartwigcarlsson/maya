@@ -188,6 +188,51 @@ pub async fn create_session(data_dir: &Path, expires_at: &str) -> String {
     token
 }
 
+/// En annan användare med id `user`, en passkey och en giltig session. Svarar med cookiens värde.
+pub async fn session_for(server: &Server, user: i64) -> String {
+    use sha2::{Digest, Sha256};
+
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT INTO user_account (id, user_handle, email, name, created_at)
+         VALUES (?, ?, ?, ?, '2026-12-20T12:00:00Z')",
+    )
+    .bind(user)
+    .bind(format!("00000000-0000-4000-8000-{user:012}"))
+    .bind(format!("user{user}@example.se"))
+    .bind(format!("Användare {user}"))
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO passkey (id, user_id, credential_id, data, name, created_at)
+         VALUES (?, ?, ?, '{}', 'Chromium på Linux', '2026-12-20T12:00:00Z')",
+    )
+    .bind(user)
+    .bind(user)
+    .bind(user.to_be_bytes().to_vec())
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let token = format!("test-user-{user}");
+    sqlx::query(
+        "INSERT INTO session (token_hash, user_id, passkey_id, created_at, expires_at)
+         VALUES (?, ?, ?, '2026-12-20T12:00:00Z', '2999-01-01T00:00:00Z')",
+    )
+    .bind(Sha256::digest(token.as_bytes()).to_vec())
+    .bind(user)
+    .bind(user)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+    token
+}
+
 /// En giltig session.
 pub async fn session(server: &Server) -> String {
     create_session(server.data_dir.path(), "2999-01-01T00:00:00Z").await
