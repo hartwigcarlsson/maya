@@ -108,7 +108,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: cargo leptos build --cargo-locked
+      # Webbdelen först och servern sedan. RustEmbed i assets.rs läser varje fil i
+      # target/site när servern kompileras, även i debug, och byggs de samtidigt kan
+      # en fil hinna skrivas om under tiden. --server-only rör inte target/site.
+      - run: cargo leptos build --frontend-only --cargo-locked
+      - run: cargo leptos build --server-only --cargo-locked
       # Acceptanstesten i specerna som syns i webbläsaren, mot Chrome som finns på körarna.
       - name: Kör webbläsartesterna
-        run: node --test 'tests/browser/*.test.mjs'
+        run: node --test --test-timeout=120000 'tests/browser/*.test.mjs'

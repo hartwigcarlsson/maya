@@ -1,6 +1,7 @@
 //! Systemdatabasen `maya.db`: öppning, migrationer och connection pools.
 
 use std::{
+    collections::HashSet,
     fs::{self, File},
     io,
     path::{Path, PathBuf},
@@ -8,10 +9,13 @@ use std::{
 };
 
 use sqlx::{
-    Sqlite, SqlitePool, Transaction,
+    Connection, Sqlite, SqlitePool, Transaction,
     migrate::{MigrateError, Migrator},
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
+use tracing::warn;
+
+use crate::organisation::{self, OrganisationId, Organisationsnummer};
 
 const FILE_NAME: &str = "maya.db";
 const READ_CONNECTIONS: u32 = 4;
@@ -28,6 +32,24 @@ pub enum OpenError {
     ChangedMigration { path: PathBuf, version: i64 },
     #[error("databasen {} går inte att migrera: {source}", path.display())]
     Migrate { path: PathBuf, source: MigrateError },
+}
+
+/// Varför ett registrerat företags fil inte går att använda när servern startar (krav D11 och
+/// D15). Meddelandet namnger filen.
+#[derive(Debug, thiserror::Error)]
+pub enum OrganisationFileError {
+    #[error("registret i maya.db går inte att läsa: {0}")]
+    Registry(#[from] organisation::ReadError),
+    #[error("företagets fil {} saknas", .0.display())]
+    Missing(PathBuf),
+    #[error("företagets fil {} går inte att öppna: {source}", path.display())]
+    Open { path: PathBuf, source: sqlx::Error },
+    #[error("företagets fil {} går inte att migrera: migration {version} har ändrats efter att den kördes", path.display())]
+    ChangedMigration { path: PathBuf, version: i64 },
+    #[error("företagets fil {} går inte att migrera: {source}", path.display())]
+    Migrate { path: PathBuf, source: MigrateError },
+    #[error("företagets fil {} hör inte till företaget: {reason}", path.display())]
+    Mismatch { path: PathBuf, reason: String },
 }
 
 /// En öppen databas med en pool för skrivning och en read-only för läsning.
@@ -84,6 +106,47 @@ impl Database {
         Ok(Self { path, write, read })
     }
 
+    /// Öppnar varje registrerat företags fil utan create, kör nya migrationer och kontrollerar
+    /// att filen hör till företaget. Varnar för filer i `org/` som saknas i registret och låter
+    /// dem ligga kvar (krav D11, D14 och D15). Görs när servern startar.
+    pub async fn check_organisation_files(&self) -> Result<(), OrganisationFileError> {
+        self.check_organisation_files_with(&organisation::FILE_MIGRATOR)
+            .await
+    }
+
+    pub(crate) async fn check_organisation_files_with(
+        &self,
+        migrator: &Migrator,
+    ) -> Result<(), OrganisationFileError> {
+        let data_dir = self.path.parent().expect("maya.db ligger i datakatalogen");
+        let mut registered_files = HashSet::new();
+        for (id, number) in organisation::registered(self).await? {
+            let path = organisation::file_path(data_dir, &id);
+            check_organisation_file(&path, &id, &number, migrator).await?;
+            registered_files.insert(path);
+        }
+
+        // En fil utan rad i registret är en rest av en registrering som inte blev klar.
+        // Bara filer som slutar på .db räknas: -wal och -shm hör till sin .db.
+        let Ok(entries) = fs::read_dir(data_dir.join(organisation::FILE_DIR)) else {
+            return Ok(());
+        };
+        let mut orphans: Vec<PathBuf> = entries
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|extension| extension == "db"))
+            .filter(|path| !registered_files.contains(path))
+            .collect();
+        orphans.sort();
+        for orphan in orphans {
+            warn!(
+                "{} har ingen rad i registret. Filen ligger kvar och används inte.",
+                orphan.display()
+            );
+        }
+        Ok(())
+    }
+
     /// Databasfilens sökväg.
     pub fn path(&self) -> &Path {
         &self.path
@@ -103,6 +166,60 @@ impl Database {
         self.read.close().await;
         self.write.close().await;
     }
+}
+
+/// Öppnar ett registrerat företags fil utan create, kör nya migrationer och kontrollerar att
+/// raden i filen har företagets id och organisationsnummer (krav D11 och D15).
+async fn check_organisation_file(
+    path: &Path,
+    id: &OrganisationId,
+    number: &Organisationsnummer,
+    migrator: &Migrator,
+) -> Result<(), OrganisationFileError> {
+    if !path.is_file() {
+        return Err(OrganisationFileError::Missing(path.to_owned()));
+    }
+    let open_error = |source| OrganisationFileError::Open {
+        path: path.to_owned(),
+        source,
+    };
+    let mut conn = organisation::open_file(path).await.map_err(open_error)?;
+    // `run_direct` av samma skäl som när filen skapas, se organisation/file.rs.
+    if let Err(error) = migrator.run_direct(None, &mut conn, false).await {
+        return Err(match error {
+            MigrateError::VersionMismatch(version) => OrganisationFileError::ChangedMigration {
+                path: path.to_owned(),
+                version,
+            },
+            source => OrganisationFileError::Migrate {
+                path: path.to_owned(),
+                source,
+            },
+        });
+    }
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, organisationsnummer FROM organisation")
+            .fetch_all(&mut conn)
+            .await
+            .map_err(open_error)?;
+    conn.close().await.map_err(open_error)?;
+
+    // Namnet jämförs inte, eftersom det senare ska ändras på två ställen.
+    let reason = match rows.as_slice() {
+        [(file_id, file_number)] if file_id == id.as_str() && file_number == number.digits() => {
+            return Ok(());
+        }
+        [] => "raden i tabellen organisation saknas".to_owned(),
+        [(file_id, _)] if file_id != id.as_str() => {
+            format!("filen hör till företaget {file_id}")
+        }
+        [_] => "organisationsnumret i filen är ett annat än i registret".to_owned(),
+        _ => format!("tabellen organisation har {} rader", rows.len()),
+    };
+    Err(OrganisationFileError::Mismatch {
+        path: path.to_owned(),
+        reason,
+    })
 }
 
 /// Skapar katalogen om den saknas och prövar att det går att skapa filer i den.
@@ -131,7 +248,7 @@ mod tests {
 
         assert_eq!(db.path(), data_dir.join("maya.db"));
         assert!(db.path().is_file());
-        assert_eq!(system_status(&db).await.unwrap().schema_version, 2);
+        assert_eq!(system_status(&db).await.unwrap().schema_version, 3);
     }
 
     #[tokio::test]
@@ -282,6 +399,8 @@ mod tests {
             [
                 "account_event",
                 "instance",
+                "organisation",
+                "organisation_user",
                 "passkey",
                 "registration_code",
                 "session",
@@ -318,6 +437,55 @@ mod tests {
         let error = Database::open(dir.path()).await.unwrap_err();
 
         assert!(error.to_string().contains("migration 1 "), "{error}");
+    }
+
+    /// En ny migration i `org_migrations` körs mot varje registrerat företags fil (krav D11).
+    #[tokio::test]
+    async fn start_runs_new_org_migrations() {
+        let dir = tempdir().unwrap();
+        let db = Database::open(dir.path()).await.unwrap();
+        let mut tx = db.begin_write().await.unwrap();
+        sqlx::query(
+            "INSERT INTO user_account (id, user_handle, email, name, created_at)
+             VALUES (1, '00000000-0000-4000-8000-000000000001', 'a@example.se', 'A',
+                     '2026-12-20T12:00:00Z')",
+        )
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+        tx.commit().await.unwrap();
+        let registered = crate::organisation::Organisations::new(&db)
+            .register(crate::auth::UserId(1), "556677-8899", "Exempel AB")
+            .await
+            .unwrap();
+        let migrations = dir.path().join("migrations");
+        fs::create_dir(&migrations).unwrap();
+        fs::copy(
+            concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/org_migrations/0001_organisation.sql"
+            ),
+            migrations.join("0001_organisation.sql"),
+        )
+        .unwrap();
+        fs::write(
+            migrations.join("0002_test.sql"),
+            "CREATE TABLE test (value INTEGER NOT NULL) STRICT;",
+        )
+        .unwrap();
+        let migrator = Migrator::new(migrations.as_path()).await.unwrap();
+
+        db.check_organisation_files_with(&migrator).await.unwrap();
+
+        let path = dir.path().join(format!("org/{}.db", registered.id));
+        let mut conn = SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+            .await
+            .unwrap();
+        let version: i64 = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+        assert_eq!(version, 2);
     }
 
     #[tokio::test]

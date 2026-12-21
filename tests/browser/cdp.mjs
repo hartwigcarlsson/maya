@@ -19,7 +19,10 @@ export async function until(what, check, ms = 10000) {
   const end = Date.now() + ms;
   let last;
   while (Date.now() < end) {
-    try { last = await check(); if (last) return last; } catch (e) { last = e.message; }
+    // Ett svar som aldrig kommer får inte hålla kvar testet efter tidsgränsen.
+    let timer;
+    const left = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error('inget svar')), Math.max(end - Date.now(), 0)); });
+    try { last = await Promise.race([check(), left]); if (last) return last; } catch (e) { last = e.message; } finally { clearTimeout(timer); }
     await sleep(100);
   }
   throw new Error(`${what}: väntade i ${ms} ms, senaste svar ${JSON.stringify(last)}`);
@@ -45,9 +48,19 @@ export async function startMaya() {
   delete env.MAYA_PUBLIC_URL;
   delete env.MAYA_DATA_DIR;
   delete env.MAYA_LISTEN;
-  const child = spawn(binary, ['--data-dir', dataDir, '--listen', `127.0.0.1:${port}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
-  let log = '';
-  child.stderr.on('data', d => { log += d; });
+  let log = '', child = null;
+  const launch = () => {
+    child = spawn(binary, ['--data-dir', dataDir, '--listen', `127.0.0.1:${port}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
+    child.stderr.on('data', d => { log += d; });
+  };
+  const halt = async () => {
+    if (!child) return;
+    const gone = new Promise(r => child.once('exit', r));
+    child.kill('SIGTERM');
+    await Promise.race([gone, sleep(5000)]);
+    child = null;
+  };
+  launch();
   // Länken med engångskoden skrivs efter raden "nås på", eftersom datakatalogen är tom.
   await until('Maya startade inte', () => log.includes('nås på http') && log.includes('/skapa-konto#'), 15000);
   const url = `http://localhost:${port}`;
@@ -71,10 +84,17 @@ export async function startMaya() {
       const db = new DatabaseSync(join(dataDir, 'maya.db'));
       try { return db.prepare(statement).all(); } finally { db.close(); }
     },
+    /** Stoppar servern men behåller datakatalogen, som när servern stängs av. */
+    halt,
+    /** Startar servern igen med samma datakatalog och port. */
+    async restart() {
+      await halt();
+      const started = log.split('nås på http').length;
+      launch();
+      await until('Maya startade inte igen', () => log.split('nås på http').length > started, 15000);
+    },
     async stop() {
-      const gone = new Promise(r => child.once('exit', r));
-      child.kill('SIGTERM');
-      await Promise.race([gone, sleep(5000)]);
+      await halt();
       rmSync(dataDir, { recursive: true, force: true });
     },
   };
@@ -125,9 +145,15 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     }
     for (const listener of listeners) listener(message);
   });
+  // Ett anrop som Chrome aldrig svarar på blir ett fel i stället för ett test som hänger.
   const send = (method, params = {}) => new Promise((ok, fail) => {
-    pending.set(++nextId, ({ result, error }) => error ? fail(new Error(`${method}: ${error.message}`)) : ok(result));
-    ws.send(JSON.stringify({ id: nextId, method, params }));
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); fail(new Error(`${method}: inget svar på 30 s`)); }, 30000);
+    pending.set(id, ({ result, error }) => {
+      clearTimeout(timer);
+      error ? fail(new Error(`${method}: ${error.message}`)) : ok(result);
+    });
+    ws.send(JSON.stringify({ id, method, params }));
   });
   for (const domain of ['Page', 'Runtime', 'Network', 'WebAuthn']) await send(`${domain}.enable`);
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
@@ -154,6 +180,13 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     async hydrated() {
       await until('sidan laddades inte', () => page.eval('document.readyState === "complete"'));
       await until('sidan hydrerades inte', () => page.eval('document.documentElement.hasAttribute("data-hydrated")'));
+    },
+    /** Slår av eller på JavaScript i sidan. Utan JavaScript hydreras sidorna inte. */
+    javascript: on => send('Emulation.setScriptExecutionDisabled', { value: !on }),
+    /** Väntar på en ny sida efter en vanlig sidladdning, utan att vänta på hydrering. */
+    async waitForLoad(path) {
+      await until(`adressen blev inte ${path}`, async () => (await page.eval('location.pathname + location.search')) === path);
+      await until('sidan laddades inte', () => page.eval('document.readyState === "complete"'));
     },
     /** Väntar på en ny sida efter en omdirigering eller ett klick. */
     async waitForPath(path) {

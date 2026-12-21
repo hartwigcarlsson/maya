@@ -7,6 +7,10 @@ pub const WAITING: &str = "Väntar på passkey …";
 /// Texten i "Fortsätt" medan koden kontrolleras (krav W15).
 pub const CHECKING: &str = "Kontrollerar koden …";
 
+/// Servern gick inte att nå (krav W16 och W33).
+pub const UNREACHABLE: &str =
+    "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen.";
+
 /// Utan JavaScript (krav W14).
 pub const NO_JAVASCRIPT: &str =
     "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om.";
@@ -95,9 +99,7 @@ pub fn dialog_notice(place: Place, error: &DialogError) -> Notice {
 /// Meddelandet för ett fel från servern som inte hör till ett fält.
 pub fn problem_notice(place: Place, problem: Problem) -> Notice {
     match problem {
-        Problem::Unreachable => Notice::danger(
-            "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen.",
-        ),
+        Problem::Unreachable => Notice::danger(UNREACHABLE),
         Problem::Expired => Notice::neutral("Det tog för lång tid. Försök igen."),
         Problem::UnknownPasskey => Notice::danger(
             "Den här passkeyn hör inte till något konto i Maya. Den kan vara borttagen. Välj en annan passkey, eller använd en engångskod.",

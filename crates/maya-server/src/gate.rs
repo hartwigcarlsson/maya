@@ -28,7 +28,7 @@ pub struct Gate {
     auth: Auth,
     /// Värd och port som webbläsaren ska använda, till exempel `localhost:3000`.
     authority: String,
-    /// Den enda origin som godtas för POST till `/api/`.
+    /// Den enda origin som godtas för POST, utom till `/mcp`.
     origin: String,
     public_url: Url,
 }
@@ -74,9 +74,10 @@ pub async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) ->
         return redirect(StatusCode::PERMANENT_REDIRECT, &target);
     }
 
-    // Krav S12: förfalskade anrop från andra webbplatser.
+    // Krav S12: förfalskade anrop från andra webbplatser, till server functions och till
+    // formulären. /mcp har en egen kontroll av Origin och Host.
     if request.method() == Method::POST
-        && is_server_function(&path)
+        && path != "/mcp"
         && request
             .headers()
             .get(header::ORIGIN)

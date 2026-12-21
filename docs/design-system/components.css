@@ -36,6 +36,7 @@
 
 /* === Knappar === */
 .m-button {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -68,6 +69,16 @@
 
 .m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
 .m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* En knapp som leder till en annan sida är en länk. Den behåller knappens färger i stället för
+   länkfärgen, också vid hover. box-sizing ovan ger den samma höjd som en button, som
+   webbläsaren redan ger border-box. */
+.m-root a.m-button--primary,
+.m-root a.m-button--primary:hover { color: var(--button-primary-fg); }
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon),
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon):hover { color: var(--button-secondary-fg); }
+.m-root a.m-button--ghost,
+.m-root a.m-button--ghost:hover { color: var(--button-ghost-fg); }
 
 /* === Formulär === */
 .m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
@@ -165,7 +176,7 @@
 .m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
 
 /* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
-   under med sin kolumnrubrik från data-label, och sista cellen (åtgärden) till höger.
+   under med sin kolumnrubrik från data-label, och en sista cell utan data-label (åtgärden) till höger.
    Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
 @media (max-width: 560px) {
   .m-table--stack,
@@ -176,7 +187,7 @@
   .m-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
   .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
   .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
-  .m-table--stack td:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .m-table--stack td:last-child:not([data-label]) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
 }
 
 /* === Diagram === */

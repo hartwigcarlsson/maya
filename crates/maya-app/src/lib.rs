@@ -7,6 +7,7 @@
 pub mod time;
 
 pub mod auth;
+pub mod organisation;
 mod pages;
 
 use leptos::prelude::*;
@@ -17,7 +18,10 @@ use leptos_router::{
     hooks::use_location,
     path,
 };
-use pages::{AccountPage, CreateAccountPage, LoginPage, NotFoundPage, StatusPage};
+use pages::{
+    AccountPage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage, OrganisationPage,
+    OrganisationsPage, StatusPage,
+};
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
 pub fn shell(options: LeptosOptions) -> impl IntoView {
@@ -56,13 +60,24 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/logga-in") view=LoginPage />
                     <Route path=path!("/skapa-konto") view=CreateAccountPage ssr=SsrMode::Async />
                     <Route path=path!("/konto") view=AccountPage ssr=SsrMode::Async />
+                    <Route path=path!("/foretag") view=OrganisationsPage ssr=SsrMode::Async />
+                    <Route
+                        path=path!("/foretag/nytt")
+                        view=NewOrganisationPage
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id")
+                        view=OrganisationPage
+                        ssr=SsrMode::Async
+                    />
                 </Routes>
             </main>
         </Router>
     }
 }
 
-/// Toppmenyn (krav W19). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
+/// Toppmenyn (krav W19 och W25). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
 #[component]
 fn TopMenu() -> impl IntoView {
     let user = Resource::new(|| (), |()| auth::current_user());
@@ -70,6 +85,16 @@ fn TopMenu() -> impl IntoView {
     let path = move || location.pathname.get();
     let open_page = move || matches!(path().as_str(), "/logga-in" | "/skapa-konto");
     let current = move |page: &'static str| move || (path() == page).then_some("page");
+    // "Företag" är aktiv på /foretag och alla sidor under den (krav W25).
+    let in_section = move |section: &'static str| {
+        move || {
+            let path = path();
+            let below = path
+                .strip_prefix(section)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+            below.then_some("page")
+        }
+    };
 
     view! {
         <header class="m-nav app-nav">
@@ -83,6 +108,13 @@ fn TopMenu() -> impl IntoView {
                             <nav class="m-nav__links" aria-label="Huvudmeny">
                                 <a class="m-nav__link" href="/" aria-current=current("/")>
                                     "Systemstatus"
+                                </a>
+                                <a
+                                    class="m-nav__link"
+                                    href="/foretag"
+                                    aria-current=in_section("/foretag")
+                                >
+                                    "Företag"
                                 </a>
                             </nav>
                             <div class="app-nav__account">

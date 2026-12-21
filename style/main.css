@@ -86,6 +86,25 @@
 .app-dialog { width: 100%; max-width: var(--card-width-form); display: flex; flex-direction: column; gap: var(--space-section-gap); }
 .app-dialog__text { margin: 0; color: var(--color-foreground-secondary); }
 .app-dialog__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--primitive-space-12); }
+/* === Företag (krav W26–W38) === */
+/* Rubriken med knappen. Knappen hamnar under rubriken när den inte får plats bredvid. */
+.app-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); }
+.app-page-head .m-heading-page { min-width: 0; }
+/* Ett namn på 200 tecken utan blanksteg bryts i stället för att sidan rullar i sidled. */
+.app-break { min-width: 0; overflow-wrap: anywhere; }
+/* Rubriken får fokus efter registreringen, för skärmläsare. Den går inte att klicka på och får
+   därför ingen fokusring. */
+.m-heading-page[tabindex="-1"]:focus { outline: none; }
+.app-back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--primitive-space-6); min-height: var(--button-height-sm); }
+/* Länken fyller rubrikcellens höjd, så att klickytan är minst 36 px. */
+.app-org-table th[scope="row"] { padding-block: 0; }
+.app-org-table th[scope="row"] a { display: flex; align-items: center; min-height: var(--button-height-sm); padding-block: var(--primitive-space-4); font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
+.app-org-details { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.app-org-card { width: 100%; max-width: var(--card-width-form); }
+.app-org-form { display: flex; flex-direction: column; gap: var(--space-section-gap); margin: 0; }
+.app-org-form__buttons { display: flex; flex-wrap: wrap; gap: var(--primitive-space-12); }
+.app-org-form__error { overflow-wrap: anywhere; }
+
 .app-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) {
   .m-page { padding: var(--primitive-space-16); }

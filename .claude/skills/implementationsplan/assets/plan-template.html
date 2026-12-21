@@ -143,7 +143,8 @@
   .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
   .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
   .flash { animation: flash 2.4s ease-out; }
-  @keyframes flash { from { background: var(--color-success-bg); } }
+  /* Det som just ändrades: en ljusgrön bakgrund och ring som tonar bort. */
+  @keyframes flash { from { background: var(--color-success-bg); box-shadow: 0 0 0 3px var(--color-success-bg); } }
 
   .coverage { display: flex; flex-direction: column; gap: 10px; }
   .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
@@ -403,6 +404,17 @@ function start() {
   const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
   const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
 
+  // Det som ändras när filen läses om blinkar till, så att ögat hittar ändringen.
+  // Första renderingen blinkar inte. Klassen tas bort efteråt, så att nästa ändring blinkar igen.
+  const marks = new WeakMap();
+  function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
+  function mark(node, value, first) {
+    const now = JSON.stringify(value ?? null);
+    if (!first && marks.has(node) && marks.get(node) !== now) flash(node);
+    marks.set(node, now);
+  }
+  document.addEventListener('animationend', e => { if (e.animationName === 'flash') e.target.classList.remove('flash'); });
+
   async function copy(text, button) {
     let ok = true;
     try { await navigator.clipboard.writeText(text); }
@@ -456,20 +468,23 @@ function start() {
   /* Översikt */
   function meter(label, count) {
     const value = el('span.meter__value'), fill = el('div.meter__fill');
-    $('meters').append(el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill)));
-    updaters.push(() => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; });
+    const box = el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill));
+    $('meters').append(box);
+    updaters.push(first => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; mark(box, n, first); });
   }
   meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
   meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
   meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
   meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
-  updaters.push(() => {
+  updaters.push(first => {
     const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
     setChip($('phase'), kind, text);
     $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
     const now = state.now || currentStep();
     $('now-text').parentElement.title = now;
     $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    mark($('phase'), state.phase, first);
+    mark($('now-text'), now, first);
   });
 
   // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
@@ -507,7 +522,6 @@ function start() {
       video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
     video.muted = true;
     const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
-    let seen = null;
     updaters.push(first => {
       const r = result(proof.id, which);
       box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
@@ -516,9 +530,7 @@ function start() {
       out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
       img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
       video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
-      const now = JSON.stringify(r);
-      if (!first && now !== seen) { void box.offsetWidth; box.classList.add('flash'); }
-      seen = now;
+      mark(box, r, first);
     });
     return box;
   }
@@ -528,9 +540,9 @@ function start() {
     const no = i + 1, chip = el('span.chip'), count = el('span.muted');
     const steps = el('ol.steps');
     stage.steps.forEach((text, j) => {
-      const s = el('span.chip');
-      steps.append(el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text))));
-      updaters.push(() => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); });
+      const s = el('span.chip'), item = el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text)));
+      steps.append(item);
+      updaters.push(first => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); mark(item, v, first); });
     });
     const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
     const proofs = stage.proofs.map(p => {
@@ -552,11 +564,13 @@ function start() {
     });
     cards.push(card);
     $('stages').append(card);
-    updaters.push(() => {
+    updaters.push(first => {
       const st = stageStatus(stage, no);
       setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      mark(chip, st, first);
       card.classList.toggle('stage--doing', st === 'doing');
       count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      mark(count, count.textContent, first);
       let shown = 0;
       for (const { p, box } of proofs) {
         const ps = proofStatus(p.id);
@@ -595,13 +609,14 @@ function start() {
       const by = allProofs.filter(p => p.reqs.includes(req));
       const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
       chips.append(b);
-      updaters.push(() => {
+      updaters.push(first => {
         const s = by.map(p => proofStatus(p.id));
         const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
         b.className = 'req' + (st ? ' req--' + st : '');
         const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
         b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
         b.setAttribute('aria-label', b.title);
+        mark(b, st, first);
       });
     }
     $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
@@ -609,15 +624,21 @@ function start() {
   function goTo(proofs) {
     if (!proofs.length) return;
     setFilter('all'); refresh();
-    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); });
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; flash(box); });
     $(proofs[0].id).scrollIntoView({ block: 'start' });
     $(proofs[0].id).focus({ preventScroll: true });
   }
 
-  /* Logg */
-  updaters.push(() => $('log').replaceChildren(...[...state.log].reverse().map(e => el('tr', null,
-    el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
-    el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))))));
+  /* Logg. Nya rader blinkar till. De står överst, eftersom den senaste visas först. */
+  let logged = state.log.length;
+  updaters.push(first => {
+    const rows = [...state.log].reverse().map(e => el('tr', null,
+      el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+      el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))));
+    $('log').replaceChildren(...rows);
+    if (!first) rows.slice(0, Math.max(0, state.log.length - logged)).forEach(flash);
+    logged = state.log.length;
+  });
 
   function refresh(first = false) { updaters.forEach(u => u(first)); }
   setFilter(ui.filter);

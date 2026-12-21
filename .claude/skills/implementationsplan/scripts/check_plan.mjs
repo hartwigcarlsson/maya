@@ -175,6 +175,10 @@ try {
   write(building);
   check(await until(`document.getElementById('now-text').textContent.includes('PROV PÅGÅR')`), 'Ett ändrat tillstånd visas inte av sig självt.');
   check(await run(`document.getElementById(${JSON.stringify(id)}).textContent.includes('</script><b>prov</b>')`), 'Utdata visas inte ordagrant.');
+  // Det som ändrades blinkar till, och det som inte ändrades gör det inte.
+  check(await run(`(() => { const f = n => n?.classList.contains('flash'); const step = document.querySelector('#etapp-1 .step');
+    return f(step) && f(document.getElementById('phase')) && f(document.getElementById(${JSON.stringify(id)}).querySelector('.side'))
+      && !f(document.querySelector('#etapp-1 .step:nth-child(2)')); })()`), 'Det som ändrades blinkar inte till, eller något annat blinkar.');
   check(await run(`window.marker === 1 && document.activeElement.id === 'comment'`), 'Sidan laddades om fast bara tillståndet ändrades.');
   // Etapp 1 blir klar utan att något i etapp 2 är markerat. Sidan ska ändå gå vidare av sig själv.
   const finished = structuredClone(state);

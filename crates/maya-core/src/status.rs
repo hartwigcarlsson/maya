@@ -59,7 +59,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(status.version, env!("CARGO_PKG_VERSION"));
-        assert_eq!(status.schema_version, 2);
+        assert_eq!(status.schema_version, 3);
         assert_eq!(status.instance_id, row.get::<String, _>(0));
         assert_eq!(status.instance_id.len(), 32);
         assert_eq!(status.created_at.to_string(), row.get::<String, _>(1));
