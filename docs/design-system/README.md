@@ -215,8 +215,10 @@ Ikoner i bruk:
 | Lucide-namn | Används till |
 |---|---|
 | `chevron-left`, `chevron-right` | Periodstegarens pilar |
+| `arrow-left` | Länken tillbaka till listan, "Alla företag", 16 px |
 | `circle-alert` | Felmeddelande under fält, felmeddelande i meddelanderuta |
 | `fingerprint-pattern` | Knapparna för passkeys: "Logga in med passkey", "Skapa konto med passkey" och "Lägg till passkey" |
+| `plus` | Knappen som skapar något nytt: "Registrera företag", 18 px |
 
 I `preview.html` ligger ikonerna som inbäddad SVG, kopierad från Lucide. I applikationskod hämtas de ur Lucides paket och importeras en och en, inte som ikontypsnitt. Lucide har licensen ISC.
 

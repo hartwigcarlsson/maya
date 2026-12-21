@@ -58,6 +58,8 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 
 Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. Ikoner kommer från Lucide, se "Ikoner" i `README.md`. `--block` ger full bredd.
 
+En knapp som leder till en annan sida är en länk, `<a class="m-button ...">`, och en knapp som gör något på sidan är en `<button>`. Länken har knappens färger, höjd och hover i varje variant, inte länkfärgen: "Registrera företag" vid rubriken på `/foretag` och "Avbryt" på `/foretag/nytt` är länkar.
+
 ## Fält `.m-input`
 
 | Egenskap | Formulär | Kompakt (`--compact`) |
@@ -101,7 +103,7 @@ Vit yta, kant 1 px `--color-border-subtle`, hörn 12, skugga `--shadow-card`.
 |---|---|---|
 | Standard | 24 | Diagram, text, sammanfattningar |
 | `--compact` | 20 | Nyckeltal |
-| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet och dialoger. Högst 420 px brett (`--card-width-form`). Under 480 px luft 24 |
+| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet, välkomstläget och dialoger. Högst 420 px brett (`--card-width-form`). Under 480 px luft 24 |
 | `--flush` | 0 | Kort som innehåller en tabell |
 
 Kortrubriken är `.m-heading-card`. Rubrik och verktyg (periodval, filter) ligger på samma rad och radbryts vid behov.
@@ -212,10 +214,11 @@ Regler:
 
 Variant `.m-table--stack` (*tillägg*), för listor som ska gå att läsa på smal skärm utan att rulla i sidled:
 
-- Under 560 px blir varje rad ett block. Rubrikcellen (`<th scope="row">`) står överst, de andra cellerna under den och sista cellen, till exempel "Ta bort", till höger.
+- Under 560 px blir varje rad ett block. Rubrikcellen (`<th scope="row">`) står överst och de andra cellerna under den. En sista cell utan `data-label`, till exempel "Ta bort", står till höger (`td:last-child:not([data-label])`). Har alla celler `data-label` står de under varandra.
 - Varje cell under rubrikcellen har sin kolumnrubrik i `data-label`, som visas framför värdet i `--color-foreground-muted`.
 - Kolumnrubrikerna i `<thead>` finns kvar för skärmläsare men syns inte.
-- Används på `/konto` för passkeys.
+- Används på `/konto` för passkeys och på `/foretag` för företagen.
+- Är rubrikcellen en länk fyller länken cellens höjd, så att klickytan är minst 36 px.
 
 ## Diagram
 
@@ -261,6 +264,36 @@ Regler:
 - Ett godkännande går alltid att ångra direkt.
 - Räknaren i toppmenyn och antalen i filterflikarna följer med när något godkänns.
 - Förslag som saknar underlag eller har låg säkerhet säger det i klartext.
+
+## Välkomstläge
+
+Det första användaren skapar, när en lista är tom. Används på `/foretag` när användaren inte har några företag.
+
+| Del | Utseende |
+|---|---|
+| Sida | Bokföringslinjer (`.m-ledger-lines`) bakom, som `/logga-in`, men med hela toppmenyn |
+| Kort | `.m-card--form`, högst 420 px brett (`--card-width-form`), centrerat |
+| Rubrik | `.m-heading-page`, till exempel "Ditt första företag", dubbellinje och en mening i 15 px om vad som skapas |
+| Formulär | Direkt i kortet, med fält, hjälptexter och fel enligt "Fält" |
+| Huvudknapp | Stor primärknapp i full bredd (`--lg --primary --block`). Ingen "Avbryt", eftersom det inte finns något att gå tillbaka till |
+
+Fokus står i första fältet när sidan öppnas.
+
+## Formulär på egen sida
+
+Ett formulär som skapar något, när det redan finns annat i listan. Används på `/foretag/nytt`.
+
+| Del | Utseende |
+|---|---|
+| Rubrik | `.m-heading-page` med dubbellinje, som andra sidor |
+| Kort | `.m-card`, högst `--card-width-form` brett, vänsterställt under rubriken |
+| Fält | Etikett, fält och hjälptext enligt "Fält". Fel står under fältet, och hjälptexten står kvar |
+| Knappar | Under fälten: mellanstor primärknapp (`--md --primary`) först och textknappen "Avbryt" (`--md --ghost`) som en länk tillbaka. Kortet har ingen annan primärknapp |
+
+- Formuläret har `novalidate`, och fälten `aria-required="true"` i stället för `required`.
+- Knapparna är aktiva även när fälten är tomma. Medan servern svarar är primärknappen inaktiv och säger vad som pågår, till exempel "Registrerar …".
+- Fel som inte hör till ett fält visas som `.m-notice--danger` ovanför knapparna.
+- Utan JavaScript skickas formuläret som ett vanligt POST, och felen visas på en ny rendering med värdena kvar.
 
 ## Inloggning med passkey
 

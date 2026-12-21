@@ -788,3 +788,250 @@ async fn registration_is_logged() {
         assert!(!log.contains(digits), "{digits} finns i loggen:\n{log}");
     }
 }
+
+/// Starttaggen som innehåller `marker`.
+fn tag<'a>(html: &'a str, marker: &str) -> &'a str {
+    let at = html
+        .find(marker)
+        .unwrap_or_else(|| panic!("{marker} finns inte:\n{html}"));
+    // `..=at`, så att en markör som börjar med `<` ger sin egen tagg.
+    let start = html[..=at].rfind('<').unwrap();
+    let end = at + html[at..].find('>').unwrap();
+    &html[start..=end]
+}
+
+/// Sidan som HTML, med sessionen.
+async fn html(server: &Server, token: &str, path: &str) -> String {
+    let response = get(server, token, None, path).await;
+    assert_eq!(response.status(), StatusCode::OK, "{path}");
+    response.text().await.unwrap()
+}
+
+/// Lucide-ikonen `name` finns i `html` med `aria-hidden` och storleken `size`. Ikonerna har
+/// ingen klass med namnet, så de känns igen på sin första `path`.
+fn assert_icon(html: &str, name: &str, size: u32) {
+    let path = match name {
+        "plus" => "d=\"M5 12h14\"",
+        "arrow-left" => "d=\"m12 19-7-7 7-7\"",
+        _ => panic!("okänd ikon {name}"),
+    };
+    let at = html
+        .find(path)
+        .unwrap_or_else(|| panic!("ikonen {name} finns inte:\n{html}"));
+    let start = html[..at].rfind("<svg").unwrap();
+    let svg = &html[start..start + html[start..].find('>').unwrap()];
+    assert!(svg.contains("aria-hidden=\"true\""), "{svg}");
+    assert!(svg.contains(&format!("width=\"{size}\"")), "{svg}");
+}
+
+#[tokio::test]
+async fn top_menu_has_foretag() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "556677-8899", "Exempel AB").await;
+
+    for (path, current) in [
+        ("/", false),
+        ("/foretag", true),
+        ("/foretag/nytt", true),
+        (&format!("/foretag/{id}") as &str, true),
+    ] {
+        let body = html(&server, &token, path).await;
+        let menu = &body[body.find("aria-label=\"Huvudmeny\"").unwrap()..];
+        let menu = &menu[..menu.find("</nav>").unwrap()];
+        let (status, foretag) = (menu.find(">Systemstatus</a>"), menu.find(">Företag</a>"));
+        assert!(
+            status.is_some() && foretag.is_some() && status < foretag,
+            "{path}: {menu}"
+        );
+        let link = tag(menu, "href=\"/foretag\"");
+        assert_eq!(
+            link.contains("aria-current=\"page\""),
+            current,
+            "{path}: {link}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn list_page_html() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "556677-8899", "Exempel AB").await;
+
+    let body = html(&server, &token, "/foretag").await;
+    assert!(body.contains("<title>Företag – Maya</title>"), "{body}");
+    assert!(body.contains(">Företag</h1>"), "{body}");
+    assert!(
+        body.contains("Företag och föreningar du sköter ekonomin för i Maya."),
+        "{body}"
+    );
+    let button = tag(&body, "m-button m-button--md m-button--primary");
+    assert!(
+        button.starts_with("<a") && button.contains("href=\"/foretag/nytt\""),
+        "{button}"
+    );
+    assert_icon(&body, "plus", 18);
+    let card = tag(&body, "m-card--flush");
+    assert!(card.starts_with("<section"), "{card}");
+    let table = tag(&body, "m-table--stack");
+    let h1 = tag(&body, "<h1");
+    let heading_id = h1.split("id=\"").nth(1).unwrap().split('"').next().unwrap();
+    assert!(
+        table.contains(&format!("aria-labelledby=\"{heading_id}\"")),
+        "{table} {h1}"
+    );
+    let row = tag(&body, "<th scope=\"row\"");
+    let cell = &body[body.find(row).unwrap() + row.len()..];
+    assert!(
+        cell.starts_with(&format!("<a href=\"/foretag/{id}\"")),
+        "{row}{cell}"
+    );
+}
+
+#[tokio::test]
+async fn welcome_html() {
+    let server = Server::start();
+    let token = session(&server).await;
+
+    let body = html(&server, &token, "/foretag").await;
+    assert!(body.contains("<title>Företag – Maya</title>"), "{body}");
+    for marker in ["m-ledger-lines", "m-card--form", "Ditt första företag"] {
+        assert!(body.contains(marker), "{marker}: {body}");
+    }
+    assert!(
+        body.contains(
+            "Registrera det företag eller den förening du sköter ekonomin för. Fler lägger du till senare."
+        ),
+        "{body}"
+    );
+    let button = tag(
+        &body,
+        "m-button m-button--lg m-button--primary m-button--block",
+    );
+    assert!(
+        button.starts_with("<button") && button.contains("type=\"submit\""),
+        "{button}"
+    );
+    assert!(!body.contains(">Avbryt<"), "{body}");
+    assert!(
+        input_tag(&body, "organisationsnummer").contains("autofocus"),
+        "{body}"
+    );
+    assert_form_texts(&body);
+}
+
+/// Hjälptexterna i W30 och texten i W39.
+fn assert_form_texts(body: &str) {
+    for text in [
+        "<p class=\"m-field__hint\" id=\"organisationsnummer-hint\">Tio siffror, till exempel 556677-8899.</p>",
+        "<p class=\"m-field__hint\" id=\"namn-hint\">Som det står i registreringsbeviset eller stadgarna.</p>",
+        "<p class=\"m-field__hint\">Kontrollera uppgifterna. Ett registrerat företag går inte att ta bort, och organisationsnumret går inte att ändra. Namnet går inte att ändra än.</p>",
+    ] {
+        assert!(body.contains(text), "{text}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn new_page_html() {
+    let server = Server::start();
+    let token = session(&server).await;
+
+    let body = html(&server, &token, "/foretag/nytt").await;
+    assert!(
+        body.contains("<title>Registrera företag – Maya</title>"),
+        "{body}"
+    );
+    assert!(body.contains(">Registrera företag</h1>"), "{body}");
+    assert!(
+        tag(&body, "class=\"app-org-form\"").contains("novalidate"),
+        "{body}"
+    );
+    let number = input_tag(&body, "organisationsnummer");
+    let name = input_tag(&body, "namn");
+    for (input, attributes) in [
+        (
+            number,
+            &[
+                "inputmode=\"numeric\"",
+                "autocomplete=\"off\"",
+                "spellcheck=\"false\"",
+                "aria-required=\"true\"",
+                "aria-describedby=\"organisationsnummer-hint\"",
+                "autofocus",
+            ][..],
+        ),
+        (
+            name,
+            &[
+                "autocomplete=\"organization\"",
+                "spellcheck=\"false\"",
+                "aria-required=\"true\"",
+                "aria-describedby=\"namn-hint\"",
+            ][..],
+        ),
+    ] {
+        for attribute in attributes {
+            assert!(input.contains(attribute), "{attribute}: {input}");
+        }
+        assert!(!input.contains(" required"), "{input}");
+    }
+    assert!(!name.contains("autofocus"), "{name}");
+    assert_form_texts(&body);
+    let primary = body
+        .find("m-button m-button--md m-button--primary")
+        .unwrap();
+    let cancel = tag(&body, "m-button m-button--md m-button--ghost");
+    assert!(cancel.contains("href=\"/foretag\""), "{cancel}");
+    assert!(primary < body.find("m-button m-button--md m-button--ghost").unwrap());
+    let card = &body[body.find("<h1").unwrap()..];
+    assert_eq!(card.matches("m-button--primary").count(), 1, "{card}");
+
+    let body = post_form(
+        &server,
+        Some(&token),
+        "/foretag/nytt",
+        &[("organisationsnummer", "556677-8898"), ("namn", "")],
+    )
+    .await
+    .text()
+    .await
+    .unwrap();
+    assert!(
+        input_tag(&body, "organisationsnummer")
+            .contains("aria-describedby=\"organisationsnummer-hint organisationsnummer-error\""),
+        "{body}"
+    );
+    assert!(
+        input_tag(&body, "namn").contains("aria-describedby=\"namn-hint namn-error\""),
+        "{body}"
+    );
+    assert_form_texts(&body);
+}
+
+#[tokio::test]
+async fn organisation_page_html() {
+    let server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "5566778899", "Exempel AB").await;
+
+    let body = html(&server, &token, &format!("/foretag/{id}")).await;
+    assert!(body.contains("<title>Exempel AB – Maya</title>"), "{body}");
+    let back = tag(&body, "app-back");
+    assert!(body.contains(">Alla företag</a>"), "{body}");
+    assert!(back.contains("href=\"/foretag\""), "{back}");
+    assert_icon(&body, "arrow-left", 16);
+    assert!(body.contains(">Exempel AB</h1>"), "{body}");
+    assert!(body.contains(">Företagsuppgifter</h2>"), "{body}");
+    assert!(
+        body.contains("<dd class=\"m-num\">556677-8899</dd>"),
+        "{body}"
+    );
+    let minute = format!("<dd class=\"m-num\">{} ", today());
+    assert!(body.contains(&minute), "{minute}: {body}");
+    assert!(body.contains("<dd>Anna Andersson</dd>"), "{body}");
+    assert!(
+        body.contains("Det finns inget mer att göra för företaget än. Räkenskapsår, kontoplan och bokföring kommer i senare versioner av Maya."),
+        "{body}"
+    );
+}

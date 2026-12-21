@@ -1,8 +1,18 @@
 use leptos::prelude::*;
 use leptos_meta::Title;
+use lucide_leptos::Plus;
 
-use super::new_organisation::{RegistrationForm, posted};
-use crate::organisation::{OrganisationRow, PostedForm, organisations};
+use super::{
+    common::NoticeView,
+    new_organisation::{RegistrationForm, posted},
+};
+use crate::{
+    auth::messages::Notice,
+    organisation::{OrganisationRow, PostedForm, organisations},
+};
+
+/// Företagen gick inte att hämta vid sidbyte (krav W40).
+const NOT_LOADED: &str = "Företagen gick inte att hämta. Ladda om sidan för att försöka igen.";
 
 /// `/foretag`: användarens företag, eller välkomstläget när hen inte har några (krav W26–W28).
 #[component]
@@ -23,14 +33,7 @@ pub fn OrganisationsPage() -> impl IntoView {
                         Ok(list) if list.is_empty() => view! { <Welcome posted /> }.into_any(),
                         Ok(list) => view! { <List list /> }.into_any(),
                         Err(_) => {
-                            view! {
-                                <div class="m-notice m-notice--danger" role="alert">
-                                    <span>
-                                        "Företagen gick inte att hämta. Ladda om sidan för att försöka igen."
-                                    </span>
-                                </div>
-                            }
-                                .into_any()
+                            view! { <NoticeView notice=Notice::danger(NOT_LOADED) /> }.into_any()
                         }
                     }
                 })
@@ -69,23 +72,24 @@ fn Welcome(posted: Option<PostedForm>) -> impl IntoView {
 fn List(list: Vec<OrganisationRow>) -> impl IntoView {
     view! {
         <div class="app-page-head">
-            <h1 class="m-heading-page" id="page-heading">
+            <h1 class="m-heading-page app-break" id="page-heading">
                 "Företag"
             </h1>
             <a class="m-button m-button--md m-button--primary" href="/foretag/nytt">
+                <Plus size=18 attr:aria-hidden="true" />
                 "Registrera företag"
             </a>
         </div>
         <div class="m-rule-double" aria-hidden="true"></div>
         <p class="page-text">"Företag och föreningar du sköter ekonomin för i Maya."</p>
         <section class="m-card m-card--flush">
-            <div class="m-table__wrap">
-                <table class="m-table m-table--stack" aria-labelledby="page-heading">
+            <div class="m-table-scroll">
+                <table class="m-table m-table--stack app-org-table" aria-labelledby="page-heading">
                     <thead>
                         <tr>
-                            <th scope="col">"Namn"</th>
-                            <th scope="col">"Organisationsnummer"</th>
-                            <th scope="col">"Registrerat i Maya"</th>
+                            <th scope="col" style="width: 50%">"Namn"</th>
+                            <th scope="col" style="width: 25%">"Organisationsnummer"</th>
+                            <th scope="col" style="width: 25%">"Registrerat i Maya"</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,7 +98,7 @@ fn List(list: Vec<OrganisationRow>) -> impl IntoView {
                             .map(|row| {
                                 view! {
                                     <tr>
-                                        <th scope="row">
+                                        <th class="m-table__wrap" scope="row">
                                             <a href=format!("/foretag/{}", row.id)>{row.name}</a>
                                         </th>
                                         <td data-label="Organisationsnummer">

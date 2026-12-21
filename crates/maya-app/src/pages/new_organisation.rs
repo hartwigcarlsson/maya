@@ -1,15 +1,24 @@
-use leptos::prelude::*;
+use leptos::{html::Input, prelude::*};
 use leptos_meta::Title;
+use leptos_router::hooks::use_navigate;
 use lucide_leptos::CircleAlert;
 
 use super::common::notice_view;
 use crate::{
-    auth::messages::Notice,
-    organisation::{NAME_FIELD, NUMBER_FIELD, NumberError, PostedForm, posted_form},
+    auth::{
+        Problem, browser,
+        messages::{Notice, UNREACHABLE},
+    },
+    organisation::{
+        FormErrors, NAME_FIELD, NUMBER_FIELD, NumberError, PostedForm, Registration, posted_form,
+        register_organisation,
+    },
 };
 
 /// Svarar servern med ett annat fel än fälten (krav W33).
 pub const FAILED: &str = "Företaget gick inte att registrera. Försök igen.";
+/// Texten i "Registrera företag" medan servern svarar (krav W33).
+pub const REGISTERING: &str = "Registrerar …";
 
 /// Formuläret som skickades utan JavaScript, om sidan är svaret på ett POST. Följer med i
 /// datan för hydrering, så att sidan inte tappar felen och värdena när den tas över i
@@ -43,7 +52,47 @@ pub fn RegistrationForm(
     let posted = posted.unwrap_or_default();
     let errors = RwSignal::new(posted.errors.clone());
     let notice = RwSignal::new(posted.failed.then(|| Notice::danger(FAILED)));
+    let busy = RwSignal::new(false);
     let first = posted.errors.first_field().unwrap_or(NUMBER_FIELD);
+    let number_input = NodeRef::<Input>::new();
+    let name_input = NodeRef::<Input>::new();
+    let navigate = use_navigate();
+
+    // Med JavaScript skickas formuläret till server function, och felen visas utan att sidan
+    // laddas om (krav W31–W33). Före hydreringen finns ingen handler, och formuläret skickas
+    // som ett vanligt POST (krav W34).
+    let submit = move |event: leptos::ev::SubmitEvent| {
+        event.prevent_default();
+        if busy.get_untracked() {
+            return;
+        }
+        let value = |input: NodeRef<Input>| input.get_untracked().map(|input| input.value());
+        let (Some(number), Some(name)) = (value(number_input), value(name_input)) else {
+            return;
+        };
+        errors.set(FormErrors::default());
+        notice.set(None);
+        busy.set(true);
+        let navigate = navigate.clone();
+        leptos::task::spawn_local(async move {
+            match register_organisation(number, name).await {
+                Ok(Registration::Registered { id }) => {
+                    navigate(&format!("/foretag/{id}"), Default::default());
+                    return;
+                }
+                Ok(Registration::Invalid(invalid)) => {
+                    let field = invalid.first_field().unwrap_or(NUMBER_FIELD);
+                    errors.set(invalid);
+                    browser::focus(field);
+                }
+                Err(error) if Problem::of(&error) == Problem::Unreachable => {
+                    notice.set(Some(Notice::danger(UNREACHABLE)));
+                }
+                Err(_) => notice.set(Some(Notice::danger(FAILED))),
+            }
+            busy.set(false);
+        });
+    };
 
     let number_error = move || errors.with(|errors| errors.number.clone());
     let name_error = move || errors.with(|errors| errors.name);
@@ -56,12 +105,13 @@ pub fn RegistrationForm(
     };
 
     view! {
-        <form class="app-org-form" method="post" action=action novalidate>
+        <form class="app-org-form" method="post" action=action novalidate on:submit=submit>
             <div class="m-field">
                 <label class="m-label" for=NUMBER_FIELD>
                     "Organisationsnummer"
                 </label>
                 <input
+                    node_ref=number_input
                     class="m-input"
                     id=NUMBER_FIELD
                     name=NUMBER_FIELD
@@ -91,6 +141,7 @@ pub fn RegistrationForm(
                     "Namn"
                 </label>
                 <input
+                    node_ref=name_input
                     class="m-input"
                     id=NAME_FIELD
                     name=NAME_FIELD
@@ -132,8 +183,9 @@ pub fn RegistrationForm(
                         "m-button m-button--md m-button--primary"
                     }
                     type="submit"
+                    disabled=move || busy.get()
                 >
-                    "Registrera företag"
+                    {move || if busy.get() { REGISTERING } else { "Registrera företag" }}
                 </button>
                 {(!welcome)
                     .then(|| {

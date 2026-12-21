@@ -77,7 +77,7 @@ pub fn App() -> impl IntoView {
     }
 }
 
-/// Toppmenyn (krav W19). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
+/// Toppmenyn (krav W19 och W25). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
 #[component]
 fn TopMenu() -> impl IntoView {
     let user = Resource::new(|| (), |()| auth::current_user());
@@ -85,6 +85,16 @@ fn TopMenu() -> impl IntoView {
     let path = move || location.pathname.get();
     let open_page = move || matches!(path().as_str(), "/logga-in" | "/skapa-konto");
     let current = move |page: &'static str| move || (path() == page).then_some("page");
+    // "Företag" är aktiv på /foretag och alla sidor under den (krav W25).
+    let in_section = move |section: &'static str| {
+        move || {
+            let path = path();
+            let below = path
+                .strip_prefix(section)
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+            below.then_some("page")
+        }
+    };
 
     view! {
         <header class="m-nav app-nav">
@@ -98,6 +108,13 @@ fn TopMenu() -> impl IntoView {
                             <nav class="m-nav__links" aria-label="Huvudmeny">
                                 <a class="m-nav__link" href="/" aria-current=current("/")>
                                     "Systemstatus"
+                                </a>
+                                <a
+                                    class="m-nav__link"
+                                    href="/foretag"
+                                    aria-current=in_section("/foretag")
+                                >
+                                    "Företag"
                                 </a>
                             </nav>
                             <div class="app-nav__account">
