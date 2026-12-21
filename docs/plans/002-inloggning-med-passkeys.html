@@ -291,7 +291,7 @@
 {
   "phase": "done",
   "now": "",
-  "updated": "2026-12-21 08:30",
+  "updated": "2026-12-21 08:39",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -1595,6 +1595,12 @@
       "stage": 7,
       "kind": "Commit",
       "text": "Plan 002 färdigställd (committen som innehåller den här posten)"
+    },
+    {
+      "at": "2026-12-21 08:39",
+      "stage": 7,
+      "kind": "Avvikelse",
+      "text": "CI föll i PR #6 på två saker som inte syns lokalt. 1) Tre tester i tests/auth.rs läste engångskoden innan servern hade skrivit den, eftersom Server::start väntar på raden \"nås på\" och koden kommer efter den. first_code och startMaya väntar nu på länken. 2) Node 24 i CI tar inte en katalog som argument till node --test, så kommandot är nu node --test 'tests/browser/*.test.mjs'. Lokalt: 112 Rust-tester och 16 webbläsartester utan fel."
     }
   ]
 }
@@ -1857,13 +1863,13 @@ const STAGES = [
       ['Ändras', 'docs/specs/002-inloggning-med-passkeys.html', 'Krav P6 säger "inte har ökat" i stället för "gått bakåt"'],
       ['Ny', 'tests/browser/cdp.mjs', 'Startar Chromium och servern och styr sidan och den virtuella authenticatorn över CDP'],
       ['Ny', 'tests/browser/acceptance.test.mjs', 'Acceptanstesten som syns i webbläsaren, som regressionstester'],
-      ['Ändras', '.github/workflows/ci.yml', 'Jobbet Webbläsartester: cargo leptos build och `node --test tests/browser/`'] ],
+      ['Ändras', '.github/workflows/ci.yml', 'Jobbet Webbläsartester: cargo leptos build och `node --test \'tests/browser/*.test.mjs\'`'] ],
     proofs: [
       { id: 'P7.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 1. Körs före etapp 1 som utgångsläge.', after: 'Felkod 0 på alla tre med all ny kod.' },
       { id: 'P7.2', reqs: ['Q2', 'Q3', 'Q4', 'Q5'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 1 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `auth.rs`, `gate.rs` och `cli.rs` finns med.' },
       { id: 'P7.3', reqs: ['Q8'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'grep ger inga träffar i steg 1. Inga nya filer att läsa.', after: 'Engelska namn som `user_account` och `registration_code` i koden, svensk gränssnittstext. grep ger fortfarande inga träffar, och nya mått i CSS kommer från tokens.' },
       { id: 'P7.4', reqs: ['R6'], title: 'Passkeys och cookies på http://localhost', cmd: '# sammanfattning av AT3, AT7 och AT13', before: 'Inget att pröva.', after: 'AT3, AT7 och AT13 går igenom i Chromium på `http://localhost`. Bara Chromium behöver provas.' },
-      { id: 'P7.5', reqs: ['Q5'], title: 'Slutproven körs som regressionstester', cmd: 'cargo leptos build && node --test tests/browser/', before: 'Katalogen `tests/browser/` finns inte, och node svarar att inga tester hittades.', after: 'Ett test per acceptanstest i AT2–AT10, AT12, AT14 och AT15, alla går igenom. AT1, AT11 och AT16 täcks av `cli.rs` och `http.rs`. Ett test som får fel adress eller fel text faller. Jobbet finns i `ci.yml`.' },
+      { id: 'P7.5', reqs: ['Q5'], title: 'Slutproven körs som regressionstester', cmd: 'cargo leptos build && node --test \'tests/browser/*.test.mjs\'', before: 'Katalogen `tests/browser/` finns inte, och node svarar att inga tester hittades.', after: 'Ett test per acceptanstest i AT2–AT10, AT12, AT14 och AT15, alla går igenom. AT1, AT11 och AT16 täcks av `cli.rs` och `http.rs`. Ett test som får fel adress eller fel text faller. Jobbet finns i `ci.yml`.' },
       { id: 'AT1', reqs: ['AT1', 'K4'], title: 'Första start skriver engångskoden', cmd: 'MAYA_DATA_DIR=$D/data cargo leptos watch', before: 'Bara startloggen från steg 1, ingen kod. Körs före etapp 1.', after: 'Utskriften i K4: `http://localhost:3000/skapa-konto#<kod>`, koden, tiden i svensk tid och `maya registration-code`.' },
       { id: 'AT2', reqs: ['AT2', 'S9', 'W17'], title: '127.0.0.1 leder till localhost och skapa konto', media: 'Skärmdump', cmd: "node .claude/skills/implementationsplan/scripts/capture.mjs http://127.0.0.1:3000/ --out $D/at2.png 'js:location.href'", before: 'Startsidan från steg 1 på `127.0.0.1`. Körs före etapp 1.', after: 'Adressen är `http://localhost:3000/skapa-konto` och sidan säger "Maya har inget konto ännu …".' },
       { id: 'AT3', reqs: ['AT3', 'W10', 'W13', 'W19'], title: 'Länken skapar kontot', media: 'Film', cmd: '# capture.mjs: virtuell authenticator, öppna länken från AT1, fyll i namn och adress, klicka "Skapa konto med passkey"', before: NOT_FOUND, after: 'Koden är ifylld och borta ur adressfältet. `/konto` visar "Kontot är skapat och du är inloggad …" och en passkey. Toppmenyn har initialerna och "Logga ut".' },

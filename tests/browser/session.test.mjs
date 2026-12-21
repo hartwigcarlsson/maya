@@ -1,6 +1,6 @@
 // AT13 i spec 002: den korta och den långa sessionen efter en omstart av webbläsaren.
 //
-//   cargo leptos build && node --test tests/browser/
+//   cargo leptos build && node --test 'tests/browser/*.test.mjs'
 //
 // Webbläsaren stängs och startas om med samma profil, så som en användare stänger och
 // öppnar sin webbläsare. Utan "Håll mig inloggad" är cookien en session cookie, som

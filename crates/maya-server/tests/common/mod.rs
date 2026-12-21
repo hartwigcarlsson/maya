@@ -209,15 +209,24 @@ pub fn client_with(token: Option<&str>) -> reqwest::Client {
         .unwrap()
 }
 
-/// Engångskoden som servern skrev vid första start.
+/// Engångskoden som servern skrev vid första start. Den skrivs efter raden som
+/// `Server::start` väntar på, så den kan behöva några millisekunder till.
 pub fn first_code(server: &Server) -> String {
-    server
-        .log()
-        .lines()
-        .find_map(|line| line.split("/skapa-konto#").nth(1))
-        .expect("ingen engångskod i loggen")
-        .trim()
-        .to_owned()
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let log = server.log();
+        if let Some(code) = log
+            .lines()
+            .find_map(|line| line.split("/skapa-konto#").nth(1))
+        {
+            return code.trim().to_owned();
+        }
+        assert!(
+            Instant::now() < deadline,
+            "ingen engångskod i loggen:\n{log}"
+        );
+        thread::sleep(Duration::from_millis(20));
+    }
 }
 
 /// En webbläsare i mjukvara: anropar server functions med JSON, som sidorna gör, och

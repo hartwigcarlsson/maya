@@ -111,4 +111,4 @@ jobs:
       - run: cargo leptos build --cargo-locked
       # Acceptanstesten i specerna som syns i webbläsaren, mot Chrome som finns på körarna.
       - name: Kör webbläsartesterna
-        run: node --test tests/browser/
+        run: node --test 'tests/browser/*.test.mjs'

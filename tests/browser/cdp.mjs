@@ -48,7 +48,8 @@ export async function startMaya() {
   const child = spawn(binary, ['--data-dir', dataDir, '--listen', `127.0.0.1:${port}`], { env, stdio: ['ignore', 'ignore', 'pipe'] });
   let log = '';
   child.stderr.on('data', d => { log += d; });
-  await until('Maya startade inte', () => log.includes('nås på http'), 15000);
+  // Länken med engångskoden skrivs efter raden "nås på", eftersom datakatalogen är tom.
+  await until('Maya startade inte', () => log.includes('nås på http') && log.includes('/skapa-konto#'), 15000);
   const url = `http://localhost:${port}`;
   return {
     port,
