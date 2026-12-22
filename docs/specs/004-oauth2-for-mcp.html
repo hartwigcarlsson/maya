@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 004: Inloggning för MCP med OAuth2</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 004</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--success">Godkänd 2026-12-22</span>
+      <span>Steg 4</span>
+    </div>
+    <h1>Inloggning för MCP med OAuth2</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 4 gör Maya till sin egen auktoriseringsserver enligt MCP:s auktoriseringsspec, så att en AI-klient som Claude Code loggar in genom att användaren godkänner den i webben med sin passkey. Från och med nu kräver <code>/mcp</code> en giltig token, och varje anrop över MCP hör till en enda användare, precis som i webben. Ett första tool som läser användarens egna data, listan över företag, visar att kopplingen till användaren håller. Tools som ändrar något, och inloggning för klienter som identifierar sig med ett Client ID Metadata Document, ingår inte. Steget finns för att AI:n ska kunna föreslå och användaren godkänna, och det kräver att Maya vet vem AI:n arbetar åt.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li><code>claude mcp add --transport http maya http://localhost:3000/mcp</code> följt av inloggning i Claude Code öppnar Mayas sida "Ge tillgång" i webbläsaren. När användaren har bekräftat med sin passkey är Claude Code ansluten.</li>
+          <li>Claude kan anropa <code>list_organisations</code> och får bara den inloggade användarens företag.</li>
+          <li><code>/mcp</code> utan token svarar <code>401</code> med en hänvisning till Mayas metadata, och en återkallad eller utgången token avvisas på samma sätt.</li>
+          <li>Sidan Konto visar de AI-klienter som har tillgång, och "Koppla från" stänger av en klient direkt.</li>
+          <li><code>cargo test</code> och webbläsartesterna går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>Client ID Metadata Documents, där klienten identifieras med en https-adress som Maya hämtar. Se beslut <a href="#b1">B1</a>.</li>
+          <li>Tools som ändrar något, och flödet där AI:n föreslår och användaren godkänner i webben. Se beslut <a href="#b4">B4</a>.</li>
+          <li>Att välja vilka av användarens företag en AI-klient får se. En klient ser alla företag användaren är kopplad till.</li>
+          <li>OpenID Connect: inga id-tokens och ingen <code>/.well-known/openid-configuration</code>. MCP kräver bara en av de två metadatavägarna.</li>
+          <li>Klienter med hemlighet (confidential clients), <code>client_credentials</code> och token introspection. Alla klienter är publika och visar att de är samma klient med PKCE.</li>
+          <li>CORS för klienter som körs i en webbläsare. Se risk <a href="#r6">R6</a>.</li>
+          <li>En översikt för den som kör servern över alla användares AI-klienter.</li>
+          <li>TLS. Servern talar fortfarande HTTP, och HTTPS kommer från en proxy, som i steg 2. Se beslut <a href="#b3">B3</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Maya blir både auktoriseringsserver och resursserver i samma process. Auktoriseringsservern har metadata, registrering av klienter, sidan där användaren godkänner, och endpoints för tokens. <code>/mcp</code> får en kontroll av token framför MCP-tjänsten, som slår upp vilken användare token hör till och ger användaren vidare till tools. Klienter, godkännanden och tokens ligger i systemdatabasen <code>maya.db</code>, och logiken ligger i en ny modul <code>oauth</code> i <code>maya-core</code>.</p>
+
+    <div class="arch" role="img" aria-label="Skiss: AI-klienten talar HTTP med programmet maya och öppnar webbläsaren för inloggningen. Webbläsaren talar HTTP med cookie. I programmet är metadata under /.well-known, /oauth/register, /oauth/token och /oauth/revoke öppna och kräver ingen session. /oauth/authorize är sidan Ge tillgång och kräver inloggning med passkey, och tillgången bekräftas med passkey genom server functions under /api/oauth/. /mcp kräver en token, som kontrolleras före MCP-tjänsten. Alla anropar maya-core, som har klienter, godkännanden, tokens och PKCE och läser och skriver maya.db. Företagens filer är oförändrade.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>inloggad med passkey, godkänner klienten</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>till exempel Claude Code, publik klient med PKCE</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP med cookie</div>
+        <div class="arch__wire">HTTP med Bearer-token</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum · sessionsgrinden från steg 2</div>
+        <div class="arch__title">Öppna, utan session</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/.well-known/…</code><span>Ny, metadata för resursen och auktoriseringsservern</span></div>
+          <div class="arch__route"><code>/oauth/register</code><span>Ny, registrering av klienter</span></div>
+          <div class="arch__route"><code>/oauth/token</code><span>Ny, kod och refresh token blir tokens</span></div>
+          <div class="arch__route"><code>/oauth/revoke</code><span>Ny, klienten loggar ut</span></div>
+        </div>
+        <div class="arch__title">Kräver inloggning</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/oauth/authorize</code><span>Ny, sidan "Ge tillgång"</span></div>
+          <div class="arch__route"><code>/api/oauth/…</code><span>Nya server functions, tillgången bekräftas med passkey</span></div>
+          <div class="arch__route"><code>/konto</code><span>Ändrad, kortet "AI-klienter"</span></div>
+        </div>
+        <div class="arch__title">Kräver token</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/mcp</code><span>Ändrad, token kontrolleras före MCP-tjänsten</span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · klienter, godkännanden, tokens och PKCE, och samma funktioner för företag som webben</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>systemdatabasen, tre nya tabeller</span></div>
+      </div>
+    </div>
+
+    <h3>Flödet</h3>
+    <ol>
+      <li>Klienten anropar <code>/mcp</code> utan token och får <code>401</code> med adressen till resursens metadata.</li>
+      <li>Klienten läser resursens metadata och auktoriseringsserverns metadata, och registrerar sig med <code>POST /oauth/register</code>.</li>
+      <li>Klienten öppnar webbläsaren på <code>/oauth/authorize</code> med PKCE. Är användaren inte inloggad loggar hen först in med passkey och kommer sedan tillbaka.</li>
+      <li>Användaren ser vilken klient som ber om tillgång, klickar "Ge tillgång med passkey" och bekräftar i enhetens passkey-dialog. Maya kontrollerar passkeyn, sparar ett godkännande och skickar webbläsaren tillbaka till klienten med en kod.</li>
+      <li>Klienten byter koden mot en access token och en refresh token på <code>/oauth/token</code>, och anropar <code>/mcp</code> med access token.</li>
+    </ol>
+
+    <h3>Regeln: en token hör till ett godkännande, och ett godkännande till en användare</h3>
+    <p>Varje token pekar på ett godkännande, och godkännandet på användaren som gav det och klienten det gavs till. Kontrollen framför <code>/mcp</code> ger tools användarens id, och ett tool tar aldrig emot en användare som argument. Tools anropar samma funktioner i <code>maya-core</code> som webben, med användarens id, så regeln i avsnitt 2 i spec 003 gäller även över MCP: ett företag nås bara genom användarens koppling. En ändring via MCP i ett senare steg sparas därför med samma användar-id som en ändring i webben.</p>
+
+    <h3>Regeln: godkännandet frågas alltid, och bekräftas med passkey</h3>
+    <p>Maya godkänner aldrig en klient automatiskt, inte heller när samma klient redan har tillgång. Tillgången ges med en passkey som hör till den inloggade användaren, med user verification, så att ett klick i en lämnad webbläsare eller på en sida som någon annan har lurat fram inte räcker. Se beslut <a href="#b7">B7</a>. En klient som tar emot koden på <code>localhost</code> kan inte visa vilket program på datorn som lyssnar på porten (<a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices">MCP, "Security Best Practices", avsnittet Localhost Redirect URI Impersonation</a>, läst 2026-12-21). Att användaren själv har startat inloggningen är därför det enda som skiljer en riktig begäran från en falsk, och det kan bara användaren avgöra.</p>
+
+    <h3>Nya tabeller i systemdatabasen</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>oauth_client</code></td><td>En registrerad klient: client id, namnet klienten uppgav, dess redirect URIs och när den registrerades.</td><td>Aldrig, se D17.</td></tr>
+          <tr><td class="nowrap"><code>oauth_grant</code></td><td>Ett godkännande: användaren, klienten, scope, resursen, passkeyn som bekräftade det, när det gavs, senast användes och när och varför det upphörde.</td><td>Aldrig. Raden visar i efterhand vem som har gett vilken klient tillgång, och när. Se T1.</td></tr>
+          <tr><td class="nowrap"><code>oauth_token</code></td><td>Hash av en access token eller refresh token, vilket godkännande den hör till och när den upphör.</td><td>När den har gått ut, har bytts ut eller godkännandet har upphört, se T6.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <p>Steget lägger inte till några nya crates i programmet. Koder och tokens tas fram med <code>rand</code>, hashas med <code>sha2</code> och kodas med <code>base64</code>, som redan finns. Auktoriseringsservern är egen kod, eftersom den bara behöver den delmängd av OAuth 2.1 som MCP använder.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>Protokoll</td><td>MCP:s auktoriseringsspec, version 2026-07-28</td><td class="nowrap">2026-07-28</td><td>Den senaste versionen. rmcp 3.16.0 har den som <code>ProtocolVersion::LATEST</code> (<a href="https://docs.rs/crate/rmcp/3.16.0/source/src/model.rs"><code>src/model.rs</code> i rmcp 3.16.0</a>). Specen bygger på OAuth 2.1-utkastet <code>draft-ietf-oauth-v2-1-13</code> och RFC 6750, 7591, 8414, 8707, 9207 och 9728 (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP, "Authorization", avsnittet Standards Compliance</a>, läst 2026-12-21).</td></tr>
+          <tr><td>Tokens</td><td>Slumpade tokens i base64url, med bara SHA-256-hashen i databasen</td><td class="nowrap">oförändrad</td><td>Samma mönster som sessionerna i I3 i spec 002. Se beslut <a href="#b2">B2</a>.</td></tr>
+          <tr><td>Bekräftelse med passkey</td><td>webauthn-rs, som för inloggningen</td><td class="nowrap">oförändrad</td><td>Sidan "Ge tillgång" ber om en passkey som hör till den inloggade användaren. Se beslut <a href="#b7">B7</a> och risk <a href="#r8">R8</a>.</td></tr>
+          <tr><td>Klientregistrering</td><td>Dynamic Client Registration enligt RFC 7591</td><td class="nowrap">–</td><td>Se beslut <a href="#b1">B1</a>.</td></tr>
+          <tr><td>MCP-klient i testerna</td><td>rmcp med featuren <code>auth</code>, bara som dev-dependency</td><td class="nowrap">3.16.0</td><td>rmcp:s egen OAuth-klient går igenom upptäckt, registrering, PKCE och refresh mot Maya i ett test. Den drar in <code>oauth2</code> 5.0.0, bara i testerna. Se risk <a href="#r5">R5</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">rmcp 3.16.0 och oauth2 5.0.0 är de senaste versionerna på crates.io 2026-12-21. Att rmcp:s server inte har någon auktoriseringsserver, och att featuren <code>auth</code> är en klient, är läst i rmcp:s <code>Cargo.toml</code> och <code>src/transport/auth.rs</code> i version 3.16.0.</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester. Kraven från spec 001 till 003 gäller fortfarande, utom M4 i spec 001 och M5 och M6 i spec 002 och 003, som det här steget ersätter. Nummer som fortsätter en serie från en tidigare spec, som S18, är nya krav. <code>&lt;issuer&gt;</code> står för den offentliga adressen utan avslutande snedstreck, till exempel <code>http://localhost:3000</code>.</p>
+
+    <h3>Metadata</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">O1</td><td>Auktoriseringsserverns issuer är <code>&lt;issuer&gt;</code>, och resursens identifierare är <code>&lt;issuer&gt;/mcp</code>. MCP-specen rekommenderar formen utan avslutande snedstreck (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP, "Authorization", avsnittet Canonical Server URI</a>).</td></tr>
+          <tr><td class="id">O2</td><td>Resursens metadata enligt RFC 9728 finns på <code>/.well-known/oauth-protected-resource/mcp</code>, där RFC 9728 avsnitt 3 sätter den för en resurs med sökväg, och på <code>/.well-known/oauth-protected-resource</code>, som klienterna provar därefter (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery">MCP, "Authorization Server Discovery"</a>). Båda svarar med samma JSON: <code>resource</code> är <code>&lt;issuer&gt;/mcp</code>, <code>authorization_servers</code> är <code>["&lt;issuer&gt;"]</code>, <code>scopes_supported</code> är <code>["read"]</code>, <code>bearer_methods_supported</code> är <code>["header"]</code> och <code>resource_name</code> är <code>"Maya"</code>. <code>resource</code> måste vara identiskt med adressen klienten använde (<a href="https://www.rfc-editor.org/rfc/rfc9728">RFC 9728</a> avsnitt 3.3), se risk <a href="#r3">R3</a>.</td></tr>
+          <tr><td class="id">O3</td><td>Auktoriseringsserverns metadata enligt RFC 8414 finns på <code>/.well-known/oauth-authorization-server</code>, med <code>issuer</code>, <code>authorization_endpoint</code> <code>&lt;issuer&gt;/oauth/authorize</code>, <code>token_endpoint</code> <code>&lt;issuer&gt;/oauth/token</code>, <code>registration_endpoint</code> <code>&lt;issuer&gt;/oauth/register</code>, <code>revocation_endpoint</code> <code>&lt;issuer&gt;/oauth/revoke</code>, <code>response_types_supported</code> <code>["code"]</code>, <code>grant_types_supported</code> <code>["authorization_code", "refresh_token"]</code>, <code>code_challenge_methods_supported</code> <code>["S256"]</code>, <code>token_endpoint_auth_methods_supported</code> <code>["none"]</code>, <code>revocation_endpoint_auth_methods_supported</code> <code>["none"]</code>, <code>scopes_supported</code> <code>["read"]</code> och <code>authorization_response_iss_parameter_supported</code> <code>true</code>. Utan <code>code_challenge_methods_supported</code> ska en MCP-klient vägra fortsätta (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/security-considerations">MCP, "Authorization Security Considerations", avsnittet Authorization Code Protection</a>).</td></tr>
+          <tr><td class="id">O4</td><td>Metadata innehåller inte <code>client_id_metadata_document_supported</code>, så att klienterna använder registreringen i C1. Se beslut <a href="#b1">B1</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Klientregistrering</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">C1</td><td><code>POST /oauth/register</code> tar emot en registrering som JSON enligt <a href="https://www.rfc-editor.org/rfc/rfc7591">RFC 7591</a> utan någon initial access token. RFC 7591 avsnitt 3 säger att endpointen bör tillåta registrering utan behörighet, och att den får begränsas mot överbelastning. Se beslut <a href="#b1">B1</a>.</td></tr>
+          <tr><td class="id">C2</td><td><code>redirect_uris</code> krävs och har 1 till 10 adresser. Varje adress är antingen <code>https</code> utan fragment, eller <code>http</code> med värden <code>127.0.0.1</code>, <code>[::1]</code> eller <code>localhost</code>. Andra adresser avvisas med <code>invalid_redirect_uri</code>. OAuth 2.1 tillåter <code>http</code> bara för loopback (<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13">draft-ietf-oauth-v2-1-13</a> avsnitt 1.5).</td></tr>
+          <tr><td class="id">C3</td><td>Varje klient registreras som publik klient. Svaret har <code>token_endpoint_auth_method</code> <code>"none"</code> och ingen <code>client_secret</code>, oavsett vad registreringen begär. RFC 7591 avsnitt 3.2 tillåter servern att avvisa eller ersätta värden i registreringen. <code>grant_types</code> blir <code>["authorization_code", "refresh_token"]</code> och <code>response_types</code> <code>["code"]</code>.</td></tr>
+          <tr><td class="id">C4</td><td><code>client_name</code> sparas utan blanksteg i början och slutet, utan kontrolltecken och utan Unicodes formattecken (kategori Cf, till exempel tecken som vänder skrivriktningen och tecken utan bredd), med flera blanksteg i rad som ett och med högst 100 tecken. Ett längre namn kortas. Ett namn som är tomt efter det räknas som att det saknas. Saknas namnet sparas inget, och sidan "Ge tillgång" säger att programmet inte har uppgett något namn. Övriga fält i registreringen sparas inte.</td></tr>
+          <tr><td class="id">C5</td><td>Ett client id är ett NanoID med 21 tecken ur <code>A-Za-z0-9_-</code>, som företagens id i F1 i spec 003. Det är inte hemligt.</td></tr>
+          <tr><td class="id">C6</td><td>Svaret är <code>201</code> med <code>client_id</code>, <code>client_id_issued_at</code>, <code>client_name</code> om det finns, <code>redirect_uris</code> och värdena i C3 (RFC 7591 avsnitt 3.2.1).</td></tr>
+          <tr><td class="id">C7</td><td>En registrering är högst 16 KiB. Efter 30 registreringar inom en timme svarar endpointen <code>429</code> i en timme och loggar en varning, så att någon som når servern inte kan fylla databasen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Godkännande</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">O5</td><td><code>GET /oauth/authorize</code> kräver en inloggad användare. Utan session leder sessionsgrinden till <code>/logga-in?next=&lt;sökväg och query&gt;</code> enligt S11 i spec 002, och efter inloggningen kommer användaren tillbaka till samma begäran.</td></tr>
+          <tr><td class="id">O6</td><td>Är <code>client_id</code> okänt, saknas <code>redirect_uri</code> när klienten har flera, eller stämmer den inte med en registrerad adress, visar Maya felsidan i W45 och skickar aldrig webbläsaren vidare (<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13">draft-ietf-oauth-v2-1-13</a> avsnitt 4.1.2.1). Adressen ska stämma tecken för tecken, utom porten för en loopback-adress, som får vara vilken som helst (avsnitt 4.1.1 och 8.4.2). Det gäller även <code>localhost</code>, eftersom Claude Code tar emot koden på <code>http://localhost:PORT/callback</code> med en slumpad port (<a href="https://code.claude.com/docs/en/mcp">Claude Code, "Connect Claude Code to tools via MCP", avsnittet Use a fixed OAuth callback port</a>, läst 2026-12-21).</td></tr>
+          <tr><td class="id">O7</td><td>Övriga fel skickas tillbaka till klienten med <code>error</code>, <code>state</code> och <code>iss</code>: <code>response_type</code> som inte är <code>code</code> ger <code>unsupported_response_type</code>, en saknad <code>code_challenge</code> eller en annan metod än <code>S256</code> ger <code>invalid_request</code>, en okänd scope ger <code>invalid_scope</code>, och en <code>resource</code> som inte är <code>&lt;issuer&gt;/mcp</code> ger <code>invalid_target</code> (<a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> avsnitt 2). Schema och värd jämförs utan hänsyn till skiftläge, som MCP-specen rekommenderar. Saknas <code>code_challenge_method</code> räknas metoden som <code>plain</code> och avvisas (OAuth 2.1 avsnitt 4.1.1).</td></tr>
+          <tr><td class="id">O8</td><td>Saknas <code>resource</code> gäller godkännandet <code>&lt;issuer&gt;/mcp</code>, och saknas <code>scope</code> gäller det <code>read</code>. RFC 8707 avsnitt 2 tillåter ett förvalt värde.</td></tr>
+          <tr><td class="id">O9</td><td>En giltig begäran visar alltid sidan "Ge tillgång" i W42, även när klienten redan har ett godkännande. Se regeln i avsnitt 2.</td></tr>
+          <tr><td class="id">O10</td><td>"Ge tillgång med passkey" startar en bekräftelse med passkey genom server functions under <code>/api/oauth/</code>, som kräver session. Den första kontrollerar begärans värden på nytt enligt O6 och O7 och lägger dem i tillståndet för bekräftelsen, som P2 i spec 002: i serverns minne i högst 5 minuter och bundet till sessionen. Den andra kontrollerar passkeyn och tar begärans värden ur tillståndet, aldrig från webbläsaren. Lyckas det skapas ett godkännande enligt T1 och en kod, och svaret är klientens adress med <code>code</code>, <code>state</code> och <code>iss</code>, som webbläsaren sedan går till. Saknas sessionen svarar de <code>401</code>, och webbläsaren leder till <code>/logga-in?next=&lt;aktuell sökväg och query&gt;</code> enligt W18 i spec 002, så att användaren kommer tillbaka till sidan "Ge tillgång".</td></tr>
+          <tr><td class="id">O18</td><td>Passkeyn ska höra till den inloggade användaren och kontrolleras med user verification, som P1 i spec 002. Webbläsaren erbjuder bara användarens egna passkeys (<code>allowCredentials</code>). En passkey som hör till en annan användare avvisas, och inget godkännande skapas. Räknaren i P6 i spec 002 kontrolleras och sparas som vid en inloggning, och passkeyns tidpunkt för senaste användning uppdateras.</td></tr>
+          <tr><td class="id">O19</td><td>"Avbryt" är ett vanligt formulär som skickar ett <code>POST</code> till <code>/oauth/authorize</code> med begärans värden och fungerar utan JavaScript. Servern kontrollerar dem på nytt enligt O6 och O7 och kontrollerar <code>Origin</code> enligt S12 i spec 002, och svarar <code>303</code> till klientens adress med <code>error=access_denied</code>, <code>state</code> och <code>iss</code>. <code>303</code> gör att webbläsaren inte skickar formuläret vidare till klienten (OAuth 2.1 avsnitt 7.5.4). Saknas sessionen svarar servern <code>303</code> till <code>/logga-in</code> med <code>next</code> satt till samma begäran, byggd av formulärets värden.</td></tr>
+          <tr><td class="id">O11</td><td><code>iss</code> är <code>&lt;issuer&gt;</code> i varje svar till klienten, även felsvar (<a href="https://www.rfc-editor.org/rfc/rfc9207">RFC 9207</a> avsnitt 2, och MCP, "Authorization", avsnittet Authorization Response Validation).</td></tr>
+          <tr><td class="id">O12</td><td>En kod är 32 slumpade byte i base64url och gäller i 5 minuter. OAuth 2.1 avsnitt 4.1.2 rekommenderar högst 10. Den kan användas en gång och är bunden till klienten, adressen, <code>code_challenge</code>, scope, resursen och godkännandet. Koden ligger i serverns minne, som tillståndet i P2 i spec 002, och försvinner om servern startas om.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Tokens</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">O13</td><td><code>POST /oauth/token</code> tar emot <code>application/x-www-form-urlencoded</code>. Med <code>grant_type=authorization_code</code> krävs <code>code</code>, <code>client_id</code> och <code>code_verifier</code>. Koden ska höra till klienten, och <code>BASE64URL(SHA256(code_verifier))</code> ska vara lika med <code>code_challenge</code> (OAuth 2.1 avsnitt 4.1.1 och 4.1.3). Skickas <code>resource</code> ska den vara godkännandets. <code>redirect_uri</code> läses inte, eftersom OAuth 2.1 har tagit bort den ur anropet (avsnitt 10.2).</td></tr>
+          <tr><td class="id">O14</td><td>En kod som används en andra gång avvisas med <code>invalid_grant</code>, och godkännandet som koden hör till upphör, med alla dess tokens (OAuth 2.1 avsnitt 4.1.3).</td></tr>
+          <tr><td class="id">O15</td><td>Ett lyckat svar är JSON med <code>access_token</code>, <code>token_type</code> <code>"Bearer"</code>, <code>expires_in</code> <code>3600</code>, <code>refresh_token</code> och <code>scope</code>, och har <code>Cache-Control: no-store</code> och <code>Pragma: no-cache</code> (<a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a> avsnitt 5.1). Fel är JSON med <code>error</code> enligt OAuth 2.1 avsnitt 3.2.4: <code>invalid_request</code>, <code>invalid_client</code>, <code>invalid_grant</code> eller <code>unsupported_grant_type</code>.</td></tr>
+          <tr><td class="id">O16</td><td>Med <code>grant_type=refresh_token</code> krävs <code>refresh_token</code> och <code>client_id</code>, och token ska höra till klienten. Svaret har en ny refresh token, och den gamla slutar gälla. Används en refresh token som redan är utbytt upphör godkännandet med alla dess tokens, och en varning loggas. Det är skyddet mot en stulen refresh token som OAuth 2.1 kräver för publika klienter (avsnitt 4.3.1). En <code>scope</code> i anropet får inte vara bredare än godkännandets.</td></tr>
+          <tr><td class="id">O17</td><td><code>POST /oauth/revoke</code> tar emot <code>token</code> och <code>client_id</code> enligt <a href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a>. En refresh token gör att godkännandet upphör med alla dess tokens. En access token slutar gälla för sig. Svaret är <code>200</code> även för en okänd token (RFC 7009 avsnitt 2.2). <code>claude mcp logout</code> använder den (<a href="https://code.claude.com/docs/en/mcp">Claude Code, "Connect Claude Code to tools via MCP"</a>).</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Godkännanden och tokens i databasen</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">T1</td><td>Ett godkännande har ett id, användaren, klienten, scope, resursen, id:t för passkeyn som bekräftade det (O18), tidpunkten då det gavs, när det senast användes, och när och varför det upphörde: <code>revoked</code> av användaren, <code>passkey_removed</code>, <code>code_reuse</code>, <code>refresh_reuse</code>, <code>client_logout</code>, <code>replaced</code> eller <code>expired</code>. Varje bekräftelse skapar ett nytt godkännande. Har användaren redan ett godkännande som gäller för samma client id upphör det förra med orsaken <code>replaced</code>, så att kortet "AI-klienter" har en rad per installation av ett program. Se beslut <a href="#b8">B8</a>.</td></tr>
+          <tr><td class="id">T2</td><td>En access token och en refresh token är 32 slumpade byte i base64url. Bara deras SHA-256-hash sparas, som sessionens token i I3 i spec 002. Se beslut <a href="#b2">B2</a>.</td></tr>
+          <tr><td class="id">T3</td><td>En access token gäller i 60 minuter. MCP-specen säger att en auktoriseringsserver bör ge kortlivade tokens (MCP, "Authorization Security Considerations", avsnittet Token Theft).</td></tr>
+          <tr><td class="id">T4</td><td>En refresh token gäller i 30 dagar från att den gavs. Varje refresh ger en ny med 30 dagar. Ett godkännande som inte har använts på 30 dagar upphör därför med <code>expired</code>. OAuth 2.1 säger att en refresh token bör gå ut när klienten har varit inaktiv (avsnitt 4.3.3).</td></tr>
+          <tr><td class="id">T5</td><td>Ett godkännande som har upphört gäller inte från samma ögonblick. Varje kontroll av en token läser godkännandet, så en token som hör till ett upphört godkännande avvisas även innan den har raderats.</td></tr>
+          <tr><td class="id">T6</td><td>Tokens som har gått ut, har bytts ut eller hör till ett upphört godkännande raderas när servern startar och sedan en gång i timmen, med sessionerna i I8 i spec 002. Samtidigt får ett godkännande utan giltig refresh token tidpunkten och orsaken <code>expired</code>, utom ett godkännande som är yngre än 10 minuter, eftersom klienten ännu kan byta sin kod (O12).</td></tr>
+          <tr><td class="id">T7</td><td>När en passkey tas bort upphör de godkännanden som bekräftades med den, med orsaken <code>passkey_removed</code>. Den som tar bort en passkey från en förlorad enhet ska kunna lita på att en AI-klient som fick tillgång med den inte längre har tillgång, som sessionerna i P8 i spec 002. Se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">T8</td><td>Nya och upphörda godkännanden loggas med användarens id, godkännandets id och klientens id, och orsaken när ett godkännande upphör. Koder, tokens, <code>code_verifier</code> och <code>code_challenge</code> loggas aldrig, som I9 i spec 002.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Databas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">D16</td><td>Migrationen <code>0004_oauth.sql</code> skapar <code>oauth_client</code>, <code>oauth_grant</code> och <code>oauth_token</code> i systemdatabasen. Alla är STRICT. Schemaversionen blir 4.</td></tr>
+          <tr><td class="id">D17</td><td>Triggers stoppar DELETE i <code>oauth_client</code> och <code>oauth_grant</code>, varje UPDATE i <code>oauth_client</code>, och UPDATE av allt i ett godkännande utom när det senast användes och när och varför det upphörde. Tidpunkten och orsaken kan bara sättas en gång. <code>INSERT OR REPLACE</code> och <code>REPLACE</code> används inte mot tabellerna, som F7 i spec 003.</td></tr>
+          <tr><td class="id">D18</td><td><code>oauth_grant</code> har foreign keys till <code>user_account</code> och <code>oauth_client</code>. Passkeyns id har ingen foreign key, eftersom passkeyn kan tas bort, som <code>account_event</code> i steg 2. <code>oauth_token</code> har en foreign key till <code>oauth_grant</code> och ett index på godkännandet och på när token upphör.</td></tr>
+          <tr><td class="id">D19</td><td>När ett godkännande senast användes skrivs högst en gång i minuten per godkännande, så att varje anrop till <code>/mcp</code> inte blir en skrivning.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M7</td><td>Varje anrop till <code>/mcp</code>, med alla metoder, kräver <code>Authorization: Bearer &lt;access token&gt;</code>. Token läses bara ur headern, aldrig ur query eller innehåll. Krav M4 i spec 001 och M5 och M6 i spec 002 och 003 gäller inte längre.</td></tr>
+          <tr><td class="id">M8</td><td>Utan token svarar <code>/mcp</code> <code>401</code> med <code>WWW-Authenticate: Bearer resource_metadata="&lt;issuer&gt;/.well-known/oauth-protected-resource/mcp", scope="read"</code> (RFC 9728 avsnitt 5.1, och MCP, "Authorization", avsnittet Scope Selection Strategy). En okänd, utgången eller återkallad token ger <code>401</code> med samma header och <code>error="invalid_token"</code> (<a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a> avsnitt 3.1).</td></tr>
+          <tr><td class="id">M9</td><td>En token godtas bara om dess godkännande gäller resursen <code>&lt;issuer&gt;/mcp</code>. En MCP-server ska bara godta tokens som är utfärdade för den själv (MCP, "Authorization", avsnittet Token Handling).</td></tr>
+          <tr><td class="id">M10</td><td>Kontrollen av <code>Origin</code> och <code>Host</code> i M3 i spec 001 görs före kontrollen av token, så att en främmande <code>Origin</code> ger <code>403</code> med eller utan token. Listan över egna värdar och origins i M3 får också den offentliga adressens värd och origin, så att <code>/mcp</code> fungerar bakom en proxy med HTTPS.</td></tr>
+          <tr><td class="id">M11</td><td>Kontrollen ger tools användarens id och godkännandets id. Ett tool tar aldrig emot en användare eller ett godkännande som argument. Ett MCP-session-id från ett äldre protokoll med sessioner hör till användaren som skapade sessionen. Med en annan användares token avvisas det som ett okänt session-id. Se risk <a href="#r4">R4</a>.</td></tr>
+          <tr><td class="id">M12</td><td>Alla tools kräver scope <code>read</code>, även <code>system_status</code>. Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="id">M13</td><td>Nytt tool <code>list_organisations</code>. Det tar inga parametrar, är märkt som read-only och returnerar användarens företag med id, organisationsnummer som <code>556677-8899</code>, namn och när det registrerades i UTC, sorterade som i W27 i spec 003. Det anropar samma funktion i <code>maya-core</code> som <code>/foretag</code> och ger samma resultat som sidan för samma användare. Svaret finns som structured content och som text, som M2 i spec 001. Structured content har tidpunkten i UTC enligt RFC 3339. Textsvaret följer webbens format, med organisationsnummer som <code>556677-8899</code> och dagen i svensk tid som <code>2026-12-21</code>, så att AI:n säger samma dag som <code>/foretag</code> visar. Har användaren inga företag säger texten "Du har inga företag i Maya än. Registrera ett på <code>&lt;issuer&gt;/foretag</code>." Går listan inte att läsa svarar toolet "Företagen gick inte att läsa. Orsaken står i Mayas logg.", som <code>system_status</code>. Toolets titel är "Företag" och beskrivningen är på svenska. Se beslut <a href="#b5">B5</a>.</td></tr>
+          <tr><td class="id">M14</td><td>Varje anrop av ett tool loggas med toolets namn, användarens id och godkännandets id.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S18</td><td>Listan över öppna vägar i sessionsgrinden (S10 i spec 002) får exakt dessa: <code>/.well-known/oauth-protected-resource</code>, <code>/.well-known/oauth-protected-resource/mcp</code>, <code>/.well-known/oauth-authorization-server</code>, <code>/oauth/register</code>, <code>/oauth/token</code> och <code>/oauth/revoke</code>. <code>/oauth/authorize</code> och server functions under <code>/api/oauth/</code> (O10) är inte öppna, och kontrollen av <code>Origin</code> i S12 i spec 002 gäller dem.</td></tr>
+          <tr><td class="id">S19</td><td>De vägar som S18 öppnar omdirigeras inte till den offentliga adressen enligt S9 i spec 002, eftersom de anropas av program och inte av webbläsaren. <code>/oauth/authorize</code> omdirigeras som andra sidor.</td></tr>
+          <tr><td class="id">S20</td><td><code>/oauth/register</code>, <code>/oauth/token</code> och <code>/oauth/revoke</code> undantas från kontrollen av <code>Origin</code> i S12 i spec 002. De läser aldrig sessionscookien och godtar ingen cookie som behörighet, så ett förfalskat anrop från en annan webbplats kan inte göra något i användarens namn.</td></tr>
+          <tr><td class="id">S21</td><td>Varje sida svarar med <code>Content-Security-Policy: frame-ancestors 'none'</code> och <code>X-Frame-Options: DENY</code>, så att sidan "Ge tillgång" och inloggningen inte kan läggas i en ram på en annan webbplats. En auktoriseringsserver ska förhindra clickjacking, och skyddet behövs även på inloggningssidorna (<a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> avsnitt 4.16).</td></tr>
+          <tr><td class="id">S22</td><td>Startloggen enligt S3 i spec 001 visar MCP-adressen <code>&lt;issuer&gt;/mcp</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Webb</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W42</td><td>Sidan "Ge tillgång" på <code>/oauth/authorize</code> följer alternativ D i <a href="004-skisser.html">skissfilen</a>, kortet från alternativ A där tillgången bekräftas med passkey, se beslut <a href="#b7">B7</a>. Den har samma layout som <code>/logga-in</code>: ordmärket, bokföringslinjer bakom och ett <code>.m-card--form</code>. Toppmenyn har bara ordmärket, även när användaren är inloggad, och W19 i spec 002 får <code>/oauth/authorize</code> bland sidorna utan meny. Rubriken är "Ge &lt;namn&gt; tillgång till Maya?" med dubbellinjen när namnet har högst 40 tecken. Är det längre, eller saknas det, är rubriken "Ge ett program tillgång till Maya?", och hela namnet står bara under Program. Under rubriken står vad programmet får: "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder." Sedan kommer uppgifterna som en <code>&lt;dl&gt;</code>, som i steget "Ny passkey" på <code>/skapa-konto</code>: Inloggad som (namn och e-postadress), Program (namnet, med hjälptexten "Namnet anges av programmet självt.", eller "Programmet har inte uppgett något namn.") och Svaret skickas till ("Den här datorn (localhost)" för en loopback-adress, annars adressens värd, till exempel <code>assistent.example.com</code>). Huvudknappen är "Ge tillgång med passkey" med ikonen <code>fingerprint</code>, som "Logga in med passkey" (<code>.m-button--lg .m-button--primary .m-button--block</code>), och under den står "Avbryt" (<code>.m-button--md .m-button--ghost .m-button--block</code>). Ingen knapp har autofocus, så Enter öppnar inte passkey-dialogen förrän användaren har flyttat fokus till knappen.</td></tr>
+          <tr><td class="id">W43</td><td>När klientens adress är en loopback-adress visar kortet ovanför knapparna <code>.m-notice</code>: "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya." En auktoriseringsserver bör varna för en klient som bara har adresser på <code>localhost</code> och ska visa värden för klientens adress (MCP, "Authorization Security Considerations", avsnittet Localhost Redirect URI Risks).</td></tr>
+          <tr><td class="id">W44</td><td>Under knapparna står, som <code>.m-field__hint</code>: "Tillgången gäller tills du kopplar från programmet på sidan Konto, eller efter 30 dagar utan användning."</td></tr>
+          <tr><td class="id">W45</td><td>Felsidan i O6 har samma layout med rubriken "Anslutningen kan inte fortsätta" och texten "Programmet som skickade dig hit är inte registrerat i Maya, eller adressen det vill ha svaret till stämmer inte. Inget program har fått tillgång. Starta anslutningen på nytt från programmet." Användaren har oftast just loggat in, eftersom O5 kommer före kontrollen i O6, så sidan talar om anslutningen och inte om inloggningen. Under texten står länken "Till Maya" till <code>/</code> med knappens utseende (<code>a.m-button--md .m-button--secondary .m-button--block</code>). Sidan svarar med statuskoden <code>400</code>.</td></tr>
+          <tr><td class="id">W46</td><td>Att ge tillgång kräver JavaScript, eftersom passkeys gör det. Utan JavaScript visar kortet sitt innehåll och meddelandet "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om.", och saknar webbläsaren stöd för passkeys samma text som W14 i spec 002. "Ge tillgång med passkey" renderas inaktiv från servern och blir aktiv när sidan är klar att använda. "Avbryt" fungerar utan JavaScript (O19). Från klicket tills servern har svarat är båda knapparna inaktiva, och "Ge tillgång med passkey" har texten "Väntar på passkey …", som W15 i spec 002.</td></tr>
+          <tr><td class="id">W55</td><td>Fel visas i kortet ovanför knapparna, som W16 i spec 002, och knapparna blir aktiva igen. Avbryts passkey-dialogen: neutralt (<code>.m-notice</code>), "Ingen tillgång gavs. Inget har ändrats – försök igen när du vill." Hör passkeyn till en annan användare: <code>.m-notice--danger</code>, "Passkeyn hör inte till kontot &lt;e-postadress&gt;. Välj en passkey för kontot under Inloggad som, eller byt konto." Tillståndet i O10 har gått ut eller servern har startats om: neutralt, "Det tog för lång tid. Försök igen." Räknaren har inte ökat: <code>--danger</code>, samma text som i W16. Servern svarar inte: <code>--danger</code>, "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen."</td></tr>
+          <tr><td class="id">W47</td><td><code>/konto</code> får kortet "AI-klienter" under "Passkeys", byggt som "Passkeys": <code>.m-card--flush</code> med rubriken i kortets huvud och en tabell enligt "Tabell" i <code>komponenter.md</code>, med <code>.m-table--stack</code> och <code>aria-labelledby</code> som pekar på kortets rubrik. Kolumnerna är Program, Tillgång sedan och Senast använd, i svensk tid enligt W7 i spec 001 och med <code>.m-num</code>. Programmets namn är <code>&lt;th scope="row"&gt;</code> (<code>.m-table__title</code>), och ett program utan namn visas som "Namnlöst program". Under namnet står kommentaren (<code>.m-table__note</code>) "Kan läsa, inte ändra. Fick tillgång med passkeyn &lt;passkeyns namn&gt;.", eller utan passkeyns namn om passkeyn är borttagen. Ett program som inte har använts visar "Inte använd än". Raderna är sorterade med den senast givna tillgången först. Varje rad har "Koppla från" som liten sekundär knapp med <code>aria-label="Koppla från &lt;namn&gt;"</code>, inaktiv tills sidan är hydrerad, som W14 i spec 002. Bara godkännanden som gäller visas. Utan godkännanden visas ingen tabell, utan texten "Inga AI-klienter har tillgång." I kortets fot står alltid, som <code>.m-field__hint</code>: "Lägg till Maya i en AI-klient med adressen <code>&lt;issuer&gt;/mcp</code>. Programmet öppnar sedan sidan där du ger tillgång." Se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">W48</td><td>"Koppla från" öppnar en dialog enligt "Dialog" i <code>komponenter.md</code> med rubriken "Koppla från &lt;namn&gt;?", eller "Koppla från programmet?" för ett program utan namn, texten "Programmet kan inte längre läsa något i Maya. Vill du använda det igen loggar du in från programmet på nytt." och knapparna "Avbryt" (sekundär, har fokus när dialogen öppnas) och "Koppla från" (primär), båda <code>.m-button--md</code>. Medan servern svarar är "Koppla från" inaktiv med texten "Kopplar från …". Efteråt försvinner raden utan att sidan laddas om, beskedet "&lt;namn&gt; är frånkopplat.", eller "Programmet är frånkopplat.", visas som <code>.m-notice</code> direkt ovanför kortet "AI-klienter", och fokus flyttas till kortets rubrik (<code>tabindex="-1"</code>). Går det inte stängs dialogen, fokus går tillbaka till radens knapp och <code>.m-notice--danger</code> visar "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." eller "Programmet gick inte att koppla från. Försök igen."</td></tr>
+          <tr><td class="id">W49</td><td>Texten i dialogen för att ta bort en passkey (W22 i spec 002) blir "Du kan inte längre logga in med den. Sessioner som loggade in med den avslutas, och AI-klienter som fick tillgång med den kopplas från. Passkeyn ligger kvar på enheten tills du tar bort den där." Kopplades program från säger beskedet efteråt det, till exempel "Passkeyn &lt;namn&gt; är borttagen. 2 AI-klienter kopplades från.", och kortet "AI-klienter" uppdateras utan att sidan laddas om.</td></tr>
+          <tr><td class="id">W50</td><td>Sidorna har titlarna "Ge tillgång – Maya" och "Anslutningen kan inte fortsätta – Maya". Båda, och kortet "AI-klienter", fungerar ner till 320 px bredd utan att sidan rullar i sidled. Ett namn på 100 tecken och adressen i kortets fot bryts, och regeln för långa namn i W42 gäller rubriken. Under 560 px visas tabellen som rader under varandra enligt <code>.m-table--stack</code>.</td></tr>
+          <tr><td class="id">W51</td><td>Är klientens adress inte en loopback-adress visar kortet ovanför knapparna <code>.m-notice</code>: "Programmet tar emot svaret på &lt;värd&gt;. Ge bara tillgång om du känner igen adressen och själv just bad programmet ansluta till Maya." Värden skrivs här och i W42 i ASCII-form (punycode), så att en adress med lånade tecken inte ser ut som en känd.</td></tr>
+          <tr><td class="id">W52</td><td>Vid Inloggad som står textknappen "Byt konto" (<code>.m-button--ghost</code>). Den avslutar sessionen som "Logga ut" (I7 i spec 002) och leder till <code>/logga-in</code> med <code>next</code> satt till samma begäran. Claude Code öppnar standardwebbläsaren, där ett annat konto kan vara inloggat.</td></tr>
+          <tr><td class="id">W53</td><td>När <code>next</code> börjar med <code>/oauth/authorize</code> visar <code>/logga-in</code> <code>.m-notice</code> över kryssrutan: "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång."</td></tr>
+          <tr><td class="id">W54</td><td><code>komponenter.md</code> får avsnittet "Ge tillgång" efter "Skapa konto med engångskod", med kortets delar, knappen med passkey, beskeden i W43, W51 och W55 och regeln för långa namn i W42. Raden <code>--form</code> under "Kort" och <code>.m-table--stack</code> under "Tabell" får de nya sidorna. Inga nya ikoner behövs: <code>fingerprint</code> finns redan för inloggningen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av kärnan för klienter och godkännanden: registreringen godtar och avvisar adresserna i C2 och gör varje klient publik. En loopback-adress godtas med vilken port som helst, en annan adress bara exakt. PKCE godtar rätt <code>code_verifier</code> och avvisar fel och <code>plain</code>. En kod kan bara användas en gång, och en andra gång gör att godkännandet upphör. En utbytt refresh token gör att godkännandet upphör. Ett upphört godkännande avvisar sina tokens. En token från en annan användares godkännande ger den användaren. Databasen innehåller aldrig koder eller tokens i klartext. DELETE av klienter och godkännanden, varje UPDATE i <code>oauth_client</code> och UPDATE av de låsta kolumnerna i <code>oauth_grant</code> misslyckas, och alla nya tabeller är STRICT.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av servern i <code>crates/maya-server/tests/oauth.rs</code>: metadata enligt O2 och O3, registrering enligt C1 till C7, felsidan och felsvaren i O6 och O7, inloggningen i O5, bekräftelse med passkey och avbrytande i O10, O18 och O19 med <code>iss</code> och <code>state</code>, att en annan användares passkey avvisas, tokens enligt O13 till O17, <code>Cache-Control</code> i O15 och headrarna i S21. Ett test går hela vägen med rmcp:s OAuth-klient, från <code>401</code> till ett anrop av <code>list_organisations</code>, och därefter en refresh.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av <code>/mcp</code>: utan token och med en okänd, utgången, återkallad eller annan resurs token ger <code>401</code> med headern i M8. En främmande <code>Origin</code> ger <code>403</code> även utan token. <code>list_organisations</code> ger två användare var sina företag. Ett session-id kan inte användas med en annan användares token.</td></tr>
+          <tr><td class="id">Q5</td><td>Webbläsartest i Chromium för acceptanstestets punkter 4, 6, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18 och 19 i <code>tests/browser/oauth.test.mjs</code>, med en klient i testet i stället för Claude Code och Chromiums virtuella authenticator för passkeys, som slutproven i steg 2. Testerna i Rust i Q3 bekräftar med authenticatorn i mjukvara från Q5 i spec 002.</td></tr>
+          <tr><td class="id">Q6</td><td>Verksamhetstermer skrivs på svenska och tekniska termer på engelska, enligt Q5 i spec 001. Klient, godkännande (grant), scope och token är tekniska termer i koden, till exempel <code>oauth_grant</code>. Gränssnittet säger "AI-klient", "program" och "Ge tillgång". Godkännande betyder i den här specen tillgången en användare har gett en AI-klient (<code>oauth_grant</code>). Från steget med verifikat är ordet reserverat för användarens godkännande av ett förslag, och <code>oauth_grant</code> kallas då tillgång, som i gränssnittet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── docs/
+│   ├── design-system/
+│   │   └── komponenter.md         <span class="c">avsnittet "Ge tillgång", kort och tabell (W54)</span>
+│   └── specs/
+│       └── 004-skisser.html       <span class="c">skisserna från UX-granskningen, se B7</span>
+├── style/main.css                 <span class="c">sidan "Ge tillgång" och kortet "AI-klienter"</span>
+├── tests/browser/
+│   └── oauth.test.mjs             <span class="c">Q5</span>
+└── crates/
+    ├── maya-core/
+    │   ├── migrations/
+    │   │   └── 0004_oauth.sql     <span class="c">oauth_client, oauth_grant, oauth_token</span>
+    │   └── src/
+    │       ├── lib.rs             <span class="c">exporterar oauth</span>
+    │       ├── auth/passkey.rs    <span class="c">godkännanden upphör med passkeyn (T7)</span>
+    │       ├── auth/webauthn.rs   <span class="c">bekräftelse med en känd användares passkeys (O18)</span>
+    │       └── oauth/             <span class="c">mod.rs, client.rs, grant.rs, token.rs, pkce.rs, tests.rs</span>
+    ├── maya-app/
+    │   └── src/
+    │       ├── lib.rs             <span class="c">route /oauth/authorize</span>
+    │       ├── oauth/             <span class="c">server functions för bekräftelsen med passkey (O10) och AI-klienter på /konto</span>
+    │       ├── auth/              <span class="c">utloggning med next för "Byt konto" (W52)</span>
+    │       └── pages/             <span class="c">authorize.rs, account.rs med kortet "AI-klienter", login.rs med beskedet i W53</span>
+    └── maya-server/
+        ├── Cargo.toml             <span class="c">rmcp med featuren auth i dev-dependencies</span>
+        ├── src/
+        │   ├── oauth.rs           <span class="c">metadata, register, token, revoke och "Avbryt" till authorize</span>
+        │   ├── bearer.rs          <span class="c">kontrollen av token framför /mcp</span>
+        │   ├── mcp.rs             <span class="c">list_organisations, användaren ur anropet, egna värdar (M10)</span>
+        │   ├── gate.rs            <span class="c">öppna vägar, undantag från Origin, headrar mot ramar</span>
+        │   ├── http.rs            <span class="c">de nya vägarna</span>
+        │   └── main.rs            <span class="c">rensning av tokens, MCP-adressen i startloggen</span>
+        └── tests/
+            ├── oauth.rs           <span class="c">Q3</span>
+            ├── mcp.rs             <span class="c">Q4, med token</span>
+            └── common/mod.rs      <span class="c">hjälp för att skaffa en token i testerna</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <p>Steget lägger inte till någon konfiguration. Den offentliga adressen från <code>--public-url</code> (S8 i spec 002) blir också issuer och ger MCP-adressen <code>&lt;issuer&gt;/mcp</code>. En AI-klient ska ansluta till just den adressen, till exempel <code>http://localhost:3000/mcp</code> och inte <code>http://127.0.0.1:3000/mcp</code>, eftersom klienten jämför adressen med resursens metadata. Se risk <a href="#r3">R3</a>.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># Utveckling, som förut. Öppna http://localhost:3000</span>
+cargo leptos watch
+
+<span class="c"># Lägg till Maya i Claude Code och logga in</span>
+claude mcp add --transport http maya http://localhost:3000/mcp
+claude mcp login maya
+
+<span class="c"># Logga ut Claude Code, så att godkännandet upphör i Maya</span>
+claude mcp logout maya
+
+<span class="c"># Tester</span>
+cargo test
+cargo leptos build &amp;&amp; node --test 'tests/browser/*.test.mjs'</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium och med Claude Code. Andra webbläsare behöver inte provas. En riktig passkey går bra, liksom den virtuella authenticatorn i Chromiums DevTools. Punkterna 2, 3 och 14 täcks också av tester i Rust, och punkterna 4, 6, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18 och 19 av webbläsartest, se Q3 till Q5. Där punkterna nämner Claude Code använder testerna en klient i testet.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Ta bort <code>data/</code>, kör <code>cargo leptos watch</code>, skapa kontot med länken i terminalen och registrera företaget <code>556677-8899</code> Exempelbolaget AB, som i steg 3.</td><td>Startloggen visar MCP-adressen <code>http://localhost:3000/mcp</code>. Företaget syns på <code>/foretag</code>.</td></tr>
+          <tr><td class="id">2</td><td>Kör <code>curl -i -X POST http://localhost:3000/mcp</code>.</td><td><code>401</code> med <code>WWW-Authenticate: Bearer resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource/mcp", scope="read"</code>.</td></tr>
+          <tr><td class="id">3</td><td>Kör <code>curl http://localhost:3000/.well-known/oauth-protected-resource/mcp</code> och <code>curl http://localhost:3000/.well-known/oauth-authorization-server</code>.</td><td>Den första har <code>"resource": "http://localhost:3000/mcp"</code>, den andra <code>"issuer": "http://localhost:3000"</code> och <code>"code_challenge_methods_supported": ["S256"]</code>.</td></tr>
+          <tr><td class="id">4</td><td>Kör <code>claude mcp add --transport http maya http://localhost:3000/mcp</code> och <code>claude mcp login maya</code>.</td><td>Webbläsaren öppnar "Ge Claude Code tillgång till Maya?" med Inloggad som, Program, Svaret skickas till "Den här datorn (localhost)" och varningen om att programmet körs på den här datorn. Ingen knapp har fokus.</td></tr>
+          <tr><td class="id">5</td><td>Klicka "Ge tillgång med passkey" och bekräfta i dialogen. Starta <code>claude</code> och fråga "Vilka företag har jag i Maya?".</td><td>Claude Code säger att inloggningen lyckades. Claude anropar <code>list_organisations</code> och svarar med Exempelbolaget AB och <code>556677-8899</code>.</td></tr>
+          <tr><td class="id">6</td><td>Öppna <code>/konto</code>.</td><td>Kortet "AI-klienter" har en rad för Claude Code med Tillgång sedan och Senast använd.</td></tr>
+          <tr><td class="id">7</td><td>Kör <code>maya registration-code</code>, skapa ett andra konto i ett privat fönster och registrera ett annat företag där. Logga in Claude Code igen med <code>claude mcp logout maya</code> och <code>claude mcp login maya</code>. Klicka "Byt konto" på sidan "Ge tillgång", logga in med det andra kontots passkey och ge tillgång med samma passkey. Fråga Claude om företagen.</td><td>Svaret har bara det andra kontots företag. <code>/konto</code> i det första fönstret har ingen rad för Claude Code, eftersom utloggningen gjorde att godkännandet upphörde.</td></tr>
+          <tr><td class="id">8</td><td>Logga ut i det privata fönstret och kör <code>claude mcp login maya</code> igen.</td><td>Webbläsaren visar <code>/logga-in</code> med "Ett program vill ansluta till Maya …". Efter inloggningen med passkey visas sidan "Ge tillgång" för samma begäran.</td></tr>
+          <tr><td class="id">9</td><td>Klicka "Avbryt".</td><td>Claude Code säger att inloggningen nekades. Ingen ny rad finns under "AI-klienter".</td></tr>
+          <tr><td class="id">10</td><td>Logga in Claude Code igen och ge tillgång med passkey. Klicka "Koppla från" på raden under "AI-klienter" och bekräfta i dialogen. Fråga sedan Claude om företagen.</td><td>Dialogen öppnas med fokus på "Avbryt". Efteråt visas "Claude Code är frånkopplat." ovanför kortet, fokus står på kortets rubrik och raden är borta. Claude Code får <code>401</code> och visar att Maya behöver en ny inloggning.</td></tr>
+          <tr><td class="id">11</td><td>Stäng av JavaScript och logga in Claude Code igen. Klicka "Avbryt".</td><td>Sidan "Ge tillgång" visas med "Passkeys kräver JavaScript …", och "Ge tillgång med passkey" är inaktiv. "Avbryt" fungerar efter en vanlig sidladdning, och Claude Code säger att inloggningen nekades.</td></tr>
+          <tr><td class="id">12</td><td>Öppna sidan "Ge tillgång" och <code>/konto</code> med fönsterbredden 320 px, och gå igenom godkännandet med bara tangentbordet.</td><td>Ingen sida rullar i sidled. Allt går att nå med Tab, fokusringen syns i varje steg, och Enter på knappen "Ge tillgång med passkey" öppnar passkey-dialogen. När sidan öppnas har ingen knapp fokus.</td></tr>
+          <tr><td class="id">13</td><td>Lägg till en andra passkey på <code>/konto</code>. Logga in Claude Code igen och ge tillgång med den andra passkeyn. Ta sedan bort den andra passkeyn.</td><td>Kortet "AI-klienter" säger att Claude Code fick tillgång med den andra passkeyn. Dialogen säger att sessioner och AI-klienter som fick tillgång med passkeyn kopplas från. Beskedet säger att en AI-klient kopplades från, raden för Claude Code försvinner från "AI-klienter", och Claude Code får <code>401</code>.</td></tr>
+          <tr><td class="id">14</td><td>Kör <code>curl -i -X POST -H 'Origin: https://example.com' http://localhost:3000/mcp</code> och öppna <code>http://localhost:3000/oauth/authorize?client_id=finns-inte</code> i webbläsaren.</td><td>Det första ger <code>403</code>, som i steg 1. Det andra visar "Anslutningen kan inte fortsätta" och leder inte vidare.</td></tr>
+          <tr><td class="id">15</td><td>Registrera en klient i testet med ett namn på 100 tecken och öppna sidan "Ge tillgång" och <code>/konto</code> med fönsterbredden 320 px.</td><td>Rubriken är "Ge ett program tillgång till Maya?", hela namnet står under Program och bryts, och ingen sida rullar i sidled.</td></tr>
+          <tr><td class="id">16</td><td>Registrera en klient i testet med adressen <code>https://assistent.example.com/callback</code> och öppna sidan "Ge tillgång" för den.</td><td>Svaret skickas till <code>assistent.example.com</code>, och beskedet "Programmet tar emot svaret på assistent.example.com …" visas i stället för varningen om den här datorn.</td></tr>
+          <tr><td class="id">17</td><td>Öppna sidan "Ge tillgång" och klicka "Byt konto".</td><td><code>/logga-in</code> visas med beskedet om programmet. Efter inloggningen visas sidan "Ge tillgång" för samma begäran med det nya kontot under Inloggad som.</td></tr>
+          <tr><td class="id">18</td><td>Öppna sidan "Ge tillgång", ta bort sessionens rad ur tabellen <code>session</code> med <code>sqlite3</code> och klicka "Ge tillgång med passkey".</td><td><code>/logga-in</code> visas med "Du har loggats ut …". Efter inloggningen visas sidan "Ge tillgång" för samma begäran, inte felsidan.</td></tr>
+          <tr><td class="id">19</td><td>Öppna sidan "Ge tillgång", klicka "Ge tillgång med passkey" och avbryt dialogen. Försök sedan med en passkey för ett annat konto i den virtuella authenticatorn.</td><td>Först "Ingen tillgång gavs …", sedan "Passkeyn hör inte till kontot …". Inget godkännande har skapats, och knapparna är aktiva igen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Regressionstester som ändras</h3>
+    <p>Övriga tester ska gå igenom oförändrade.</p>
+    <ul>
+      <li><code>creates_database_in_empty_dir</code> i <code>crates/maya-core/src/db.rs</code>: schemaversionen blir 4 enligt D16.</li>
+      <li><code>schema_has_only_strict_tables</code> i <code>crates/maya-core/src/db.rs</code>: listan över tabeller får <code>oauth_client</code>, <code>oauth_grant</code> och <code>oauth_token</code>.</li>
+      <li>Testet av <code>system_status</code> i <code>crates/maya-core/src/status.rs</code>: schemaversionen blir 4.</li>
+      <li><code>healthz_reports_ok</code> och <code>front_page_is_rendered_on_the_server</code> i <code>crates/maya-server/tests/http.rs</code>: schemaversionen blir 4.</li>
+      <li><code>client_connects</code>, <code>client_connects_without_session</code>, <code>system_status_tool_hides_the_cause_of_an_error</code> och <code>shutdown_closes_mcp_sessions</code> i <code>crates/maya-server/tests/mcp.rs</code>: klienten behöver en token enligt M7.</li>
+      <li><code>system_status_tool_matches_the_database</code> i <code>crates/maya-server/tests/mcp.rs</code>: klienten behöver en token, och <code>schema_version</code> blir 4.</li>
+      <li><code>only_system_status_is_exposed</code> i <code>crates/maya-server/tests/mcp.rs</code>: listan blir <code>list_organisations</code> och <code>system_status</code> enligt M13, och testet byter namn efter det.</li>
+      <li><code>origin_must_be_the_servers_own</code> i <code>crates/maya-server/tests/mcp.rs</code>: de godtagna fallen behöver en token för att få <code>200</code>. De avvisade ger <code>403</code> som förut.</li>
+      <li><code>open_paths_need_no_session</code> i <code>crates/maya-server/tests/gate.rs</code>: <code>GET /mcp</code> utan token ger nu <code>401</code> från kontrollen av token, och testet får vägarna i S18.</li>
+      <li><code>open_paths_are_exactly_those_in_s10</code> i <code>crates/maya-server/src/gate.rs</code>: listan får vägarna i S18.</li>
+    </ul>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Åtta val som specen bygger på och som är dyra att ändra i efterhand. Alla är fattade.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>Klienter registrerar sig med Dynamic Client Registration</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Maya har registreringen i RFC 7591 på <code>/oauth/register</code>, öppen utan behörighet och begränsad enligt C7. Client ID Metadata Documents kommer i ett senare steg.</dd>
+        <dt>Bortvalt</dt><dd>Client ID Metadata Documents, där Maya hämtar klientens metadata från en https-adress.</dd>
+        <dt>Varför</dt><dd>Registreringen fungerar utan att Maya kontaktar något utanför sig själv, vilket <code>AGENTS.md</code> kräver, och Claude Code stöder den (<a href="https://code.claude.com/docs/en/mcp">Claude Code, "Connect Claude Code to tools via MCP"</a>). Med metadata från en adress måste Maya hämta en fil från nätet vid varje inloggning, skydda sig mot anrop till interna adresser och begränsa svarets storlek (<a href="https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00">draft-ietf-oauth-client-id-metadata-document-00</a> avsnitt 6.5 och 6.6). Det går att lägga till senare utan att befintliga klienter påverkas.</dd>
+        <dt>Kostnad</dt><dd>Registreringen är föråldrad sedan MCP-versionen 2026-07-28 och finns kvar i minst tolv månader (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration">MCP, "Client Registration"</a>), så Maya behöver metadata från en adress inom ungefär ett år. Namnet på sidan "Ge tillgång" är det klienten själv har uppgett och kan inte kontrolleras. Med en metadataadress hade sidan kunnat visa klientens domän. Vem som helst som når servern kan registrera klienter, upp till gränsen i C7.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>Tokens är slumpade och sparas som hash i databasen</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>En access token och en refresh token är 32 slumpade byte. Databasen har hashen, godkännandet och när token upphör, och varje anrop till <code>/mcp</code> slår upp token. Se T2 och T5.</dd>
+        <dt>Bortvalt</dt><dd>En signerad JWT som access token, som <code>/mcp</code> kontrollerar utan att läsa databasen.</dd>
+        <dt>Varför</dt><dd>"Koppla från" och en borttagen passkey gäller direkt, inte först när token går ut. Det behövs ingen signeringsnyckel som måste skyddas, bytas och säkerhetskopieras. Samma mönster som sessionerna i beslut B4 i spec 002.</dd>
+        <dt>Kostnad</dt><dd>En läsning ur databasen per anrop till <code>/mcp</code>, från read-poolen. Auktoriseringsservern och <code>/mcp</code> måste dela databas, vilket de gör eftersom de är samma program.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>OAuth fungerar på http://localhost, men annars bara med HTTPS</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Auktoriseringsservern fungerar med samma offentliga adresser som passkeys enligt S8 i spec 002: <code>https</code>, eller <code>http</code> till <code>localhost</code>. Standard är <code>http://localhost:3000</code>.</dd>
+        <dt>Bortvalt</dt><dd>OAuth och <code>/mcp</code> bara när den offentliga adressen är <code>https</code>.</dd>
+        <dt>Varför</dt><dd>Det går att prova och utveckla MCP lokalt utan certifikat, och trafiken lämnar aldrig datorn. Claude Code skickar uppgifter till en token endpoint över <code>http</code> när den ligger på <code>localhost</code> (<a href="https://code.claude.com/docs/en/mcp">Claude Code, "Connect Claude Code to tools via MCP"</a>).</dd>
+        <dt>Kostnad</dt><dd>Det avviker från standarderna: auktoriseringsserverns endpoints ska ha HTTPS (MCP, "Authorization Security Considerations", avsnittet Communication Security), OAuth 2.1 tillåter <code>http</code> bara för klientens loopback-adress (avsnitt 1.5), och en issuer ska vara <code>https</code> (<a href="https://www.rfc-editor.org/rfc/rfc8414">RFC 8414</a> avsnitt 2). En klient som följer dem strikt kan vägra ansluta till <code>http://localhost</code>, se risk <a href="#r2">R2</a>.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>En scope per nivå, och bara read i det här steget</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Det finns en scope, <code>read</code>, som ger tillgång till tools som bara läser. Ett senare steg med tools som föreslår ändringar inför en egen scope för det, och en klient som saknar den får <code>403</code> med <code>insufficient_scope</code> och loggar in på nytt för att få den (MCP, "Authorization", avsnittet Scope Challenge Handling).</dd>
+        <dt>Bortvalt</dt><dd>En enda scope som ger allt användaren kan göra via MCP, nu och senare.</dd>
+        <dt>Varför</dt><dd>Sidan "Ge tillgång" kan säga exakt vad användaren godkänner: att läsa, inte ändra. En stulen token ger bara det som godkändes (MCP, "Security Best Practices", avsnittet Scope Minimization). En klient som godkändes i dag får inte i tysthet rätt att föreslå bokföring när det tillkommer.</dd>
+        <dt>Kostnad</dt><dd>Användaren måste godkänna klienten en gång till när tools som föreslår ändringar kommer. Maya behöver kontrollen av scope i M12 och svaret med <code>insufficient_scope</code> innan det finns någon andra scope att kontrollera.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>Ett tool som listar användarens företag ingår</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd><code>list_organisations</code> enligt M13 läggs till, read-only och med samma funktion i <code>maya-core</code> som <code>/foretag</code>.</dd>
+        <dt>Bortvalt</dt><dd>Bara <code>system_status</code>, och tools för företag i ett senare steg.</dd>
+        <dt>Varför</dt><dd>Det går utöver det som efterfrågades, men utan ett tool som läser användarens egna data går det inte att visa att en token leder till rätt användare. <code>system_status</code> ger samma svar för alla. Toolet är litet och ändrar inget.</dd>
+        <dt>Kostnad</dt><dd>Organisationsnummer och namn går ut till AI-klienten och därmed till den tjänst som kör språkmodellen. Det är användarens val på sidan "Ge tillgång", men det är första gången data om användarens företag lämnar Maya.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>Sidan Konto visar AI-klienterna, och en borttagen passkey kopplar från dem</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Kortet "AI-klienter" på <code>/konto</code> listar godkännandena och har "Koppla från" (W47, W48). Ett godkännande upphör också när passkeyn som användes vid godkännandet tas bort (T7).</dd>
+        <dt>Bortvalt</dt><dd>Inget i webben, och en tillgång upphör bara när klienten loggar ut eller efter 30 dagar.</dd>
+        <dt>Varför</dt><dd>Det går utöver det som efterfrågades. Men utan det kan användaren inte se vilka program som har tillgång, och inte stänga av ett program på en förlorad dator. En förlorad enhet hanteras då som i P8 i spec 002.</dd>
+        <dt>Kostnad</dt><dd>Ett kort till på <code>/konto</code> med tabell, dialog och två server functions, och fler tester. Den som gav en klient tillgång med en passkey som sedan tas bort måste ge klienten tillgång igen, även om klienten körs på en annan dator.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b7">
+      <span class="id">B7</span><div class="decision__head"><h3>Kortet från inloggningen, och tillgången bekräftas med passkey (skiss D)</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Alternativ D i <a href="004-skisser.html">skissfilen</a>: sidan "Ge tillgång" är kortet från alternativ A, ett kort på bokföringslinjer som <code>/logga-in</code> med frågan, vad programmet får, uppgifterna och beskedet. Tillgången ges med "Ge tillgång med passkey" och enhetens passkey-dialog, med en passkey som hör till den inloggade användaren. Kortet "AI-klienter" på <code>/konto</code> byggs som "Passkeys". Se O10, O18, O19, T1, T7, W42 till W55 och regeln i avsnitt 2.</dd>
+        <dt>Bortvalt</dt><dd>A · ett klick utan passkey, B · hel sida med användarens företag, C · två steg och E · förfrågan som en rad på <code>/konto</code>.</dd>
+        <dt>Varför</dt><dd>Det kräver att användaren är vid enheten och vill: ett klick i en lämnad webbläsare, eller på en sida någon annan har lurat fram, räcker inte. Godkännandet sparar passkeyn som bekräftade det, så att en borttagen passkey kopplar från just de program som fick tillgång med den (T7), och kortet "AI-klienter" kan säga vilken passkey det var.</dd>
+        <dt>Kostnad</dt><dd>Att ge tillgång kräver JavaScript och en passkey på enheten eller via en annan enhet, och fungerar inte utan JavaScript som formuläret i A hade gjort. "Avbryt" fungerar fortfarande utan JavaScript. Bekräftelsen behöver två server functions, tillstånd i serverns minne och en ny sorts ceremoni med en känd användares passkeys, se risk <a href="#r8">R8</a>.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b8">
+      <span class="id">B8</span><div class="decision__head"><h3>En ny tillgång för samma program ersätter den förra</h3><span class="chip chip--success">Beslutat 2026-12-22</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Ger användaren tillgång till ett client id som redan har ett godkännande som gäller, upphör det förra med orsaken <code>replaced</code>. Kortet "AI-klienter" får en rad per installation. Se T1.</dd>
+        <dt>Bortvalt</dt><dd>Flera tillgångar för samma program bredvid varandra.</dd>
+        <dt>Varför</dt><dd>Två inloggningar från samma Claude Code ska inte ge två likadana rader som bara skiljer sig i tid. Den gamla tillgången behövs inte när programmet har en ny, och en refresh token färre som kan stjälas.</dd>
+        <dt>Kostnad</dt><dd>En orsak till i T1 och i triggern i D17, och raderna är dyra att ändra när de finns. Registrerar programmet sig på nytt vid varje inloggning har det ett nytt client id, och då blir det ändå två rader, se risk <a href="#r1">R1</a>.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>Vad Claude Code skickar.</strong> Det är inte kontrollerat vilka fält Claude Code skickar vid registreringen, om dess redirect URI är <code>localhost</code> eller <code>127.0.0.1</code>, om den skickar <code>resource</code> och <code>state</code>, vilket namn den uppger, och om den registrerar sig på nytt vid varje inloggning eller återanvänder sitt client id, vilket avgör om beslut <a href="#b8">B8</a> ger en rad per installation. Det prövas först i implementationen med acceptanstestets punkt 4 och en logg av anropen. Stämmer något inte med C2 till C4 eller O6 till O8 justeras kravet åt det som Claude Code skickar, så länge det följer OAuth 2.1.</td></tr>
+          <tr id="r2"><td class="id">R2</td><td><strong>Klienter som kräver HTTPS.</strong> Beslut <a href="#b3">B3</a> avviker från kravet på HTTPS. Claude Code godtar <code>http</code> på <code>localhost</code> enligt sin dokumentation, men det är inte provat, och andra klienter kan vägra. Det prövas med punkt 4 och 5. Vägrar Claude Code används en proxy med TLS på <code>localhost</code> i acceptanstestet, och kravet beskrivs i avsnitt 6.</td></tr>
+          <tr id="r3"><td class="id">R3</td><td><strong>Adressen klienten ansluter till.</strong> En klient som ansluter till <code>http://127.0.0.1:3000/mcp</code> får metadata med resursen <code>http://localhost:3000/mcp</code> och ska då inte använda den (RFC 9728 avsnitt 3.3). Det är inte provat hur Claude Code visar det felet. Prövas genom att ansluta med <code>127.0.0.1</code>. Blir felet obegripligt får <code>/mcp</code> med en annan värd än den offentliga adressens ett eget svar som säger vilken adress som gäller.</td></tr>
+          <tr id="r4"><td class="id">R4</td><td><strong>Användaren i rmcp.</strong> Att rmcp lägger HTTP-anropets <code>Parts</code>, med dess extensions, i varje requests extensions är läst i dokumentationen i <code>src/transport/streamable_http_server/tower.rs</code> i rmcp 3.16.0. Så når användaren från kontrollen av token fram till tools. Att binda ett session-id till en användare enligt M11 har rmcp:s <code>LocalSessionManager</code> inget stöd för, och det är inte undersökt hur det görs. Det prövas i implementationen med en egen session manager eller en kontroll framför tjänsten. Går det inte körs <code>/mcp</code> utan sessioner, med protokollet 2026-07-28 som saknar dem, och äldre klienter med sessioner avvisas.</td></tr>
+          <tr id="r5"><td class="id">R5</td><td><strong>rmcp:s OAuth-klient i testerna.</strong> Det är inte provat att featuren <code>auth</code> bygger med workspace-inställningarna för <code>reqwest</code> och fungerar mot <code>http://localhost</code>, eller att den kan ta emot koden från ett godkännande som testet gör med en session i stället för i en webbläsare. Går det inte görs flödet i Q3 med egna anrop med <code>reqwest</code>, och den riktiga klienten provas bara med Claude Code i acceptanstestet.</td></tr>
+          <tr id="r6"><td class="id">R6</td><td><strong>Klienter i webbläsaren.</strong> En MCP-klient som körs i en webbläsare, till exempel ett verktyg för att inspektera MCP-servrar, behöver CORS på metadata och på <code>/oauth/token</code>, och det ingår inte. Claude Code och claude.ai anropar från sina egna program och servrar och behöver det inte, enligt vad som är känt, men det är inte verifierat för claude.ai. Behövs det läggs CORS till för de öppna vägarna i S18, som inte läser cookies.</td></tr>
+          <tr id="r7"><td class="id">R7</td><td><strong>Lång adress genom inloggningen.</strong> En begäran till <code>/oauth/authorize</code> har en lång query, som ska följa med genom <code>next</code> och inloggningen enligt I2 i spec 002. Det är inte provat att <code>next</code> behåller hela queryn med <code>%</code>-kodning. Prövas med punkt 8 och 18. Går det inte sparas begäran i serverns minne under ett slumpat id, och <code>next</code> pekar på id:t. Bekräftelsen med passkey (O10) tar inte begärans värden från webbläsaren och påverkas inte.</td></tr>
+          <tr id="r8"><td class="id">R8</td><td><strong>Bekräftelse med passkey.</strong> Inloggningen i steg 2 använder discoverable credentials utan känd användare. Bekräftelsen i O18 ber i stället om en känd användares passkeys med <code>allowCredentials</code> och user verification. Det är inte provat i webauthn-rs 0.6.3 att samma sparade passkeys fungerar för det, eller att en synkad passkey och en passkey på en annan enhet via QR-kod erbjuds i dialogen. Det prövas först i implementationen med Chromiums virtuella authenticator och authenticatorn i mjukvara. Går det inte används samma ceremoni som inloggningen, och servern avvisar en passkey som hör till en annan användare enligt O18.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="5">
+      <li><strong>Räkenskapsår och kontoplan.</strong> Som i Framåt i spec 003: räkenskapsår och kontoplan enligt BAS i företagets fil, med företagsformen först. Tools som läser dem kan läggas till med scope <code>read</code>.</li>
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, lika i webben och via MCP. Tools som föreslår verifikat får en egen scope enligt beslut <a href="#b4">B4</a>, och varje förslag sparas med användarens id och id:t för tillgången (<code>oauth_grant.id</code>) som förslaget kom genom, så att det i efterhand syns att det kom via en AI-klient och vilken. En token får bara skapa förslag och aldrig bokföra, godkänna, ändra eller radera något bokfört. Ett förslag får inget verifikationsnummer förrän användaren har godkänt det, och godkännandet sparas med <code>user_account.id</code> och tidpunkt. En rättelse via MCP är ett förslag på ett nytt rättelseverifikat (BFL 5 kap. 1, 5, 7, 9 och 11 §§). Ett förslag pekar på <code>oauth_grant.id</code>, aldrig på <code>oauth_token</code>, som raderas, och rensningen i T6 rör aldrig förslag. Företagets fil måste själv kunna visa att en post kom som förslag från en AI-klient, med programmets namn och användaren som gav tillgången, och raderna i <code>oauth_grant</code> och <code>oauth_client</code> som ett förslag pekar på bevaras under hela bevarandetiden och säkerhetskopieras med <code>org/</code> (5 kap. 11 §, 7 kap. 2 §). Loggen i M14 och T8 bevaras inte och räcker inte som behandlingshistorik: det som ska kunna följas sparas i databasen. Systemdokumentationen beskriver hur AI-klienter får tillgång, vad varje scope tillåter och hur ett förslag via MCP blir bokfört (5 kap. 11 §).</li>
+    </ol>
+    <p>Utan bestämd plats i ordningen:</p>
+    <ul>
+      <li>Client ID Metadata Documents, inom ungefär ett år enligt beslut <a href="#b1">B1</a>. Med dem kan sidan "Ge tillgång" visa klientens domän.</li>
+      <li>Välja vilka företag en AI-klient får se, på sidan "Ge tillgång" eller i kortet "AI-klienter".</li>
+      <li>Ge tillgång från en dator utan egen passkey, till exempel med en passkey på telefonen via QR-kod, om risk <a href="#r8">R8</a> visar att dialogen inte erbjuder det.</li>
+      <li>Ett MCP-tool som registrerar företag, genom godkännandet i webben, som Framåt i spec 003 säger.</li>
+      <li>Visa MCP-adressen och hur en AI-klient läggs till på en egen plats i webben, inte bara i tomläget i kortet "AI-klienter".</li>
+      <li>CORS för klienter i webbläsaren, om risk <a href="#r6">R6</a> visar att det behövs.</li>
+      <li>Får och Får inte på sidan "Ge tillgång", från skiss C, när den andra scopen kommer. Kortet "AI-klienter" ska då visa vad varje program får, och ett förslag ska visa vilket program det kom från.</li>
+      <li><code>next</code> följer inte med genom <code>/skapa-konto</code>. Den som ansluter ett program på en dator utan passkey och använder en engångskod hamnar på <code>/konto</code> (W13 och B7 i spec 002) och får starta om från programmet.</li>
+      <li>Ett eget namn på ett program, till exempel "Claude Code på jobbdatorn", så att två installationer går att skilja åt.</li>
+      <li>En historik över program som har haft tillgång och varför den upphörde. Raderna finns i <code>oauth_grant</code> men visas inte.</li>
+      <li>Hur länge rader i <code>oauth_grant</code> sparas, när ingen räkenskapsinformation pekar på dem, prövas mot dataskyddsförordningen tillsammans med inaktiverade användare i Framåt i spec 002. När tools senare lämnar ut verifikat, motparter eller personnummer prövas också överföringen till AI-tjänsten.</li>
+      <li>Övriga punkter i Framåt i spec 003 står kvar.</li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>
