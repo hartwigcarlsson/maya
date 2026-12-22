@@ -464,3 +464,89 @@ fn collect_log(child: &mut Child) -> Arc<Mutex<Vec<String>>> {
     });
     log
 }
+
+/// Tokens som `oauth_token_for` lade in.
+pub struct OAuthTokens {
+    pub access: String,
+    pub refresh: String,
+    pub client_id: String,
+    pub grant_id: i64,
+}
+
+/// En klient, ett godkännande för `user` med scope `scope` och resursen på `server`, och ett par
+/// tokens, direkt i databasen. Användaren måste finnas, till exempel från `session_for`.
+pub async fn oauth_grant_for(server: &Server, user: i64, scope: &str) -> OAuthTokens {
+    oauth_grant_with(server, user, scope, &server.url("/mcp")).await
+}
+
+/// Som `oauth_grant_for`, med godkännandet för `resource`.
+pub async fn oauth_grant_with(
+    server: &Server,
+    user: i64,
+    scope: &str,
+    resource: &str,
+) -> OAuthTokens {
+    use sha2::{Digest, Sha256};
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let client_id = format!("testklient{n:011}");
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_client (id, name, redirect_uris, created_at)
+         VALUES (?, 'Claude Code', '[\"http://localhost:5555/callback\"]', '2026-12-22T10:00:00Z')",
+    )
+    .bind(&client_id)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let passkey: i64 = sqlx::query_scalar("SELECT id FROM passkey WHERE user_id = ? LIMIT 1")
+        .bind(user)
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    let grant_id: i64 = sqlx::query_scalar(
+        "INSERT INTO oauth_grant (user_id, client_id, scope, resource, passkey_id, created_at)
+         VALUES (?, ?, ?, ?, ?, '2026-12-22T10:00:00Z') RETURNING id",
+    )
+    .bind(user)
+    .bind(&client_id)
+    .bind(scope)
+    .bind(resource)
+    .bind(passkey)
+    .fetch_one(&mut conn)
+    .await
+    .unwrap();
+    let access = format!("test-access-{n}");
+    let refresh = format!("test-refresh-{n}");
+    for (token, kind) in [(&access, "access"), (&refresh, "refresh")] {
+        sqlx::query(
+            "INSERT INTO oauth_token (token_hash, grant_id, kind, created_at, expires_at)
+             VALUES (?, ?, ?, '2026-12-22T10:00:00Z', '2999-01-01T00:00:00Z')",
+        )
+        .bind(Sha256::digest(token.as_bytes()).to_vec())
+        .bind(grant_id)
+        .bind(kind)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    }
+    conn.close().await.unwrap();
+    OAuthTokens {
+        access,
+        refresh,
+        client_id,
+        grant_id,
+    }
+}
+
+/// En användare med id 1 som `session` skapar, och en access token för henne.
+pub async fn oauth_token(server: &Server) -> String {
+    session(server).await;
+    oauth_grant_for(server, 1, "read").await.access
+}

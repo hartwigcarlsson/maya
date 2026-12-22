@@ -24,7 +24,7 @@ impl Setup {
     pub async fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::open(dir.path()).await.unwrap();
-        let clock = Clock::default();
+        let clock = Clock::frozen();
         let auth = Auth::new(db, &ORIGIN.parse::<Url>().unwrap(), clock.clone()).unwrap();
         Self {
             _dir: dir,

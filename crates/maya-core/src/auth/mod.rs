@@ -68,11 +68,29 @@ impl Actor {
 #[derive(Clone, Debug, Default)]
 pub struct Clock {
     offset_seconds: Arc<AtomicI64>,
+    /// En hel sekund som klockan står still på, i testerna.
+    frozen_at: Option<i64>,
 }
 
 impl Clock {
+    /// En klocka som står still på den hela sekund då den skapas och bara går när testet
+    /// flyttar den. Så kan ett test pröva en gräns på en sekund utan att sekunden hinner ticka.
+    #[cfg(test)]
+    pub(crate) fn frozen() -> Self {
+        Self {
+            offset_seconds: Arc::default(),
+            frozen_at: Some(Timestamp::now().as_second()),
+        }
+    }
+
     pub fn now(&self) -> Timestamp {
-        Timestamp::now() + SignedDuration::from_secs(self.offset_seconds.load(Ordering::Relaxed))
+        let base = match self.frozen_at {
+            Some(second) => {
+                Timestamp::from_second(second).expect("tiden ligger inom jiffs gränser")
+            }
+            None => Timestamp::now(),
+        };
+        base + SignedDuration::from_secs(self.offset_seconds.load(Ordering::Relaxed))
     }
 
     /// Nu, i hela sekunder, som tiderna i databasen.

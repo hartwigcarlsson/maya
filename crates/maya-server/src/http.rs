@@ -1,4 +1,4 @@
-//! HTTP-routern: sidorna, webbfilerna, `/healthz` och `/mcp`, bakom sessionsgrinden.
+//! HTTP-routern: sidorna, webbfilerna, `/healthz`, OAuth och `/mcp`, bakom sessionsgrinden.
 
 use std::net::SocketAddr;
 
@@ -8,7 +8,7 @@ use axum::{
     http::StatusCode,
     middleware,
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::{any_service, get, post},
 };
 use leptos::prelude::*;
 use leptos_axum::{LeptosRoutes, generate_route_list};
@@ -16,6 +16,7 @@ use maya_app::{App, shell};
 use maya_core::{
     Database,
     auth::{Auth, Url},
+    oauth::OAuth,
     system_status,
 };
 use serde_json::json;
@@ -26,7 +27,7 @@ use tower_http::{
 };
 use tracing::{Level, error, info_span};
 
-use crate::{assets, gate, mcp, organisation_form};
+use crate::{assets, bearer, gate, mcp, oauth, organisation_form};
 
 #[derive(Clone, FromRef)]
 struct AppState {
@@ -66,12 +67,17 @@ impl Pages {
 /// Öppna MCP-sessioner stängs när `shutdown` avbryts.
 pub fn router(
     db: Database,
-    auth: Auth,
+    oauth: OAuth,
     public_url: &Url,
     address: SocketAddr,
     shutdown: &CancellationToken,
 ) -> Router {
-    let mcp = mcp::service(db.clone(), address, shutdown);
+    let auth = oauth.auth().clone();
+    let own = mcp::OwnAddresses::new(address, public_url);
+    let (mcp, sessions) = mcp::service(db.clone(), &own, public_url, shutdown);
+    let bearer = bearer::Bearer::new(oauth.clone(), &own, sessions);
+    // Krav M7–M12: token och scope före tjänsten, och Origin och Host före token.
+    let mcp = any_service(mcp).layer(middleware::from_fn_with_state(bearer, bearer::check));
     let leptos_options = LeptosOptions::builder().output_name("maya").build();
     let gate = gate::Gate::new(auth.clone(), public_url);
     let pages = Pages {
@@ -93,7 +99,7 @@ pub fn router(
 
     Router::new()
         .route("/healthz", get(healthz))
-        .route_service("/mcp", mcp)
+        .route("/mcp", mcp)
         // Formulären utan JavaScript. Leptos lägger till GET för samma sökvägar.
         .route("/foretag", post(organisation_form::post))
         .route("/foretag/nytt", post(organisation_form::post))
@@ -105,6 +111,7 @@ pub fn router(
         )
         .fallback(asset_or_page)
         .with_state(state)
+        .merge(oauth::routes(oauth))
         // Utanför routern, så att grinden också gäller fallback och routes som läggs till senare.
         .layer(middleware::from_fn_with_state(gate, gate::gate))
         .layer(

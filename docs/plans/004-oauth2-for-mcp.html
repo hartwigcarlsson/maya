@@ -292,7 +292,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-22 09:07",
+  "updated": "2026-12-22 09:21",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -320,7 +320,15 @@
     "2.10": "done",
     "2.11": "done",
     "2.12": "done",
-    "2.13": "done"
+    "2.13": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done",
+    "3.8": "done"
   },
   "proofs": {
     "P6.1": {
@@ -759,6 +767,198 @@
         "at": "2026-12-22 09:05",
         "out": "$ cargo test -p maya-core oauth::tests::permanent\ntest oauth::tests::permanent_foreign_keys_and_indexes ... ok\ntest oauth::tests::permanent_clients_and_grants ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s\n$ grep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/migrations\ngrep: felkod 1 (1 = inga träffar)"
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'metadata' (1304737) panicked at crates/maya-server/tests/oauth.rs:65:9:\nassertion `left == right` failed: /.well-known/oauth-protected-resource/mcp\n  left: 303\n right: 200\nthread 'metadata_with_public_url' (1304738) panicked at crates/maya-server/tests/oauth.rs:110:13:\nassertion `left == right` failed: /.well-known/oauth-protected-resource/mcp\n  left: 303\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth metadata\nrunning 2 tests\ntest metadata_with_public_url ... ok\ntest metadata ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'register_a_public_client' (1304741) panicked at crates/maya-server/tests/oauth.rs:174:5:\nassertion `left == right` failed\n  left: 303\n right: 201"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth register\nrunning 1 test\ntest register_a_public_client ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.13s"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'open_paths_need_no_session' (1305523) panicked at crates/maya-server/tests/gate.rs:75:5:\nassertion `left == right` failed\n  left: 406\n right: 401\nthread 'gate_paths' (1304736) panicked at crates/maya-server/tests/oauth.rs:241:9:\nassertion `left == right` failed: /.well-known/oauth-protected-resource\n  left: 303\n right: 200\nthread 'gate::tests::open_paths_are_exactly_those_in_s10' (1307354) panicked at crates/maya-server/src/gate.rs:190:13:\n/.well-known/oauth-protected-resource\n--\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server gate::tests\nrunning 1 test\ntest gate::tests::open_paths_are_exactly_those_in_s10 ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s\nrunning 0 tests\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s\n$ cargo test -p maya-server --test gate\nrunning 2 tests\ntest every_route_is_gated ... ok\ntest open_paths_need_no_session ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n$ cargo test -p maya-server --test oauth gate_paths\nrunning 1 test\ntest gate_paths ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.07s"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'frame_headers' (1304734) panicked at crates/maya-server/tests/oauth.rs:330:9:\nassertion `left == right` failed: /\n  left: None\n right: Some(\"frame-ancestors 'none'\")"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth frame_headers\nrunning 1 test\ntest frame_headers ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.05s"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'token_errors' (1304742) panicked at crates/maya-server/tests/oauth.rs:45:59:\ncalled `Result::unwrap()` on an `Err` value: Error(\"EOF while parsing a value\", line: 1, column: 0)\n\n---- metadata stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth token_errors\nrunning 1 test\ntest token_errors ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.03s"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'refresh_and_revoke' (1304740) panicked at crates/maya-server/tests/oauth.rs:413:5:\nassertion `left == right` failed\n  left: 303\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth refresh_and_revoke\nrunning 1 test\ntest refresh_and_revoke ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.06s"
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test token_is_required ... FAILED\nthread 'token_is_required' (1305059) panicked at crates/maya-server/tests/mcp.rs:278:9:\nassertion `left == right` failed\n  left: 200\n right: 401"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp token_is_required\nrunning 1 test\ntest token_is_required ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.07s"
+      }
+    },
+    "P3.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test origin_must_be_the_servers_own ... ok\ntest origin_check_covers_a_foreign_host_header ... ok\ntest origin_is_checked_before_the_token ... ok\ntest origin_and_host_of_the_public_url ... FAILED\nthread 'origin_and_host_of_the_public_url' (1305050) panicked at crates/maya-server/tests/mcp.rs:370:5:\nassertion `left == right` failed\n  left: 403\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp origin\nrunning 4 tests\ntest origin_check_covers_a_foreign_host_header ... ok\ntest origin_is_checked_before_the_token ... ok\ntest origin_and_host_of_the_public_url ... ok\ntest origin_must_be_the_servers_own ... ok\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.04s"
+      }
+    },
+    "P3.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test session_belongs_to_its_user ... FAILED\nthread 'session_belongs_to_its_user' (1305055) panicked at crates/maya-server/tests/mcp.rs:402:9:\nassertion `left == right` failed\n  left: 200\n right: 404"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp session_belongs_to_its_user\nrunning 1 test\ntest session_belongs_to_its_user ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.10s"
+      }
+    },
+    "P3.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test scope_read_is_required ... FAILED\nthread 'scope_read_is_required' (1305054) panicked at crates/maya-server/tests/mcp.rs:435:5:\nassertion `left == right` failed\n  left: 200\n right: 403"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp scope_read_is_required\nrunning 1 test\ntest scope_read_is_required ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.03s"
+      }
+    },
+    "P3.11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test list_organisations_gives_each_user_their_own ... FAILED\nthread 'list_organisations_gives_each_user_their_own' (1305047) panicked at crates/maya-server/tests/mcp.rs:459:70:\ncalled `Option::unwrap()` on a `None` value\n\n\ntest only_list_organisations_and_system_status_are_exposed ... FAILED\nthread 'only_list_organisations_and_system_status_are_exposed' (1305049) panicked at crates/maya-server/tests/mcp.rs:142:5:\nassertion `left == right` failed\n  left: [\"system_status\"]\n right: [\"list_organisations\", \"system_status\"]"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp list_organisations\nrunning 3 tests\ntest only_list_organisations_and_system_status_are_exposed ... ok\ntest list_organisations_hides_the_cause_of_an_error ... ok\ntest list_organisations_gives_each_user_their_own ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.08s"
+      }
+    },
+    "P3.12": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test list_organisations_hides_the_cause_of_an_error ... FAILED\nthread 'list_organisations_hides_the_cause_of_an_error' (1305048) panicked at crates/maya-server/tests/mcp.rs:513:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\n\n---- list_organisations_gives_each_user_their_own stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp list_organisations_hides_the_cause_of_an_error\nrunning 1 test\ntest list_organisations_hides_the_cause_of_an_error ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.05s"
+      }
+    },
+    "P3.13": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test tool_calls_are_logged ... FAILED\nthread 'tool_calls_are_logged' (1305060) panicked at crates/maya-server/tests/mcp.rs:532:66:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\n\n---- session_belongs_to_its_user stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp tool_calls_are_logged\nrunning 1 test\ntest tool_calls_are_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s"
+      }
+    },
+    "P3.14": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "test origin_check_covers_a_foreign_host_header ... ok\ntest token_is_required ... FAILED\ntest origin_and_host_of_the_public_url ... FAILED\ntest origin_is_checked_before_the_token ... ok\ntest tool_calls_are_logged ... FAILED\ntest client_connects_without_session ... FAILED\ntest origin_must_be_the_servers_own ... ok\ntest client_connects ... ok\ntest scope_read_is_required ... FAILED\ntest list_organisations_hides_the_cause_of_an_error ... FAILED\ntest system_status_tool_hides_the_cause_of_an_error ... ok\ntest only_list_organisations_and_system_status_are_exposed ... FAILED\ntest session_belongs_to_its_user ... FAILED\ntest system_status_tool_matches_the_database ... ok\ntest shutdown_closes_mcp_sessions ... ok\ntest list_organisations_gives_each_user_their_own ... FAILED"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test mcp\nrunning 16 tests\ntest origin_check_covers_a_foreign_host_header ... ok\ntest origin_is_checked_before_the_token ... ok\ntest client_connects ... ok\ntest scope_read_is_required ... ok\ntest client_connects_without_session ... ok\ntest only_list_organisations_and_system_status_are_exposed ... ok\ntest system_status_tool_matches_the_database ... ok\ntest origin_and_host_of_the_public_url ... ok\ntest shutdown_closes_mcp_sessions ... ok\ntest system_status_tool_hides_the_cause_of_an_error ... ok\ntest origin_must_be_the_servers_own ... ok\ntest list_organisations_hides_the_cause_of_an_error ... ok\ntest tool_calls_are_logged ... ok\ntest session_belongs_to_its_user ... ok\ntest list_organisations_gives_each_user_their_own ... ok\ntest token_is_required ... ok\ntest result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s"
+      }
+    },
+    "P3.15": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'purge_at_start' (1304739) panicked at crates/maya-server/tests/common/mod.rs:94:17:\n\"utgångna eller upphörda tokens\" finns inte i loggen:\n2026-12-22T08:12:28.132519Z  INFO maya 0.1.0 nås på http://localhost:38505/ med databasen /tmp/.tmpNwBjaP/maya.db"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test oauth purge_at_start\nrunning 1 test\ntest purge_at_start ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.07s"
+      }
+    },
+    "P3.16": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:13",
+        "out": "thread 'startup_log_shows_mcp_address' (1305606) panicked at crates/maya-server/tests/http.rs:555:5:\n2026-12-22T08:12:39.077746Z  INFO maya 0.1.0 nås på http://localhost:40233/ med databasen /tmp/.tmpmRUzr8/maya.db\n2026-12-22T08:12:39.078750Z  INFO ny engångskod för ett nytt konto\nMaya har inget konto ännu. Skapa det första på"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:19",
+        "out": "$ cargo test -p maya-server --test http startup_log_shows_mcp_address\nrunning 1 test\ntest startup_log_shows_mcp_address ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.04s"
+      }
     }
   },
   "log": [
@@ -845,6 +1045,54 @@
       "stage": 2,
       "kind": "Commit",
       "text": "Etapp 2: kärnan för klienter, godkännanden och tokens."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Beslut om R3: bearer.rs får inget eget fel för en annan värd. Claude Code säger själv vilken adress som gäller (\"Protected resource http://localhost:PORT/mcp does not match expected http://127.0.0.1:PORT\", P1.2)."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "P3.12: en trigger kan inte stoppa en läsning i SQLite. Testet tar bort tabellen organisation_user med DROP TABLE, som testet av system_status gör med instance."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "P3.15: testet har tre godkännanden: ett giltigt, ett med utgången access token och ett som har upphört. Rensningen raderar 3 tokens, och de 3 som är kvar gäller alla. Det är fler giltiga rader än planens \"den giltiga raden\", men samma villkor."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "Startloggen har MCP-adressen på samma rad som \"nås på\", alltså \"maya 0.1.0 nås på http://localhost:PORT/ med databasen …, och MCP på http://localhost:PORT/mcp\". Med en egen rad efteråt kunde ett test läsa loggen innan den kommit (S22)."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "tests/oauth.rs kodar formulär med url::form_urlencoded, eftersom reqwest i dev-dependencies saknar feature form. Inget nytt beroende."
+    },
+    {
+      "at": "2026-12-22 09:19",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Headrarna mot ramar (S21) sätts av grinden på varje svar, också JSON och /mcp, inte bara på sidor. OAuth-vägarna läggs till efter with_state i routern och ligger alltså innanför grinden."
+    },
+    {
+      "at": "2026-12-22 09:20",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "oauth::tests::lookup_access_token föll en gång i hela sviten. Testets klocka var riktig tid plus en förskjutning, så om en sekund tickade mellan att token gavs och kontrollen 59:59 senare hade token redan gått ut. Rättat med Clock::frozen(), som bara finns under cfg(test), i testernas Setup i auth::tests. Det rör också testerna från spec 002, som sessionens gräns på 12 timmar, men inga påståenden i dem. 30 körningar i rad av gränstesterna: 0 föll. P2.8, P2.10 och P2.15 vilar på det och körs om med hela sviten."
+    },
+    {
+      "at": "2026-12-22 09:21",
+      "stage": 3,
+      "kind": "Commit",
+      "text": "Etapp 3: de öppna endpoints och /mcp med token."
     }
   ]
 }

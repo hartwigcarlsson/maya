@@ -20,8 +20,25 @@ pub const SESSION_COOKIE: &str = "maya_session";
 const OPEN_PATHS: [&str; 4] = ["/logga-in", "/skapa-konto", "/healthz", "/mcp"];
 const OPEN_PREFIXES: [&str; 3] = ["/api/auth/", "/pkg/", "/fonts/"];
 
-/// Vägarna som inte omdirigeras till den offentliga adressen (krav S9).
-const ANY_HOST: [&str; 2] = ["/healthz", "/mcp"];
+/// Vägarna för OAuth som program anropar utan session (krav S18). De omdirigeras inte till den
+/// offentliga adressen (S19).
+const OAUTH_PATHS: [&str; 6] = [
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-authorization-server",
+    "/oauth/register",
+    "/oauth/token",
+    "/oauth/revoke",
+];
+
+/// Vägarna som inte läser sessionscookien och därför inte kontrolleras mot `Origin` (krav S20).
+/// `/mcp` har en egen kontroll av Origin och Host.
+const ANY_ORIGIN: [&str; 4] = ["/mcp", "/oauth/register", "/oauth/token", "/oauth/revoke"];
+
+/// Vägarna som inte omdirigeras till den offentliga adressen (krav S9 och S19).
+fn any_host(path: &str) -> bool {
+    matches!(path, "/healthz" | "/mcp") || OAUTH_PATHS.contains(&path)
+}
 
 #[derive(Clone)]
 pub struct Gate {
@@ -50,14 +67,28 @@ impl Gate {
 }
 
 fn is_open(path: &str) -> bool {
-    OPEN_PATHS.contains(&path) || OPEN_PREFIXES.iter().any(|prefix| path.starts_with(prefix))
+    OPEN_PATHS.contains(&path)
+        || OAUTH_PATHS.contains(&path)
+        || OPEN_PREFIXES.iter().any(|prefix| path.starts_with(prefix))
 }
 
 fn is_server_function(path: &str) -> bool {
     path.starts_with("/api/")
 }
 
-pub async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) -> Response {
+/// Krav S21: ingen sida får läggas i en ram på en annan webbplats.
+pub async fn gate(State(gate): State<Gate>, request: Request, next: Next) -> Response {
+    let mut response = check(gate, request, next).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("frame-ancestors 'none'"),
+    );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    response
+}
+
+async fn check(gate: Gate, mut request: Request, next: Next) -> Response {
     let path = request.uri().path().to_owned();
     let path_and_query = request
         .uri()
@@ -66,7 +97,7 @@ pub async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) ->
         .to_owned();
 
     // Krav S9: ett annat värdnamn, till exempel 127.0.0.1, går till den offentliga adressen.
-    if !ANY_HOST.contains(&path.as_str()) && !host_matches(request.headers(), &gate.authority) {
+    if !any_host(&path) && !host_matches(request.headers(), &gate.authority) {
         let target = gate
             .public_url
             .join(&path_and_query)
@@ -75,9 +106,9 @@ pub async fn gate(State(gate): State<Gate>, mut request: Request, next: Next) ->
     }
 
     // Krav S12: förfalskade anrop från andra webbplatser, till server functions och till
-    // formulären. /mcp har en egen kontroll av Origin och Host.
+    // formulären.
     if request.method() == Method::POST
-        && path != "/mcp"
+        && !ANY_ORIGIN.contains(&path.as_str())
         && request
             .headers()
             .get(header::ORIGIN)
@@ -180,6 +211,12 @@ mod tests {
             "/mcp",
             "/pkg/maya.wasm",
             "/fonts/inter-latin.woff2",
+            "/.well-known/oauth-protected-resource",
+            "/.well-known/oauth-protected-resource/mcp",
+            "/.well-known/oauth-authorization-server",
+            "/oauth/register",
+            "/oauth/token",
+            "/oauth/revoke",
         ] {
             assert!(is_open(open), "{open}");
         }
@@ -192,6 +229,11 @@ mod tests {
             "/healthz/",
             "/pkgx",
             "/finns/inte",
+            "/oauth/authorize",
+            "/api/oauth/start",
+            "/.well-known/oauth-protected-resource/mcp/x",
+            "/.well-known/x",
+            "/oauth/",
         ] {
             assert!(!is_open(closed), "{closed}");
         }
