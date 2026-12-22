@@ -290,8 +290,8 @@
 -->
 <script type="application/json" id="state">
 {
-  "phase": "building",
-  "now": "",
+  "phase": "done",
+  "now": "Plan 004 är byggd. Ingen push.",
   "updated": "2026-12-22 10:47",
   "steps": {
     "1.1": "done",
@@ -1760,6 +1760,12 @@
       "stage": 6,
       "kind": "Händelse",
       "text": "Etapp 6 klar, och med den plan 004. Resultat: alla 91 bevis stämmer. A1–A19 är genomgångna, A4, A5, A7, A9, A10, A11 och A13 med den riktiga Claude Code 2.1.353 mot Maya. Regressionstesterna: 17 webbläsartester i tests/browser/oauth.test.mjs (punkterna 4, 6–13 och 15–19 och R7, R8) och A1, A2, A3, A5 och A14 i tests/oauth.rs. 240 tester i Rust går igenom i en ren checkout och 45 webbläsartester efter cargo leptos build, och ett test med fel text faller. fmt och clippy, även wasm, utan anmärkningar. Avvikelser i etapp 6: rubriken med det namn Claude Code själv registrerar, \"Claude Code (maya)\" (A4), och A8, A12 och A15–A19 bevisade med testernas filmer mot testets egen datakatalog. Avvikelserna från tidigare etapper står i loggen ovan. check_plan.mjs ger ett fel för blinkningen medan fasen är building, eftersom provet sätter samma fas. Med fasen done: inga fel."
+    },
+    {
+      "at": "2026-12-22 10:47",
+      "stage": 6,
+      "kind": "Commit",
+      "text": "1d1e845 Plan 004, etapp 6: slutprovet"
     }
   ]
 }
