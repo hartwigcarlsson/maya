@@ -127,6 +127,8 @@ test('R8: allowCredentials i Chromium med den virtuella authenticatorn', async (
 
 // Acceptanstesten i avsnitt 8 i specen.
 
+// Namnet som Claude Code registrerar sig med efter `claude mcp add … maya …`.
+const CLAUDE_CODE = 'Claude Code (maya)';
 const PRIMARY = '.app-grant__buttons .m-button--primary';
 const CANCEL = '.app-grant__cancel button';
 const SWITCH = '.app-grant__switch button';
@@ -191,17 +193,17 @@ async function tabTo(page, target) {
   throw new Error(`Tab når inte ${target}: ${visited.join(', ')}`);
 }
 
-test('A4: sidan "Ge tillgång" för Claude Code', async () => {
+test('A4: sidan "Ge tillgång" för Claude Code (maya)', async () => {
   await registerCompany(browser, '5566778899', 'Exempelbolaget AB');
-  claude = await oauthClient(maya, { name: 'Claude Code' });
+  claude = await oauthClient(maya, { name: CLAUDE_CODE });
   clients.push(claude);
   await grantPage(browser, claude);
 
   assert.equal(await browser.eval('document.title'), 'Ge tillgång – Maya');
-  assert.equal(await browser.text('h1'), 'Ge Claude Code tillgång till Maya?');
+  assert.equal(await browser.text('h1'), 'Ge Claude Code (maya) tillgång till Maya?');
   assert.deepEqual(await values(browser), [
     ['Inloggad som', ['Anna Andersson\nanna@example.se\nByt konto']],
-    ['Program', ['Claude Code', 'Namnet anges av programmet självt.']],
+    ['Program', [CLAUDE_CODE, 'Namnet anges av programmet självt.']],
     ['Svaret skickas till', ['Den här datorn (localhost)']],
   ]);
   assert.equal(await browser.text('.m-notice[role=note]'), 'Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya.');
@@ -219,7 +221,7 @@ test('A6: /konto efter inloggningen', async () => {
   await browser.goto(`${maya.url}/konto`);
   const [row, ...rest] = await clientRows(browser);
   assert.equal(rest.length, 0);
-  assert.equal(row[0], 'Claude Code');
+  assert.equal(row[0], CLAUDE_CODE);
   assert.match(row[1], /^Kan läsa, inte ändra\. Fick tillgång med passkeyn .+\.$/);
   assert.match(row[2], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Tillgång sedan');
   assert.match(row[3], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Senast använd');
@@ -261,7 +263,7 @@ test('A8: inloggning först', async () => {
 
   await other.click('button[type=submit]');
   await other.waitForPath(pathOf(url));
-  assert.equal(await other.text('h1'), 'Ge Claude Code tillgång till Maya?');
+  assert.equal(await other.text('h1'), 'Ge Claude Code (maya) tillgång till Maya?');
 });
 
 test('A9: "Avbryt"', async () => {
@@ -271,7 +273,7 @@ test('A9: "Avbryt"', async () => {
   assert.deepEqual(answer, { error: 'access_denied', state: claude.state, iss: maya.url });
   assert.equal(grants(), before);
   await other.goto(`${maya.url}/konto`);
-  assert.deepEqual((await clientRows(other)).map(r => r[0]), ['Claude Code'], 'bara raden från A7');
+  assert.deepEqual((await clientRows(other)).map(r => r[0]), [CLAUDE_CODE], 'bara raden från A7');
 });
 
 test('A10: koppla från', async () => {
@@ -280,11 +282,11 @@ test('A10: koppla från', async () => {
   assert.equal((await claude.listOrganisations(tokens.access_token)).status, 200);
 
   await browser.goto(`${maya.url}/konto`);
-  await browser.click('button[aria-label="Koppla från Claude Code"]');
+  await browser.click('button[aria-label="Koppla från Claude Code (maya)"]');
   await until('dialogen öppnas inte med fokus på Avbryt', async () => (await browser.focused()) === 'disconnect-cancel');
-  assert.equal(await browser.text('#disconnect-heading'), 'Koppla från Claude Code?');
+  assert.equal(await browser.text('#disconnect-heading'), 'Koppla från Claude Code (maya)?');
   await browser.click('.m-overlay .m-button--primary');
-  await until('beskedet visas inte', async () => (await browser.text('.m-notice')) === 'Claude Code är frånkopplat.');
+  await until('beskedet visas inte', async () => (await browser.text('.m-notice')) === 'Claude Code (maya) är frånkopplat.');
   await until('fokus står inte på kortets rubrik', async () => (await browser.focused()) === 'ai-clients-heading');
   assert.deepEqual(await clientRows(browser), []);
   assert.equal((await claude.listOrganisations(tokens.access_token)).status, 401);
@@ -328,7 +330,7 @@ test('A12: bara tangentbordet på 320 px', async () => {
     await browser.goto(`${maya.url}/konto`);
     assert.equal(await fits(browser), true);
     await tabTo(browser, focused => focused.startsWith('disconnect-'));
-    assert.equal(await browser.eval('document.activeElement.getAttribute("aria-label")'), 'Koppla från Claude Code');
+    assert.equal(await browser.eval('document.activeElement.getAttribute("aria-label")'), 'Koppla från Claude Code (maya)');
   } finally {
     await browser.setWidth(1280);
   }
@@ -413,7 +415,7 @@ test('A18: sessionen försvinner under godkännandet', async () => {
   assert.deepEqual(notices, [FOR_PROGRAM, 'Du har loggats ut. Logga in igen för att fortsätta.']);
   await browser.click('button[type=submit]');
   await browser.waitForPath(path);
-  assert.equal(await browser.text('h1'), 'Ge Claude Code tillgång till Maya?');
+  assert.equal(await browser.text('h1'), 'Ge Claude Code (maya) tillgång till Maya?');
 });
 
 test('A19: avbruten dialog och en annan användares passkey', async () => {

@@ -172,6 +172,14 @@ try {
   state.proofs[id] = { ...state.proofs[id], before: { ok: true, at: '00:00', out: '</script><b>prov</b>' } };
   const building = html.replace(block, (_, a, b, c) => a + JSON.stringify(state).replaceAll('<', '\\u003c') + c);
   await run(`window.marker = 1; const c = document.getElementById('comment'); c.focus(); c.value = 'prov'; c.dispatchEvent(new Event('input'));`);
+  // En plan som byggs har redan fasen building. Då skrivs fasen plan först, så att provet
+  // ändrar fasen och den ska blinka till.
+  if (JSON.parse(html.match(block)[2]).phase === 'building') {
+    const planned = { ...JSON.parse(html.match(block)[2]), phase: 'plan' };
+    write(html.replace(block, (_, a, b, c) => a + JSON.stringify(planned).replaceAll('<', '\\u003c') + c));
+    check(await until(`document.getElementById('phase').textContent === 'Inte påbörjad'`), 'Ett ändrat tillstånd visas inte av sig självt.');
+    await sleep(2600);
+  }
   write(building);
   check(await until(`document.getElementById('now-text').textContent.includes('PROV PÅGÅR')`), 'Ett ändrat tillstånd visas inte av sig självt.');
   check(await run(`document.getElementById(${JSON.stringify(id)}).textContent.includes('</script><b>prov</b>')`), 'Utdata visas inte ordagrant.');
