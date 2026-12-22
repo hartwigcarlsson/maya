@@ -12,7 +12,7 @@ use crate::auth::{
     next_from_query,
 };
 
-/// `/logga-in` (krav W8, W9, W14, W15 och W18).
+/// `/logga-in` (krav W8, W9, W14, W15, W18 och W53).
 #[component]
 pub fn LoginPage() -> impl IntoView {
     let query = use_query_map();
@@ -37,6 +37,9 @@ pub fn LoginPage() -> impl IntoView {
             )));
         }
     });
+
+    // Ett program har skickat hit användaren för att ge det tillgång (krav W53).
+    let for_program = next_from_query(&search.get_untracked()).starts_with("/oauth/authorize");
 
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
@@ -71,6 +74,16 @@ pub fn LoginPage() -> impl IntoView {
                         <div class="m-rule-double" aria-hidden="true"></div>
                         <p class="app-auth__lead">"Maya använder passkeys i stället för lösenord."</p>
                     </div>
+                    {for_program
+                        .then(|| {
+                            view! {
+                                <div class="m-notice" role="status">
+                                    <span>
+                                        "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång."
+                                    </span>
+                                </div>
+                            }
+                        })}
                     <div class="m-field">
                         <label class="m-check">
                             <input

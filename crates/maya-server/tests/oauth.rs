@@ -1390,3 +1390,532 @@ async fn rmcp_oauth_client() {
         assert_eq!(response.status(), StatusCode::OK);
     }
 }
+
+// Etapp 5: sidornas HTML.
+
+/// Taggen som `marker` står i.
+fn tag<'a>(html: &'a str, marker: &str) -> &'a str {
+    let at = html
+        .find(marker)
+        .unwrap_or_else(|| panic!("{marker} finns inte:\n{html}"));
+    let start = html[..=at].rfind('<').unwrap();
+    let end = at + html[at..].find('>').unwrap();
+    &html[start..=end]
+}
+
+/// Var `marker` står, och att den står där.
+fn position(html: &str, marker: &str) -> usize {
+    html.find(marker)
+        .unwrap_or_else(|| panic!("{marker} finns inte:\n{html}"))
+}
+
+/// Registrerar en klient med `body` och svarar med dess id och första adress.
+async fn registered(server: &Server, body: Value) -> (String, String) {
+    let response = register(server, body).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let json = json_of(response).await;
+    (
+        json["client_id"].as_str().unwrap().to_owned(),
+        json["redirect_uris"][0].as_str().unwrap().to_owned(),
+    )
+}
+
+/// Sidan "Ge tillgång" för en klient med `name` och `uri`.
+async fn grant_page(server: &Server, browser: &Browser, name: Option<&str>, uri: &str) -> String {
+    let mut body = json!({ "redirect_uris": [uri] });
+    if let Some(name) = name {
+        body["client_name"] = json!(name);
+    }
+    let (client, uri) = registered(server, body).await;
+    let query = authorize_query(server, &client, &[("redirect_uri", Some(&uri))]);
+    let response = get_page(browser, &format!("/oauth/authorize?{query}")).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    response.text().await.unwrap()
+}
+
+const LEAD: &str = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
+const GENERIC: &str = "Ge ett program tillgång till Maya?";
+
+#[tokio::test]
+async fn authorize_page_html() {
+    let server = Server::start();
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+
+    let html = grant_page(&server, &browser, Some("Claude Code"), CALLBACK).await;
+    assert!(html.contains("<title>Ge tillgång – Maya</title>"), "{html}");
+    assert!(html.contains("m-ledger-lines"), "{html}");
+    assert!(tag(&html, "m-card--form").contains("m-card m-card--form"));
+    // Toppmenyn har bara ordmärket, fast användaren är inloggad (W19 i spec 002).
+    assert!(html.contains("m-wordmark"), "{html}");
+    assert!(!html.contains("m-nav__links"), "{html}");
+    assert!(!html.contains("Logga ut"), "{html}");
+    let heading = position(&html, "Ge Claude Code tillgång till Maya?");
+    assert!(position(&html, "m-rule-double") > heading);
+    assert!(position(&html, LEAD) > heading);
+    let list = position(&html, "<dl");
+    assert!(list > position(&html, LEAD));
+    let user = position(&html, "Inloggad som");
+    let program = position(&html, "<dt>Program</dt>");
+    let recipient = position(&html, "Svaret skickas till");
+    assert!(
+        list < user && user < program && program < recipient,
+        "{html}"
+    );
+    assert!(html[user..program].contains("Anna Andersson"));
+    assert!(html[user..program].contains("anna@example.se"));
+    assert!(html[program..recipient].contains("Claude Code"));
+    assert!(html[program..recipient].contains("Namnet anges av programmet självt."));
+    assert!(html.contains("</dl>"));
+
+    let primary = position(
+        &html,
+        "m-button m-button--lg m-button--primary m-button--block",
+    );
+    let give = position(&html, "Ge tillgång med passkey");
+    let button = &html[primary..give];
+    assert!(button.contains("<svg"), "{button}");
+    assert!(
+        button.contains("M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"),
+        "ikonen fingerprint-pattern: {button}"
+    );
+    assert!(
+        tag(button, "<svg").contains("aria-hidden=\"true\""),
+        "{button}"
+    );
+    let cancel = tag(
+        &html,
+        "m-button m-button--md m-button--ghost m-button--block",
+    );
+    assert!(cancel.starts_with("<button"), "{cancel}");
+    assert!(position(&html, "Avbryt") > give);
+    assert!(!html.contains("autofocus"), "{html}");
+
+    // Regeln för långa namn (W42): högst 40 tecken i rubriken.
+    let forty = "Bokföringsassistenten för små företag 40";
+    assert_eq!(forty.chars().count(), 40);
+    let html = grant_page(&server, &browser, Some(forty), CALLBACK).await;
+    assert!(
+        html.contains(&format!("Ge {forty} tillgång till Maya?")),
+        "{html}"
+    );
+    assert!(!html.contains(GENERIC));
+
+    let forty_one = "Bokföringsassistenten för små företag 41!";
+    assert_eq!(forty_one.chars().count(), 41);
+    let html = grant_page(&server, &browser, Some(forty_one), CALLBACK).await;
+    assert!(html.contains(GENERIC), "{html}");
+    assert!(!html.contains(&format!("Ge {forty_one}")));
+    let program = position(&html, "<dt>Program</dt>");
+    assert!(
+        html[program..].contains(forty_one),
+        "hela namnet under Program"
+    );
+
+    let html = grant_page(&server, &browser, None, CALLBACK).await;
+    assert!(html.contains(GENERIC), "{html}");
+    assert!(
+        html.contains("Programmet har inte uppgett något namn."),
+        "{html}"
+    );
+    assert!(!html.contains("Namnet anges av programmet självt."));
+}
+
+const LOOPBACK_NOTICE: &str = "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya.";
+
+#[tokio::test]
+async fn authorize_page_notices() {
+    let server = Server::start();
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+
+    let html = grant_page(&server, &browser, Some("Claude Code"), CALLBACK).await;
+    let recipient = position(&html, "Svaret skickas till");
+    assert!(
+        html[recipient..].contains("Den här datorn (localhost)"),
+        "{html}"
+    );
+    let notice = position(&html, LOOPBACK_NOTICE);
+    assert!(tag(&html[..notice], "m-notice").contains("class=\"m-notice\""));
+    assert!(notice < position(&html, "Ge tillgång med passkey"));
+    assert!(!html.contains("Programmet tar emot svaret på"));
+
+    let html = grant_page(
+        &server,
+        &browser,
+        Some("Assistenten"),
+        "https://assistent.example.com/callback",
+    )
+    .await;
+    let recipient = position(&html, "Svaret skickas till");
+    assert!(
+        html[recipient..].contains("<dd class=\"app-break\">assistent.example.com</dd>"),
+        "{html}"
+    );
+    let text = "Programmet tar emot svaret på assistent.example.com. Ge bara tillgång om du känner igen adressen och själv just bad programmet ansluta till Maya.";
+    let notice = position(&html, text);
+    assert!(notice < position(&html, "Ge tillgång med passkey"));
+    assert!(!html.contains(LOOPBACK_NOTICE));
+    assert!(!html.contains("Den här datorn (localhost)"));
+
+    // Lånade tecken skrivs i ASCII-form (W51).
+    let html = grant_page(&server, &browser, Some("Exempel"), "https://exämple.se/cb").await;
+    assert!(
+        html.contains("Programmet tar emot svaret på xn--exmple-cua.se."),
+        "{html}"
+    );
+    let recipient = position(&html, "Svaret skickas till");
+    assert!(
+        html[recipient..].contains("<dd class=\"app-break\">xn--exmple-cua.se</dd>"),
+        "{html}"
+    );
+    // Den skrivna adressen står bara i det dolda fältet för "Avbryt", tecken för tecken (O19).
+    assert_eq!(
+        html.matches("exämple").count(),
+        2,
+        "fältet och sidans data: {html}"
+    );
+    assert!(tag(&html, "exämple").contains("type=\"hidden\""));
+}
+
+#[tokio::test]
+async fn authorize_page_without_js() {
+    let server = Server::start();
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let html = grant_page(&server, &browser, Some("Claude Code"), CALLBACK).await;
+
+    let hint = "Tillgången gäller tills du kopplar från programmet på sidan Konto, eller efter 30 dagar utan användning.";
+    let at = position(&html, hint);
+    assert!(
+        at > position(&html, ">Avbryt<"),
+        "hjälptexten står under knapparna"
+    );
+    assert!(tag(&html[..at], "m-field__hint").contains("m-field__hint"));
+    assert!(
+        html.contains(
+            "Passkeys kräver JavaScript. Slå på JavaScript för den här sidan och ladda om."
+        )
+    );
+    let primary = tag(&html, "m-button m-button--lg m-button--primary");
+    assert!(primary.contains("disabled"), "{primary}");
+    let cancel = tag(
+        &html,
+        "m-button m-button--md m-button--ghost m-button--block",
+    );
+    assert!(!cancel.contains("disabled"), "{cancel}");
+    assert!(cancel.contains("type=\"submit\""), "{cancel}");
+    let form = tag(&html, "action=\"/oauth/authorize\"");
+    assert!(form.contains("method=\"post\""), "{form}");
+    assert!(position(&html, "action=\"/oauth/authorize\"") < position(&html, ">Avbryt<"));
+}
+
+#[tokio::test]
+async fn login_notice_for_a_program() {
+    let server = Server::start();
+    account(&server, "Anna Andersson", "anna@example.se").await;
+    let text = "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång.";
+    let page = async |query: &str| {
+        let response = client_with(None)
+            .get(server.url(&format!("/logga-in?{query}")))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        response.text().await.unwrap()
+    };
+
+    let html = page("next=%2Foauth%2Fauthorize%3Fclient_id%3Dx").await;
+    let at = position(&html, text);
+    assert!(tag(&html[..at], "m-notice").contains("class=\"m-notice\""));
+    assert!(at < position(&html, "Håll mig inloggad på den här enheten"));
+
+    let html = page("next=%2Fkonto").await;
+    assert!(!html.contains(text), "{html}");
+}
+
+#[tokio::test]
+async fn switch_account() {
+    let server = Server::start();
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let client = client_id(&server, &[CALLBACK]).await;
+    let query = authorize_query(&server, &client, &[]);
+    let path = format!("/oauth/authorize?{query}");
+    let html = get_page(&browser, &path).await.text().await.unwrap();
+
+    // "Byt konto" vid Inloggad som, i ett formulär till utloggningen med begäran i `next`.
+    let user = position(&html, "Inloggad som");
+    let switch = position(&html, "Byt konto");
+    assert!(user < switch && switch < position(&html, "<dt>Program</dt>"));
+    let button = tag(&html[..switch], "<button");
+    assert!(button.contains("m-button--ghost"), "{button}");
+    let form = tag(&html[..switch], "<form");
+    assert!(form.contains("action=\"/api/logout\""), "{form}");
+    assert!(form.contains("method=\"post\""), "{form}");
+    let hidden = tag(&html[..switch], "name=\"next\"");
+    let escaped = path.replace('&', "&amp;");
+    assert!(hidden.contains(&format!("value=\"{escaped}\"")), "{hidden}");
+
+    let response = browser
+        .request(reqwest::Method::POST, "/api/logout")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(form_body(&[("next", &path)]))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let next: String = url::form_urlencoded::byte_serialize(path.as_bytes()).collect();
+    assert_eq!(
+        response.headers()[header::LOCATION],
+        format!("/logga-in?next={next}")
+    );
+    let cookie = response.headers()[header::SET_COOKIE].to_str().unwrap();
+    assert!(cookie.contains("Max-Age=0"), "{cookie}");
+    assert_eq!(common::count(server.data_dir.path(), "session").await, 0);
+    let response = get_page(&browser, &path).await;
+    assert_eq!(
+        response.status(),
+        StatusCode::SEE_OTHER,
+        "sessionen är raderad"
+    );
+
+    // "Logga ut" i toppmenyn leder fortfarande till /logga-in?utloggad.
+    let (browser, _) = account(&server, "Bo Berg", "bo@example.se").await;
+    let response = browser
+        .request(reqwest::Method::POST, "/api/logout")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(response.headers()[header::LOCATION], "/logga-in?utloggad");
+}
+
+/// Ett godkännande för `user` med en klient som heter `name`, direkt i databasen.
+async fn insert_grant(
+    server: &Server,
+    user: i64,
+    name: Option<&str>,
+    passkey: Option<i64>,
+    times: (&str, Option<&str>, Option<&str>),
+) -> i64 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let client = format!("kortklient{:011}", NEXT.fetch_add(1, Ordering::Relaxed));
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_client (id, name, redirect_uris, created_at)
+         VALUES (?, ?, '[\"http://localhost:5555/callback\"]', '2026-12-01T10:00:00Z')",
+    )
+    .bind(&client)
+    .bind(name)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let passkey = match passkey {
+        Some(id) => id,
+        None => sqlx::query_scalar("SELECT id FROM passkey WHERE user_id = ? LIMIT 1")
+            .bind(user)
+            .fetch_one(&mut conn)
+            .await
+            .unwrap(),
+    };
+    let (created, used, ended) = times;
+    let id = sqlx::query_scalar(
+        "INSERT INTO oauth_grant
+             (user_id, client_id, scope, resource, passkey_id, created_at, last_used_at,
+              ended_at, end_reason)
+         VALUES (?, ?, 'read', ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE 'revoked' END)
+         RETURNING id",
+    )
+    .bind(user)
+    .bind(&client)
+    .bind(server.url("/mcp"))
+    .bind(passkey)
+    .bind(created)
+    .bind(used)
+    .bind(ended)
+    .bind(ended)
+    .fetch_one(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+    id
+}
+
+async fn end_reason(server: &Server, grant: i64) -> Option<String> {
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+    let reason = sqlx::query_scalar("SELECT end_reason FROM oauth_grant WHERE id = ?")
+        .bind(grant)
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    reason
+}
+
+#[tokio::test]
+async fn ai_clients_card() {
+    let mut server = Server::start();
+    let (mut anna, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let (mut bo, _) = account(&server, "Bo Berg", "bo@example.se").await;
+    let foot = format!(
+        "Lägg till Maya i en AI-klient med adressen <code>{}</code>. Programmet öppnar sedan sidan där du ger tillgång.",
+        server.url("/mcp")
+    );
+
+    // Utan godkännanden.
+    let html = get_page(&bo, "/konto").await.text().await.unwrap();
+    let card = position(&html, "id=\"ai-clients-heading\"");
+    assert!(
+        card > position(&html, "id=\"passkeys-heading\""),
+        "under Passkeys"
+    );
+    assert!(
+        html[card..].contains("Inga AI-klienter har tillgång."),
+        "{html}"
+    );
+    assert!(!html[card..].contains("<table"), "{html}");
+    assert!(html[card..].contains(&foot), "{html}");
+
+    let passkey_name: String = {
+        let url = format!(
+            "sqlite://{}",
+            server.data_dir.path().join("maya.db").display()
+        );
+        let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+        let name = sqlx::query_scalar("SELECT name FROM passkey WHERE user_id = 1")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        name
+    };
+    let claude = insert_grant(
+        &server,
+        1,
+        Some("Claude Code"),
+        None,
+        ("2026-12-21T13:32:00Z", Some("2026-12-22T08:05:00Z"), None),
+    )
+    .await;
+    let unnamed = insert_grant(&server, 1, None, None, ("2026-12-22T08:41:00Z", None, None)).await;
+    let removed_passkey = insert_grant(
+        &server,
+        1,
+        Some("Assistenten"),
+        Some(999),
+        ("2026-12-20T07:00:00Z", None, None),
+    )
+    .await;
+    insert_grant(
+        &server,
+        1,
+        Some("Gammal klient"),
+        None,
+        ("2026-12-22T09:00:00Z", None, Some("2026-12-22T09:30:00Z")),
+    )
+    .await;
+
+    let html = get_page(&anna, "/konto").await.text().await.unwrap();
+    let card = position(&html, "id=\"ai-clients-heading\"");
+    assert!(
+        card > position(&html, "id=\"passkeys-heading\""),
+        "under Passkeys"
+    );
+    let section = tag(&html[..card], "aria-labelledby=\"ai-clients-heading\"");
+    assert!(section.contains("m-card m-card--flush"), "{section}");
+    let heading = tag(&html, "id=\"ai-clients-heading\"");
+    assert!(heading.contains("tabindex=\"-1\""), "{heading}");
+    let html = &html[card..];
+    let table = tag(html, "<table");
+    assert!(table.contains("m-table m-table--stack"), "{table}");
+    assert!(
+        table.contains("aria-labelledby=\"ai-clients-heading\""),
+        "{table}"
+    );
+    for column in [">Program<", ">Tillgång sedan<", ">Senast använd<"] {
+        assert!(html.contains(column), "{column}");
+    }
+    assert!(!html.contains("Gammal klient"), "upphörda syns inte");
+    assert!(!html.contains("Inga AI-klienter har tillgång."));
+
+    // Nyast först.
+    let first = position(html, "Namnlöst program");
+    let second = position(html, ">Claude Code<");
+    let third = position(html, ">Assistenten<");
+    assert!(first < second && second < third, "{html}");
+    let row = &html[second..third];
+    let th = html[..second].rfind("<th").unwrap();
+    assert!(tag(&html[th..], "<th").contains("scope=\"row\""));
+    assert!(
+        row.contains(&format!(
+            "Kan läsa, inte ändra. Fick tillgång med passkeyn {passkey_name}."
+        )),
+        "{row}"
+    );
+    assert!(
+        row.contains("<span class=\"m-num\">2026-12-21 14:32</span>"),
+        "{row}"
+    );
+    assert!(
+        row.contains("<span class=\"m-num\">2026-12-22 09:05</span>"),
+        "{row}"
+    );
+    let button = tag(row, "aria-label=\"Koppla från Claude Code\"");
+    assert!(button.contains("m-button m-button--secondary"), "{button}");
+    assert!(button.contains("disabled"), "{button}");
+    assert!(html[first..second].contains("Inte använd än"));
+    assert!(html[first..second].contains("aria-label=\"Koppla från Namnlöst program\""));
+    let last = &html[third..];
+    assert!(
+        last.contains("Kan läsa, inte ändra.<"),
+        "utan passkeyns namn: {last}"
+    );
+    assert!(!last.contains("Fick tillgång med passkeyn"), "{last}");
+    assert!(html.contains(&foot), "{html}");
+
+    // Listan som server function.
+    let listed = anna.call("/api/oauth/grants", json!({})).await.unwrap();
+    let ids: Vec<i64> = listed["grants"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|grant| grant["id"].as_i64().unwrap())
+        .collect();
+    assert_eq!(ids, [unnamed, claude, removed_passkey]);
+
+    // Koppla från: en annan användares godkännande går inte.
+    let error = bo
+        .call("/api/oauth/disconnect", json!({ "id": claude }))
+        .await
+        .unwrap_err();
+    assert_eq!(error.problem, "failed");
+    assert_eq!(end_reason(&server, claude).await, None);
+
+    let name = anna
+        .call("/api/oauth/disconnect", json!({ "id": claude }))
+        .await
+        .unwrap();
+    assert_eq!(name, "Claude Code");
+    assert_eq!(
+        end_reason(&server, claude).await.as_deref(),
+        Some("revoked")
+    );
+    let line = server.wait_for_log(r#"reason="revoked""#);
+    assert!(line.contains(&format!("grant_id={claude}")), "{line}");
+    assert!(line.contains("user_id=1"), "{line}");
+    let html = get_page(&anna, "/konto").await.text().await.unwrap();
+    assert!(!html.contains(">Claude Code<"), "{html}");
+
+    // Ett program utan namn svarar med `null`.
+    let name = anna
+        .call("/api/oauth/disconnect", json!({ "id": unnamed }))
+        .await
+        .unwrap();
+    assert_eq!(name, Value::Null);
+}

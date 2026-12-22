@@ -172,9 +172,17 @@ pub fn registered_notice(passkey_name: &str, new_account: bool, with_code: bool)
     }
 }
 
-/// Meddelandet efter att en passkey har tagits bort (krav W22).
-pub fn removed_notice(passkey_name: &str) -> Notice {
-    Notice::neutral(format!("Passkeyn {passkey_name} är borttagen."))
+/// Meddelandet efter att en passkey har tagits bort (krav W22 och W49).
+pub fn removed_notice(passkey_name: &str, disconnected: u64) -> Notice {
+    match disconnected {
+        0 => Notice::neutral(format!("Passkeyn {passkey_name} är borttagen.")),
+        1 => Notice::neutral(format!(
+            "Passkeyn {passkey_name} är borttagen. 1 AI-klient kopplades från."
+        )),
+        n => Notice::neutral(format!(
+            "Passkeyn {passkey_name} är borttagen. {n} AI-klienter kopplades från."
+        )),
+    }
 }
 
 #[cfg(test)]

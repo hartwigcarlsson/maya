@@ -3,13 +3,14 @@
 use leptos::prelude::*;
 use maya_core::{
     auth::Url,
-    oauth::{AuthorizeParams, GrantError, OAuth, RequestError, is_loopback},
+    oauth::{AuthorizeParams, GrantError, GrantId, OAuth, OAuthError, RequestError, is_loopback},
 };
-use tracing::error;
+use tracing::{error, info};
 use webauthn_rs_proto::PublicKeyCredential;
 
-use super::{AuthorizeView, GrantView};
+use super::{AiClientsView, AuthorizeView, GrantRowView, GrantView};
 use crate::auth::{LoginStart, Problem, current_session, server::problem, server::user_view};
+use crate::time;
 
 fn oauth() -> OAuth {
     expect_context::<OAuth>()
@@ -27,6 +28,48 @@ fn grant_problem(grant_error: GrantError) -> ServerFnError {
         GrantError::OAuth(oauth_error) => {
             error!("godkännandet gick inte att spara: {oauth_error}");
             Problem::Failed.into_error()
+        }
+    }
+}
+
+pub async fn ai_clients() -> Result<AiClientsView, ServerFnError> {
+    let session = session()?;
+    let oauth = oauth();
+    let grants = oauth.grants(session.user.id).await.map_err(|failed| {
+        error!("AI-klienterna gick inte att läsa: {failed}");
+        Problem::Failed.into_error()
+    })?;
+    Ok(AiClientsView {
+        grants: grants
+            .into_iter()
+            .map(|grant| GrantRowView {
+                id: grant.id.0,
+                client_name: grant.client_name,
+                created_at: time::to_minute(grant.created_at),
+                last_used_at: grant.last_used_at.map(time::to_minute),
+                passkey_name: grant.passkey_name,
+            })
+            .collect(),
+        mcp_url: oauth.resource().to_owned(),
+    })
+}
+
+pub async fn disconnect(id: i64) -> Result<Option<String>, ServerFnError> {
+    let session = session()?;
+    match oauth().disconnect(session.user.id, GrantId(id)).await {
+        // Kärnan loggar att godkännandet upphörde, med orsaken (krav T8).
+        Ok(info) => Ok(info.client_name),
+        Err(OAuthError::NotFound) => {
+            info!(
+                user_id = session.user.id.0,
+                grant_id = id,
+                "godkännandet att koppla från finns inte"
+            );
+            Err(Problem::Failed.into_error())
+        }
+        Err(failed) => {
+            error!("programmet gick inte att koppla från: {failed}");
+            Err(Problem::Failed.into_error())
         }
     }
 }
@@ -57,6 +100,7 @@ pub async fn authorize_request(query: String) -> Result<AuthorizeView, ServerFnE
             .into_iter()
             .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
             .collect(),
+        next: format!("/oauth/authorize?{}", params.to_query()),
     }))
 }
 

@@ -252,15 +252,23 @@ pub async fn start_passkey() -> Result<RegistrationStart, ServerFnError> {
 }
 
 /// Tar bort en passkey och svarar med dess namn (krav W22).
+/// En borttagen passkey och hur många AI-klienter som kopplades från med den (krav T7 och W49).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemovedView {
+    pub name: String,
+    pub disconnected: u64,
+}
+
 #[server(prefix = "/api", endpoint = "remove_passkey", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
-pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
+pub async fn remove_passkey(id: i64) -> Result<RemovedView, ServerFnError> {
     server::remove_passkey(id).await
 }
 
 /// Loggar ut. Ett vanligt formulär, så att det fungerar före hydration (krav I7 och W19).
+/// Med `next` leder den till inloggningen med samma `next`, som "Byt konto" (krav W52).
 #[server(prefix = "/api", endpoint = "logout", client = crate::auth::client::AuthClient)]
-pub async fn logout() -> Result<(), ServerFnError> {
-    server::logout().await
+pub async fn logout(next: Option<String>) -> Result<(), ServerFnError> {
+    server::logout(next).await
 }
 
 #[cfg(test)]

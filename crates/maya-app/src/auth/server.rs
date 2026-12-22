@@ -11,7 +11,7 @@ use webauthn_rs_proto::{PublicKeyCredential, RegisterPublicKeyCredential};
 
 use super::{
     AccountView, CodeView, LoginStart, PasskeyView, Problem, RegisteredView, RegistrationStart,
-    SESSION_COOKIE, UserView, safe_next,
+    RemovedView, SESSION_COOKIE, UserView, safe_next,
 };
 use crate::time;
 
@@ -285,7 +285,7 @@ pub async fn start_passkey() -> Result<RegistrationStart, ServerFnError> {
     })
 }
 
-pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
+pub async fn remove_passkey(id: i64) -> Result<RemovedView, ServerFnError> {
     let session = session_or_unauthorized()?;
     let removed = auth()
         .remove_passkey(&session, PasskeyId(id))
@@ -297,10 +297,13 @@ pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
         disconnected = removed.disconnected,
         "borttagen passkey"
     );
-    Ok(removed.name)
+    Ok(RemovedView {
+        name: removed.name,
+        disconnected: removed.disconnected,
+    })
 }
 
-pub async fn logout() -> Result<(), ServerFnError> {
+pub async fn logout(next: Option<String>) -> Result<(), ServerFnError> {
     if let Some(token) = cookie_token() {
         auth().end_session(&token).await.map_err(problem)?;
     }
@@ -308,7 +311,14 @@ pub async fn logout() -> Result<(), ServerFnError> {
         info!(user_id = session.user.id.0, "utloggning");
     }
     set_cookie(&removed_cookie(secure()));
-    leptos_axum::redirect(LOGGED_OUT);
+    match next {
+        Some(next) => {
+            let next: String =
+                url::form_urlencoded::byte_serialize(safe_next(&next).as_bytes()).collect();
+            leptos_axum::redirect(&format!("/logga-in?next={next}"));
+        }
+        None => leptos_axum::redirect(LOGGED_OUT),
+    }
     if let Some(response) = use_context::<ResponseOptions>() {
         response.set_status(StatusCode::SEE_OTHER);
     }

@@ -38,6 +38,50 @@ pub struct GrantView {
     pub loopback: bool,
     /// Begärans värden, för formuläret "Avbryt" (O19).
     pub fields: Vec<(String, String)>,
+    /// Sidans adress med samma begäran, för `next` i "Byt konto" (W52).
+    pub next: String,
+}
+
+/// Kortet "AI-klienter" på `/konto` (krav W47).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AiClientsView {
+    pub grants: Vec<GrantRowView>,
+    /// `<issuer>/mcp`, för kortets fot.
+    pub mcp_url: String,
+}
+
+/// Ett godkännande som gäller.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GrantRowView {
+    pub id: i64,
+    /// `None` för ett program utan namn.
+    pub client_name: Option<String>,
+    /// Svensk tid till minuten.
+    pub created_at: String,
+    pub last_used_at: Option<String>,
+    /// `None` om passkeyn är borttagen.
+    pub passkey_name: Option<String>,
+}
+
+impl GrantRowView {
+    /// Namnet som kortet visar (krav W47).
+    pub fn name(&self) -> String {
+        self.client_name
+            .clone()
+            .unwrap_or_else(|| "Namnlöst program".to_owned())
+    }
+}
+
+/// Den inloggade användarens godkännanden som gäller, med den senast givna först.
+#[server(prefix = "/api/oauth", endpoint = "grants", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn ai_clients() -> Result<AiClientsView, ServerFnError> {
+    server::ai_clients().await
+}
+
+/// Kopplar från ett program (krav W48). Svarar med programmets namn, om det har något.
+#[server(prefix = "/api/oauth", endpoint = "disconnect", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn disconnect(id: i64) -> Result<Option<String>, ServerFnError> {
+    server::disconnect(id).await
 }
 
 /// Kontrollerar begäran i `query`, som den står i adressen, och svarar med vad sidan visar.

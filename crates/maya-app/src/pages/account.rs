@@ -3,17 +3,32 @@ use leptos_meta::Title;
 use lucide_leptos::FingerprintPattern;
 
 use super::common::{hydrated, notice_view};
-use crate::auth::{
-    AccountView, PasskeyView, Problem, account, browser,
-    ceremony::{Failure, register},
-    messages::{Notice, Place, WAITING, problem_notice, registered_notice, removed_notice},
-    remove_passkey, start_passkey,
+use crate::{
+    auth::{
+        AccountView, PasskeyView, Problem, account, browser,
+        ceremony::{Failure, register},
+        messages::{
+            Notice, Place, UNREACHABLE, WAITING, problem_notice, registered_notice, removed_notice,
+        },
+        remove_passkey, start_passkey,
+    },
+    oauth::{AiClientsView, GrantRowView, ai_clients, disconnect},
 };
 
-/// `/konto` (krav W20–W22).
+/// Texten när ett program inte gick att koppla från (krav W48).
+const NOT_DISCONNECTED: &str = "Programmet gick inte att koppla från. Försök igen.";
+
+/// `/konto` (krav W20–W22 och W47–W49).
 #[component]
 pub fn AccountPage() -> impl IntoView {
-    let loaded = Resource::new(|| (), |()| account());
+    let loaded = Resource::new(
+        || (),
+        |()| async {
+            let account = account().await?;
+            let clients = ai_clients().await?;
+            Ok::<_, ServerFnError>((account, clients))
+        },
+    );
 
     view! {
         <Title text="Konto – Maya" />
@@ -24,7 +39,7 @@ pub fn AccountPage() -> impl IntoView {
         }>
             {move || Suspend::new(async move {
                 match loaded.await {
-                    Ok(view) => view! { <Account initial=view /> }.into_any(),
+                    Ok((view, clients)) => view! { <Account initial=view clients /> }.into_any(),
                     Err(_) => {
                         view! {
                             <div class="m-notice m-notice--danger" role="alert">
@@ -40,9 +55,10 @@ pub fn AccountPage() -> impl IntoView {
 }
 
 #[component]
-fn Account(initial: AccountView) -> impl IntoView {
+fn Account(initial: AccountView, clients: AiClientsView) -> impl IntoView {
     let ready = hydrated();
     let data = RwSignal::new(initial);
+    let clients = RwSignal::new(clients);
     let notice = RwSignal::new(None::<Notice>);
     let adding = RwSignal::new(false);
     let removing = RwSignal::new(false);
@@ -58,6 +74,10 @@ fn Account(initial: AccountView) -> impl IntoView {
     let reload = move || async move {
         if let Ok(fresh) = account().await {
             data.set(fresh);
+        }
+        // En borttagen passkey kan ha kopplat från AI-klienter (krav W49).
+        if let Ok(fresh) = ai_clients().await {
+            clients.set(fresh);
         }
     };
     let add = move |_| {
@@ -100,9 +120,9 @@ fn Account(initial: AccountView) -> impl IntoView {
         removing.set(true);
         spawn_local(async move {
             match remove_passkey(passkey.id).await {
-                Ok(name) => {
+                Ok(removed) => {
                     reload().await;
-                    notice.set(Some(removed_notice(&name)));
+                    notice.set(Some(removed_notice(&removed.name, removed.disconnected)));
                     confirm.set(None);
                     request_animation_frame(|| browser::focus("add-passkey"));
                 }
@@ -186,6 +206,7 @@ fn Account(initial: AccountView) -> impl IntoView {
                 </p>
             </Show>
         </section>
+        <AiClients clients ready />
         {move || {
             confirm
                 .get()
@@ -207,7 +228,7 @@ fn Account(initial: AccountView) -> impl IntoView {
                                     {format!("Ta bort passkeyn {}?", passkey.name)}
                                 </h2>
                                 <p class="app-dialog__text">
-                                    "Du kan inte längre logga in med den, och de sessioner som loggade in med den avslutas. Passkeyn ligger kvar på enheten tills du tar bort den där."
+                                    "Du kan inte längre logga in med den. Sessioner som loggade in med den avslutas, och AI-klienter som fick tillgång med den kopplas från. Passkeyn ligger kvar på enheten tills du tar bort den där."
                                 </p>
                                 <div class="app-dialog__buttons">
                                     <button
@@ -272,6 +293,207 @@ fn Row(
                     on:click=move |_| confirm.set(Some(opened.clone()))
                 >
                     "Ta bort"
+                </button>
+            </td>
+        </tr>
+    }
+}
+
+/// Kortet "AI-klienter" med dialogen "Koppla från" (krav W47 och W48).
+#[component]
+fn AiClients(clients: RwSignal<AiClientsView>, ready: RwSignal<bool>) -> impl IntoView {
+    let notice = RwSignal::new(None::<Notice>);
+    let busy = RwSignal::new(false);
+    // Godkännandet som dialogen frågar om.
+    let confirm = RwSignal::new(None::<GrantRowView>);
+
+    let close = move |focus_back: bool| {
+        if let Some(grant) = confirm.get_untracked() {
+            confirm.set(None);
+            if focus_back {
+                let id = format!("disconnect-{}", grant.id);
+                request_animation_frame(move || browser::focus(&id));
+            }
+        }
+    };
+    let confirmed = move |_| {
+        let Some(grant) = confirm.get_untracked() else {
+            return;
+        };
+        if busy.get_untracked() {
+            return;
+        }
+        notice.set(None);
+        busy.set(true);
+        spawn_local(async move {
+            match disconnect(grant.id).await {
+                Ok(_) => {
+                    clients.update(|view| view.grants.retain(|row| row.id != grant.id));
+                    let text = match &grant.client_name {
+                        Some(name) => format!("{name} är frånkopplat."),
+                        None => "Programmet är frånkopplat.".to_owned(),
+                    };
+                    notice.set(Some(Notice::neutral(text)));
+                    confirm.set(None);
+                    request_animation_frame(|| browser::focus("ai-clients-heading"));
+                }
+                Err(failed) => {
+                    let text = match Problem::of(&failed) {
+                        Problem::Unreachable => UNREACHABLE,
+                        _ => NOT_DISCONNECTED,
+                    };
+                    notice.set(Some(Notice::danger(text)));
+                    close(true);
+                }
+            }
+            busy.set(false);
+        });
+    };
+    // Dialogen öppnas med fokus på "Avbryt" (krav W48).
+    Effect::new(move |_| {
+        if confirm.with(Option::is_some) {
+            request_animation_frame(|| browser::focus("disconnect-cancel"));
+        }
+    });
+
+    let empty = move || clients.with(|view| view.grants.is_empty());
+
+    view! {
+        {notice_view(notice)}
+        <section class="m-card m-card--flush" aria-labelledby="ai-clients-heading">
+            <div class="app-card-head">
+                <h2 class="m-heading-card" id="ai-clients-heading" tabindex="-1">
+                    "AI-klienter"
+                </h2>
+            </div>
+            <Show
+                when=move || !empty()
+                fallback=|| {
+                    view! { <p class="page-text app-card-body">"Inga AI-klienter har tillgång."</p> }
+                }
+            >
+                <div class="m-table-scroll">
+                    <table class="m-table m-table--stack" aria-labelledby="ai-clients-heading">
+                        <thead>
+                            <tr>
+                                <th scope="col" style="width: 46%">"Program"</th>
+                                <th scope="col" style="width: 19%">"Tillgång sedan"</th>
+                                <th scope="col" style="width: 19%">"Senast använd"</th>
+                                <th scope="col" style="width: 16%">
+                                    <span class="app-visually-hidden">"Åtgärd"</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <For
+                                each=move || clients.get().grants
+                                key=|grant| grant.id
+                                let:grant
+                            >
+                                <ClientRow grant ready confirm />
+                            </For>
+                        </tbody>
+                    </table>
+                </div>
+            </Show>
+            <p class="m-field__hint app-card-foot app-break">
+                "Lägg till Maya i en AI-klient med adressen "
+                <code>{move || clients.with(|view| view.mcp_url.clone())}</code>
+                ". Programmet öppnar sedan sidan där du ger tillgång."
+            </p>
+        </section>
+        {move || {
+            confirm
+                .get()
+                .map(|grant| {
+                    let heading = match &grant.client_name {
+                        Some(name) => format!("Koppla från {name}?"),
+                        None => "Koppla från programmet?".to_owned(),
+                    };
+                    view! {
+                        <div class="m-overlay">
+                            <div
+                                class="m-card m-card--form app-dialog"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="disconnect-heading"
+                                on:keydown=move |event| {
+                                    if event.key() == "Escape" {
+                                        close(true);
+                                    }
+                                }
+                            >
+                                <h2 class="m-heading-section app-break" id="disconnect-heading">
+                                    {heading}
+                                </h2>
+                                <p class="app-dialog__text">
+                                    "Programmet kan inte längre läsa något i Maya. Vill du använda det igen loggar du in från programmet på nytt."
+                                </p>
+                                <div class="app-dialog__buttons">
+                                    <button
+                                        class="m-button m-button--md m-button--secondary"
+                                        id="disconnect-cancel"
+                                        type="button"
+                                        on:click=move |_| close(true)
+                                    >
+                                        "Avbryt"
+                                    </button>
+                                    <button
+                                        class="m-button m-button--md m-button--primary"
+                                        type="button"
+                                        disabled=move || busy.get()
+                                        on:click=confirmed
+                                    >
+                                        {move || if busy.get() { "Kopplar från …" } else { "Koppla från" }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                })
+        }}
+    }
+}
+
+#[component]
+fn ClientRow(
+    grant: GrantRowView,
+    ready: RwSignal<bool>,
+    confirm: RwSignal<Option<GrantRowView>>,
+) -> impl IntoView {
+    let name = grant.name();
+    let label = format!("Koppla från {name}");
+    let id = format!("disconnect-{}", grant.id);
+    let note = match &grant.passkey_name {
+        Some(passkey) => format!("Kan läsa, inte ändra. Fick tillgång med passkeyn {passkey}."),
+        None => "Kan läsa, inte ändra.".to_owned(),
+    };
+    let opened = grant.clone();
+    view! {
+        <tr>
+            <th scope="row" class="m-table__wrap">
+                <span class="m-table__title app-break">{name}</span>
+                <span class="m-table__note app-break">{note}</span>
+            </th>
+            <td data-label="Tillgång sedan">
+                <span class="m-num">{grant.created_at.clone()}</span>
+            </td>
+            <td data-label="Senast använd">
+                {match grant.last_used_at.clone() {
+                    Some(used) => view! { <span class="m-num">{used}</span> }.into_any(),
+                    None => view! { <span>"Inte använd än"</span> }.into_any(),
+                }}
+            </td>
+            <td class="app-row-action">
+                <button
+                    class="m-button m-button--secondary"
+                    id=id
+                    type="button"
+                    aria-label=label
+                    disabled=move || !ready.get()
+                    on:click=move |_| confirm.set(Some(opened.clone()))
+                >
+                    "Koppla från"
                 </button>
             </td>
         </tr>

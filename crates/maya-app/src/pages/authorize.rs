@@ -110,7 +110,6 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
             view.redirect_host
         )
     };
-    let user = format!("{} ({})", view.user.name, view.user.email);
 
     view! {
         <Title text="Ge tillgång – Maya" />
@@ -126,21 +125,36 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                             "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder."
                         </p>
                     </div>
-                    <dl class="app-values">
+                    <dl class="app-auth__user">
                         <div>
                             <dt>"Inloggad som"</dt>
-                            <dd class="app-break">{user}</dd>
+                            <dd class="app-grant__user">
+                                <span class="app-break">
+                                    {view.user.name.clone()}
+                                    <br />
+                                    {view.user.email.clone()}
+                                </span>
+                                // "Byt konto" loggar ut och leder tillbaka hit efter inloggningen (W52).
+                                <form class="app-grant__switch" method="post" action="/api/logout">
+                                    <input type="hidden" name="next" value=view.next.clone() />
+                                    <button
+                                        class="m-button m-button--ghost"
+                                        type="submit"
+                                        disabled=move || busy.get()
+                                    >
+                                        "Byt konto"
+                                    </button>
+                                </form>
+                            </dd>
                         </div>
                         <div>
                             <dt>"Program"</dt>
                             {match view.client_name {
                                 Some(name) => {
                                     view! {
-                                        <dd class="app-break">
-                                            {name}
-                                            <span class="m-field__hint">
-                                                "Namnet anges av programmet självt."
-                                            </span>
+                                        <dd class="app-break">{name}</dd>
+                                        <dd class="m-field__hint">
+                                            "Namnet anges av programmet självt."
                                         </dd>
                                     }
                                         .into_any()
@@ -157,7 +171,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                         </div>
                     </dl>
                     <div class="m-notice" role="note">
-                        <span>{warning}</span>
+                        <span class="app-break">{warning}</span>
                     </div>
                     <Show when=move || !ready.get()>
                         <div class="m-notice" role="status">
@@ -170,6 +184,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                         </div>
                     </Show>
                     {notice_view(notice)}
+                    <div class="app-grant__buttons">
                     <button
                         class="m-button m-button--lg m-button--primary m-button--block"
                         type="button"
@@ -180,7 +195,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                         {move || if busy.get() { WAITING } else { "Ge tillgång med passkey" }}
                     </button>
                     // Ett vanligt formulär, så att "Avbryt" fungerar utan JavaScript (O19).
-                    <form method="post" action="/oauth/authorize">
+                    <form class="app-grant__cancel" method="post" action="/oauth/authorize">
                         {view
                             .fields
                             .into_iter()
@@ -196,6 +211,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                             "Avbryt"
                         </button>
                     </form>
+                    </div>
                     <p class="m-field__hint">
                         "Tillgången gäller tills du kopplar från programmet på sidan Konto, eller efter 30 dagar utan användning."
                     </p>
