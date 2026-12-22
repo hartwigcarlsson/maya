@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 004: Inloggning för MCP med OAuth2</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 120px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 15px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+  .nav__links a { color: var(--color-foreground-secondary); text-decoration: none; font-weight: 500; }
+  .nav__links a:hover { color: var(--color-primary-hover); }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 12px; }
+
+  /* Läget följer med överst när sidan skrollas. Menyn ovanför skrollar bort. */
+  .status { position: sticky; top: 0; z-index: 5; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .status__inner { max-width: 1120px; margin: 0 auto; padding: 12px 32px; display: flex; flex-direction: column; gap: 10px; }
+  .progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 24px; }
+  .meter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .status__row { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .now { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 13px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 20px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  /* Det som just ändrades: en ljusgrön bakgrund och ring som tonar bort. */
+  @keyframes flash { from { background: var(--color-success-bg); box-shadow: 0 0 0 3px var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 28px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 12px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 14px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 12.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav, .doc, .status__inner { padding-left: 16px; padding-right: 16px; }
+    .progress { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+    .meter__head { font-size: 12px; column-gap: 4px; }
+    .meter__value { font-size: 13px; }
+    .status__row { flex-wrap: wrap; gap: 6px 12px; }
+    .now { flex-basis: 100%; order: 1; -webkit-line-clamp: 1; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <nav class="nav__links" aria-label="Innehåll">
+    <a href="#fynd">Fynd</a>
+    <a href="#beslut">Beslut</a>
+    <a href="#etapper">Etapper</a>
+    <a href="#tackning">Kravtäckning</a>
+    <a href="#logg">Logg</a>
+  </nav>
+</header>
+
+<section class="status" id="laget" aria-label="Läget">
+  <div class="status__inner">
+    <div class="progress" id="meters"></div>
+    <div class="status__row">
+      <span class="chip" id="phase"></span>
+      <div class="now" aria-live="polite"><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <span class="live" id="live">Läser filen</span>
+    </div>
+  </div>
+</section>
+
+<main class="doc">
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen väntar på din granskning. Inget är implementerat.",
+  "updated": "2026-12-22 08:30",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    {
+      "at": "2026-12-22",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen skapad."
+    },
+    {
+      "at": "2026-12-22 08:30",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Svaren på de fem frågorna inlagda som beslut: utbytta refresh tokens ligger kvar tills de går ut, punkt 19 prövas utan allowCredentials, Claude kör Claude Code i en tillfällig katalog, specen rättas i slutprovet, och de två testerna för borttagen passkey ändras."
+    }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '004',
+  file: '004-oauth2-for-mcp.html',
+  title: 'Inloggning för MCP med OAuth2',
+  date: '2026-12-22',
+  lead: 'Sex etapper. Först det som specen själv pekar ut som oprövat och som kan ändra resten: vad Claude Code skickar (R1–R3), prövat mot en tillfällig server utanför repot, att rmcp:s OAuth-klient bygger (R5), att `next` behåller en lång query (R7) och bekräftelsen med en känd användares passkey (R8). Sedan inifrån och ut: kärnan för klienter, godkännanden och tokens, de öppna endpoints och `/mcp` med token, godkännandet över HTTP och sist sidorna och designsystemet. Slutprovet går igenom specens 19 acceptanstest i Chromium med film och skärmdumpar och sparar dem som regressionstester.',
+  commitPerStage: true,
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['R4, M11', 'rmcp 3.16.0 (`src/transport/streamable_http_server/tower.rs`): HTTP-anropets `Parts` läggs i varje requests extensions, både utan sessioner och i sessioner (raderna 1760, 2330, 2415 och 2531). Sessioner finns bara för protokoll före 2026-07-28 (`legacy_session_mode`, som är på som standard). Traiten `SessionManager` (`session.rs`) får aldrig se HTTP-anropet, så en egen session manager kan inte veta vilken användare som skapade sessionen. Ett okänt session-id ger `404` med "Not Found: Session not found".', 'Bindningen görs i `bearer.rs`, framför tjänsten: när svaret på ett anrop har `Mcp-Session-Id` sparas id:t med användarens id. Ett anrop med ett session-id som hör till en annan användare får samma `404` som rmcp ger för ett okänt id. Raden tas bort vid DELETE, och rader för sessioner som `LocalSessionManager::has_session` inte längre känner till rensas när en ny läggs till. Reservvägen i R4, `/mcp` utan sessioner, behövs inte. Inte provat förrän i etapp 3.'],
+  ['M10', 'rmcp:s kontroll av `Origin` och `Host` (`validate_dns_rebinding_headers`) ligger inne i `StreamableHttpService::handle`, alltså efter allt som ligger framför tjänsten.', '`bearer.rs` gör samma kontroll själv innan token läses, med samma listor som `mcp.rs` plus den offentliga adressens värd och origin. rmcp:s kontroll står kvar som en andra kontroll med samma listor. `origin_check_covers_a_foreign_host_header` i `tests/mcp.rs` går därför igenom oförändrat, fast den inte står i specens avsnitt 7.'],
+  ['R8, O18', 'webauthn-rs 0.6.3: `start_passkey_authentication(&[Passkey])` sätter `allowCredentials` från de givna passkeys och `userVerification` `required` (`src/lib.rs` rad 677). webauthn-rs-core 0.6.3 sätter `mediation` till `None` (`src/core.rs` rad 1026). `finish_passkey_authentication` avvisar en passkey som inte finns i listan med `CredentialNotFound` (rad 1090–1096) och kontrollerar räknaren på samma sätt som inloggningen (rad 1186–1203). De passkeys som steg 2 sparar är `Passkey` och går att använda direkt.', 'Bekräftelsen använder `start_passkey_authentication` med den inloggade användarens passkeys. Reservvägen i R8, samma ceremoni som inloggningen, behövs inte. Att en synkad passkey och en passkey på telefonen via QR-kod erbjuds i dialogen går inte att pröva med Chromiums virtuella authenticator. Det står kvar som öppet i R8 och skrivs så i specen. Provat med authenticatorn i mjukvara i P1.4, i Chromium först i P5.14.'],
+  ['W55, A19, O18', 'Med `allowCredentials` erbjuder webbläsaren bara användarens egna passkeys. Enligt WebAuthn avbryter Chromium en begäran där ingen passkey i authenticatorn finns i listan med `NotAllowedError`, samma fel som när dialogen avbryts. Sidan visar då "Ingen tillgång gavs …", inte "Passkeyn hör inte till kontot …". Det andra beskedet nås bara om webbläsaren skickar en passkey som inte finns i listan. Inte provat i Chromium än.', 'Servern avvisar en annan användares passkey enligt O18, och det prövas i Rust med authenticatorn i mjukvara, som svarar med vilken passkey testet vill (P4.7). Andra halvan av punkt 19 går inte att se i webbläsaren som den står, så webbläsartestet tar bort `allowCredentials` enligt beslutet om punkt 19.'],
+  ['R5', 'rmcp 3.16.0: featuren `auth` drar in `async-trait`, `oauth2` 5.0 utan default features, `url` och rmcp:s egen reqwest-klient, utan TLS (`Cargo.toml`). `AuthorizationManager::new` godtar metadata på loopback när basadressen är `localhost` (`src/transport/auth.rs` rad 1495–1530). `AuthorizationSession::handle_callback_url` tar adressen som godkännandet ledde till och kontrollerar `iss`.', 'Testet i Q3 låter rmcp göra upptäckt, registrering och PKCE, gör själv godkännandet med en session och authenticatorn i mjukvara, och lämnar adressen med koden till `handle_callback_url`. Reservvägen i R5 behövs inte. Bygget prövas i P1.3, flödet i P4.12.'],
+  ['R7, O5, W52', 'leptos_router 0.8.17 avkodar query-värden två gånger. I webbläsaren bygger den kartan ur `UrlSearchParams`, som redan avkodar, och `ParamsMap::insert` kör sedan `Url::unescape` en gång till (`src/params.rs` rad 29, `src/location/history.rs` rad 276–290). På servern gör `query_pairs()` och `unescape` samma sak. `/logga-in` läser `next` med `use_query_map()` (`pages/login.rs` rad 45). Ett `%26`, `%2B`, `%23` eller `%25xx` i ett värde i den sparade begäran förstörs därför: `state=a%2Bb%26c%23d` kommer tillbaka som `a b` och en `redirect_uri` med egen query kapas, så att O6 ger felsidan efter inloggningen. Läst i källkoden, inte kört. Claude Codes värden klarar sig troligen, så punkt 8 och 18 skulle inte avslöja det.', 'R7 är sann, men reservvägen i specen behövs inte. `/logga-in` läser `next` ur den råa queryn med en enda avkodning, både i webbläsaren och på servern, i en egen funktion. Etapp 1 rättar det och prövar det i Chromium med `state=a%2Bb%26c%23d%2525` och en `redirect_uri` med egen query (P1.5). Kravet i specen ändras inte, men R7 skrivs som avgjord, se beslutet om specen.'],
+  ['O19, S10', 'Grinden skickar varje anrop utan session till `/logga-in` med `next` satt till sökvägen och queryn (`gate.rs`). Ett `POST` till `/oauth/authorize` har begärans värden i innehållet, så `next` blir bara `/oauth/authorize`.', 'Grinden släpper igenom just `POST /oauth/authorize` utan session till handlern, som då bara svarar `303` till `/logga-in` med `next` byggd av formulärets värden enligt O19. Med session gör handlern resten av O19. Listan över öppna vägar i S18 är oförändrad, och vägen står inte i `OPEN_PATHS`.'],
+  ['O16, T6', 'O16 kräver att en utbytt refresh token som används igen gör att godkännandet upphör. T6 raderar utbytta tokens vid start och en gång i timmen. Efter rensningen är den utbytta token okänd, och ett andra försök ger bara `invalid_grant`: skyddet gäller i högst en timme.', 'Planen behåller hashen av en utbytt refresh token tills den skulle ha gått ut, 30 dagar efter att den gavs, och raderar den först då. Avviker från T6, enligt beslutet om refresh tokens.'],
+  ['O13, O15, O16', 'O15 räknar upp fyra felkoder. O16 säger att en `scope` som är bredare än godkännandets inte godtas, men inte med vilket fel, och O13 säger inte vilket fel en `resource` som inte är godkännandets ger. RFC 8707 avsnitt 2 har `invalid_target` för en ogiltig resurs, även i anropet till token endpoint.', 'En för bred scope ger `invalid_scope` (RFC 6749 avsnitt 5.2) och en annan `resource` `invalid_target`, båda med `400`. O15 får dem i listan, se beslutet om specen.'],
+  ['C4', 'Rusts standardbibliotek har ingen tabell över Unicodes kategorier. `char::is_control` täcker bara Cc. icu_properties 2.4.0 med featuren `compiled_data` finns redan i maya-core genom `url` → `idna` → `idna_adapter` (`cargo tree -p maya-core -e features -i icu_properties`), och har `GeneralCategory::Format`.', 'maya-core får icu_properties som direkt beroende. Inga nya crates i `Cargo.lock` utöver de som rmcp:s `auth` drar in i dev-dependencies. Teknikvalets "inga nya crates i programmet" håller, men det står här öppet.'],
+  ['C7', 'Specen säger inte hur timmen räknas, vad som händer vid omstart eller vilken statuskod en för stor registrering får.', 'Lyckade registreringar räknas i serverns minne i ett glidande fönster på en timme. När 30 har gjorts inom en timme svarar endpointen `429` i en timme från den trettionde, och varningen loggas en gång. Räknaren nollställs vid omstart. En registrering över 16 KiB ger `413`. Gränsen är gemensam, så den som når servern kan stänga registreringen för alla i en timme. Det hör hemma som kostnad i B1. Se beslutet om specen.'],
+  ['M12', 'Specen säger inte vad `/mcp` svarar när scope saknas. B4 hänvisar till MCP, "Authorization", avsnittet Scope Challenge Handling.', 'En token vars godkännande saknar `read` ger `403` med `WWW-Authenticate: Bearer error="insufficient_scope", scope="read", resource_metadata="…"`. Eftersom O7 bara godtar `read` går det bara att pröva med ett godkännande som testet lägger in med SQL (P3.10).'],
+  ['M9, Q4', 'O7 avvisar varje annan `resource`, så ett godkännande för en annan resurs uppstår bara om den offentliga adressen byts.', 'Testet ger en token och startar sedan om servern med en annan `--public-url`. Token ska då ge `401` (P3.7).'],
+  ['O12, O14', 'Koderna ligger i serverns minne. För att kunna känna igen en kod som används en andra gång måste den använda koden finnas kvar.', 'En använd kod markeras och ligger kvar tills den går ut, efter 5 minuter. Efter en omstart är en gammal kod bara okänd och ger `invalid_grant`, utan att något godkännande upphör. Det följer specen, eftersom koden försvinner vid omstart (O12).'],
+  ['W47, T7', 'W47 visar kortet utan passkeyns namn när passkeyn är borttagen. Ett godkännande vars passkey tas bort upphör enligt T7, och kortet visar bara godkännanden som gäller.', 'Fallet uppstår inte. Kortet hämtar namnet med en LEFT JOIN och klarar det ändå. Inget eget bevis.'],
+  ['W51, W42', 'url 2.5.9 ger `host_str()` i ASCII-form efter IDNA, alltså punycode, för domännamn.', 'Värden på sidan tas med `host_str()`. P5.2 prövar det med en adress med `ä`.'],
+  ['Avsnitt 7, W49, T7', 'Tre befintliga tester påverkas utöver det specen säger. `client_connects_without_session` (`tests/mcp.rs` rad 47) kräver exakt ett tool och får nu två. Specen listar testet, men bara för token. `removed_passkey_ends_sessions` (`tests/auth.rs` rad 359) kräver att `/api/remove_passkey` svarar med bara namnet, och `remove_passkey_ends_its_sessions_except_the_current_one` (`auth/passkey.rs` rad 385–390) kräver att kärnan svarar med bara namnet. W49 behöver antalet frånkopplade AI-klienter. `acceptance.test.mjs` rad 179 och startloggen påverkas inte.', '`client_connects_without_session` får två tools, inom specens lista. Kärnan och `/api/remove_passkey` svarar med namnet och antalet, och de två testerna om borttagen passkey ändras. De står inte i specens avsnitt 7, se beslutet om testerna för borttagen passkey.'],
+  ['M13', 'Specen säger att svaret finns som text "som M2 i spec 001", där texten är samma JSON som structured content, men beskriver sedan en annan text i webbens format utan att säga hur den ser ut. Ett test kan bara pröva att dagen står i texten.', 'Textsvaret får en rad per företag: `<namn> (<organisationsnummer>), registrerat <dag>, id <id>`. P3.11 jämför hela texten. Se beslutet om specen.'],
+  ['T5, M7', 'rmcp kontrollerar ingenting på en SSE-ström som redan är öppen. Kontrollen framför `/mcp` körs bara när ett nytt anrop kommer. En klient med en öppen `GET`-ström i en session från ett äldre protokoll får alltså meddelanden på den även efter "Koppla från", men varje nytt anrop ger `401`.', 'Planen godtar det, eftersom tools bara körs på nya anrop och ingen data skickas på strömmen utan ett anrop. Det skrivs i specen, se beslutet om specen.'],
+  ['S20', 'Grinden slår upp sessionscookien för alla vägar innan den släpper igenom anropet (`gate.rs` rad 89–101), också för `/oauth/register`, `/oauth/token` och `/oauth/revoke`.', 'Handlerna använder aldrig sessionen eller cookien. Specens "läser aldrig sessionscookien" blir "använder ingen cookie", se beslutet om specen.'],
+  ['W42, W54', 'Ikonen heter `fingerprint-pattern` i designsystemet (`README.md` rad 220) och `FingerprintPattern` i koden, inte `fingerprint`. Tabellen "Ikoner i bruk" i `README.md` räknar upp knapparna som använder den.', 'Knappen använder `FingerprintPattern`. Raden i `README.md` får "Ge tillgång med passkey". W42 och W54 får namnet rättat, se beslutet om specen.'],
+  ['Avsnitt 5', 'Projektstrukturen saknar några filer som måste ändras.', 'Även `maya-core/Cargo.toml` (icu_properties), `organisation/id.rs` (generatorn delas med client id), `auth/mod.rs` (ceremonin för bekräftelsen), `.sqlx/`, `maya-app/src/pages/mod.rs`, `auth/messages.rs`, `tests/browser/cdp.mjs` (en klient i testet med egen callback-server), `tests/gate.rs` och `docs/design-system/components.css` ändras. Se beslutet om specen.'],
+  ['R1, Slutprovet', 'Claude Code 2.1.353 är installerat. `claude mcp login` har `--no-browser`, som skriver ut adressen till `/oauth/authorize` och väntar på att adressen som godkännandet leder till klistras in. Utan flaggan öppnar den webbläsaren och tar emot svaret på en egen port. `claude -p` kör troligen inga MCP-tools utan `--allowedTools`. Chromium, ffmpeg, sqlite3, cargo-leptos och Node 26.13.1 finns.', 'Den tillfälliga servern i etapp 1 har också `/oauth/authorize`, `/oauth/token` och `/oauth/revoke` med påhittade koder och tokens, så att inloggningen blir klar och utloggningen syns. Den körs både med `--no-browser` och utan, så att mottagandet på Claude Codes port prövas. `claude -p` körs med `--allowedTools \'mcp__maya__*\'`. Inget behöver installeras. `claude mcp add` ändrar Claude Codes inställningar utanför repot, se beslutet om Claude Code.'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [];
+
+// Besvarade frågor: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Hur länge ska en utbytt refresh token finnas kvar?', 'Tills den skulle ha gått ut', 'Beslutat 2026-12-22. Hashen ligger kvar i 30 dagar från att token gavs, så att en återanvändning alltid gör att godkännandet upphör, som O16 kräver. T6 ändras i slutprovet: utbytta refresh tokens raderas när de skulle ha gått ut.'],
+  ['Hur bevisas "Passkeyn hör inte till kontot …" i punkt 19?', 'Webbläsartestet tar bort allowCredentials', 'Beslutat 2026-12-22. Testet skriver om optionerna innan `navigator.credentials.get`, så att den virtuella authenticatorn svarar med det andra kontots passkey och servern avvisar den. Punkt 19 och W55 i specen får en mening om att en riktig webbläsare inte erbjuder en annan användares passkey och då visar "Ingen tillgång gavs …".'],
+  ['Vem kör proven med den riktiga Claude Code?', 'Claude, i en tillfällig projektkatalog', 'Beslutat 2026-12-22. I etapp 1 mot en tillfällig server, i slutprovet mot Maya, med `claude mcp add --scope local` i en katalog under `$D`. Inloggningen görs med `--no-browser` och en gång utan, och adressen öppnas i Chromium med den virtuella authenticatorn. `claude -p --allowedTools \'mcp__maya__*\'` körs med påhittade företag. Servern tas bort med `claude mcp remove` efteråt.'],
+  ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-22. R1–R8 skrivs som avgjorda, R8 behåller synkad passkey och QR-kod som öppet och R6 claude.ai. O15 får `invalid_scope` och `invalid_target`, C7 fönstret, omstarten och `413`, B1 kostnaden att gränsen är gemensam, M12 svaret med `insufficient_scope`, M13 textraden, S18 och O19 undantaget för `POST /oauth/authorize`, S20 "använder ingen cookie", T5 meningen om en öppen SSE-ström, W42 och W54 `fingerprint-pattern`, W47 utan bisatsen om borttagen passkey, Q5 och avsnitt 7 att punkt 1, 5 och 7 också blir regressionstester och hur Claude Code körs, avsnitt 3 icu_properties och avsnitt 5 de extra filerna.'],
+  ['Får testerna för en borttagen passkey ändras, så att svaret har antalet AI-klienter?', 'Ja, ändra dem och skriv in dem i avsnitt 7', 'Beslutat 2026-12-22. `Auth::remove_passkey` och `/api/remove_passkey` svarar med namnet och antalet. `removed_passkey_ends_sessions` i `tests/auth.rs` och `remove_passkey_ends_its_sessions_except_the_current_one` i `auth/passkey.rs` läser namnet ur det nya svaret och prövar i övrigt samma sak. Avsnitt 7 i specen får båda.'],
+  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push. Samma som i plan 001. Main på GitHub kräver grön CI, så en push görs senare genom en gren och en pull request, när du ber om det.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+const NOT_BUILT = 'Sidan finns inte: inloggad ger `/oauth/authorize` 404, och `/mcp` svarar utan token. Körs före etapp 1.';
+const CAP = 'node .claude/skills/implementationsplan/scripts/capture.mjs';
+// Sätter sessionen från $TOKEN i capture.mjs och laddar om. Se första steget i etapp 5.
+const SESSION = '"cdp:Network.setCookie {\\"name\\":\\"maya_session\\",\\"value\\":\\"$TOKEN\\",\\"url\\":\\"http://localhost:3000\\"}" reload';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest A<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: 'Det oprövade först', goal: 'Svar på R1, R2, R3, R5, R7 och R8 innan något annat byggs: vad Claude Code skickar och godtar, att rmcp:s OAuth-klient bygger, att `next` behåller en lång query och att en känd användares passkey kan bekräfta i webauthn-rs. Det som går att committa är bekräftelsen i kärnan, testet för `next` och rmcp med `auth` i dev-dependencies.',
+    steps: [
+      'Kör förvillkoren för slutprovet, A1–A19 och P6.1–P6.4, i `$D`, en tillfällig katalog utanför repot, så att utgångsläget är dokumenterat.',
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv en tillfällig server i `$D/spike/server.mjs`, utanför repot, som svarar `401` med headern i M8 på `/mcp` utan token och `200` med en påhittad token, metadata enligt O2 och O3 med sin egen adress, `201` på `/oauth/register`, en omdirigering med en påhittad kod, `state` och `iss` på `/oauth/authorize`, påhittade tokens på `/oauth/token` och `200` på `/oauth/revoke`, och loggar varje anrop med headrar och innehåll.',
+      'I katalogen `$D/spike/projekt`: kör `claude mcp add --scope local --transport http maya http://localhost:PORT/mcp` och `claude mcp login maya --no-browser`, klistra in adressen som den tillfälliga `/oauth/authorize` leder till, och skriv i loggen: registreringens fält, `client_name`, redirect URI med värd och port, om `resource`, `state`, `scope` och `code_challenge_method` finns, anropet till `/oauth/token` över http och om Claude Code säger att inloggningen lyckades.',
+      'Kör `claude mcp logout maya` och skriv vilken token den skickar till `/oauth/revoke`, eftersom punkt 7 bygger på att det är refresh token.',
+      'Kör `claude mcp login maya` utan `--no-browser`, med `BROWSER` satt till ett skript som hämtar adressen med `curl -L`, och avgör om Claude Code tar emot koden på sin egen port och om den registrerar sig på nytt eller återanvänder sitt client id, vilket avgör om B8 ger en rad per installation.',
+      'Lägg till Maya en gång till med `http://127.0.0.1:PORT/mcp` mot den tillfälliga servern, som har resursen på `localhost`, skriv felet Claude Code visar, och avgör om det säger vilken adress som gäller (R3). Säger det inte det får du veta det innan etapp 2 börjar, eftersom R3 då lägger ett eget svar i `bearer.rs` i etapp 3.',
+      'Ta bort servern med `claude mcp remove maya --scope local` och ta bort `$D/spike`.',
+      'Lägg till featuren `auth` för rmcp i maya-servers dev-dependencies.',
+      'Lägg till bekräftelsen i `webauthn.rs`: början med användarens passkeys, `allowCredentials` och user verification, och slutet som kontrollerar svaret och räknaren.',
+      'Pröva `allowCredentials` i Chromium med den virtuella authenticatorn i ett webbläsartest på `/logga-in`: `navigator.credentials.get` med en lista som har authenticatorns credential, och med en lista som inte har det. Skriv i loggen hur lång tid felet tar och vilket det är.',
+      'Låt `/logga-in` läsa `next` ur den råa queryn med en enda avkodning, i webbläsaren och på servern, enligt fyndet om R7.',
+      'Avgör om R1, R2, R3, R5, R7 och R8 håller och skriv svaren i loggen. Kräver ett svar att ett krav ändras, till exempel C2–C4 eller O6–O8 för R1, får du veta det innan etapp 2 börjar.' ],
+    files: [
+      ['Ändras', 'crates/maya-server/Cargo.toml', 'rmcp med featuren `auth` i dev-dependencies'],
+      ['Ändras', 'Cargo.lock', '`oauth2` 5.0.0 och det den drar in, bara för testerna'],
+      ['Ändras', 'crates/maya-core/src/auth/webauthn.rs', 'Bekräftelse med en känd användares passkeys, med tester'],
+      ['Ändras', 'crates/maya-app/src/pages/login.rs', '`next` läses en gång ur den råa queryn'],
+      ['Ändras', 'crates/maya-app/src/auth/mod.rs', '`next_from_query`, avkodning av `next` en gång, med test'],
+      ['Ny', 'tests/browser/oauth.test.mjs', 'De första webbläsartesterna: `next` tecken för tecken, och `allowCredentials` i Chromium'],
+      ['Ny', 'crates/maya-server/tests/oauth.rs', 'Q3, det första testet: grinden ger hela queryn i `next`'] ],
+    proofs: [
+      { id: 'P1.1', reqs: ['R1', 'C2', 'C4', 'O6', 'O8'], title: 'Det Claude Code skickar är känt', cmd: '# $D/spike/server.mjs och, i $D/spike/projekt:\nclaude mcp add --scope local --transport http maya http://localhost:PORT/mcp\nclaude mcp login maya --no-browser   # adressen från /oauth/authorize klistras in\nclaude mcp logout maya\nBROWSER=$D/spike/open.sh claude mcp login maya', before: 'Okänt vad Claude Code skickar. Utan servern ger `claude mcp login` ett fel om att servern inte går att nå.', after: 'Loggen har registreringarna med fälten, namnet och redirect URI, adressen till `/oauth/authorize` med `code_challenge_method=S256`, utbytet på `/oauth/token`, token som `claude mcp logout` skickar till `/oauth/revoke`, och om andra inloggningen återanvände client id. Båda inloggningarna lyckas, också den där Claude Code tar emot koden på sin egen port. Svaret på R1 och B8 står i loggen, och ett värde som inte stämmer med C2–C4 eller O6–O8 är loggat som avvikelse.' },
+      { id: 'P1.2', reqs: ['R2', 'R3'], title: 'Claude Code godtar http på localhost och visar fel resurs', cmd: '# samma server, och claude mcp add med http://127.0.0.1:PORT/mcp i stället', before: 'Okänt. Det är inte provat om Claude Code godtar metadata, registrering och utbyte av koden på `http://localhost`.', after: 'Med `localhost` blir inloggningen klar och Claude Code anropar `/mcp` med token: den godtar http hela vägen. Med `127.0.0.1` visar Claude Code ett fel, vars text skrivs in, och det står i loggen om felet säger vilken adress som gäller.' },
+      { id: 'P1.3', reqs: ['R5'], title: 'rmcp:s OAuth-klient bygger, bara i testerna', cmd: "cargo test -p maya-server --test oauth --no-run\ncargo tree -p maya-server -e dev -i oauth2 | head -1\ncargo tree -p maya-server -e normal -i oauth2 2>&1", before: 'oauth2 finns inte i låsfilen: båda `cargo tree` ger ett fel om att paketet inte finns.', after: 'Felkod 0 från bygget. `oauth2 v5.0.0` på första raden. Med `-e normal` ger `cargo tree` "warning: nothing to print": programmet drar inte in det.' },
+      { id: 'P1.4', reqs: ['R8', 'O18'], title: 'Bekräftelse med en känd användares passkey', cmd: 'cargo test -p maya-core auth::webauthn::tests::confirm', before: RED, after: 'Optionerna har `allowCredentials` med användarens två passkeys, `userVerification` `required` och ingen `mediation`. Authenticatorn i mjukvara bekräftar med den ena, och `user_verified()` är sant. En passkey som inte finns i listan ger `CredentialNotFound`, och en kopia med lägre räknare ger `PossiblyCopied`.' },
+      { id: 'P1.5', reqs: ['R7', 'O5'], title: '`next` behåller hela queryn genom inloggningen', cmd: "cargo test -p maya-server --test oauth gate_keeps_the_whole_query\ncargo test -p maya-app auth::tests::next_from_query\ncargo leptos build && node --test --test-name-pattern 'next' tests/browser/oauth.test.mjs", before: RED + ' Webbläsartestet faller på värdena: efter inloggningen har `state` blivit `a b` och `redirect_uri` är kapad, enligt fyndet om R7.', after: 'Grinden ger `303` med `next` för en query på 1500 tecken. I Chromium kommer inloggningen från `/logga-in?next=…` tillbaka till exakt samma sökväg och query, tecken för tecken, med `state=a%2Bb%26c%23d%2525` och en `redirect_uri` med egen query.' },
+      { id: 'P1.6', reqs: ['R8', 'W55'], title: '`allowCredentials` i Chromium', cmd: "cargo leptos build && node --test --test-name-pattern 'allowCredentials' tests/browser/oauth.test.mjs", before: RED, after: 'Med authenticatorns credential i listan ger `navigator.credentials.get` ett svar. Utan det ger den `NotAllowedError`, och tiden står i loggen. Är den längre än 10 sekunder står det i loggen, eftersom P5.14 och A19 då måste vänta in den.' },
+    ] },
+
+  { title: 'Kärnan för klienter, godkännanden och tokens', goal: 'maya-core registrerar klienter, kontrollerar PKCE, ger koder och tokens, byter och återkallar dem, och låter godkännanden upphöra med rätt orsak. Tabellerna går inte att tömma eller ändra i efterhand, och databasen har aldrig en kod eller token i klartext.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Ändra de befintliga testerna i specens avsnitt 7 som gäller schemaversionen och tabellerna till 4 och de nya tabellerna.',
+      'Skriv migrationen `0004_oauth.sql`: `oauth_client`, `oauth_grant` och `oauth_token`, STRICT, med foreign keys och index enligt D18 och triggers enligt D17.',
+      'Låt generatorn för NanoID i `organisation/id.rs` ge också client id (C5), med samma generator som testerna kan styra.',
+      'Skriv `oauth/client.rs`: registreringen enligt C2–C7, namnet enligt C4 med `GeneralCategory::Format` från icu_properties, och gränsen i C7 med `Clock`, så att testerna kan flytta tiden.',
+      'Skriv `oauth/pkce.rs`: `BASE64URL(SHA256(code_verifier))` jämförs med `code_challenge`, och bara S256 godtas.',
+      'Skriv kontrollen av en begäran till `/oauth/authorize` i `oauth/mod.rs`, som sidan, server functions och "Avbryt" sedan delar: O6 med porten fri för loopback, O7 med schema och värd utan hänsyn till skiftläge, och O8.',
+      'Skriv `oauth/grant.rs`: nytt godkännande som ersätter det förra för samma användare och client id (T1), upphörande med orsak en gång, listan för `/konto` och senast använd högst en gång i minuten (D19).',
+      'Skriv `oauth/token.rs`: koder i minnet enligt O12 och O14, utbyte enligt O13, refresh enligt O16 och T4, återkallning enligt O17, uppslag enligt T3, T5 och M9, och rensningen i T6 med utbytta refresh tokens kvar tills de skulle ha gått ut (beslutet om refresh tokens).',
+      'Låt `remove_passkey` i `auth/passkey.rs` avsluta godkännanden som bekräftades med passkeyn i samma transaktion (T7) och svara med namnet och hur många, enligt beslutet om testerna för borttagen passkey. `/api/remove_passkey` svarar än så länge med namnet som förut.',
+      'Lägg rensningen av tokens i samma funktion som rensningen av sessioner, så att start och varje timme kör samma kod.',
+      'Skapa en databas med migrationerna i `$D/prep.db` och kör `DATABASE_URL=sqlite:$D/prep.db cargo sqlx prepare --workspace`, så att `.sqlx/` får de nya queries.' ],
+    files: [
+      ['Ny', 'crates/maya-core/migrations/0004_oauth.sql', '`oauth_client`, `oauth_grant` och `oauth_token` med triggers och index'],
+      ['Ny', 'crates/maya-core/src/oauth/mod.rs', '`OAuth`, kontrollen av en begäran och felen'],
+      ['Ny', 'crates/maya-core/src/oauth/client.rs', 'Registrering, namnet och gränsen i C7'],
+      ['Ny', 'crates/maya-core/src/oauth/grant.rs', 'Godkännanden: skapa, ersätta, upphöra, lista och senast använd'],
+      ['Ny', 'crates/maya-core/src/oauth/token.rs', 'Koder, tokens, utbyte, refresh, återkallning, uppslag och rensning'],
+      ['Ny', 'crates/maya-core/src/oauth/pkce.rs', 'Kontrollen av `code_verifier`'],
+      ['Ny', 'crates/maya-core/src/oauth/tests.rs', 'Q2'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `oauth`'],
+      ['Ändras', 'Cargo.toml', 'icu_properties bland workspace-beroendena'],
+      ['Ändras', 'Cargo.lock', 'icu_properties som direkt beroende, inga nya paket'],
+      ['Ändras', 'crates/maya-core/Cargo.toml', 'icu_properties som direkt beroende'],
+      ['Ändras', 'crates/maya-app/src/auth/server.rs', '`remove_passkey` läser namnet ur kärnans nya svar'],
+      ['Ändras', 'crates/maya-core/src/organisation/id.rs', 'Generatorn för NanoID används också för client id'],
+      ['Ändras', 'crates/maya-core/src/auth/mod.rs', '`random_token`, `sha256` och `db_time` delas med `oauth`'],
+      ['Ändras', 'crates/maya-core/src/auth/passkey.rs', 'Godkännanden upphör med passkeyn (T7), och `remove_passkey_ends_its_sessions_except_the_current_one` läser namnet ur det nya svaret enligt beslutet om testerna för borttagen passkey'],
+      ['Ändras', 'crates/maya-core/src/db.rs', '`creates_database_in_empty_dir` och `schema_has_only_strict_tables` enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-core/src/status.rs', 'Testet säger schemaversion 4'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', '`healthz_reports_ok` och `front_page_is_rendered_on_the_server` säger schemaversion 4'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', '`system_status_tool_matches_the_database` säger schemaversion 4'],
+      ['Ändras', '.sqlx/', 'Underlag för de nya queries'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['D16', 'Q2'], title: 'Schemaversion 4 och STRICT', cmd: 'cargo test -p maya-core db::tests\ncargo test -p maya-core status\ncargo test -p maya-server --test http -- healthz_reports_ok front_page_is_rendered_on_the_server\ncargo test -p maya-server --test mcp system_status_tool_matches_the_database', before: 'De ändrade testerna faller: versionen är 3 och tabellerna saknas.', after: 'Alla går igenom. Schemaversionen är 4, också i `/healthz` och MCP. `oauth_client`, `oauth_grant` och `oauth_token` finns och är STRICT.' },
+      { id: 'P2.2', reqs: ['D17', 'D18', 'Q2'], title: 'Klienter och godkännanden går inte att ta bort eller ändra', cmd: "cargo test -p maya-core oauth::tests::permanent\ngrep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/migrations", before: RED + ' grep ger inga träffar.', after: 'DELETE i `oauth_client` och `oauth_grant` nekas, liksom varje UPDATE i `oauth_client` och UPDATE av användare, klient, scope, resurs, passkey och tidpunkten då godkännandet gavs. När och varför det upphörde sätts en gång, och en andra gång nekas. Senast använd går att ändra. En okänd användare, klient eller ett okänt godkännande nekas av foreign keys. `sqlite_master` har index på `oauth_token` för godkännandet och för när token upphör. grep ger inga träffar.' },
+      { id: 'P2.3', reqs: ['C2', 'C3', 'C5', 'Q2'], title: 'Registreringen godtar och avvisar adresser och gör varje klient publik', cmd: 'cargo test -p maya-core oauth::client::tests', before: RED, after: '`https://assistent.example.com/callback`, `http://127.0.0.1:1234/cb`, `http://[::1]/cb` och `http://localhost:5555/callback` godtas. `http://example.com/cb`, `https://a.example/cb#x`, `myapp://cb`, inga adresser och 11 adresser ger `invalid_redirect_uri`. En registrering med `client_secret` och `token_endpoint_auth_method` `client_secret_basic` ger `none` och ingen hemlighet. Client id har 21 tecken ur `A-Za-z0-9_-`.' },
+      { id: 'P2.16', reqs: ['O6', 'O7', 'O8', 'Q2'], title: 'Kontrollen av en begäran', cmd: 'cargo test -p maya-core oauth::tests::request', before: RED, after: 'En klient registrerad med `http://localhost:5555/callback` godtas med port 6666 men inte med `127.0.0.1`. `http://[::1]:1/cb` godtas med port 2. `https://assistent.example.com/callback` godtas bara exakt, inte med port 8443, annan sökväg eller ett fragment. Okänt client id och saknad `redirect_uri` när klienten har två ger felet för felsidan. `response_type=token`, `plain`, saknad metod, `scope=write` och en annan resurs ger felet och adressen att skicka det till. `HTTP://LOCALHOST:PORT/mcp` godtas. Utan `resource` och `scope` blir de `<issuer>/mcp` och `read`.' },
+      { id: 'P2.4', reqs: ['C4'], title: 'Klientens namn rensas', cmd: 'cargo test -p maya-core oauth::client::tests::name', before: RED, after: '`"  Claude\\u{202E}  Code\\u{7} "` sparas som `Claude Code`. `"A\\u{200B}B"` blir `AB`. 101 tecken blir 100. Ett namn av bara blanksteg och formattecken sparas inte. Inga andra fält ur registreringen sparas.' },
+      { id: 'P2.5', reqs: ['C7'], title: 'Gränsen för registreringar', cmd: 'cargo test -p maya-core oauth::client::tests::limit', before: RED, after: '30 registreringar inom en timme går igenom, den 31:a ger `TooMany`. 59 minuter senare fortfarande `TooMany`, efter 60 minuter går det igenom. Med 29 registreringar, 61 minuters väntan och två till går båda igenom: räknaren glömmer de gamla. Varningen loggas en gång.' },
+      { id: 'P2.6', reqs: ['O12', 'O13', 'Q2'], title: 'PKCE och kodens bindning', cmd: 'cargo test -p maya-core oauth::tests::code', before: RED, after: 'Rätt `code_verifier` ger tokens. Fel `code_verifier`, en annan klients client id och en kod efter 5 minuter och 1 sekund ger `invalid_grant`, en annan `resource` `invalid_target`. En begäran utan `code_challenge_method` eller med `plain` avvisas med `invalid_request`. Koden har 43 tecken.' },
+      { id: 'P2.7', reqs: ['O14', 'Q2'], title: 'En kod två gånger gör att godkännandet upphör', cmd: 'cargo test -p maya-core oauth::tests::code_reuse', before: RED, after: 'Andra gången ger `invalid_grant`, godkännandet har orsaken `code_reuse`, och access token och refresh token från första gången avvisas.' },
+      { id: 'P2.8', reqs: ['O16', 'T4', 'Q2'], title: 'Refresh med rotation och skydd mot återanvändning', cmd: 'cargo test -p maya-core oauth::tests::refresh', before: RED, after: 'En refresh ger ett nytt par, och den gamla refresh token avvisas. Används den gamla igen får godkännandet orsaken `refresh_reuse` och den nya avvisas också, även efter rensningen i T6. Scope `read write` ger `invalid_scope`. En refresh token med en annan klients client id ger `invalid_grant` och ändrar inget. En refresh token gäller 30 dagar minus en sekund, inte 30 dagar.' },
+      { id: 'P2.9', reqs: ['T2', 'Q2'], title: 'Bara hashen sparas', cmd: 'cargo test -p maya-core oauth::tests::only_hashes', before: RED, after: 'Access token och refresh token har 43 tecken ur base64url. Varje rad i `oauth_token` har SHA-256 av en token, och ingen kolumn i någon tabell innehåller en token eller kod i klartext.' },
+      { id: 'P2.10', reqs: ['T3', 'T5', 'M9', 'Q2'], title: 'Uppslag av access token', cmd: 'cargo test -p maya-core oauth::tests::lookup', before: RED, after: 'En access token gäller 59 minuter och 59 sekunder, inte 60 minuter. Ett godkännande som upphör avvisar sina tokens direkt, innan de har raderats. Ett godkännande för en annan resurs avvisas. Bos token ger Bo och hans godkännande, Annas token ger Anna.' },
+      { id: 'P2.11', reqs: ['T1', 'Q2'], title: 'En ny tillgång för samma program ersätter den förra', cmd: 'cargo test -p maya-core oauth::tests::replaced', before: RED, after: 'Annas andra godkännande för samma client id ger det första orsaken `replaced`. Hennes godkännande för en annan klient, och Bos för samma klient, gäller fortfarande. Varje godkännande har passkeyns id och tidpunkten.' },
+      { id: 'P2.12', reqs: ['T6', 'Q2'], title: 'Rensningen', cmd: 'cargo test -p maya-core oauth::tests::purge', before: RED, after: 'Funktionen som start och varje timme kör raderar utgångna sessioner, utgångna access tokens och tokens för upphörda godkännanden. En utbytt refresh token ligger kvar tills den skulle ha gått ut. Ett godkännande utan giltig refresh token får `expired`, utom ett som är yngre än 10 minuter.' },
+      { id: 'P2.13', reqs: ['T7', 'Q2'], title: 'En borttagen passkey kopplar från sina AI-klienter', cmd: 'cargo test -p maya-core auth::passkey::tests::remove_passkey_ends_its_grants', before: RED, after: 'De två godkännanden som bekräftades med passkeyn får `passkey_removed` och deras tokens avvisas. Godkännandet med den andra passkeyn gäller. `remove_passkey` svarar med namnet och 2, och det ändrade testet om sessionerna går igenom.' },
+      { id: 'P2.17', reqs: ['T1', 'T5', 'W48'], title: 'Användaren kopplar från', cmd: 'cargo test -p maya-core oauth::tests::disconnect', before: RED, after: 'Annas godkännande får `revoked`, dess access token avvisas och refresh ger `invalid_grant`. Med Bos godkännandes id ger Annas anrop `NotFound`, och Bos godkännande gäller. Listan för Anna har bara hennes godkännanden som gäller, nyast först, med passkeyns namn.' },
+      { id: 'P2.14', reqs: ['O17', 'Q2'], title: 'Återkallning', cmd: 'cargo test -p maya-core oauth::tests::revoke', before: RED, after: 'En refresh token ger godkännandet orsaken `client_logout`. En access token slutar gälla, men refresh token och godkännandet gäller. En okänd token, och en token som hör till en annan klient, ändrar inget och ger inget fel.' },
+      { id: 'P2.15', reqs: ['D19'], title: 'Senast använd skrivs högst en gång i minuten', cmd: 'cargo test -p maya-core oauth::tests::last_used', before: RED, after: 'Första uppslaget sätter tidpunkten. Ett uppslag 59 sekunder senare ändrar den inte, och SQLites `total_changes()` har inte ökat. Efter 60 sekunder är den ny.' },
+    ] },
+
+  { title: 'De öppna endpoints och /mcp med token', goal: 'Metadata, registrering, token och återkallning svarar över HTTP enligt specen. `/mcp` kräver en giltig token, ger tools användaren och godkännandet, och har `list_organisations`. Grinden har de nya öppna vägarna och headrarna mot ramar.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Ändra de befintliga testerna i `tests/mcp.rs` och `tests/gate.rs` och testet i `src/gate.rs` enligt specens avsnitt 7, med en token från den nya hjälpen i `common/mod.rs`, som lägger in klient, godkännande och token med SQL.',
+      'Skriv `oauth.rs` i maya-server: metadata enligt O1–O4, registreringen med `201`, `413` och `429`, `/oauth/token` med formulär, felen i JSON och headrarna i O15, och `/oauth/revoke`.',
+      'Ändra grinden: de öppna vägarna i S18, vägarna utan omdirigering i S19, undantaget från `Origin` i S20 och headrarna i S21 på varje svar.',
+      'Skriv `bearer.rs`: `Origin` och `Host` först (M10), sedan token ur headern (M7), `401` med headern i M8, `403` med `insufficient_scope` (M12), användaren och godkännandet i anropets extensions, session-id bundet till användaren enligt fyndet om R4, och senast använd.',
+      'Ändra `mcp.rs`: `list_organisations` enligt M13 med `Organisations::list` och `time::to_day`, och textraden enligt fyndet om M13, användaren ur `Parts`, loggen i M14, och den offentliga adressens värd och origin bland de egna.',
+      'Låt `main.rs` logga hur många tokens rensningen raderade, och lägg MCP-adressen i startloggen.',
+      'Avgör med svaret på R3 från etapp 1, och ditt besked om det, om `bearer.rs` ska svara på en annan värd än den offentliga adressens med ett eget fel som säger vilken adress som gäller, och skriv beslutet i loggen.' ],
+    files: [
+      ['Ny', 'crates/maya-server/src/oauth.rs', 'Metadata, register, token och revoke'],
+      ['Ny', 'crates/maya-server/src/bearer.rs', 'Kontrollen framför `/mcp`: Origin, Host, token, scope och session-id'],
+      ['Ändras', 'crates/maya-server/src/mcp.rs', '`list_organisations`, användaren ur anropet och de egna värdarna'],
+      ['Ändras', 'crates/maya-server/src/gate.rs', 'Öppna vägar, undantag från Origin och omdirigering, headrar mot ramar, och testet `open_paths_are_exactly_those_in_s10`'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'De nya vägarna och `bearer` framför `/mcp`'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Rensning av tokens, MCP-adressen i startloggen, modulerna'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', '`oauth_token_for`, en token för en användare'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Testerna i avsnitt 7 med token, och Q4'],
+      ['Ändras', 'crates/maya-server/tests/gate.rs', '`open_paths_need_no_session` enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-server/tests/oauth.rs', 'Metadata, registrering, token, revoke, grinden och headrarna'],
+      ['Ändras', 'crates/maya-server/tests/http.rs', '`startup_log_shows_mcp_address`'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['O1', 'O2', 'O3', 'O4'], title: 'Metadata', cmd: 'cargo test -p maya-server --test oauth metadata', before: RED, after: 'Båda adresserna för resursen ger samma JSON med de fem värdena i O2. Auktoriseringsserverns metadata har exakt fälten i O3 och inte `client_id_metadata_document_supported`. Med `--public-url https://maya.example.se` börjar alla adresser med `https://maya.example.se`, utan avslutande snedstreck i issuer.' },
+      { id: 'P3.2', reqs: ['C1', 'C6', 'C7'], title: 'Registrering över HTTP', cmd: 'cargo test -p maya-server --test oauth register', before: RED, after: 'Utan behörighet ger en registrering `201` med `client_id`, `client_id_issued_at`, `client_name`, `redirect_uris`, `token_endpoint_auth_method` `none`, `grant_types` och `response_types`, och ingen `client_secret`. Utan behörighet ger en registrering med `http://example.com/cb` `400` med `invalid_redirect_uri`, och ett namn med `\u{202E}` och blanksteg sparas och svaras rensat. 16 KiB och en byte ger `413`. Den 31:a registreringen ger `429`, och loggen har en varning.' },
+      { id: 'P3.3', reqs: ['S18', 'S19', 'S20'], title: 'Grindens vägar', cmd: 'cargo test -p maya-server gate::tests\ncargo test -p maya-server --test gate\ncargo test -p maya-server --test oauth gate_paths', before: 'De ändrade testerna faller: de nya vägarna ger `303`, och `GET /mcp` ger inte `401`.', after: 'De sex vägarna i S18 är öppna, `/oauth/authorize` och `/api/oauth/…` inte. Utan session ger `GET /oauth/authorize` `303` och `/api/oauth/x` `401`. Med värden `127.0.0.1` ger de sex vägarna inte `308`, men `/oauth/authorize` gör det. `POST` till `/oauth/register`, `/oauth/token` och `/oauth/revoke` med `Origin: https://example.com` ger inte `403`, men `POST /oauth/authorize` gör det.' },
+      { id: 'P3.4', reqs: ['S21'], title: 'Headrar mot ramar', cmd: 'cargo test -p maya-server --test oauth frame_headers', before: RED, after: '`/`, `/logga-in`, `/skapa-konto`, `/konto` och en sida som inte finns svarar med `Content-Security-Policy: frame-ancestors \'none\'` och `X-Frame-Options: DENY`.' },
+      { id: 'P3.5', reqs: ['O15'], title: 'Felen från /oauth/token', cmd: 'cargo test -p maya-server --test oauth token_errors', before: RED, after: '`grant_type=password` ger `unsupported_grant_type`, en saknad `code` eller JSON i stället för formulär `invalid_request`, ett okänt client id `invalid_client` och en okänd kod `invalid_grant`. Alla är JSON med `error`, `Cache-Control: no-store` och `Pragma: no-cache`.' },
+      { id: 'P3.6', reqs: ['O16', 'O17'], title: 'Refresh och återkallning över HTTP', cmd: 'cargo test -p maya-server --test oauth refresh_and_revoke', before: RED, after: 'En refresh ger `200` med `access_token`, `token_type` `Bearer`, `expires_in` 3600, en ny `refresh_token`, `scope` `read` och headrarna. Den gamla igen ger `invalid_grant`, och loggen har en varning. `/oauth/revoke` ger `200` för en okänd token. Efter återkallning av refresh token ger `/mcp` med access token `401`.' },
+      { id: 'P3.7', reqs: ['M7', 'M8', 'M9', 'Q4'], title: '/mcp utan giltig token', cmd: 'cargo test -p maya-server --test mcp token_is_required', before: RED + ' `/mcp` svarar `200` på `initialize` utan token.', after: 'Utan token ger `POST`, `GET` och `DELETE` `401` med `WWW-Authenticate: Bearer resource_metadata="http://localhost:PORT/.well-known/oauth-protected-resource/mcp", scope="read"`. En token i queryn ger samma. En okänd, en utgången, en återkallad token och en token som gavs innan servern startades om med en annan `--public-url` ger `401` med `WWW-Authenticate: Bearer error="invalid_token", resource_metadata="…/.well-known/oauth-protected-resource/mcp", scope="read"`.' },
+      { id: 'P3.8', reqs: ['M10', 'Q4'], title: 'Origin och Host före token, och den offentliga adressen', cmd: 'cargo test -p maya-server --test mcp origin', before: '`origin_must_be_the_servers_own` är ändrad och går igenom, eftersom `/mcp` inte läser token än. Testet för den offentliga adressen faller: `Host: maya.example.se` ger `403`.', after: 'En främmande `Origin` ger `403` med och utan token. Med token ger de godtagna fallen `200`. Med `--public-url https://maya.example.se`, `Host: maya.example.se`, `Origin: https://maya.example.se` och token ger `/mcp` `200`. `origin_check_covers_a_foreign_host_header` går igenom oförändrat.' },
+      { id: 'P3.9', reqs: ['M11', 'R4', 'Q4'], title: 'Ett session-id hör till en användare', cmd: 'cargo test -p maya-server --test mcp session_belongs_to_its_user', before: RED, after: 'Ett session-id från Annas `initialize` med protokollet 2025-06-18 ger `404` med Bos token för `POST`, `GET` och `DELETE`, och sessionen finns kvar: Annas nästa anrop ger `200`. Protokollet 2026-07-28 utan session fungerar med båda.' },
+      { id: 'P3.10', reqs: ['M12'], title: 'Scope read krävs', cmd: 'cargo test -p maya-server --test mcp scope_read_is_required', before: RED, after: 'En token vars godkännande har en annan scope, inlagd med SQL, ger `403` med `error="insufficient_scope"` och `scope="read"`, även för `system_status`. Med `read` ger samma anrop `200`.' },
+      { id: 'P3.11', reqs: ['M13', 'Q4'], title: 'list_organisations ger varje användare sina företag', cmd: 'cargo test -p maya-server --test mcp list_organisations', before: RED, after: 'Annas token ger hennes två företag, Bos ger hans ett. Structured content har id, `556677-8899`, namn och tid i UTC enligt RFC 3339, i samma ordning som `/foretag`. Texten är exakt en rad per företag, `Exempelbolaget AB (556677-8899), registrerat 2026-12-22, id <id>` för ett företag registrerat `2026-12-21T23:30:00Z`. Utan företag säger texten "Du har inga företag i Maya än. Registrera ett på http://localhost:PORT/foretag." Toolet har ett `inputSchema` utan egenskaper, är read-only, har titeln "Företag" och en beskrivning på svenska, och listan över tools är exakt `list_organisations` och `system_status`.' },
+      { id: 'P3.12', reqs: ['M13'], title: 'Ett fel i listan visas inte för klienten', cmd: 'cargo test -p maya-server --test mcp list_organisations_hides_the_cause_of_an_error', before: RED, after: 'Med en trigger som stoppar läsningen svarar toolet "Företagen gick inte att läsa. Orsaken står i Mayas logg." och loggen har orsaken.' },
+      { id: 'P3.13', reqs: ['M14'], title: 'Anropen loggas', cmd: 'cargo test -p maya-server --test mcp tool_calls_are_logged', before: RED, after: 'Loggen har en rad per anrop med `list_organisations` och `system_status`, användarens id och godkännandets id, och inte token.' },
+      { id: 'P3.14', reqs: ['Q4'], title: 'De ändrade MCP-testerna', cmd: 'cargo test -p maya-server --test mcp', before: 'Av testerna som ändras enligt avsnitt 7 faller `only_list_organisations_and_system_status_are_exposed` och `client_connects_without_session`, som nu väntar sig två tools. De som bara fick en token går igenom, eftersom `/mcp` inte läser headern än.', after: 'Alla går igenom med token, och `shutdown_closes_mcp_sessions` stänger fortfarande inom 5 sekunder.' },
+      { id: 'P3.15', reqs: ['T6'], title: 'Rensning vid start, med samma funktion som varje timme', cmd: 'cargo test -p maya-server --test oauth purge_at_start', before: RED, after: 'Med en utgången access token och en token för ett upphört godkännande, inlagda med SQL, har `oauth_token` bara den giltiga raden kvar när servern svarar, och loggen säger hur många tokens som raderades.' },
+      { id: 'P3.16', reqs: ['S22'], title: 'MCP-adressen i startloggen', cmd: 'cargo test -p maya-server --test http startup_log_shows_mcp_address', before: RED, after: 'Loggen har `http://localhost:PORT/mcp`, och med `--public-url https://maya.example.se/` `https://maya.example.se/mcp`. `nås på http://localhost:PORT/` står kvar.' },
+    ] },
+
+  { title: 'Godkännandet över HTTP', goal: 'Hela flödet fungerar över HTTP, med en enkel sida: `/oauth/authorize` kontrollerar begäran, bekräftelsen med passkey ger en kod, "Avbryt" skickar `access_denied`, och rmcp:s OAuth-klient kommer från `401` till `list_organisations` och en refresh.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Lägg till bekräftelsen i `Auth`: en ceremoni bunden till sessionens hash och begärans värden, i minnet i högst 5 minuter, och slutet som kontrollerar passkeyn enligt O18, sparar räknaren och senast använd, och skapar godkännandet och koden.',
+      'Skriv server functions i `maya-app/src/oauth/` under `/api/oauth/`: början, som kontrollerar begäran på nytt, och slutet, som bara tar ceremonins id och svaret från passkeyn och svarar med klientens adress med `code`, `state` och `iss`.',
+      'Lägg till route `/oauth/authorize` med `SsrMode::Async` och en första sida: uppgifterna, knappen och "Avbryt" som formulär, och felsidan i W45 med `400`. Fel enligt O7 skickas till klienten med `error`, `state` och `iss`.',
+      'Skriv "Avbryt" i `oauth.rs` i maya-server: `POST /oauth/authorize` kontrollerar värdena och svarar `303` med `access_denied`, och utan session `303` till `/logga-in` med `next` av formulärets värden. Låt grinden släppa igenom just den vägen utan session.',
+      'Logga nya och upphörda godkännanden enligt T8.',
+      'Skriv testet med rmcp:s OAuth-klient hela vägen, med godkännandet gjort av testet.' ],
+    files: [
+      ['Ändras', 'crates/maya-core/src/auth/mod.rs', 'Ceremonin för bekräftelsen, och felet för en annan användares passkey'],
+      ['Ändras', 'crates/maya-core/src/auth/passkey.rs', 'Användarens passkeys med `data`, för `allowCredentials`'],
+      ['Ändras', 'crates/maya-app/src/auth/mod.rs', '`Problem` för en annan användares passkey'],
+      ['Ändras', 'crates/maya-app/src/auth/server.rs', '`problem` täcker kärnans nya fel'],
+      ['Ändras', '.sqlx/', 'Underlag för de nya queries'],
+      ['Ändras', 'crates/maya-core/src/oauth/mod.rs', 'Kod och godkännande efter en lyckad bekräftelse, och loggen i T8'],
+      ['Ny', 'crates/maya-app/src/oauth/mod.rs', 'Typerna och server functions för bekräftelsen'],
+      ['Ny', 'crates/maya-app/src/oauth/server.rs', 'Serverdelen av server functions'],
+      ['Ny', 'crates/maya-app/src/pages/authorize.rs', '`/oauth/authorize` och felsidan, än så länge utan layout'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'Den nya sidan'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Route `/oauth/authorize` och modulen `oauth`'],
+      ['Ändras', 'crates/maya-server/src/oauth.rs', '"Avbryt" som `POST /oauth/authorize`'],
+      ['Ändras', 'crates/maya-server/src/gate.rs', '`POST /oauth/authorize` utan session går till handlern'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Vägen för "Avbryt" och `OAuth` i sidornas context'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', '`Browser::grant`, godkännandet med session och authenticatorn i mjukvara'],
+      ['Ändras', 'crates/maya-server/tests/oauth.rs', 'Q3: godkännandet, felen, "Avbryt", koden och hela flödet med rmcp'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['O5'], title: 'Inloggningen före sidan', cmd: 'cargo test -p maya-server --test oauth authorize_needs_login', before: 'Utan session `303`, som för varje sökväg. Inloggad ger `/oauth/authorize` 404, och testet faller på det.', after: 'Utan session `303` till `/logga-in?next=` med hela sökvägen och queryn. Med session `200` och sidan för samma begäran.' },
+      { id: 'P4.2', reqs: ['O6', 'W45', 'S21'], title: 'Felsidan leder aldrig vidare', cmd: 'cargo test -p maya-server --test oauth authorize_error_page', before: RED, after: 'Ett okänt `client_id`, en saknad `redirect_uri` när klienten har två, en annan sökväg, en annan värd, `127.0.0.1` när `localhost` är registrerad och en https-adress med annan port ger `400`, titeln "Anslutningen kan inte fortsätta – Maya", texten i W45, länken "Till Maya" till `/` och ingen `Location`. En loopback-adress med en annan port och en saknad `redirect_uri` när klienten har en ger `200`. Både `200` och `400` har headrarna i S21.' },
+      { id: 'P4.3', reqs: ['O7', 'O11'], title: 'Övriga fel går tillbaka till klienten', cmd: 'cargo test -p maya-server --test oauth authorize_errors_go_to_the_client', before: RED, after: '`response_type=token` ger `unsupported_response_type`, en saknad `code_challenge`, `plain` och en saknad metod `invalid_request`, `scope=write` `invalid_scope` och en annan resurs `invalid_target`, var och en som omdirigering till klientens adress med `error`, samma `state` och `iss=http://localhost:PORT`. `resource=HTTP://LOCALHOST:PORT/mcp` godtas.' },
+      { id: 'P4.4', reqs: ['O8', 'O9'], title: 'Förvalda värden, och sidan även för en känd klient', cmd: 'cargo test -p maya-server --test oauth authorize_defaults', before: RED, after: 'Utan `resource` och `scope` visas sidan, och godkännandet efter bekräftelsen har `http://localhost:PORT/mcp` och `read`. En klient som redan har ett godkännande får sidan igen, och inget skapas förrän användaren har bekräftat.' },
+      { id: 'P4.5', reqs: ['O10', 'O11', 'O12', 'O18', 'Q3'], title: 'Bekräftelse med passkey ger en kod', cmd: 'cargo test -p maya-server --test oauth grant_with_passkey', before: RED, after: 'Början svarar med `allowCredentials` med användarens passkeys. Slutet svarar med klientens adress med `code` på 43 tecken, samma `state` och `iss`. Godkännandet har passkeyns id, och passkeyns senast använd och räknare är uppdaterade. Koden ger tokens på `/oauth/token`.' },
+      { id: 'P4.6', reqs: ['O10'], title: 'Begärans värden kontrolleras och kommer från servern', cmd: 'cargo test -p maya-server --test oauth grant_state_is_bound_to_the_session\ncargo test -p maya-core auth::tests::confirm_expires', before: RED, after: 'Början avvisar ett okänt client id, fel `redirect_uri` och `plain`, och ingen ceremoni startar. Slutet tar bara ceremonins id och svaret från passkeyn. En ceremoni som påbörjades i en annan session ger `expired`. I kärnan ger en ceremoni efter 5 minuter och 1 sekund `Expired`, prövat med `Clock`.' },
+      { id: 'P4.7', reqs: ['O18', 'W55'], title: 'En annan användares passkey avvisas', cmd: 'cargo test -p maya-server --test oauth other_users_passkey_is_rejected', before: RED, after: 'Testet tömmer `allowCredentials` i utmaningen innan Bos authenticator i mjukvara får den, eftersom den annars bara svarar med en passkey i listan. Bos passkey på Annas ceremoni ger felet för en annan användares passkey, och `oauth_grant` har inga rader. En passkey med lägre räknare ger `possibly_copied`.' },
+      { id: 'P4.8', reqs: ['O10'], title: 'Utan session ger server functions 401', cmd: 'cargo test -p maya-server --test oauth grant_without_session', before: RED + ' Testet kräver också att de finns i `server_fn_paths()`, eftersom grinden redan ger 401 för det som inte finns.', after: 'Båda finns i `server_fn_paths()` och ger `401` utan session.' },
+      { id: 'P4.9', reqs: ['O19', 'O11'], title: '"Avbryt"', cmd: 'cargo test -p maya-server --test oauth cancel', before: RED + ' `POST /oauth/authorize` ger 405.', after: 'Med session och egen `Origin` `303` till klientens adress med `error=access_denied`, `state` och `iss`. Med en främmande `Origin` `403`. Med ett okänt client id `400` och felsidan. Utan session `303` till `/logga-in?next=/oauth/authorize?…` med formulärets värden, och den adressen ger samma sida efter inloggningen.' },
+      { id: 'P4.10', reqs: ['O13', 'O15'], title: 'Kod mot tokens över HTTP', cmd: 'cargo test -p maya-server --test oauth code_for_tokens', before: RED, after: 'Fel `code_verifier`, ett annat client id och en annan `resource` ger `400` med `invalid_grant`. En annan `redirect_uri` påverkar inte. Rätt värden ger `200` med fälten och headrarna i O15.' },
+      { id: 'P4.11', reqs: ['O14', 'O12'], title: 'En kod två gånger över HTTP', cmd: 'cargo test -p maya-server --test oauth code_reuse', before: RED, after: 'Andra gången `invalid_grant`. Därefter ger refresh token från första gången `invalid_grant` och access token `401` på `/mcp`. En kod som gavs innan servern startades om ger `invalid_grant`, och inget godkännande upphör.' },
+      { id: 'P4.12', reqs: ['Q3', 'R5'], title: 'Hela vägen med rmcp:s OAuth-klient', cmd: 'cargo test -p maya-server --test oauth rmcp_oauth_client', before: RED, after: 'Klienten får `401`, hittar metadata, registrerar sig och ger adressen till `/oauth/authorize`. Testet godkänner med session och passkey, och `handle_callback_url` godtar adressen med `iss`. `list_organisations` ger användarens företag. Efter en refresh fungerar den nya token, och den gamla access token gäller till den går ut.' },
+      { id: 'P4.13', reqs: ['T8'], title: 'Loggen för godkännanden', cmd: 'cargo test -p maya-server --test oauth grants_are_logged', before: RED, after: 'Ett nytt godkännande loggas med användarens id, godkännandets id och klientens id. Upphörda godkännanden loggas med orsaken för `replaced`, `code_reuse`, `refresh_reuse` och `client_logout`. `expired` loggas av P3.15, och `revoked` och `passkey_removed` av P5.7 och P5.10. Loggen innehåller ingen av testets koder, tokens, `code_verifier` eller `code_challenge`.' },
+    ] },
+
+  { title: 'Sidorna och designsystemet', goal: 'Sidan "Ge tillgång", felsidan, beskedet på `/logga-in`, "Byt konto" och kortet "AI-klienter" på `/konto` ser ut och beter sig som specen säger, med designsystemets komponenter och tokens, och designsystemet beskriver dem.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. För bevisen med `capture.mjs`: skapa kontot i Chromium med en riktig passkey i den virtuella authenticatorn, eftersom en session från `create_session` har en passkey utan `data` och bekräftelsen då inte kan bygga `allowCredentials`. Spara credential med `WebAuthn.getCredentials` och lägg in den med `WebAuthn.addCredential` i varje ny körning, och lägg sessionens token i `TOKEN`. Registrera klienter med `curl` mot `/oauth/register`, och lägg adressen till `/oauth/authorize` med PKCE i `AUTHZ`.',
+      'Bygg sidan "Ge tillgång" enligt W42–W44, W46, W51 och W55, efter skiss D i `004-skisser.html`: kortet på bokföringslinjer, rubriken med regeln för långa namn, uppgifterna, beskeden, knapparna utan autofocus, hjälptexten och felen.',
+      'Låt toppmenyn visa bara ordmärket på `/oauth/authorize` (W19 i spec 002).',
+      'Ge felsidan layouten och länken i W45.',
+      'Lägg till "Byt konto" (W52): utloggningen tar en `next`, och leder till `/logga-in` med den.',
+      'Lägg till beskedet i W53 på `/logga-in`.',
+      'Bygg kortet "AI-klienter" på `/konto` enligt W47 och dialogen enligt W48, med server functions för listan och för att koppla från.',
+      'Ändra dialogen och beskedet för en borttagen passkey enligt W49, och uppdatera kortet "AI-klienter" utan omladdning.',
+      'Lägg sidornas layout i `style/main.css`, bara med tokens, med brytning av långa namn och adresser.',
+      'Låt `/api/remove_passkey` svara med namnet och antalet enligt beslutet om testerna för borttagen passkey, och ändra `removed_passkey_ends_sessions` i `tests/auth.rs` efter det.',
+      'Uppdatera `komponenter.md` och `components.css` enligt W54, och raden för `fingerprint-pattern` i "Ikoner i bruk" i `README.md`.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/pages/authorize.rs', 'Sidan "Ge tillgång" och felsidan'],
+      ['Ändras', 'crates/maya-app/src/pages/login.rs', 'Beskedet i W53'],
+      ['Ändras', 'crates/maya-app/src/pages/account.rs', 'Kortet "AI-klienter", dialogen och den nya texten i W49'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Toppmenyn utan meny på `/oauth/authorize`'],
+      ['Ändras', 'crates/maya-app/src/auth/mod.rs', '`logout` med `next`, och `remove_passkey` svarar med hur många AI-klienter som kopplades från'],
+      ['Ändras', 'crates/maya-app/src/auth/server.rs', 'Serverdelen av samma'],
+      ['Ändras', 'crates/maya-app/src/auth/messages.rs', 'Texterna i W43, W46, W51, W55 och W49'],
+      ['Ändras', 'crates/maya-app/src/oauth/mod.rs', 'Server functions för kortet "AI-klienter"'],
+      ['Ändras', 'crates/maya-app/src/oauth/server.rs', 'Serverdelen av samma'],
+      ['Ändras', 'style/main.css', 'Sidan "Ge tillgång" och kortet "AI-klienter"'],
+      ['Ändras', 'docs/design-system/komponenter.md', 'Avsnittet "Ge tillgång", raden `--form` under "Kort" och `.m-table--stack` under "Tabell"'],
+      ['Ändras', 'docs/design-system/components.css', 'Om "Ge tillgång" behöver något utöver det som finns, annars oförändrad'],
+      ['Ändras', 'docs/design-system/README.md', '"Ge tillgång med passkey" på raden för `fingerprint-pattern`'],
+      ['Ändras', 'crates/maya-server/tests/auth.rs', '`removed_passkey_ends_sessions` läser namnet ur det nya svaret, enligt beslutet om testerna för borttagen passkey'],
+      ['Ändras', 'crates/maya-server/tests/oauth.rs', 'Sidornas HTML'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['W42'], title: 'Sidan "Ge tillgång"', cmd: 'cargo test -p maya-server --test oauth authorize_page_html', before: 'Sidan från etapp 4 finns, men utan layout: testet faller på klasserna och texterna.', after: 'Titeln "Ge tillgång – Maya", `.m-ledger-lines` och `.m-card--form`, ingen meny i toppmenyn. Med namnet "Claude Code" rubriken "Ge Claude Code tillgång till Maya?" och dubbellinjen. Med exakt 40 tecken rubriken med namnet, med 41 tecken och utan namn "Ge ett program tillgång till Maya?". Texten om vad programmet får, `<dl>` med Inloggad som, Program med hjälptexten eller "Programmet har inte uppgett något namn.", och Svaret skickas till. Knapparna med rätt klasser, ikonen `fingerprint-pattern` med `aria-hidden="true"`, och inget `autofocus`.' },
+      { id: 'P5.2', reqs: ['W43', 'W51'], title: 'Beskeden om adressen', cmd: 'cargo test -p maya-server --test oauth authorize_page_notices', before: RED, after: 'En klient på `http://localhost:PORT/callback` ger "Den här datorn (localhost)" och varningen i W43. En klient på `https://assistent.example.com/callback` ger `assistent.example.com` och beskedet i W51 i stället. `https://exämple.se/cb` visas som `xn--exmple-cua.se`.' },
+      { id: 'P5.3', reqs: ['W44', 'W46'], title: 'Hjälptexten och sidan utan JavaScript', cmd: 'cargo test -p maya-server --test oauth authorize_page_without_js', before: RED, after: 'Hjälptexten i W44 under knapparna. Texten från W14 i spec 002 för en webbläsare utan passkeys finns i sidans kod, och P5.13 visar den i Chromium med `PublicKeyCredential` borttaget. HTML från servern har "Passkeys kräver JavaScript …" och `disabled` på "Ge tillgång med passkey", men inte på "Avbryt", som är en `button` i ett formulär med `method="post"` och `action="/oauth/authorize"`.' },
+      { id: 'P5.4', reqs: ['W45'], title: 'Felsidan', media: 'Skärmdump', cmd: CAP + " 'http://localhost:3000/oauth/authorize?client_id=finns-inte' --out $D/p5-4.png " + SESSION, before: 'Felsidan från etapp 4 har texten men inte layouten: inga bokföringslinjer och länken ser ut som en vanlig länk.', after: 'Rubriken "Anslutningen kan inte fortsätta", texten i W45 och länken "Till Maya" med knappens utseende, på bokföringslinjer. Adressen är fortfarande `/oauth/authorize`.' },
+      { id: 'P5.5', reqs: ['W53'], title: 'Beskedet på /logga-in', cmd: 'cargo test -p maya-server --test oauth login_notice_for_a_program', before: RED, after: '`/logga-in?next=%2Foauth%2Fauthorize%3Fclient_id%3Dx` har "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång." i `.m-notice` över kryssrutan. `next=%2Fkonto` har det inte.' },
+      { id: 'P5.6', reqs: ['W52'], title: '"Byt konto"', cmd: 'cargo test -p maya-server --test oauth switch_account', before: RED, after: '"Byt konto" är en `.m-button--ghost` vid Inloggad som. Dess `POST` ger `303` till `/logga-in?next=` med samma begäran, sessionen är raderad och cookien borttagen. "Logga ut" i toppmenyn leder fortfarande till `/logga-in?utloggad`.' },
+      { id: 'P5.7', reqs: ['W47'], title: 'Kortet "AI-klienter"', cmd: 'cargo test -p maya-server --test oauth ai_clients_card', before: RED, after: 'Kortet står under "Passkeys" med `aria-labelledby`, `.m-table--stack`, kolumnerna Program, Tillgång sedan och Senast använd i svensk tid, `<th scope="row">` med namnet eller "Namnlöst program", kommentaren med passkeyns namn, "Inte använd än" och knappen med `aria-label="Koppla från Claude Code"` och `disabled` från servern. Nyast först, och upphörda godkännanden syns inte. Utan godkännanden "Inga AI-klienter har tillgång." Foten har adressen `http://localhost:PORT/mcp`. `/api/oauth/disconnect` med en annan användares id ger fel, och med det egna ger det `revoked` och en rad i loggen med orsaken.' },
+      { id: 'P5.8', reqs: ['W48'], title: 'Koppla från', media: 'Film', cmd: '# capture.mjs med session på /konto med ett godkännande: klicka "Koppla från", läs document.activeElement, klicka "Koppla från" i dialogen med fördröjd fetch, läs document.activeElement', before: 'Kortet finns inte på `/konto`.', after: 'Dialogen "Koppla från Claude Code?" med texten och fokus på "Avbryt". Medan servern svarar "Kopplar från …". Sedan är raden borta utan omladdning, "Claude Code är frånkopplat." står ovanför kortet och fokus står på kortets rubrik. För ett program utan namn är rubriken "Koppla från programmet?" och beskedet "Programmet är frånkopplat."' },
+      { id: 'P5.9', reqs: ['W48'], title: 'Koppla från när det inte går', media: 'Film', cmd: "# capture.mjs: som P5.8 med 'js:' som blockerar /api/, och en gång med 500 från /api/", before: 'Kortet finns inte på `/konto`.', after: 'Dialogen stängs, fokus går tillbaka till radens knapp, och `.m-notice--danger` visar "Det gick inte att nå servern …", respektive "Programmet gick inte att koppla från. Försök igen." Raden står kvar.' },
+      { id: 'P5.10', reqs: ['W49'], title: 'En borttagen passkey kopplar från', media: 'Film', cmd: '# capture.mjs: /konto med två passkeys och två godkännanden med den andra, ta bort den andra passkeyn', before: 'Dialogen har den gamla texten, och beskedet nämner inga AI-klienter.', after: 'Dialogen har texten i W49. Beskedet säger "Passkeyn <namn> är borttagen. 2 AI-klienter kopplades från.", och raderna försvinner ur "AI-klienter" utan omladdning. Loggen har `passkey_removed` för båda.' },
+      { id: 'P5.11', reqs: ['W55', 'W46'], title: 'Avbruten dialog och tillstånd som har gått ut', media: 'Film', cmd: "# capture.mjs på $AUTHZ: klicka \"Ge tillgång med passkey\" med en virtuell authenticator som nekar user verification, sedan med 'sh:' som startar om servern mellan början och slutet", before: NOT_BUILT, after: 'Under klicket är båda knapparna inaktiva och huvudknappen säger "Väntar på passkey …". Sedan "Ingen tillgång gavs. Inget har ändrats – försök igen när du vill." i `.m-notice`, och efter omstarten "Det tog för lång tid. Försök igen." Knapparna är aktiva igen.' },
+      { id: 'P5.12', reqs: ['W55'], title: 'Servern svarar inte, och räknaren har inte ökat', media: 'Film', cmd: "# capture.mjs på $AUTHZ: 'sh:' som stoppar servern före klicket; sedan en virtuell credential vars räknare satts tillbaka med WebAuthn.addCredential", before: NOT_BUILT, after: '"Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." och texten från W16 i spec 002 för räknaren, båda i `.m-notice--danger`. Inget godkännande har skapats.' },
+      { id: 'P5.13', reqs: ['W46'], title: 'Knappen blir aktiv när sidan är klar', media: 'Film', cmd: CAP + " \"$AUTHZ\" --out $D/p5-13.webm " + SESSION + " 'js:document.querySelector(\".m-button--primary\").disabled' wait:1500 'js:[document.querySelector(\".m-button--primary\").disabled, document.activeElement.tagName]'", before: NOT_BUILT, after: 'Direkt efter laddningen `true`, när sidan är hydrerad `[false, "BODY"]`: ingen knapp har fokus. Med `delete window.PublicKeyCredential` före hydreringen visas texten från W14 i spec 002, och knappen är inaktiv.' },
+      { id: 'P5.14', reqs: ['R8', 'O18'], title: 'Bekräftelse i Chromium med den virtuella authenticatorn', media: 'Film', cmd: '# capture.mjs på $AUTHZ: klicka "Ge tillgång med passkey" med användarens credential i den virtuella authenticatorn, och en gång med bara ett annat kontos credential', before: NOT_BUILT, after: 'Med användarens passkey går webbläsaren till klientens adress med `code`, och `oauth_grant` har en rad. Med bara ett annat kontos passkey visas "Ingen tillgång gavs …", som fyndet säger, och `oauth_grant` har fortfarande en rad.' },
+      { id: 'P5.15', reqs: ['W50'], title: '320 px och långa namn', media: 'Skärmdump', cmd: "# capture.mjs --width 320 på $AUTHZ för en klient med 100 tecken, felsidan och /konto, med 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_BUILT, after: '`true` på alla tre. Namnet och adressen i kortets fot bryts, rubriken är "Ge ett program tillgång till Maya?", och tabellen visar raderna under varandra. Titlarna är "Ge tillgång – Maya" och "Anslutningen kan inte fortsätta – Maya".' },
+      { id: 'P5.16', reqs: ['W54'], title: 'Designsystemet beskriver sidan', cmd: "grep -n '^#.*Skapa konto med engångskod\\|^#.*Ge tillgång' docs/design-system/komponenter.md\ngrep -n 'm-table--stack\\|--form' docs/design-system/komponenter.md | grep -c '/oauth/authorize\\|AI-klienter'\ngrep -n 'fingerprint-pattern' docs/design-system/README.md\n# manuell läsning av avsnittet", before: 'Bara rubriken "Skapa konto med engångskod", 0, och raden för `fingerprint-pattern` utan "Ge tillgång med passkey".', after: 'Rubriken "Ge tillgång" står direkt efter "Skapa konto med engångskod". 2. Raden för `fingerprint-pattern` nämner "Ge tillgång med passkey". Läst: avsnittet har kortets delar, knappen, beskeden i W43, W51 och W55 och regeln för långa namn. Inga nya ikoner.' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt i Chromium, med en klient i testet och en gång med den riktiga Claude Code, och sparas som regressionstester.',
+    steps: [
+      'Kör kvalitetskontrollerna.',
+      'Kopiera repots filer utan byggresultat till `$D/ren` och kör testerna där.',
+      'Gå igenom A1–A19 med en tom datakatalog i `$D/data` och påhittade namn och företag. Det som syns i webbläsaren bevisas med film eller skärmdump.',
+      'Gå igenom punkt 4, 5, 7, 9, 10, 11 och 13 en gång med den riktiga Claude Code, enligt beslutet om Claude Code, och avgör om felet för `127.0.0.1` i R3 är begripligt. Är det inte det får du veta det innan något byggs för det.',
+      'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
+      'Gör slutproven till regressionstester: 4, 6–13 och 15–19 i `tests/browser/oauth.test.mjs` med en klient i testet, som Q5 säger, och 2, 3 och 14 i `crates/maya-server/tests/oauth.rs`. Utöver Q5 blir också punkt 7 ett webbläsartest och 1 och 5 tester i Rust, med rmcp:s OAuth-klient i stället för Claude Code. Samma handgrepp och väntade utfall som filmerna och skärmdumparna.',
+      'Rätta specen enligt besluten om refresh tokens, punkt 19 och specen, och sammanfatta resultatet och avvikelserna i loggen.' ],
+    files: [
+      ['Ändras', 'tests/browser/oauth.test.mjs', 'Acceptanstesten 4, 6–13 och 15–19 som regressionstester'],
+      ['Ändras', 'tests/browser/cdp.mjs', 'En klient i testet: registrering, PKCE, en callback-server på loopback, tokens och anrop till `/mcp`'],
+      ['Ändras', 'crates/maya-server/tests/oauth.rs', 'A1, A2, A3, A5 och A14'],
+      ['Ändras', 'docs/specs/004-oauth2-for-mcp.html', 'Svaren på R1–R8 och tolkningarna enligt besluten om refresh tokens, punkt 19 och specen'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 3. Körs före etapp 1.', after: 'Felkod 0 på alla tre med all ny kod.' },
+      { id: 'P6.2', reqs: ['Q2', 'Q3', 'Q4'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 3 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `oauth/tests.rs`, `tests/oauth.rs` och de nya i `tests/mcp.rs` finns med.' },
+      { id: 'P6.3', reqs: ['Q6'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'grep ger inga träffar i steg 3. Inga nya filer att läsa.', after: '`oauth_client`, `oauth_grant`, `grant`, `scope` och `token` i koden, "AI-klient", "program" och "Ge tillgång" i gränssnittet, och godkännande bara om `oauth_grant`. grep ger inga träffar, och nya mått kommer från tokens.' },
+      { id: 'P6.4', reqs: ['Q5'], title: 'Slutproven körs som regressionstester', cmd: "cargo leptos build && node --test 'tests/browser/*.test.mjs'", before: 'Testerna från steg 3 går igenom. `oauth.test.mjs` finns inte.', after: 'Ett test per acceptanstest i 4, 6–13 och 15–19, och testerna från tidigare steg, går igenom. Ett test som får fel text faller. Jobbet i `ci.yml` kör filen utan ändring.' },
+      { id: 'A1', reqs: ['A1', 'S22'], title: 'Startloggen och företaget', media: 'Skärmdump', cmd: 'cargo run -q -- --data-dir $D/data 2>&1 | grep -m1 /mcp\n# capture.mjs: skapa kontot med länken, registrera 556677-8899 Exempelbolaget AB, öppna /foretag', before: 'Startloggen har ingen MCP-adress: grep ger inget. Körs före etapp 1.', after: 'grep ger en rad med `http://localhost:3000/mcp`. `/foretag` visar Exempelbolaget AB.' },
+      { id: 'A2', reqs: ['A2', 'M8'], title: '/mcp utan token', cmd: 'curl -si -X POST http://localhost:3000/mcp | grep -iE "^HTTP|^www-authenticate"', before: 'Inte `401`: utan innehåll svarar rmcp med ett annat fel och ingen `WWW-Authenticate`. Körs före etapp 1.', after: '`HTTP/1.1 401` och `www-authenticate: Bearer resource_metadata="http://localhost:3000/.well-known/oauth-protected-resource/mcp", scope="read"`.' },
+      { id: 'A3', reqs: ['A3', 'O2', 'O3'], title: 'Metadata med curl och i webbläsaren', media: 'Skärmdump', cmd: 'curl -s http://localhost:3000/.well-known/oauth-protected-resource/mcp\ncurl -s http://localhost:3000/.well-known/oauth-authorization-server\n# capture.mjs utan session på båda adresserna', before: 'Båda ger `303` till `/logga-in` och inget JSON. Körs före etapp 1.', after: 'Den första har `"resource":"http://localhost:3000/mcp"`, den andra `"issuer":"http://localhost:3000"` och `"code_challenge_methods_supported":["S256"]`. Chromium visar samma JSON utan att leda till `/logga-in`.' },
+      { id: 'A4', reqs: ['A4', 'W42', 'W43', 'R1'], title: 'Sidan "Ge tillgång" när Claude Code loggar in', media: 'Skärmdump', cmd: "# claude mcp add och claude mcp login maya --no-browser i $D/projekt, adressen öppnas i Chromium, 'js:document.activeElement.tagName'", before: NOT_BUILT, after: '"Ge Claude Code tillgång till Maya?" med Inloggad som, Program, "Den här datorn (localhost)" och varningen om den här datorn. Svaret är `BODY`.' },
+      { id: 'A5', reqs: ['A5', 'M13', 'R2', 'R6'], title: 'Claude svarar med företaget', cmd: "# klicka \"Ge tillgång med passkey\" i Chromium, sedan i $D/projekt:\nclaude -p --allowedTools 'mcp__maya__*' 'Vilka företag har jag i Maya?'\ncurl -si -X OPTIONS -H 'Origin: https://example.com' http://localhost:3000/oauth/token | grep -ci access-control", before: 'Claude Code kan inte logga in: `/mcp` har ingen OAuth. Körs före etapp 1.', after: 'Claude Code säger att inloggningen lyckades. Svaret nämner Exempelbolaget AB och 556677-8899, och Mayas logg har ett anrop av `list_organisations` med användarens id. curl ger 0: Claude Code klarar sig utan CORS. Om claude.ai behöver det står kvar som öppet i R6.' },
+      { id: 'A6', reqs: ['A6', 'W47'], title: '/konto efter inloggningen', media: 'Skärmdump', cmd: '# capture.mjs: /konto', before: 'Kortet "AI-klienter" finns inte. Körs före etapp 1.', after: 'En rad för Claude Code med Tillgång sedan och Senast använd.' },
+      { id: 'A7', reqs: ['A7', 'W52', 'O17'], title: 'Ett andra konto', media: 'Film', cmd: '# maya registration-code, andra kontot i en annan profil, claude mcp logout och login, "Byt konto", inloggning och tillgång med det andra kontots passkey, claude -p --allowedTools \'mcp__maya__*\' om företagen', before: NOT_BUILT, after: 'Svaret har bara det andra kontots företag. `/konto` i den första profilen har ingen rad för Claude Code, och godkännandet har orsaken `client_logout`.' },
+      { id: 'A8', reqs: ['A8', 'W53', 'O5', 'R7'], title: 'Inloggning först', media: 'Film', cmd: '# logga ut i den andra profilen, claude mcp login maya igen och öppna adressen där', before: NOT_BUILT, after: '`/logga-in` med "Ett program vill ansluta till Maya …". Efter inloggningen sidan "Ge tillgång" för samma begäran.' },
+      { id: 'A9', reqs: ['A9', 'O19'], title: '"Avbryt"', media: 'Film', cmd: '# klicka "Avbryt"', before: NOT_BUILT, after: 'Claude Code säger att inloggningen nekades. Ingen ny rad under "AI-klienter".' },
+      { id: 'A10', reqs: ['A10', 'W48', 'T5'], title: 'Koppla från', media: 'Film', cmd: '# logga in Claude Code och ge tillgång, "Koppla från" på /konto och bekräfta, sedan claude -p --allowedTools \'mcp__maya__*\' om företagen', before: NOT_BUILT, after: 'Dialogen med fokus på "Avbryt". "Claude Code är frånkopplat." ovanför kortet, fokus på kortets rubrik, raden borta. Claude Code får `401` och visar att Maya behöver en ny inloggning.' },
+      { id: 'A11', reqs: ['A11', 'W46', 'O19'], title: 'Utan JavaScript', media: 'Film', cmd: '# capture.mjs --no-js på adressen från claude mcp login, klicka "Avbryt"', before: NOT_BUILT, after: '"Passkeys kräver JavaScript …" och "Ge tillgång med passkey" inaktiv. "Avbryt" ger en vanlig sidladdning till klientens adress, och Claude Code säger att inloggningen nekades.' },
+      { id: 'A12', reqs: ['A12', 'W50', 'W42'], title: 'Bara tangentbordet på 320 px', media: 'Film', cmd: "# capture.mjs --width 320 med key:Tab och key:Enter på sidan \"Ge tillgång\" och /konto, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_BUILT, after: '`true` på båda sidorna. Ingen knapp har fokus när sidan öppnas, och Tab når allt med synlig fokusring. Enter på "Ge tillgång med passkey" startar bekräftelsen: knappen säger "Väntar på passkey …", och sedan går webbläsaren till klientens adress med `code`. Själva dialogen syns inte med den virtuella authenticatorn.' },
+      { id: 'A13', reqs: ['A13', 'T7', 'W49'], title: 'En andra passkey tas bort', media: 'Film', cmd: '# lägg till en andra passkey på /konto, logga in Claude Code och ge tillgång med den, ta bort den', before: NOT_BUILT, after: 'Kortet säger att Claude Code fick tillgång med den andra passkeyn. Dialogen nämner AI-klienter, beskedet säger "1 AI-klient kopplades från.", raden försvinner, och Claude Code får `401`.' },
+      { id: 'A14', reqs: ['A14', 'M10', 'O6'], title: 'Främmande Origin och okänd klient', media: 'Skärmdump', cmd: "curl -si -X POST -H 'Origin: https://example.com' http://localhost:3000/mcp | head -1\n# capture.mjs med session: http://localhost:3000/oauth/authorize?client_id=finns-inte", before: '`403` från curl, som i steg 1. Sidan ger 404. Körs före etapp 1.', after: '`403` från curl. Sidan visar "Anslutningen kan inte fortsätta" och adressen är fortfarande `/oauth/authorize`.' },
+      { id: 'A15', reqs: ['A15', 'W50', 'C4'], title: 'Ett namn på 100 tecken', media: 'Skärmdump', cmd: "# klient i testet med 100 tecken, capture.mjs --width 320 på sidan \"Ge tillgång\" och /konto, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_BUILT, after: 'Rubriken "Ge ett program tillgång till Maya?", hela namnet under Program och brutet, och `true` på båda sidorna.' },
+      { id: 'A16', reqs: ['A16', 'W51'], title: 'En klient på https', media: 'Skärmdump', cmd: '# klient i testet med https://assistent.example.com/callback, capture.mjs på sidan "Ge tillgång"', before: NOT_BUILT, after: 'Svaret skickas till `assistent.example.com`, och "Programmet tar emot svaret på assistent.example.com …" står i stället för varningen om den här datorn.' },
+      { id: 'A17', reqs: ['A17', 'W52'], title: '"Byt konto"', media: 'Film', cmd: '# capture.mjs på sidan "Ge tillgång": klicka "Byt konto" och logga in med det andra kontots passkey', before: NOT_BUILT, after: '`/logga-in` med beskedet om programmet, sedan sidan "Ge tillgång" för samma begäran med det andra kontot under Inloggad som.' },
+      { id: 'A18', reqs: ['A18', 'O10', 'R7'], title: 'Sessionen försvinner under godkännandet', media: 'Film', cmd: "# capture.mjs på sidan \"Ge tillgång\": 'sh:sqlite3 $D/data/maya.db \"DELETE FROM session\"', klicka \"Ge tillgång med passkey\", logga in", before: NOT_BUILT, after: '`/logga-in` med "Du har loggats ut …", och efter inloggningen sidan "Ge tillgång" för samma begäran, inte felsidan.' },
+      { id: 'A19', reqs: ['A19', 'W55', 'O18'], title: 'Avbruten dialog och en annan användares passkey', media: 'Film', cmd: '# capture.mjs på sidan "Ge tillgång": avbryt dialogen; sedan med det andra kontots credential enligt beslutet om punkt 19', before: NOT_BUILT, after: 'Först "Ingen tillgång gavs …", sedan "Passkeyn hör inte till kontot <e-postadress> …" enligt beslutet om punkt 19. `oauth_grant` har inga nya rader, och knapparna är aktiva.' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (A1, A2 ...) och risker i specen.
+const REQ_GROUPS = [
+  ['Metadata', ['O1', 'O2', 'O3', 'O4']],
+  ['Klientregistrering', ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']],
+  ['Godkännande', ['O5', 'O6', 'O7', 'O8', 'O9', 'O10', 'O18', 'O19', 'O11', 'O12']],
+  ['Tokens', ['O13', 'O14', 'O15', 'O16', 'O17']],
+  ['Godkännanden och tokens i databasen', ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8']],
+  ['Databas', ['D16', 'D17', 'D18', 'D19']],
+  ['MCP', ['M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14']],
+  ['Server', ['S18', 'S19', 'S20', 'S21', 'S22']],
+  ['Webb', ['W42', 'W43', 'W44', 'W45', 'W46', 'W55', 'W47', 'W48', 'W49', 'W50', 'W51', 'W52', 'W53', 'W54']],
+  ['Kvalitet', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6']],
+  ['Acceptanstest', ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13', 'A14', 'A15', 'A16', 'A17', 'A18', 'A19']],
+  ['Risker', ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8']],
+];
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  // Det som ändras när filen läses om blinkar till, så att ögat hittar ändringen.
+  // Första renderingen blinkar inte. Klassen tas bort efteråt, så att nästa ändring blinkar igen.
+  const marks = new WeakMap();
+  function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
+  function mark(node, value, first) {
+    const now = JSON.stringify(value ?? null);
+    if (!first && marks.has(node) && marks.get(node) !== now) flash(node);
+    marks.set(node, now);
+  }
+  document.addEventListener('animationend', e => { if (e.animationName === 'flash') e.target.classList.remove('flash'); });
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (stageDone(stage, no)) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    const box = el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill));
+    $('meters').append(box);
+    updaters.push(first => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; mark(box, n, first); });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(first => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    mark($('phase'), state.phase, first);
+    mark($('now-text'), now, first);
+  });
+
+  // Det man hoppar till ska hamna nedanför läget, som är olika högt på bred och smal skärm.
+  new ResizeObserver(() => { document.documentElement.style.scrollPaddingTop = `${$('laget').offsetHeight + 16}px`; }).observe($('laget'));
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      mark(box, r, first);
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip'), item = el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text)));
+      steps.append(item);
+      updaters.push(first => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); mark(item, v, first); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(first => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      mark(chip, st, first);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      mark(count, count.textContent, first);
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(first => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+        mark(b, st, first);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; flash(box); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg. Nya rader blinkar till. De står överst, eftersom den senaste visas först. */
+  let logged = state.log.length;
+  updaters.push(first => {
+    const rows = [...state.log].reverse().map(e => el('tr', null,
+      el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+      el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))));
+    $('log').replaceChildren(...rows);
+    if (!first) rows.slice(0, Math.max(0, state.log.length - logged)).forEach(flash);
+    logged = state.log.length;
+  });
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
