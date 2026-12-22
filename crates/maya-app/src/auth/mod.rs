@@ -16,7 +16,7 @@ use webauthn_rs_proto::{
 };
 
 #[cfg(feature = "ssr")]
-mod server;
+pub(crate) mod server;
 #[cfg(feature = "ssr")]
 pub use server::current_session;
 
@@ -36,15 +36,19 @@ pub enum Problem {
     /// Tillståndet i P2 har gått ut, eller servern har startats om.
     Expired,
     UnknownPasskey,
+    /// Passkeyn hör till en annan användare än den inloggade (krav O18 och W55).
+    NotUsersPasskey,
     PossiblyCopied,
     LastPasskey,
+    /// Begäran från programmet gäller inte längre (krav O10).
+    InvalidRequest,
     /// Servern svarade inte.
     Unreachable,
     /// Övriga fel. Orsaken står i serverns logg.
     Failed,
 }
 
-const PROBLEMS: [(Problem, &str); 13] = [
+const PROBLEMS: [(Problem, &str); 15] = [
     (Problem::CodeMissing, "code_missing"),
     (Problem::CodeInvalid, "code_invalid"),
     (Problem::CodeLocked, "code_locked"),
@@ -54,6 +58,8 @@ const PROBLEMS: [(Problem, &str); 13] = [
     (Problem::EmailTaken, "email_taken"),
     (Problem::Expired, "expired"),
     (Problem::UnknownPasskey, "unknown_passkey"),
+    (Problem::NotUsersPasskey, "not_users_passkey"),
+    (Problem::InvalidRequest, "invalid_request"),
     (Problem::PossiblyCopied, "possibly_copied"),
     (Problem::LastPasskey, "last_passkey"),
     (Problem::Unreachable, "unreachable"),
@@ -162,6 +168,17 @@ pub fn safe_next(next: &str) -> String {
     }
 }
 
+/// `next` ur en rå query, avkodad en gång, så som grinden kodade den. leptos_router avkodar
+/// query-värden två gånger, och då förstörs ett `%26` eller `%23` i den sparade begäran (risk R7).
+/// Utan `next` en tom text.
+pub fn next_from_query(query: &str) -> String {
+    let query = query.strip_prefix('?').unwrap_or(query);
+    url::form_urlencoded::parse(query.as_bytes())
+        .find(|(key, _)| key == "next")
+        .map(|(_, value)| value.into_owned())
+        .unwrap_or_default()
+}
+
 /// Kontrollerar en engångskod och svarar med vad den gäller.
 #[server(prefix = "/api/auth", endpoint = "check_code", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn check_code(code: String) -> Result<CodeView, ServerFnError> {
@@ -235,15 +252,23 @@ pub async fn start_passkey() -> Result<RegistrationStart, ServerFnError> {
 }
 
 /// Tar bort en passkey och svarar med dess namn (krav W22).
+/// En borttagen passkey och hur många AI-klienter som kopplades från med den (krav T7 och W49).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemovedView {
+    pub name: String,
+    pub disconnected: u64,
+}
+
 #[server(prefix = "/api", endpoint = "remove_passkey", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
-pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
+pub async fn remove_passkey(id: i64) -> Result<RemovedView, ServerFnError> {
     server::remove_passkey(id).await
 }
 
 /// Loggar ut. Ett vanligt formulär, så att det fungerar före hydration (krav I7 och W19).
+/// Med `next` leder den till inloggningen med samma `next`, som "Byt konto" (krav W52).
 #[server(prefix = "/api", endpoint = "logout", client = crate::auth::client::AuthClient)]
-pub async fn logout() -> Result<(), ServerFnError> {
-    server::logout().await
+pub async fn logout(next: Option<String>) -> Result<(), ServerFnError> {
+    server::logout(next).await
 }
 
 #[cfg(test)]
@@ -264,6 +289,21 @@ mod tests {
         ] {
             assert_eq!(safe_next(unsafe_next), "/", "{unsafe_next:?}");
         }
+    }
+
+    #[test]
+    fn next_from_query_decodes_once() {
+        // Så som grinden skriver `next`, med värden som själva är kodade.
+        let target = "/oauth/authorize?state=a%2Bb%26c%23d%2525&redirect_uri=http%3A%2F%2Flocalhost%3A5555%2Fcb%3Fx%3D1%26y%3D2";
+        let query: String = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("next", target)
+            .finish();
+        assert_eq!(next_from_query(&query), target);
+        assert_eq!(next_from_query(&format!("?{query}")), target);
+        assert_eq!(next_from_query(&format!("utloggad&{query}")), target);
+        assert_eq!(next_from_query("next=%2Fkonto"), "/konto");
+        assert_eq!(next_from_query("utloggad"), "");
+        assert_eq!(next_from_query(""), "");
     }
 
     #[test]

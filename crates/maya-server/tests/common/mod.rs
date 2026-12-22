@@ -422,6 +422,79 @@ impl Browser {
         )
         .await
     }
+
+    /// Bekräftar begäran i `query` med `device` och svarar med adressen till klienten.
+    pub async fn grant(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        query: &str,
+    ) -> Result<String, CallError> {
+        let started = self
+            .call("/api/oauth/start", serde_json::json!({ "query": query }))
+            .await?;
+        let credential = device.login(started["challenge"].clone()).await;
+        let location = self
+            .call(
+                "/api/oauth/finish",
+                serde_json::json!({ "ceremony": started["ceremony"], "credential": credential }),
+            )
+            .await?;
+        Ok(location.as_str().unwrap().to_owned())
+    }
+}
+
+/// `maya registration-code` mot serverns datakatalog. Svarar med koden.
+pub fn registration_code(server: &Server) -> String {
+    let mut command = maya(server.data_dir.path());
+    command.args(["registration-code", "--public-url", &server.url("")]);
+    let output = command.stdout(Stdio::piped()).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .split("/skapa-konto#")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap()
+        .to_owned()
+}
+
+/// Ett nytt konto med en passkey, och en webbläsare som är inloggad med det. Det första
+/// kontot använder koden från starten.
+pub async fn account(
+    server: &Server,
+    name: &str,
+    email: &str,
+) -> (
+    Browser,
+    maya_core::auth::soft_authenticator::SoftAuthenticator,
+) {
+    let code = if server.log().contains("/skapa-konto#") && count_sync(server, "user_account") == 0
+    {
+        first_code(server)
+    } else {
+        registration_code(server)
+    };
+    let mut browser = Browser::new(server);
+    let mut device = device(server);
+    browser
+        .create_account(&mut device, &code, name, email)
+        .await
+        .unwrap();
+    assert!(browser.cookie.is_some(), "kontot loggade inte in");
+    (browser, device)
+}
+
+fn count_sync(server: &Server, table: &'static str) -> i64 {
+    let path = server.data_dir.path().to_owned();
+    std::thread::spawn(move || {
+        tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(count(&path, table))
+    })
+    .join()
+    .unwrap()
 }
 
 /// En enhet med egna passkeys för serverns offentliga adress.
@@ -463,4 +536,90 @@ fn collect_log(child: &mut Child) -> Arc<Mutex<Vec<String>>> {
         }
     });
     log
+}
+
+/// Tokens som `oauth_token_for` lade in.
+pub struct OAuthTokens {
+    pub access: String,
+    pub refresh: String,
+    pub client_id: String,
+    pub grant_id: i64,
+}
+
+/// En klient, ett godkännande för `user` med scope `scope` och resursen på `server`, och ett par
+/// tokens, direkt i databasen. Användaren måste finnas, till exempel från `session_for`.
+pub async fn oauth_grant_for(server: &Server, user: i64, scope: &str) -> OAuthTokens {
+    oauth_grant_with(server, user, scope, &server.url("/mcp")).await
+}
+
+/// Som `oauth_grant_for`, med godkännandet för `resource`.
+pub async fn oauth_grant_with(
+    server: &Server,
+    user: i64,
+    scope: &str,
+    resource: &str,
+) -> OAuthTokens {
+    use sha2::{Digest, Sha256};
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    let client_id = format!("testklient{n:011}");
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT INTO oauth_client (id, name, redirect_uris, created_at)
+         VALUES (?, 'Claude Code', '[\"http://localhost:5555/callback\"]', '2026-12-22T10:00:00Z')",
+    )
+    .bind(&client_id)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    let passkey: i64 = sqlx::query_scalar("SELECT id FROM passkey WHERE user_id = ? LIMIT 1")
+        .bind(user)
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    let grant_id: i64 = sqlx::query_scalar(
+        "INSERT INTO oauth_grant (user_id, client_id, scope, resource, passkey_id, created_at)
+         VALUES (?, ?, ?, ?, ?, '2026-12-22T10:00:00Z') RETURNING id",
+    )
+    .bind(user)
+    .bind(&client_id)
+    .bind(scope)
+    .bind(resource)
+    .bind(passkey)
+    .fetch_one(&mut conn)
+    .await
+    .unwrap();
+    let access = format!("test-access-{n}");
+    let refresh = format!("test-refresh-{n}");
+    for (token, kind) in [(&access, "access"), (&refresh, "refresh")] {
+        sqlx::query(
+            "INSERT INTO oauth_token (token_hash, grant_id, kind, created_at, expires_at)
+             VALUES (?, ?, ?, '2026-12-22T10:00:00Z', '2999-01-01T00:00:00Z')",
+        )
+        .bind(Sha256::digest(token.as_bytes()).to_vec())
+        .bind(grant_id)
+        .bind(kind)
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    }
+    conn.close().await.unwrap();
+    OAuthTokens {
+        access,
+        refresh,
+        client_id,
+        grant_id,
+    }
+}
+
+/// En användare med id 1 som `session` skapar, och en access token för henne.
+pub async fn oauth_token(server: &Server) -> String {
+    session(server).await;
+    oauth_grant_for(server, 1, "read").await.access
 }

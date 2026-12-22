@@ -1,6 +1,6 @@
 use leptos::{ev::SubmitEvent, prelude::*, task::spawn_local};
 use leptos_meta::Title;
-use leptos_router::hooks::use_query_map;
+use leptos_router::hooks::{use_location, use_query_map};
 use lucide_leptos::FingerprintPattern;
 
 use super::common::{AuthLayout, hydrated, notice_view};
@@ -9,12 +9,15 @@ use crate::auth::{
     ceremony::log_in,
     client::SIGNED_OUT,
     messages::{NO_JAVASCRIPT, Notice, UNSUPPORTED, WAITING},
+    next_from_query,
 };
 
-/// `/logga-in` (krav W8, W9, W14, W15 och W18).
+/// `/logga-in` (krav W8, W9, W14, W15, W18 och W53).
 #[component]
 pub fn LoginPage() -> impl IntoView {
     let query = use_query_map();
+    // `next` ur den råa queryn, eftersom `use_query_map` avkodar den två gånger (risk R7).
+    let search = use_location().search;
     let ready = hydrated();
     let supported = RwSignal::new(true);
     let busy = RwSignal::new(false);
@@ -35,6 +38,9 @@ pub fn LoginPage() -> impl IntoView {
         }
     });
 
+    // Ett program har skickat hit användaren för att ge det tillgång (krav W53).
+    let for_program = next_from_query(&search.get_untracked()).starts_with("/oauth/authorize");
+
     let submit = move |event: SubmitEvent| {
         event.prevent_default();
         if busy.get_untracked() {
@@ -42,7 +48,7 @@ pub fn LoginPage() -> impl IntoView {
         }
         notice.set(None);
         busy.set(true);
-        let next = query.read_untracked().get("next").unwrap_or_default();
+        let next = next_from_query(&search.get_untracked());
         let persistent = persistent.get_untracked();
         spawn_local(async move {
             match log_in(persistent, next).await {
@@ -68,6 +74,16 @@ pub fn LoginPage() -> impl IntoView {
                         <div class="m-rule-double" aria-hidden="true"></div>
                         <p class="app-auth__lead">"Maya använder passkeys i stället för lösenord."</p>
                     </div>
+                    {for_program
+                        .then(|| {
+                            view! {
+                                <div class="m-notice" role="status">
+                                    <span>
+                                        "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång."
+                                    </span>
+                                </div>
+                            }
+                        })}
                     <div class="m-field">
                         <label class="m-check">
                             <input

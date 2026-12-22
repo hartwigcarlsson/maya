@@ -58,7 +58,7 @@ async fn healthz_reports_ok() {
     assert_eq!(response.status(), 200);
     assert_eq!(
         response.json::<Value>().await.unwrap(),
-        json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION"), "schema_version": 3 })
+        json!({ "status": "ok", "version": env!("CARGO_PKG_VERSION"), "schema_version": 4 })
     );
 }
 
@@ -106,7 +106,7 @@ async fn front_page_is_rendered_on_the_server() {
         "Version",
         ">0.1.0<",
         "Schemaversion",
-        ">3<",
+        ">4<",
         "Databasen skapades",
         "Senast kontrollerad",
         "Igång",
@@ -543,4 +543,28 @@ async fn account_page_lists_the_passkeys() {
     );
     assert!(!body.contains("last-passkey"), "{body}");
     assert!(!tag(&body, "app-remove").contains("disabled"));
+}
+
+/// Krav S22: startloggen har MCP-adressen, `<issuer>/mcp`.
+#[test]
+fn startup_log_shows_mcp_address() {
+    let server = Server::start();
+    let port = server.port();
+    let log = server.log();
+    assert!(
+        log.contains(&format!("nås på http://localhost:{port}/")),
+        "{log}"
+    );
+    assert!(
+        log.contains(&format!("http://localhost:{port}/mcp")),
+        "{log}"
+    );
+
+    let server = Server::launch(
+        &["--public-url", "https://maya.example.se/"],
+        &[],
+        "nås på https://maya.example.se/",
+    );
+    let log = server.log();
+    assert!(log.contains("https://maya.example.se/mcp"), "{log}");
 }

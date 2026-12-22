@@ -1,4 +1,5 @@
 mod account;
+mod authorize;
 mod common;
 mod create_account;
 mod login;
@@ -9,6 +10,7 @@ mod organisations;
 mod status;
 
 pub use account::AccountPage;
+pub use authorize::AuthorizePage;
 pub use create_account::CreateAccountPage;
 pub use login::LoginPage;
 pub use new_organisation::NewOrganisationPage;

@@ -20,6 +20,8 @@ lucide-leptos.workspace = true
 maya-core = { workspace = true, optional = true }
 serde.workspace = true
 tracing = { workspace = true, optional = true }
+# `next` avkodas en gång, i webbläsaren och på servern.
+url.workspace = true
 wasm-bindgen = { workspace = true, optional = true }
 wasm-bindgen-futures = { workspace = true, optional = true }
 web-sys = { workspace = true, optional = true, features = [

@@ -51,6 +51,8 @@
   white-space: nowrap;
   cursor: pointer;
 }
+/* Ikonen behåller sin storlek när knappen är smal (tillägg). */
+.m-button svg { flex: none; }
 .m-button--md { min-height: var(--button-height-md); height: auto; padding: var(--primitive-space-8) var(--button-padding-x-md); font-size: var(--button-font-size-md); }
 .m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
 .m-button--block { display: flex; width: 100%; }

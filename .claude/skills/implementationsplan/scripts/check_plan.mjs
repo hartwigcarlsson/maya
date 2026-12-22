@@ -141,6 +141,13 @@ try {
       check(p.cmd && p.before && p.after && p.before !== p.after, `Beviset ${p.id} behöver kommando och olika för- och eftervillkor.`);
     }
   });
+  // Tillståndet får bara ha steg och bevis som finns i planen, annars räknar mätarna fel.
+  const current = JSON.parse(html.match(/<script type="application\/json" id="state">([\s\S]*?)<\/script>/)[1]);
+  const steps = new Set(plan.stages.flatMap((s, i) => s.steps.map((_, j) => `${i + 1}.${j + 1}`)));
+  d = Object.keys(current.steps ?? {}).filter(k => !steps.has(k));
+  check(!d.length, `Tillståndet har steg som inte finns i planen: ${d.join(', ')}.`);
+  d = Object.keys(current.proofs ?? {}).filter(k => !seen.has(k));
+  check(!d.length, `Tillståndet har bevis som inte finns i planen: ${d.join(', ')}.`);
   for (const p of proofs)
     check(p.media === undefined || ['Skärmdump', 'Film'].includes(p.media), `Beviset ${p.id} har media "${p.media}". Det ska vara Skärmdump, Film eller utelämnas.`);
   // Om ett bevis går att visa i bild avgör den som skriver planen. Listan gör valet synligt.
@@ -172,6 +179,14 @@ try {
   state.proofs[id] = { ...state.proofs[id], before: { ok: true, at: '00:00', out: '</script><b>prov</b>' } };
   const building = html.replace(block, (_, a, b, c) => a + JSON.stringify(state).replaceAll('<', '\\u003c') + c);
   await run(`window.marker = 1; const c = document.getElementById('comment'); c.focus(); c.value = 'prov'; c.dispatchEvent(new Event('input'));`);
+  // En plan som byggs har redan fasen building. Då skrivs fasen plan först, så att provet
+  // ändrar fasen och den ska blinka till.
+  if (JSON.parse(html.match(block)[2]).phase === 'building') {
+    const planned = { ...JSON.parse(html.match(block)[2]), phase: 'plan' };
+    write(html.replace(block, (_, a, b, c) => a + JSON.stringify(planned).replaceAll('<', '\\u003c') + c));
+    check(await until(`document.getElementById('phase').textContent === 'Inte påbörjad'`), 'Ett ändrat tillstånd visas inte av sig självt.');
+    await sleep(2600);
+  }
   write(building);
   check(await until(`document.getElementById('now-text').textContent.includes('PROV PÅGÅR')`), 'Ett ändrat tillstånd visas inte av sig självt.');
   check(await run(`document.getElementById(${JSON.stringify(id)}).textContent.includes('</script><b>prov</b>')`), 'Utdata visas inte ordagrant.');

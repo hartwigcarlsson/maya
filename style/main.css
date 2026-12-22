@@ -70,6 +70,12 @@
 .app-auth__code a { text-decoration: underline; }
 .app-auth__user { display: flex; flex-direction: column; gap: var(--primitive-space-12); margin: 0; }
 .app-auth__below { margin: 0; text-align: center; color: var(--color-foreground-secondary); }
+/* === Ge tillgång (krav W42–W46, W51 och W52) === */
+.app-grant__user { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-4) var(--primitive-space-12); }
+.app-grant__switch { margin: 0; }
+.app-auth__user dd.m-field__hint { margin-top: var(--primitive-space-2); }
+.app-grant__buttons { display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.app-grant__cancel { display: flex; flex-direction: column; margin: 0; }
 @media (max-width: 480px) {
   .app-auth { padding: var(--primitive-space-16); }
   .app-auth__card.m-card--form { padding: var(--card-padding); }
@@ -83,6 +89,9 @@
 .app-card-foot { padding: var(--primitive-space-12) var(--card-padding); border-top: 1px solid var(--color-border-subtle); }
 .app-passkey-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8); font-weight: var(--primitive-fontWeight-semibold); }
 .m-table .app-row-action { text-align: right; }
+.app-card-body { padding: 0 var(--card-padding) var(--card-padding); }
+.app-card-foot code { padding: 0 var(--primitive-space-4); border-radius: var(--primitive-radius-4); background: var(--color-neutral-bg); overflow-wrap: anywhere; }
+.m-heading-card[tabindex="-1"]:focus { outline: none; }
 .app-dialog { width: 100%; max-width: var(--card-width-form); display: flex; flex-direction: column; gap: var(--space-section-gap); }
 .app-dialog__text { margin: 0; color: var(--color-foreground-secondary); }
 .app-dialog__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--primitive-space-12); }

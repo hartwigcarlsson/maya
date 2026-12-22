@@ -358,7 +358,8 @@ async fn removed_passkey_ends_sessions() {
         .await
         .unwrap();
 
-    assert_eq!(removed, "Firefox på Linux 2");
+    assert_eq!(removed["name"], "Firefox på Linux 2");
+    assert_eq!(removed["disconnected"], 0);
     let error = private.call("/api/account", json!({})).await.unwrap_err();
     assert_eq!(error.status, 401);
     let account = main.call("/api/account", json!({})).await.unwrap();

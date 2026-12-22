@@ -56,7 +56,7 @@ Menyn radbryts när bredden tar slut. Länk-hover (*tillägg*): texten blir `--c
 | Mellan | `--md` | minst 46 | 14 / 600 | 18 |
 | Stor | `--lg` | 52 | 16 / 600 | 18 |
 
-Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum. Ikoner kommer från Lucide, se "Ikoner" i `README.md`. `--block` ger full bredd.
+Hörn 8. En ikon före texten är 18–20 px med 8–10 px mellanrum, och den krymper inte när knappen är smal (*tillägg*). Ikoner kommer från Lucide, se "Ikoner" i `README.md`. `--block` ger full bredd.
 
 En knapp som leder till en annan sida är en länk, `<a class="m-button ...">`, och en knapp som gör något på sidan är en `<button>`. Länken har knappens färger, höjd och hover i varje variant, inte länkfärgen: "Registrera företag" vid rubriken på `/foretag` och "Avbryt" på `/foretag/nytt` är länkar.
 
@@ -103,7 +103,7 @@ Vit yta, kant 1 px `--color-border-subtle`, hörn 12, skugga `--shadow-card`.
 |---|---|---|
 | Standard | 24 | Diagram, text, sammanfattningar |
 | `--compact` | 20 | Nyckeltal |
-| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet, välkomstläget och dialoger. Högst 420 px brett (`--card-width-form`). Under 480 px luft 24 |
+| `--form` | 40, med den större skuggan `--shadow-raised` | Inloggningskortet, välkomstläget, kortet "Ge tillgång" och felsidan på `/oauth/authorize`, och dialoger. Högst 420 px brett (`--card-width-form`). Under 480 px luft 24 |
 | `--flush` | 0 | Kort som innehåller en tabell |
 
 Kortrubriken är `.m-heading-card`. Rubrik och verktyg (periodval, filter) ligger på samma rad och radbryts vid behov.
@@ -212,12 +212,12 @@ Regler:
 - Tabellen ligger i `.m-table-scroll` och har en minsta bredd, så att den rullar i sidled i stället för att tryckas ihop.
 - Underlag är en länk till filen. Saknas det står "Saknas" i varningsfärgen.
 
-Variant `.m-table--stack` (*tillägg*), för listor som ska gå att läsa på smal skärm utan att rulla i sidled:
+Variant `.m-table--stack` (*tillägg*), för listor som ska gå att läsa på smal skärm utan att rulla i sidled, som passkeys och AI-klienter på `/konto`:
 
 - Under 560 px blir varje rad ett block. Rubrikcellen (`<th scope="row">`) står överst och de andra cellerna under den. En sista cell utan `data-label`, till exempel "Ta bort", står till höger (`td:last-child:not([data-label])`). Har alla celler `data-label` står de under varandra.
 - Varje cell under rubrikcellen har sin kolumnrubrik i `data-label`, som visas framför värdet i `--color-foreground-muted`.
 - Kolumnrubrikerna i `<thead>` finns kvar för skärmläsare men syns inte.
-- Används på `/konto` för passkeys och på `/foretag` för företagen.
+- Används på `/konto` för passkeys och AI-klienter, och på `/foretag` för företagen.
 - Är rubrikcellen en länk fyller länken cellens höjd, så att klickytan är minst 36 px.
 
 ## Diagram
@@ -326,6 +326,32 @@ Sidan `/skapa-konto` har samma layout som inloggningen. Kortet visar ett steg i 
 | Ny passkey | Rubriken "Ny passkey", användarens namn och e-postadress som text, knappen "Lägg till passkey" |
 
 Under kortet står "Har du redan en passkey? Logga in". Fel i fälten visas under fältet enligt "Fält", och knapparna är aktiva även när fälten är tomma.
+
+## Ge tillgång
+
+Sidan `/oauth/authorize`, där användaren ger en AI-klient tillgång till Maya. Samma layout som inloggningen: toppmenyn med bara ordmärket, även när användaren är inloggad, bokföringslinjer bakom och ett `.m-card--form`.
+
+| Del | Utseende |
+|---|---|
+| Rubrik | `.m-heading-page` "Ge <namn> tillgång till Maya?" med dubbellinjen. Har namnet fler än 40 tecken, eller saknas det, är rubriken "Ge ett program tillgång till Maya?", och hela namnet står bara under Program |
+| Ingress | Vad programmet får läsa, att det inte kan ändra något och att det som läses kan skickas till programmets AI-tjänst, i 15 px |
+| Uppgifter | `<dl>` som i steget "Ny passkey" på `/skapa-konto`: Inloggad som (namn och e-postadress, med textknappen "Byt konto", `.m-button--ghost`), Program (namnet med hjälptexten "Namnet anges av programmet självt.", eller "Programmet har inte uppgett något namn.") och Svaret skickas till |
+| Besked om adressen | `.m-notice` ovanför knapparna. Loopback-adress: "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya." Annars: "Programmet tar emot svaret på <värd>. Ge bara tillgång om du känner igen adressen och själv just bad programmet ansluta till Maya." Värden skrivs i ASCII-form (punycode) |
+| Huvudknapp | Stor primärknapp i full bredd, "Ge tillgång med passkey" med ikonen `fingerprint-pattern`, 20 px |
+| Avbryt | `.m-button--md .m-button--ghost .m-button--block` under huvudknappen, i ett vanligt formulär som fungerar utan JavaScript |
+| Hjälptext | `.m-field__hint` under knapparna: "Tillgången gäller tills du kopplar från programmet på sidan Konto, eller efter 30 dagar utan användning." |
+
+Flödet:
+
+1. Huvudknappen renderas inaktiv från servern och blir aktiv när sidan är klar. Ingen knapp har autofocus. Utan JavaScript står samma text som på `/logga-in`.
+2. Huvudknappen öppnar enhetens dialogruta för passkey. Medan den är öppen är båda knapparna inaktiva och huvudknappen visar "Väntar på passkey …".
+3. Fel visas ovanför knapparna, och knapparna blir aktiva igen:
+   - Avbruten dialog: neutralt `.m-notice`, "Ingen tillgång gavs. Inget har ändrats – försök igen när du vill."
+   - Tillståndet har gått ut: neutralt, "Det tog för lång tid. Försök igen."
+   - En passkey som hör till ett annat konto, en räknare som inte har ökat och en server som inte svarar: `.m-notice--danger`.
+4. Långa namn och adresser bryts (`overflow-wrap: anywhere`), så att sidan inte rullar i sidled ner till 320 px.
+
+Felsidan för en okänd klient eller adress har samma kort med rubriken "Anslutningen kan inte fortsätta", texten och länken "Till Maya" som `a.m-button--md .m-button--secondary .m-button--block`.
 
 ## Dialog `.m-overlay`
 

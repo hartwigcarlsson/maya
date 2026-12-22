@@ -1,0 +1,81 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT t.grant_id, t.expires_at, t.used_at, g.client_id, g.scope,\n                      g.ended_at IS NOT NULL AS \"ended!: bool\"\n               FROM oauth_token t JOIN oauth_grant g ON g.id = t.grant_id\n               WHERE t.token_hash = ? AND t.kind = 'refresh'",
+  "describe": {
+    "columns": [
+      {
+        "name": "grant_id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "oauth_token",
+            "name": "grant_id"
+          }
+        }
+      },
+      {
+        "name": "expires_at",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_token",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "name": "used_at",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_token",
+            "name": "used_at"
+          }
+        }
+      },
+      {
+        "name": "client_id",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "client_id"
+          }
+        }
+      },
+      {
+        "name": "scope",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "scope"
+          }
+        }
+      },
+      {
+        "name": "ended!: bool",
+        "ordinal": 5,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "db2684bda9ec18188f8e1eb43f2e621743c69f8aecc0400f56beedb9a2cc5620"
+}

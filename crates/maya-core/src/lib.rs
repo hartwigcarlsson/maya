@@ -2,6 +2,7 @@
 
 pub mod auth;
 mod db;
+pub mod oauth;
 pub mod organisation;
 mod status;
 

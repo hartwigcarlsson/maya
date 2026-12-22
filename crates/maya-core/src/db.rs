@@ -248,7 +248,7 @@ mod tests {
 
         assert_eq!(db.path(), data_dir.join("maya.db"));
         assert!(db.path().is_file());
-        assert_eq!(system_status(&db).await.unwrap().schema_version, 3);
+        assert_eq!(system_status(&db).await.unwrap().schema_version, 4);
     }
 
     #[tokio::test]
@@ -399,6 +399,9 @@ mod tests {
             [
                 "account_event",
                 "instance",
+                "oauth_client",
+                "oauth_grant",
+                "oauth_token",
                 "organisation",
                 "organisation_user",
                 "passkey",

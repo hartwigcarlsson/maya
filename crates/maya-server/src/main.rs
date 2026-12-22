@@ -3,10 +3,12 @@
 #![recursion_limit = "256"]
 
 mod assets;
+mod bearer;
 mod config;
 mod gate;
 mod http;
 mod mcp;
+mod oauth;
 mod organisation_form;
 
 use std::{
@@ -21,6 +23,7 @@ use config::{Command, Config, PublicUrlError};
 use maya_core::{
     Database, OpenError, OrganisationFileError,
     auth::{Actor, Auth, AuthError, Clock, CodeTarget, IssuedCode, SetupError, Url, User},
+    oauth::{OAuth, OAuthError},
 };
 use tokio::{
     net::TcpListener,
@@ -49,6 +52,8 @@ enum RunError {
     Setup(#[from] SetupError),
     #[error("inloggningen: {0}")]
     Auth(#[from] AuthError),
+    #[error("OAuth: {0}")]
+    OAuth(#[from] OAuthError),
     #[error("Det finns ingen användare med e-postadressen {0}.")]
     UnknownEmail(String),
     #[error(
@@ -122,12 +127,15 @@ async fn run(config: &Config) -> Result<(), RunError> {
         None => config::public_url(None, address.port())?,
     };
     let auth = Auth::new(db.clone(), &public_url, Clock::default())?;
-    purge_sessions(&auth).await?;
+    let oauth = OAuth::new(auth.clone(), &public_url);
+    purge(&oauth).await?;
     debug!("lyssnar på {address}");
+    // Krav S22: MCP-adressen på samma rad, så att den står i loggen när servern svarar.
     info!(
-        "maya {} nås på {public_url} med databasen {}",
+        "maya {} nås på {public_url} med databasen {}, och MCP på {}",
         env!("CARGO_PKG_VERSION"),
-        std::path::absolute(db.path())?.display()
+        std::path::absolute(db.path())?.display(),
+        oauth.resource()
     );
     if !auth.has_users().await? {
         let issued = auth
@@ -147,10 +155,10 @@ async fn run(config: &Config) -> Result<(), RunError> {
     }
 
     let shutdown = CancellationToken::new();
-    tokio::spawn(purge_every_hour(auth.clone(), shutdown.clone()));
+    tokio::spawn(purge_every_hour(oauth.clone(), shutdown.clone()));
     let server = axum::serve(
         listener,
-        http::router(db.clone(), auth.clone(), &public_url, address, &shutdown),
+        http::router(db.clone(), oauth, &public_url, address, &shutdown),
     )
     .with_graceful_shutdown(shutdown.clone().cancelled_owned());
     let mut server = tokio::spawn(server.into_future());
@@ -223,16 +231,26 @@ fn code_text(heading: &str, public_url: &Url, issued: &IssuedCode) -> String {
     )
 }
 
-async fn purge_sessions(auth: &Auth) -> Result<(), AuthError> {
-    let purged = auth.purge_expired_sessions().await?;
-    if purged > 0 {
-        info!("raderade {purged} utgångna sessioner");
+/// Rensningen i T6, samma vid start och varje timme.
+async fn purge(oauth: &OAuth) -> Result<(), OAuthError> {
+    let purged = oauth.purge().await?;
+    if purged.sessions > 0 {
+        info!("raderade {} utgångna sessioner", purged.sessions);
+    }
+    if purged.tokens > 0 {
+        info!("raderade {} utgångna eller upphörda tokens", purged.tokens);
+    }
+    if purged.expired_grants > 0 {
+        info!(
+            "{} godkännanden för AI-klienter upphörde utan giltig refresh token",
+            purged.expired_grants
+        );
     }
     Ok(())
 }
 
-/// Raderar utgångna sessioner en gång i timmen tills servern stängs.
-async fn purge_every_hour(auth: Auth, shutdown: CancellationToken) {
+/// Rensar en gång i timmen tills servern stängs.
+async fn purge_every_hour(oauth: OAuth, shutdown: CancellationToken) {
     let mut ticks = interval(PURGE_INTERVAL);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     // Den första tickningen kommer direkt, och rensningen vid start är redan gjord.
@@ -240,8 +258,8 @@ async fn purge_every_hour(auth: Auth, shutdown: CancellationToken) {
     loop {
         tokio::select! {
             _ = ticks.tick() => {
-                if let Err(purge_error) = purge_sessions(&auth).await {
-                    error!("utgångna sessioner gick inte att radera: {purge_error}");
+                if let Err(purge_error) = purge(&oauth).await {
+                    error!("rensningen gick inte att göra: {purge_error}");
                 }
             }
             () = shutdown.cancelled() => return,

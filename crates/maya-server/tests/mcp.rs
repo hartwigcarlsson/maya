@@ -4,24 +4,40 @@ mod common;
 
 use std::time::Duration;
 
-use common::Server;
+use common::{
+    OAuthTokens, Server, oauth_grant_for, oauth_grant_with, oauth_token, session, session_for,
+};
 use reqwest::{StatusCode, header};
 use rmcp::{
     RoleClient, ServiceExt,
     model::{CallToolRequestParams, ClientConfig, ProtocolVersion},
     service::RunningService,
-    transport::StreamableHttpClientTransport,
+    transport::{
+        StreamableHttpClientTransport, streamable_http_client::StreamableHttpClientTransportConfig,
+    },
 };
 use serde_json::{Value, json};
 use sqlx::{Connection, Row, SqliteConnection};
 
-/// Ansluter med `initialize` och session, så som dagens klienter gör.
-async fn connect(server: &Server) -> RunningService<RoleClient, ClientConfig> {
+fn transport(server: &Server, token: &str) -> StreamableHttpClientTransport<reqwest::Client> {
+    StreamableHttpClientTransport::from_config(
+        StreamableHttpClientTransportConfig::with_uri(server.url("/mcp")).auth_header(token),
+    )
+}
+
+/// Ansluter med `initialize` och session, så som dagens klienter gör, med `token`.
+async fn connect_with(server: &Server, token: &str) -> RunningService<RoleClient, ClientConfig> {
     ClientConfig::default()
         .with_protocol_version(ProtocolVersion::LATEST_WITH_INITIALIZE)
-        .serve(StreamableHttpClientTransport::from_uri(server.url("/mcp")))
+        .serve(transport(server, token))
         .await
         .unwrap()
+}
+
+/// Ansluter med en token för användaren med id 1.
+async fn connect(server: &Server) -> RunningService<RoleClient, ClientConfig> {
+    let token = oauth_token(server).await;
+    connect_with(server, &token).await
 }
 
 #[tokio::test]
@@ -40,11 +56,11 @@ async fn client_connects() {
 #[tokio::test]
 async fn client_connects_without_session() {
     let server = Server::start();
-    let transport = StreamableHttpClientTransport::from_uri(server.url("/mcp"));
+    let token = oauth_token(&server).await;
 
-    let client = ().serve(transport).await.unwrap();
+    let client = ().serve(transport(&server, &token)).await.unwrap();
 
-    assert_eq!(client.list_all_tools().await.unwrap().len(), 1);
+    assert_eq!(client.list_all_tools().await.unwrap().len(), 2);
 }
 
 #[tokio::test]
@@ -83,7 +99,7 @@ async fn system_status_tool_matches_the_database() {
         .unwrap();
     let expected = json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "schema_version": 3,
+        "schema_version": 4,
         "instance_id": row.get::<String, _>(0),
         "created_at": row.get::<String, _>(1),
     });
@@ -108,9 +124,9 @@ async fn system_status_tool_hides_the_cause_of_an_error() {
     assert!(!text.contains("no such table"), "{text}");
 }
 
-/// Endpointen har ingen inloggning. Lägg inte till något tool här innan OAuth2 finns, se krav M4.
+/// Bara tools som läser finns, och alla kräver scope read (krav M12 och M13).
 #[tokio::test]
-async fn only_system_status_is_exposed() {
+async fn only_list_organisations_and_system_status_are_exposed() {
     let server = Server::start();
     let client = connect(&server).await;
 
@@ -122,12 +138,13 @@ async fn only_system_status_is_exposed() {
         .map(|tool| tool.name)
         .collect();
 
-    assert_eq!(names, ["system_status"]);
+    assert_eq!(names, ["list_organisations", "system_status"]);
 }
 
 #[tokio::test]
 async fn origin_must_be_the_servers_own() {
     let server = Server::start();
+    let token = oauth_token(&server).await;
     let port = server.address.rsplit(':').next().unwrap();
     let own = format!("http://127.0.0.1:{port}");
     let localhost = format!("http://localhost:{port}");
@@ -140,7 +157,7 @@ async fn origin_must_be_the_servers_own() {
         (Some("http://127.0.0.1:1"), StatusCode::FORBIDDEN),
         (Some("null"), StatusCode::FORBIDDEN),
     ] {
-        let mut request = initialize(&server);
+        let mut request = initialize(&server).bearer_auth(&token);
         if let Some(origin) = origin {
             request = request.header(header::ORIGIN, origin);
         }
@@ -196,4 +213,422 @@ fn initialize(server: &Server) -> reqwest::RequestBuilder {
                 "clientInfo": { "name": "test", "version": "0" }
             }
         }))
+}
+
+/// Ett företag direkt i databasen, kopplat till `user`.
+async fn organisation(server: &Server, id: &str, number: &str, name: &str, at: &str, user: i64) {
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    sqlx::query(
+        "INSERT INTO organisation (id, organisationsnummer, name, registered_at, registered_by)
+         VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind(id)
+    .bind(number)
+    .bind(name)
+    .bind(at)
+    .bind(user)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO organisation_user (organisation_id, user_id, created_at) VALUES (?, ?, ?)",
+    )
+    .bind(id)
+    .bind(user)
+    .bind(at)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+}
+
+fn www_authenticate(response: &reqwest::Response) -> String {
+    response.headers()[header::WWW_AUTHENTICATE]
+        .to_str()
+        .unwrap()
+        .to_owned()
+}
+
+#[tokio::test]
+async fn token_is_required() {
+    let server = Server::start();
+    session(&server).await;
+    let base = server.url("");
+    let challenge = format!(
+        r#"Bearer resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read""#
+    );
+    let invalid = format!(
+        r#"Bearer error="invalid_token", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read""#
+    );
+    let client = reqwest::Client::new();
+
+    // Utan token, med alla metoder, och med en token i queryn.
+    for request in [
+        initialize(&server),
+        client.get(server.url("/mcp")),
+        client.delete(server.url("/mcp")),
+        client
+            .post(server.url("/mcp?access_token=x"))
+            .json(&json!({})),
+    ] {
+        let response = request.send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+        assert_eq!(www_authenticate(&response), challenge);
+    }
+
+    // En okänd, en utgången och en återkallad token.
+    let expired = oauth_grant_for(&server, 1, "read").await;
+    server
+        .sql("UPDATE oauth_token SET expires_at = '2020-01-01T00:00:00Z' WHERE kind = 'access'")
+        .await;
+    let revoked = oauth_grant_for(&server, 1, "read").await;
+    server
+        .sql("UPDATE oauth_grant SET ended_at = '2026-12-22T11:00:00Z', end_reason = 'revoked' WHERE id = (SELECT max(id) FROM oauth_grant)")
+        .await;
+    for token in [
+        "okand-token",
+        expired.access.as_str(),
+        revoked.access.as_str(),
+    ] {
+        let response = initialize(&server).bearer_auth(token).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{token}");
+        assert_eq!(www_authenticate(&response), invalid, "{token}");
+    }
+
+    // En token som gavs innan servern startades om med en annan offentlig adress.
+    let other = oauth_grant_for(&server, 1, "read").await;
+    let response = initialize(&server)
+        .bearer_auth(&other.access)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let address = format!("127.0.0.1:{}", free_port());
+    let data_dir = server.into_data_dir();
+    let _server = Server::start_in(
+        data_dir,
+        &[
+            "--listen",
+            &address,
+            "--public-url",
+            "https://maya.example.se",
+        ],
+    );
+    let response = reqwest::Client::new()
+        .post(format!("http://{address}/mcp"))
+        .header(header::HOST, "maya.example.se")
+        .header(header::ACCEPT, "application/json, text/event-stream")
+        .bearer_auth(&other.access)
+        .json(&initialize_body())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        www_authenticate(&response),
+        r#"Bearer error="invalid_token", resource_metadata="https://maya.example.se/.well-known/oauth-protected-resource/mcp", scope="read""#
+    );
+}
+
+#[tokio::test]
+async fn origin_is_checked_before_the_token() {
+    let server = Server::start();
+    let token = oauth_token(&server).await;
+
+    for request in [initialize(&server), initialize(&server).bearer_auth(&token)] {
+        let response = request
+            .header(header::ORIGIN, "https://example.com")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
+}
+
+#[tokio::test]
+async fn origin_and_host_of_the_public_url() {
+    let port = free_port();
+    let address = format!("127.0.0.1:{port}");
+    let data_dir = tempfile::tempdir().unwrap();
+    let server = Server::start_in(
+        data_dir,
+        &[
+            "--listen",
+            &address,
+            "--public-url",
+            "https://maya.example.se",
+        ],
+    );
+    session(&server).await;
+    let token = oauth_grant_with(&server, 1, "read", "https://maya.example.se/mcp")
+        .await
+        .access;
+
+    let response = reqwest::Client::new()
+        .post(format!("http://{address}/mcp"))
+        .header(header::HOST, "maya.example.se")
+        .header(header::ORIGIN, "https://maya.example.se")
+        .header(header::ACCEPT, "application/json, text/event-stream")
+        .bearer_auth(&token)
+        .json(&initialize_body())
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn session_belongs_to_its_user() {
+    let server = Server::start();
+    let annas = oauth_token(&server).await;
+    session_for(&server, 2).await;
+    let bos = oauth_grant_for(&server, 2, "read").await.access;
+
+    let response = initialize(&server)
+        .bearer_auth(&annas)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let session = response.headers()["mcp-session-id"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let client = reqwest::Client::new();
+    let in_session = |request: reqwest::RequestBuilder, token: &str| {
+        request
+            .header("mcp-session-id", &session)
+            .header("mcp-protocol-version", "2025-06-18")
+            .header(header::ACCEPT, "application/json, text/event-stream")
+            .bearer_auth(token)
+    };
+    let list = json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" });
+
+    for request in [
+        client.post(server.url("/mcp")).json(&list),
+        client.get(server.url("/mcp")),
+        client.delete(server.url("/mcp")),
+    ] {
+        let response = in_session(request, &bos).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+        assert_eq!(
+            response.text().await.unwrap(),
+            "Not Found: Session not found"
+        );
+    }
+
+    let initialized = json!({ "jsonrpc": "2.0", "method": "notifications/initialized" });
+    let response = in_session(client.post(server.url("/mcp")).json(&initialized), &annas)
+        .send()
+        .await
+        .unwrap();
+    assert!(response.status().is_success(), "{}", response.status());
+    let response = in_session(client.post(server.url("/mcp")).json(&list), &annas)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    // Utan sessioner fungerar båda.
+    for token in [&annas, &bos] {
+        let client = ().serve(transport(&server, token)).await.unwrap();
+        assert_eq!(client.list_all_tools().await.unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
+async fn scope_read_is_required() {
+    let server = Server::start();
+    session(&server).await;
+    let other: OAuthTokens = oauth_grant_for(&server, 1, "write").await;
+    let read = oauth_grant_for(&server, 1, "read").await;
+    let base = server.url("");
+
+    let response = initialize(&server)
+        .bearer_auth(&other.access)
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        www_authenticate(&response),
+        format!(
+            r#"Bearer error="insufficient_scope", scope="read", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp""#
+        )
+    );
+    let response = initialize(&server)
+        .bearer_auth(&read.access)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[tokio::test]
+async fn list_organisations_gives_each_user_their_own() {
+    let server = Server::start();
+    session(&server).await;
+    session_for(&server, 2).await;
+    organisation(
+        &server,
+        "AAAAAAAAAAAAAAAAAAAA1",
+        "5566778899",
+        "Exempelbolaget AB",
+        "2026-12-21T23:30:00Z",
+        1,
+    )
+    .await;
+    organisation(
+        &server,
+        "AAAAAAAAAAAAAAAAAAAA2",
+        "5560001116",
+        "Annas andra AB",
+        "2026-12-20T10:00:00Z",
+        1,
+    )
+    .await;
+    organisation(
+        &server,
+        "AAAAAAAAAAAAAAAAAAAA3",
+        "5562223339",
+        "Bos bolag AB",
+        "2026-12-20T10:00:00Z",
+        2,
+    )
+    .await;
+    let annas = oauth_grant_for(&server, 1, "read").await.access;
+    let bos = oauth_grant_for(&server, 2, "read").await.access;
+
+    let anna = connect_with(&server, &annas).await;
+    let tools = anna.list_all_tools().await.unwrap();
+    let tool = tools
+        .iter()
+        .find(|t| t.name == "list_organisations")
+        .unwrap();
+    assert_eq!(
+        tool.title
+            .as_deref()
+            .or(tool.annotations.as_ref().and_then(|a| a.title.as_deref())),
+        Some("Företag")
+    );
+    assert_eq!(
+        tool.annotations.as_ref().unwrap().read_only_hint,
+        Some(true)
+    );
+    assert!(tool.description.as_deref().unwrap().contains("företag"));
+    let properties = tool.input_schema.get("properties");
+    assert!(properties.is_none_or(|p| p == &json!({})), "{properties:?}");
+
+    let result = anna
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    assert_eq!(
+        result.structured_content,
+        Some(json!({ "organisations": [
+            { "id": "AAAAAAAAAAAAAAAAAAAA2", "organisationsnummer": "556000-1116", "name": "Annas andra AB", "registered_at": "2026-12-20T10:00:00Z" },
+            { "id": "AAAAAAAAAAAAAAAAAAAA1", "organisationsnummer": "556677-8899", "name": "Exempelbolaget AB", "registered_at": "2026-12-21T23:30:00Z" },
+        ] }))
+    );
+    assert_eq!(
+        result.content[0].as_text().unwrap().text,
+        "Annas andra AB (556000-1116), registrerat 2026-12-20, id AAAAAAAAAAAAAAAAAAAA2\n\
+         Exempelbolaget AB (556677-8899), registrerat 2026-12-22, id AAAAAAAAAAAAAAAAAAAA1"
+    );
+
+    let bo = connect_with(&server, &bos).await;
+    let result = bo
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    let text = &result.content[0].as_text().unwrap().text;
+    assert_eq!(
+        text,
+        "Bos bolag AB (556222-3339), registrerat 2026-12-20, id AAAAAAAAAAAAAAAAAAAA3"
+    );
+
+    // Utan företag.
+    session_for(&server, 3).await;
+    let none = connect_with(&server, &oauth_grant_for(&server, 3, "read").await.access).await;
+    let result = none
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    assert_eq!(
+        result.content[0].as_text().unwrap().text,
+        format!(
+            "Du har inga företag i Maya än. Registrera ett på {}/foretag.",
+            server.url("")
+        )
+    );
+}
+
+#[tokio::test]
+async fn list_organisations_hides_the_cause_of_an_error() {
+    let server = Server::start();
+    let client = connect(&server).await;
+    server.sql("DROP TABLE organisation_user").await;
+
+    let result = client
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+
+    assert_eq!(result.is_error, Some(true));
+    assert_eq!(
+        result.content[0].as_text().unwrap().text,
+        "Företagen gick inte att läsa. Orsaken står i Mayas logg."
+    );
+    let log = server.log();
+    assert!(log.contains("no such table"), "{log}");
+}
+
+#[tokio::test]
+async fn tool_calls_are_logged() {
+    let mut server = Server::start();
+    session(&server).await;
+    let tokens = oauth_grant_for(&server, 1, "read").await;
+    let client = connect_with(&server, &tokens.access).await;
+
+    for tool in ["list_organisations", "system_status"] {
+        client
+            .call_tool(CallToolRequestParams::new(tool))
+            .await
+            .unwrap();
+        let line = server.wait_for_log(&format!("tool={tool}"));
+        assert!(line.contains("user_id=1"), "{line}");
+        assert!(
+            line.contains(&format!("grant_id={}", tokens.grant_id)),
+            "{line}"
+        );
+    }
+    assert!(!server.log().contains(&tokens.access));
+}
+
+fn initialize_body() -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": { "name": "test", "version": "0" }
+        }
+    })
+}
+
+/// En ledig port på 127.0.0.1.
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port()
 }
