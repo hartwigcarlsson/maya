@@ -59,12 +59,25 @@ export async function startMaya() {
     if (!child) return;
     const gone = new Promise(r => child.once('exit', r));
     child.kill('SIGTERM');
-    await Promise.race([gone, sleep(5000)]);
+    // En server som inte avslutas på SIGTERM får inte hålla kvar testkörningen.
+    if (await Promise.race([gone.then(() => true), sleep(5000).then(() => false)]) === false) child.kill('SIGKILL');
+    child.stderr.destroy();
     child = null;
   };
   launch();
   // Länken med engångskoden skrivs efter raden "nås på", eftersom datakatalogen är tom.
-  await until('Maya startade inte', () => log.includes('nås på http') && log.includes('/skapa-konto#'), 15000);
+  // Startar Maya inte stoppas processen, så att testkörningen inte hänger på den, och felet
+  // har slutet av loggen.
+  const exited = new Promise(r => child.once('exit', code => r(code)));
+  let status = null;
+  exited.then(code => { status = code; });
+  try {
+    await until('Maya startade inte', () => status !== null || (log.includes('nås på http') && log.includes('/skapa-konto#')), 15000);
+    if (status !== null) throw new Error(`Maya avslutades med ${status}`);
+  } catch (error) {
+    await halt();
+    throw new Error(`${error.message}. Slutet av loggen:\n${log.split('\n').slice(-30).join('\n')}`);
+  }
   const url = `http://localhost:${port}`;
   return {
     port,
