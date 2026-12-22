@@ -104,7 +104,7 @@ Flytta besvarade frågor från `QUESTIONS` till `DECISIONS` med beslut och inneb
 
 ## Bygg
 
-Användaren tittar på planen medan du arbetar. Det är deras enda bild av läget, så den ska stämma hela tiden och inte fyllas i efteråt. Den övergripande progressen, fasen och `now` ligger i ett fält som följer med överst när sidan skrollas, medan menyn skrollar bort. Håll `now` till en kort mening, så att den ryms där. Det som ändras när sidan läser om filen blinkar till: steg, bevis, mätare, kravtäckning och nya rader i loggen. Skriv därför in varje resultat när det finns, inte flera i klump efteråt. `--now` är frivilligt: utan den visar sidan texten för steget som pågår, och när en etapp är klar går sidan själv vidare till nästa.
+Användaren tittar på planen medan du arbetar. Det är deras enda bild av läget, så den ska stämma hela tiden och inte fyllas i efteråt. Planen står i mitten, och spalterna på var sida står kvar när sidan skrollas. Till vänster visar ett träd hela planen, varje etapps och bevis status och var användaren läser. Till höger står den övergripande progressen, fasen och `now`, med en knapp till etappen som pågår. På smal skärm blir trädet en rad överst. Håll `now` till en kort mening, så att den ryms där. Det som ändras när sidan läser om filen blinkar till: steg, bevis, mätare, kravtäckning och nya rader i loggen. Skriv därför in varje resultat när det finns, inte flera i klump efteråt. `--now` är frivilligt: utan den visar sidan texten för steget som pågår, och när en etapp är klar går sidan själv vidare till nästa.
 
 ```bash
 U="python3 <skill>/scripts/update_plan.py docs/plans/NNN-kort-namn.html"
