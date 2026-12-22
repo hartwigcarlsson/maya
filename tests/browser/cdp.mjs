@@ -66,13 +66,14 @@ export async function startMaya() {
   };
   launch();
   // Länken med engångskoden skrivs efter raden "nås på", eftersom datakatalogen är tom.
-  // Startar Maya inte stoppas processen, så att testkörningen inte hänger på den, och felet
+  // På en CI-runner startar fyra servrar och flera Chromium samtidigt, och starten har tagit
+  // över 15 s där. Gränsen är därför 60 s. Startar Maya inte stoppas processen, så att testkörningen inte hänger på den, och felet
   // har slutet av loggen.
   const exited = new Promise(r => child.once('exit', code => r(code)));
   let status = null;
   exited.then(code => { status = code; });
   try {
-    await until('Maya startade inte', () => status !== null || (log.includes('nås på http') && log.includes('/skapa-konto#')), 15000);
+    await until('Maya startade inte', () => status !== null || (log.includes('nås på http') && log.includes('/skapa-konto#')), 60000);
     if (status !== null) throw new Error(`Maya avslutades med ${status}`);
   } catch (error) {
     await halt();
@@ -106,7 +107,7 @@ export async function startMaya() {
       await halt();
       const started = log.split('nås på http').length;
       launch();
-      await until('Maya startade inte igen', () => log.split('nås på http').length > started, 15000);
+      await until('Maya startade inte igen', () => log.split('nås på http').length > started, 60000);
     },
     async stop() {
       await halt();
@@ -137,7 +138,7 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
   if (process.env.CI) args.unshift('--no-sandbox');
   const chrome = spawn(chromium(), args, { stdio: 'ignore' });
   const portFile = join(profileDir, 'DevToolsActivePort');
-  const port = await until('Chromium startade inte', () => existsSync(portFile) && readFileSync(portFile, 'utf8').split('\n')[0].trim(), 15000);
+  const port = await until('Chromium startade inte', () => existsSync(portFile) && readFileSync(portFile, 'utf8').split('\n')[0].trim(), 60000);
   const targets = await until('Chromium svarar inte', async () => (await fetch(`http://127.0.0.1:${port}/json`)).json());
   const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
   await new Promise((ok, fail) => { ws.addEventListener('open', ok); ws.addEventListener('error', fail); });
