@@ -3,11 +3,15 @@
 //! Två saker i svaren till webbläsaren skiljer sig från vad webauthn-rs ger som standard:
 //! registreringen kräver en discoverable credential (krav P1), och inloggningen öppnar
 //! webbläsarens dialog i stället för autofill (krav I1).
+//!
+//! Bekräftelsen när en AI-klient får tillgång (krav O18) är en inloggning med en känd användare:
+//! bara hennes passkeys står i `allowCredentials`.
 
 use webauthn_rs::prelude::{
     AuthenticationResult, CreationChallengeResponse, CredentialID, DiscoverableAuthentication,
-    Passkey, PasskeyRegistration, PublicKeyCredential, RegisterPublicKeyCredential,
-    RequestChallengeResponse, Url, Uuid, Webauthn, WebauthnBuilder, WebauthnError,
+    Passkey, PasskeyAuthentication, PasskeyRegistration, PublicKeyCredential,
+    RegisterPublicKeyCredential, RequestChallengeResponse, Url, Uuid, Webauthn, WebauthnBuilder,
+    WebauthnError,
 };
 use webauthn_rs_proto::{ResidentKeyRequirement, UserVerificationPolicy};
 
@@ -32,6 +36,9 @@ pub enum CeremonyError {
     /// Svaret saknar user handle eller har ett som inte är en UUID.
     #[error("svaret har inget giltigt user handle")]
     NoUserHandle,
+    /// Bekräftelsen gjordes med en passkey som inte hör till användaren (krav O18).
+    #[error("passkeyn hör inte till användaren")]
+    NotListed,
     #[error("WebAuthn nekade: {0}")]
     Rejected(WebauthnError),
 }
@@ -135,6 +142,32 @@ impl RelyingParty {
         Ok(self
             .webauthn
             .finish_discoverable_authentication_v2(credential, state, passkey)?)
+    }
+
+    /// Börjar en bekräftelse med en inloggad användares passkeys. Webbläsaren erbjuder bara
+    /// dem, och user verification krävs.
+    pub fn start_confirm(
+        &self,
+        passkeys: &[Passkey],
+    ) -> Result<(RequestChallengeResponse, PasskeyAuthentication), CeremonyError> {
+        let (mut challenge, state) = self.webauthn.start_passkey_authentication(passkeys)?;
+        challenge.mediation = None;
+        Ok((challenge, state))
+    }
+
+    /// Kontrollerar bekräftelsen. En passkey som inte fanns i listan ger `NotListed`, och
+    /// räknaren kontrolleras som vid inloggningen.
+    pub fn finish_confirm(
+        &self,
+        credential: &PublicKeyCredential,
+        state: &PasskeyAuthentication,
+    ) -> Result<AuthenticationResult, CeremonyError> {
+        self.webauthn
+            .finish_passkey_authentication(credential, state)
+            .map_err(|error| match error {
+                WebauthnError::CredentialNotFound => CeremonyError::NotListed,
+                other => other.into(),
+            })
     }
 }
 
@@ -246,6 +279,117 @@ mod tests {
 
         assert!(matches!(error, CeremonyError::PossiblyCopied), "{error}");
         assert_eq!(serde_json::to_value(&passkey).unwrap(), saved);
+    }
+
+    /// Två passkeys för samma användare, på var sin enhet.
+    async fn two_passkeys(
+        rp: &RelyingParty,
+    ) -> (SoftAuthenticator, Passkey, SoftAuthenticator, Passkey) {
+        let user_handle = Uuid::new_v4();
+        let mut first = SoftAuthenticator::new(localhost());
+        let (challenge, state) = register(rp, user_handle);
+        let response = first.register(challenge).await;
+        let first_passkey = rp
+            .finish_registration(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap();
+        let mut second = SoftAuthenticator::new(localhost());
+        let (challenge, state) = register(rp, user_handle);
+        let response = second.register(challenge).await;
+        let second_passkey = rp
+            .finish_registration(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap();
+        (first, first_passkey, second, second_passkey)
+    }
+
+    #[tokio::test]
+    async fn confirm_lists_the_users_passkeys() {
+        let rp = RelyingParty::new(&localhost()).unwrap();
+        let (_, first, _, second) = two_passkeys(&rp).await;
+
+        let (challenge, _) = rp.start_confirm(&[first.clone(), second.clone()]).unwrap();
+
+        let listed: Vec<Vec<u8>> = challenge
+            .public_key
+            .allow_credentials
+            .iter()
+            .map(|credential| credential.id.to_vec())
+            .collect();
+        assert_eq!(
+            listed,
+            [first.cred_id().to_vec(), second.cred_id().to_vec()]
+        );
+        let challenge = serde_json::to_value(challenge).unwrap();
+        assert!(challenge.get("mediation").is_none(), "{challenge:#}");
+        assert_eq!(
+            challenge["publicKey"]["userVerification"], "required",
+            "{challenge:#}"
+        );
+        assert_eq!(
+            challenge["publicKey"]["allowCredentials"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn confirm_with_one_of_the_users_passkeys() {
+        let rp = RelyingParty::new(&localhost()).unwrap();
+        let (_, first, mut second_device, second) = two_passkeys(&rp).await;
+
+        let (challenge, state) = rp.start_confirm(&[first, second.clone()]).unwrap();
+        let response = second_device
+            .login(serde_json::to_value(challenge).unwrap())
+            .await;
+        let result = rp
+            .finish_confirm(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap();
+
+        assert!(result.user_verified());
+        assert_eq!(result.cred_id(), second.cred_id());
+    }
+
+    #[tokio::test]
+    async fn confirm_rejects_a_passkey_not_in_the_list() {
+        let rp = RelyingParty::new(&localhost()).unwrap();
+        let (_, first, _, _) = two_passkeys(&rp).await;
+        // En annan användares enhet. Utan lista svarar den med sin egen passkey, som en
+        // webbläsare som inte följer `allowCredentials`.
+        let (mut other_device, _, _, _) = two_passkeys(&rp).await;
+
+        let (challenge, state) = rp.start_confirm(&[first]).unwrap();
+        let mut challenge = serde_json::to_value(challenge).unwrap();
+        challenge["publicKey"]["allowCredentials"] = json!([]);
+        let response = other_device.login(challenge).await;
+        let error = rp
+            .finish_confirm(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap_err();
+
+        assert!(matches!(error, CeremonyError::NotListed), "{error}");
+    }
+
+    #[tokio::test]
+    async fn confirm_rejects_a_copy_with_lower_counter() {
+        let rp = RelyingParty::new(&localhost()).unwrap();
+        let (mut device, mut passkey, _, _) = two_passkeys(&rp).await;
+
+        let (challenge, state) = rp.start_confirm(std::slice::from_ref(&passkey)).unwrap();
+        let response = device.login(serde_json::to_value(challenge).unwrap()).await;
+        let result = rp
+            .finish_confirm(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap();
+        passkey.update_credential(&result);
+        assert!(result.counter() > 0, "räknaren används inte");
+
+        device.set_counter(result.counter() - 1);
+        let (challenge, state) = rp.start_confirm(&[passkey]).unwrap();
+        let response = device.login(serde_json::to_value(challenge).unwrap()).await;
+        let error = rp
+            .finish_confirm(&serde_json::from_value(response).unwrap(), &state)
+            .unwrap_err();
+
+        assert!(matches!(error, CeremonyError::PossiblyCopied), "{error}");
     }
 
     #[test]

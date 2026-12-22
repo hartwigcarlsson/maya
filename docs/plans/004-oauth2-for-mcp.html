@@ -290,11 +290,260 @@
 -->
 <script type="application/json" id="state">
 {
-  "phase": "plan",
-  "now": "Planen väntar på din granskning. Inget är implementerat.",
-  "updated": "2026-12-22 08:30",
-  "steps": {},
-  "proofs": {},
+  "phase": "building",
+  "now": "",
+  "updated": "2026-12-22 08:53",
+  "steps": {
+    "1.1": "done",
+    "1.2": "done",
+    "1.3": "done",
+    "1.4": "done",
+    "1.5": "done",
+    "1.6": "done",
+    "1.7": "done",
+    "1.8": "done",
+    "1.9": "done",
+    "1.10": "done",
+    "1.11": "done",
+    "1.12": "done",
+    "1.13": "done",
+    "1.14": "done"
+  },
+  "proofs": {
+    "P6.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:34",
+        "out": "cargo fmt --check: felkod 0\ncargo clippy --all-targets: felkod 0\ncargo clippy wasm: felkod 0"
+      }
+    },
+    "P6.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:38",
+        "out": "felkod 0\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 70 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\ntest result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\ntest result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\nTotalt: 155 passed, 0 failed, 0 ignored"
+      }
+    },
+    "P6.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:38",
+        "out": "grep: felkod 1 (1 = inga träffar)"
+      }
+    },
+    "P6.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:39",
+        "out": "cargo leptos build: felkod 0\nnode --test: felkod 0\nℹ tests 28\nℹ pass 28\nℹ fail 0\nℹ skipped 0\nls: cannot access 'tests/browser/oauth.test.mjs': No such file or directory"
+      }
+    },
+    "A1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ maya --data-dir $D/data 2>&1 | grep -m1 /mcp\ngrep: felkod 1"
+      }
+    },
+    "A2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -X POST http://localhost:3000/mcp | grep -iE \"^HTTP|^www-authenticate\"\nHTTP/1.1 406 Not Acceptable"
+      }
+    },
+    "A3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si http://localhost:3000/.well-known/oauth-protected-resource/mcp\nHTTP/1.1 303 See Other\nlocation: /logga-in?next=%2F.well-known%2Foauth-protected-resource%2Fmcp\n$ curl -si http://localhost:3000/.well-known/oauth-authorization-server\nHTTP/1.1 303 See Other\nlocation: /logga-in?next=%2F.well-known%2Foauth-authorization-server"
+      }
+    },
+    "A14": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -X POST -H 'Origin: https://example.com' http://localhost:3000/mcp | head -1\nHTTP/1.1 403 Forbidden"
+      }
+    },
+    "A5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ claude mcp add --scope local --transport http maya http://localhost:3000/mcp\nAdded HTTP MCP server maya with URL: http://localhost:3000/mcp to local config\nFile modified: ~/.claude.json [project: /home/arthur/.cache/maya-plan-004/projekt]\n$ script -qec \"claude mcp login maya --no-browser\" /dev/null\nStarting authentication for \"maya\"…\nCouldn't complete authentication for \"maya\": SDK auth failed: JSON Parse error: Unrecognized token '\u003c'\nfelkod 1\n(Metadata-adressen ger 303 till /logga-in, så Claude Code får HTML i stället för JSON.)"
+      }
+    },
+    "A6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… http://localhost:3000/konto | grep -c \"AI-klienter\"\n0\nstatus 200"
+      }
+    },
+    "A4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A12": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A13": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A15": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A16": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A17": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A18": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "A19": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:40",
+        "out": "$ curl -si -b maya_session=… \"http://localhost:3000/oauth/authorize?client_id=x\" | head -1\nHTTP/1.1 404 Not Found\n$ curl -si -X POST http://localhost:3000/mcp -H \"Accept: application/json, text/event-stream\" -H \"Content-Type: application/json\" -d (initialize, protokoll 2025-06-18) | head -1\nHTTP/1.1 200 OK"
+      }
+    },
+    "P1.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:42",
+        "out": "$ cargo tree -p maya-server -e dev -i oauth2 | head -1\nerror: package ID specification `oauth2` did not match any packages\n$ cargo tree -p maya-server -e normal -i oauth2\nerror: package ID specification `oauth2` did not match any packages\n$ grep -c \"name = \\\"oauth2\\\"\" Cargo.lock\n0"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:49",
+        "out": "$ cargo test -p maya-server --test oauth --no-run\nfelkod 0\n$ cargo tree -p maya-server -e normal,dev -i oauth2 | head -4\noauth2 v5.0.0\n└── rmcp v3.16.0\n    └── maya-server v0.1.0 (/home/arthur/Projects/maya2/crates/maya-server)\n    [dev-dependencies]\n$ cargo tree -p maya-server -e normal -i oauth2\nwarning: nothing to print.\n\nNya paket i Cargo.lock:\n\"getrandom\" \"oauth2\" \"rand\" \"rand_chacha\" \"rand_core\""
+      }
+    },
+    "P1.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:42",
+        "out": "$ cargo test -p maya-core auth::webauthn::tests::confirm\n      1 error: could not compile `maya-core` (lib test) due to 10 previous errors\n      4 error[E0599]: no method named `finish_confirm` found for struct `auth::webauthn::RelyingParty` in the current scope\n      5 error[E0599]: no method named `start_confirm` found for struct `auth::webauthn::RelyingParty` in the current scope\n      1 error[E0599]: no variant, associated function, or constant named `NotListed` found for enum `auth::webauthn::CeremonyError` in the current scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:49",
+        "out": "$ cargo test -p maya-core auth::webauthn::tests::confirm\ntest auth::webauthn::tests::confirm_lists_the_users_passkeys ... ok\ntest auth::webauthn::tests::confirm_rejects_a_passkey_not_in_the_list ... ok\ntest auth::webauthn::tests::confirm_with_one_of_the_users_passkeys ... ok\ntest auth::webauthn::tests::confirm_rejects_a_copy_with_lower_counter ... ok\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.03s\n\nconfirm_lists_the_users_passkeys: allowCredentials har båda passkeys, userVerification required, ingen mediation.\nconfirm_with_one_of_the_users_passkeys: user_verified() är sant och cred_id är den andra passkeyns.\nconfirm_rejects_a_passkey_not_in_the_list: en annan användares passkey ger CeremonyError::NotListed (från WebauthnError::CredentialNotFound).\nconfirm_rejects_a_copy_with_lower_counter: PossiblyCopied."
+      }
+    },
+    "P1.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:43",
+        "out": "$ cargo test -p maya-server --test oauth gate_keeps_the_whole_query\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n$ cargo test -p maya-app auth::tests::next_from_query\nerror[E0425]: cannot find function `next_from_query` in this scope\nerror[E0425]: cannot find function `next_from_query` in this scope\nerror[E0425]: cannot find function `next_from_query` in this scope\n$ cargo leptos build && node --test --test-name-pattern next tests/browser/oauth.test.mjs\n✖ R7: next behåller hela queryn tecken för tecken genom inloggningen\n  actual:   '/konto?state=a+b&c'\n  expected: '/konto?state=a%2Bb%26c%23d%2525&redirect_uri=http%3A%2F%2Flocalhost%3A5555%2Fcb%3Fx%3D1%26y%3D2&pad=xxx…' (1586 tecken)\n\nGrindens test går redan igenom: grinden lägger hela queryn i next. Felet sitter i /logga-in, som avkodar next två gånger och kapar vid #."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:51",
+        "out": "$ cargo test -p maya-server --test oauth gate_keeps_the_whole_query\ntest gate_keeps_the_whole_query ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n$ cargo test -p maya-app auth::tests::next_from_query\ntest auth::tests::next_from_query_decodes_once ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s\n$ cargo leptos build && node --test --test-name-pattern next tests/browser/oauth.test.mjs\n$ cargo leptos build && node --test --test-name-pattern next tests/browser/oauth.test.mjs\ncargo leptos build: felkod 0 (ett första försök föll i rust-embed, se loggen)\nnext: 1600 tecken, tillbaka på samma adress: true\nstate och redirect_uri efter inloggningen: /konto?state=a%2Bb%26c%23d%2525&redirect_uri=http%3A%2F%2Flocalhost%3A5555%2Fcb%3Fx%3D1%26y%3D2&pad=xxxxxxxxxx\n✔ R7: next behåller hela queryn tecken för tecken genom inloggningen (4132.004059ms)"
+      }
+    },
+    "P1.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:43",
+        "out": "$ cargo leptos build && node --test --test-name-pattern allowCredentials tests/browser/oauth.test.mjs\nMed authenticatorns credential i listan: svar efter 16 ms\nUtan den i listan: NotAllowedError efter 6 ms\n✔ R8: allowCredentials i Chromium med den virtuella authenticatorn (1277.52872ms)\n\nTestet går igenom redan före koden: det prövar Chromium, inte Maya. Inget att se falla."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:51",
+        "out": "$ cargo leptos build && node --test --test-name-pattern allowCredentials tests/browser/oauth.test.mjs\nMed authenticatorns credential i listan: svar efter 8 ms\nUtan den i listan: NotAllowedError efter 4 ms\n✔ R8: allowCredentials i Chromium med den virtuella authenticatorn (1277.290174ms)\nFelet tar 4 ms, långt under 10 sekunder, så P5.14 och A19 behöver inte vänta in det."
+      }
+    },
+    "P1.1": {
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:48",
+        "out": "Claude Code 2.1.353 mot $D/spike/server.mjs på http://localhost:4004 (påhittade koder och tokens).\n\n$ claude mcp add --scope local --transport http maya http://localhost:4004/mcp\n$ claude mcp login maya --no-browser        (adressen öppnades med curl och svaret klistrades in)\nMetadata: GET /.well-known/oauth-protected-resource/mcp och /.well-known/oauth-authorization-server,\n  med MCP-Protocol-Version: 2025-11-25.\nRegistrering, POST /oauth/register, application/json:\n  {\"client_name\":\"Claude Code (maya)\",\"redirect_uris\":[\"http://localhost:58638/callback\"],\n   \"grant_types\":[\"authorization_code\",\"refresh_token\"],\"response_types\":[\"code\"],\n   \"token_endpoint_auth_method\":\"none\",\"application_type\":\"native\",\"scope\":\"read\"}\nGodkännandet: GET /oauth/authorize?response_type=code&client_id=spike-client-1&code_challenge=…\n  &code_challenge_method=S256&redirect_uri=http%3A%2F%2Flocalhost%3A58638%2Fcallback&state=\u003c31 tecken>\n  &scope=read&resource=http%3A%2F%2Flocalhost%3A4004%2Fmcp\nUtbytet: POST /oauth/token, application/x-www-form-urlencoded, över http:\n  grant_type=authorization_code&code=spike-code&code_verifier=\u003c43 tecken, med . och ~>\n  &redirect_uri=http%3A%2F%2Flocalhost%3A58638%2Fcallback&resource=http%3A%2F%2Flocalhost%3A4004%2Fmcp\n  &client_id=spike-client-1\nClaude Code: Authenticated with \"maya\". Its tools are now available in Claude Code.\n  En första körning som avbröts innan adressen klistrades in hade redan registrerat spike-client-1;\n  andra försöket återanvände client id och samma port.\n\n$ claude mcp logout maya\n  GET /.well-known/oauth-protected-resource (utan /mcp), GET /.well-known/oauth-authorization-server\n  POST /oauth/revoke  token=spike-refresh-1&token_type_hint=refresh_token&client_id=spike-client-1\n  POST /oauth/revoke  token=spike-access-1&token_type_hint=access_token&client_id=spike-client-1\n  Signed out of \"maya\".\n  → Refresh token återkallas först. Punkt 7 håller.\n\n$ BROWSER=$D/spike/open.sh claude mcp login maya       (open.sh hämtar adressen med curl -L)\n  POST /oauth/register med ny redirect URI http://localhost:50486/callback → spike-client-2\n  curl -L kom till http://localhost:50486/callback?code=spike-code&state=…&iss=… med 200\n  Authenticated with \"maya\".\n  → Claude Code tar emot koden på sin egen port. Efter logout registrerar den sig på nytt:\n    B8 får en rad i oauth_client per inloggning efter en utloggning, inte bara per installation.\n\nSvar på R1: Claude Code skickar client_name, en redirect URI på http://localhost:\u003cport>/callback,\ntoken_endpoint_auth_method none, S256, state, scope=read och resource. Fälten application_type och\nscope i registreringen sparas inte (C4: inga andra fält). Inget värde strider mot C2–C4 eller O6–O8."
+      },
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:48",
+        "out": "Okänt innan: utan OAuth i Maya ger claude mcp login \"SDK auth failed: JSON Parse error: Unrecognized token '\u003c'\" (se A5). Den tillfälliga servern fanns inte."
+      }
+    },
+    "P1.2": {
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 08:48",
+        "out": "Med http://localhost:4004/mcp: metadata, registrering och utbyte över http godtas, inloggningen blir klar,\noch Claude Code anropar /mcp med Authorization: Bearer spike-access-1:\n  POST /mcp  server/discover (MCP-Protocol-Version 2026-07-28), sedan initialize med 2025-11-25,\n  notifications/initialized, GET /mcp, tools/list och tools/call list_organisations.\n$ claude -p 'Vilka företag har jag i Maya? Svara kort.' --allowedTools 'mcp__maya__*'\n  Du har ett företag i Maya: **Spikebolaget AB** (556677-8899).\n  (Prompten måste stå före --allowedTools, annars läses den som ett värde till flaggan.)\n\nMed http://127.0.0.1:4004/mcp mot samma server, vars resurs är http://localhost:4004/mcp:\n$ claude mcp login maya-ip --no-browser\n  Couldn't complete authentication for \"maya-ip\": SDK auth failed: Protected resource\n  http://localhost:4004[redacted] does not match expected http://127.0.0.1:4004 (or origin)\n$ claude mcp get maya-ip\n  Status: ✘ Failed to connect\n  Issue: Protected resource http://localhost:4004[redacted] does not match expected http://127.0.0.1:4004 (or origin)\n→ R3: felet säger vilken adress som gäller (värd och port, sökvägen döljs). Inget eget fel i bearer.rs behövs."
+      },
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:48",
+        "out": "Inte provat innan etapp 1."
+      }
+    }
+  },
   "log": [
     {
       "at": "2026-12-22",
@@ -307,6 +556,54 @@
       "stage": null,
       "kind": "Händelse",
       "text": "Svaren på de fem frågorna inlagda som beslut: utbytta refresh tokens ligger kvar tills de går ut, punkt 19 prövas utan allowCredentials, Claude kör Claude Code i en tillfällig katalog, specen rättas i slutprovet, och de två testerna för borttagen passkey ändras."
+    },
+    {
+      "at": "2026-12-22 08:33",
+      "stage": null,
+      "kind": "Avvikelse",
+      "text": "Bygget görs på grenen plan-004-oauth2-for-mcp i stället för direkt på main, på din begäran. Beslutet om commits och commit-steget i varje etapp är ändrade efter det."
+    },
+    {
+      "at": "2026-12-22 08:38",
+      "stage": 1,
+      "kind": "Avvikelse",
+      "text": "$D är ~/.cache/maya-plan-004 i stället för en katalog under /tmp: tmpfs i /tmp är nästan full av en annan session, och ren checkout och byggen behöver plats på disk. Katalogen ligger utanför repot."
+    },
+    {
+      "at": "2026-12-22 08:43",
+      "stage": 1,
+      "kind": "Händelse",
+      "text": "Förvillkoren P1.5 och P1.6 föll inte helt som planen väntade: grindens test och testet av allowCredentials gick igenom redan före koden, eftersom de prövar det som redan finns (grinden) och Chromium. Webbläsartestet för next föll som väntat, med /konto?state=a+b&c."
+    },
+    {
+      "at": "2026-12-22 08:48",
+      "stage": 1,
+      "kind": "Händelse",
+      "text": "R1, R2 och R3 prövade mot en tillfällig server: Claude Code skickar det specen väntar sig, godtar http på localhost, återkallar refresh token först vid logout och tar emot koden på sin egen port. Felet för 127.0.0.1 säger vilken adress som gäller, så bearer.rs behöver inget eget fel för R3. Efter en logout registrerar sig Claude Code på nytt, så B8 får en rad per inloggning efter utloggning."
+    },
+    {
+      "at": "2026-12-22 08:49",
+      "stage": 1,
+      "kind": "Avvikelse",
+      "text": "P1.3: med -e dev visar cargo tree bara direkta dev-kanter, och oauth2 kommer genom rmcp. Kommandot är ändrat till -e normal,dev, som visar oauth2 under [dev-dependencies]. Villkoret är detsamma."
+    },
+    {
+      "at": "2026-12-22 08:51",
+      "stage": 1,
+      "kind": "Händelse",
+      "text": "Ett första cargo leptos build föll i rust-embed (Site::get saknades), troligen för att target/site skrevs om medan servern byggdes. Andra bygget gick igenom utan ändringar. Det är inte orsakat av etapp 1."
+    },
+    {
+      "at": "2026-12-22 08:51",
+      "stage": 1,
+      "kind": "Händelse",
+      "text": "Svaren: R1 håller, Claude Code skickar det C2–C4 och O6–O8 väntar sig. R2 håller, http på localhost godtas hela vägen. R3 håller, felet för 127.0.0.1 säger vilken adress som gäller. R5 håller, rmcp med auth bygger och drar in oauth2 bara i testerna. R7 stämde och är rättad: /logga-in läser next ur den råa queryn, och en query på 1600 tecken med %2B, %26, %23 och %25 kommer tillbaka oförändrad. R8 håller: webauthn-rs bekräftar med en känd användares passkeys och avvisar andra med NotListed, och Chromium ger NotAllowedError efter 4 ms när ingen passkey finns i listan. Inget krav behöver ändras före etapp 2."
+    },
+    {
+      "at": "2026-12-22 08:53",
+      "stage": 1,
+      "kind": "Commit",
+      "text": "Etapp 1: det oprövade först."
     }
   ]
 }
@@ -322,7 +619,7 @@ const PLAN = {
   title: 'Inloggning för MCP med OAuth2',
   date: '2026-12-22',
   lead: 'Sex etapper. Först det som specen själv pekar ut som oprövat och som kan ändra resten: vad Claude Code skickar (R1–R3), prövat mot en tillfällig server utanför repot, att rmcp:s OAuth-klient bygger (R5), att `next` behåller en lång query (R7) och bekräftelsen med en känd användares passkey (R8). Sedan inifrån och ut: kärnan för klienter, godkännanden och tokens, de öppna endpoints och `/mcp` med token, godkännandet över HTTP och sist sidorna och designsystemet. Slutprovet går igenom specens 19 acceptanstest i Chromium med film och skärmdumpar och sparar dem som regressionstester.',
-  commitPerStage: true,
+  commitPerStage: false,
 };
 
 // [det fyndet gäller, vad förarbetet visade, följden för planen]
@@ -362,7 +659,7 @@ const DECISIONS = [
   ['Vem kör proven med den riktiga Claude Code?', 'Claude, i en tillfällig projektkatalog', 'Beslutat 2026-12-22. I etapp 1 mot en tillfällig server, i slutprovet mot Maya, med `claude mcp add --scope local` i en katalog under `$D`. Inloggningen görs med `--no-browser` och en gång utan, och adressen öppnas i Chromium med den virtuella authenticatorn. `claude -p --allowedTools \'mcp__maya__*\'` körs med påhittade företag. Servern tas bort med `claude mcp remove` efteråt.'],
   ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-22. R1–R8 skrivs som avgjorda, R8 behåller synkad passkey och QR-kod som öppet och R6 claude.ai. O15 får `invalid_scope` och `invalid_target`, C7 fönstret, omstarten och `413`, B1 kostnaden att gränsen är gemensam, M12 svaret med `insufficient_scope`, M13 textraden, S18 och O19 undantaget för `POST /oauth/authorize`, S20 "använder ingen cookie", T5 meningen om en öppen SSE-ström, W42 och W54 `fingerprint-pattern`, W47 utan bisatsen om borttagen passkey, Q5 och avsnitt 7 att punkt 1, 5 och 7 också blir regressionstester och hur Claude Code körs, avsnitt 3 icu_properties och avsnitt 5 de extra filerna.'],
   ['Får testerna för en borttagen passkey ändras, så att svaret har antalet AI-klienter?', 'Ja, ändra dem och skriv in dem i avsnitt 7', 'Beslutat 2026-12-22. `Auth::remove_passkey` och `/api/remove_passkey` svarar med namnet och antalet. `removed_passkey_ends_sessions` i `tests/auth.rs` och `remove_passkey_ends_its_sessions_except_the_current_one` i `auth/passkey.rs` läser namnet ur det nya svaret och prövar i övrigt samma sak. Avsnitt 7 i specen får båda.'],
-  ['När committas arbetet?', 'En commit per etapp, direkt på main', 'Görs när etappens alla bevis stämmer. Ingen push. Samma som i plan 001. Main på GitHub kräver grön CI, så en push görs senare genom en gren och en pull request, när du ber om det.'],
+  ['När committas arbetet?', 'En commit per etapp, på grenen `plan-004-oauth2-for-mcp`', 'Ändrat 2026-12-22, när bygget startades: arbetet görs på en egen gren i stället för direkt på main. En commit per etapp när etappens alla bevis stämmer. Ingen push förrän du ber om det, och main nås genom en pull request, eftersom main kräver grön CI.'],
 ];
 
 const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
@@ -389,7 +686,8 @@ const STAGES = [
       'Lägg till bekräftelsen i `webauthn.rs`: början med användarens passkeys, `allowCredentials` och user verification, och slutet som kontrollerar svaret och räknaren.',
       'Pröva `allowCredentials` i Chromium med den virtuella authenticatorn i ett webbläsartest på `/logga-in`: `navigator.credentials.get` med en lista som har authenticatorns credential, och med en lista som inte har det. Skriv i loggen hur lång tid felet tar och vilket det är.',
       'Låt `/logga-in` läsa `next` ur den råa queryn med en enda avkodning, i webbläsaren och på servern, enligt fyndet om R7.',
-      'Avgör om R1, R2, R3, R5, R7 och R8 håller och skriv svaren i loggen. Kräver ett svar att ett krav ändras, till exempel C2–C4 eller O6–O8 för R1, får du veta det innan etapp 2 börjar.' ],
+      'Avgör om R1, R2, R3, R5, R7 och R8 håller och skriv svaren i loggen. Kräver ett svar att ett krav ändras, till exempel C2–C4 eller O6–O8 för R1, får du veta det innan etapp 2 börjar.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ändras', 'crates/maya-server/Cargo.toml', 'rmcp med featuren `auth` i dev-dependencies'],
       ['Ändras', 'Cargo.lock', '`oauth2` 5.0.0 och det den drar in, bara för testerna'],
@@ -401,7 +699,7 @@ const STAGES = [
     proofs: [
       { id: 'P1.1', reqs: ['R1', 'C2', 'C4', 'O6', 'O8'], title: 'Det Claude Code skickar är känt', cmd: '# $D/spike/server.mjs och, i $D/spike/projekt:\nclaude mcp add --scope local --transport http maya http://localhost:PORT/mcp\nclaude mcp login maya --no-browser   # adressen från /oauth/authorize klistras in\nclaude mcp logout maya\nBROWSER=$D/spike/open.sh claude mcp login maya', before: 'Okänt vad Claude Code skickar. Utan servern ger `claude mcp login` ett fel om att servern inte går att nå.', after: 'Loggen har registreringarna med fälten, namnet och redirect URI, adressen till `/oauth/authorize` med `code_challenge_method=S256`, utbytet på `/oauth/token`, token som `claude mcp logout` skickar till `/oauth/revoke`, och om andra inloggningen återanvände client id. Båda inloggningarna lyckas, också den där Claude Code tar emot koden på sin egen port. Svaret på R1 och B8 står i loggen, och ett värde som inte stämmer med C2–C4 eller O6–O8 är loggat som avvikelse.' },
       { id: 'P1.2', reqs: ['R2', 'R3'], title: 'Claude Code godtar http på localhost och visar fel resurs', cmd: '# samma server, och claude mcp add med http://127.0.0.1:PORT/mcp i stället', before: 'Okänt. Det är inte provat om Claude Code godtar metadata, registrering och utbyte av koden på `http://localhost`.', after: 'Med `localhost` blir inloggningen klar och Claude Code anropar `/mcp` med token: den godtar http hela vägen. Med `127.0.0.1` visar Claude Code ett fel, vars text skrivs in, och det står i loggen om felet säger vilken adress som gäller.' },
-      { id: 'P1.3', reqs: ['R5'], title: 'rmcp:s OAuth-klient bygger, bara i testerna', cmd: "cargo test -p maya-server --test oauth --no-run\ncargo tree -p maya-server -e dev -i oauth2 | head -1\ncargo tree -p maya-server -e normal -i oauth2 2>&1", before: 'oauth2 finns inte i låsfilen: båda `cargo tree` ger ett fel om att paketet inte finns.', after: 'Felkod 0 från bygget. `oauth2 v5.0.0` på första raden. Med `-e normal` ger `cargo tree` "warning: nothing to print": programmet drar inte in det.' },
+      { id: 'P1.3', reqs: ['R5'], title: 'rmcp:s OAuth-klient bygger, bara i testerna', cmd: "cargo test -p maya-server --test oauth --no-run\ncargo tree -p maya-server -e normal,dev -i oauth2 | head -4\ncargo tree -p maya-server -e normal -i oauth2 2>&1", before: 'oauth2 finns inte i låsfilen: båda `cargo tree` ger ett fel om att paketet inte finns.', after: 'Felkod 0 från bygget. `oauth2 v5.0.0` på första raden, under `[dev-dependencies]` för maya-server. Med `-e normal` ger `cargo tree` "warning: nothing to print": programmet drar inte in det.' },
       { id: 'P1.4', reqs: ['R8', 'O18'], title: 'Bekräftelse med en känd användares passkey', cmd: 'cargo test -p maya-core auth::webauthn::tests::confirm', before: RED, after: 'Optionerna har `allowCredentials` med användarens två passkeys, `userVerification` `required` och ingen `mediation`. Authenticatorn i mjukvara bekräftar med den ena, och `user_verified()` är sant. En passkey som inte finns i listan ger `CredentialNotFound`, och en kopia med lägre räknare ger `PossiblyCopied`.' },
       { id: 'P1.5', reqs: ['R7', 'O5'], title: '`next` behåller hela queryn genom inloggningen', cmd: "cargo test -p maya-server --test oauth gate_keeps_the_whole_query\ncargo test -p maya-app auth::tests::next_from_query\ncargo leptos build && node --test --test-name-pattern 'next' tests/browser/oauth.test.mjs", before: RED + ' Webbläsartestet faller på värdena: efter inloggningen har `state` blivit `a b` och `redirect_uri` är kapad, enligt fyndet om R7.', after: 'Grinden ger `303` med `next` för en query på 1500 tecken. I Chromium kommer inloggningen från `/logga-in?next=…` tillbaka till exakt samma sökväg och query, tecken för tecken, med `state=a%2Bb%26c%23d%2525` och en `redirect_uri` med egen query.' },
       { id: 'P1.6', reqs: ['R8', 'W55'], title: '`allowCredentials` i Chromium', cmd: "cargo leptos build && node --test --test-name-pattern 'allowCredentials' tests/browser/oauth.test.mjs", before: RED, after: 'Med authenticatorns credential i listan ger `navigator.credentials.get` ett svar. Utan det ger den `NotAllowedError`, och tiden står i loggen. Är den längre än 10 sekunder står det i loggen, eftersom P5.14 och A19 då måste vänta in den.' },
@@ -419,7 +717,8 @@ const STAGES = [
       'Skriv `oauth/token.rs`: koder i minnet enligt O12 och O14, utbyte enligt O13, refresh enligt O16 och T4, återkallning enligt O17, uppslag enligt T3, T5 och M9, och rensningen i T6 med utbytta refresh tokens kvar tills de skulle ha gått ut (beslutet om refresh tokens).',
       'Låt `remove_passkey` i `auth/passkey.rs` avsluta godkännanden som bekräftades med passkeyn i samma transaktion (T7) och svara med namnet och hur många, enligt beslutet om testerna för borttagen passkey. `/api/remove_passkey` svarar än så länge med namnet som förut.',
       'Lägg rensningen av tokens i samma funktion som rensningen av sessioner, så att start och varje timme kör samma kod.',
-      'Skapa en databas med migrationerna i `$D/prep.db` och kör `DATABASE_URL=sqlite:$D/prep.db cargo sqlx prepare --workspace`, så att `.sqlx/` får de nya queries.' ],
+      'Skapa en databas med migrationerna i `$D/prep.db` och kör `DATABASE_URL=sqlite:$D/prep.db cargo sqlx prepare --workspace`, så att `.sqlx/` får de nya queries.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ny', 'crates/maya-core/migrations/0004_oauth.sql', '`oauth_client`, `oauth_grant` och `oauth_token` med triggers och index'],
       ['Ny', 'crates/maya-core/src/oauth/mod.rs', '`OAuth`, kontrollen av en begäran och felen'],
@@ -469,7 +768,8 @@ const STAGES = [
       'Skriv `bearer.rs`: `Origin` och `Host` först (M10), sedan token ur headern (M7), `401` med headern i M8, `403` med `insufficient_scope` (M12), användaren och godkännandet i anropets extensions, session-id bundet till användaren enligt fyndet om R4, och senast använd.',
       'Ändra `mcp.rs`: `list_organisations` enligt M13 med `Organisations::list` och `time::to_day`, och textraden enligt fyndet om M13, användaren ur `Parts`, loggen i M14, och den offentliga adressens värd och origin bland de egna.',
       'Låt `main.rs` logga hur många tokens rensningen raderade, och lägg MCP-adressen i startloggen.',
-      'Avgör med svaret på R3 från etapp 1, och ditt besked om det, om `bearer.rs` ska svara på en annan värd än den offentliga adressens med ett eget fel som säger vilken adress som gäller, och skriv beslutet i loggen.' ],
+      'Avgör med svaret på R3 från etapp 1, och ditt besked om det, om `bearer.rs` ska svara på en annan värd än den offentliga adressens med ett eget fel som säger vilken adress som gäller, och skriv beslutet i loggen.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ny', 'crates/maya-server/src/oauth.rs', 'Metadata, register, token och revoke'],
       ['Ny', 'crates/maya-server/src/bearer.rs', 'Kontrollen framför `/mcp`: Origin, Host, token, scope och session-id'],
@@ -509,7 +809,8 @@ const STAGES = [
       'Lägg till route `/oauth/authorize` med `SsrMode::Async` och en första sida: uppgifterna, knappen och "Avbryt" som formulär, och felsidan i W45 med `400`. Fel enligt O7 skickas till klienten med `error`, `state` och `iss`.',
       'Skriv "Avbryt" i `oauth.rs` i maya-server: `POST /oauth/authorize` kontrollerar värdena och svarar `303` med `access_denied`, och utan session `303` till `/logga-in` med `next` av formulärets värden. Låt grinden släppa igenom just den vägen utan session.',
       'Logga nya och upphörda godkännanden enligt T8.',
-      'Skriv testet med rmcp:s OAuth-klient hela vägen, med godkännandet gjort av testet.' ],
+      'Skriv testet med rmcp:s OAuth-klient hela vägen, med godkännandet gjort av testet.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ändras', 'crates/maya-core/src/auth/mod.rs', 'Ceremonin för bekräftelsen, och felet för en annan användares passkey'],
       ['Ändras', 'crates/maya-core/src/auth/passkey.rs', 'Användarens passkeys med `data`, för `allowCredentials`'],
@@ -555,7 +856,8 @@ const STAGES = [
       'Ändra dialogen och beskedet för en borttagen passkey enligt W49, och uppdatera kortet "AI-klienter" utan omladdning.',
       'Lägg sidornas layout i `style/main.css`, bara med tokens, med brytning av långa namn och adresser.',
       'Låt `/api/remove_passkey` svara med namnet och antalet enligt beslutet om testerna för borttagen passkey, och ändra `removed_passkey_ends_sessions` i `tests/auth.rs` efter det.',
-      'Uppdatera `komponenter.md` och `components.css` enligt W54, och raden för `fingerprint-pattern` i "Ikoner i bruk" i `README.md`.' ],
+      'Uppdatera `komponenter.md` och `components.css` enligt W54, och raden för `fingerprint-pattern` i "Ikoner i bruk" i `README.md`.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ändras', 'crates/maya-app/src/pages/authorize.rs', 'Sidan "Ge tillgång" och felsidan'],
       ['Ändras', 'crates/maya-app/src/pages/login.rs', 'Beskedet i W53'],
@@ -599,7 +901,8 @@ const STAGES = [
       'Gå igenom punkt 4, 5, 7, 9, 10, 11 och 13 en gång med den riktiga Claude Code, enligt beslutet om Claude Code, och avgör om felet för `127.0.0.1` i R3 är begripligt. Är det inte det får du veta det innan något byggs för det.',
       'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
       'Gör slutproven till regressionstester: 4, 6–13 och 15–19 i `tests/browser/oauth.test.mjs` med en klient i testet, som Q5 säger, och 2, 3 och 14 i `crates/maya-server/tests/oauth.rs`. Utöver Q5 blir också punkt 7 ett webbläsartest och 1 och 5 tester i Rust, med rmcp:s OAuth-klient i stället för Claude Code. Samma handgrepp och väntade utfall som filmerna och skärmdumparna.',
-      'Rätta specen enligt besluten om refresh tokens, punkt 19 och specen, och sammanfatta resultatet och avvikelserna i loggen.' ],
+      'Rätta specen enligt besluten om refresh tokens, punkt 19 och specen, och sammanfatta resultatet och avvikelserna i loggen.',
+      'När alla bevis stämmer: committa etappen på grenen `plan-004-oauth2-for-mcp` tillsammans med den uppdaterade planen. Ingen push.' ],
     files: [
       ['Ändras', 'tests/browser/oauth.test.mjs', 'Acceptanstesten 4, 6–13 och 15–19 som regressionstester'],
       ['Ändras', 'tests/browser/cdp.mjs', 'En klient i testet: registrering, PKCE, en callback-server på loopback, tokens och anrop till `/mcp`'],

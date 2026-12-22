@@ -162,6 +162,17 @@ pub fn safe_next(next: &str) -> String {
     }
 }
 
+/// `next` ur en rå query, avkodad en gång, så som grinden kodade den. leptos_router avkodar
+/// query-värden två gånger, och då förstörs ett `%26` eller `%23` i den sparade begäran (risk R7).
+/// Utan `next` en tom text.
+pub fn next_from_query(query: &str) -> String {
+    let query = query.strip_prefix('?').unwrap_or(query);
+    url::form_urlencoded::parse(query.as_bytes())
+        .find(|(key, _)| key == "next")
+        .map(|(_, value)| value.into_owned())
+        .unwrap_or_default()
+}
+
 /// Kontrollerar en engångskod och svarar med vad den gäller.
 #[server(prefix = "/api/auth", endpoint = "check_code", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn check_code(code: String) -> Result<CodeView, ServerFnError> {
@@ -264,6 +275,21 @@ mod tests {
         ] {
             assert_eq!(safe_next(unsafe_next), "/", "{unsafe_next:?}");
         }
+    }
+
+    #[test]
+    fn next_from_query_decodes_once() {
+        // Så som grinden skriver `next`, med värden som själva är kodade.
+        let target = "/oauth/authorize?state=a%2Bb%26c%23d%2525&redirect_uri=http%3A%2F%2Flocalhost%3A5555%2Fcb%3Fx%3D1%26y%3D2";
+        let query: String = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("next", target)
+            .finish();
+        assert_eq!(next_from_query(&query), target);
+        assert_eq!(next_from_query(&format!("?{query}")), target);
+        assert_eq!(next_from_query(&format!("utloggad&{query}")), target);
+        assert_eq!(next_from_query("next=%2Fkonto"), "/konto");
+        assert_eq!(next_from_query("utloggad"), "");
+        assert_eq!(next_from_query(""), "");
     }
 
     #[test]
