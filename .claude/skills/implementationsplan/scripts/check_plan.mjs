@@ -141,6 +141,13 @@ try {
       check(p.cmd && p.before && p.after && p.before !== p.after, `Beviset ${p.id} behöver kommando och olika för- och eftervillkor.`);
     }
   });
+  // Tillståndet får bara ha steg och bevis som finns i planen, annars räknar mätarna fel.
+  const current = JSON.parse(html.match(/<script type="application\/json" id="state">([\s\S]*?)<\/script>/)[1]);
+  const steps = new Set(plan.stages.flatMap((s, i) => s.steps.map((_, j) => `${i + 1}.${j + 1}`)));
+  d = Object.keys(current.steps ?? {}).filter(k => !steps.has(k));
+  check(!d.length, `Tillståndet har steg som inte finns i planen: ${d.join(', ')}.`);
+  d = Object.keys(current.proofs ?? {}).filter(k => !seen.has(k));
+  check(!d.length, `Tillståndet har bevis som inte finns i planen: ${d.join(', ')}.`);
   for (const p of proofs)
     check(p.media === undefined || ['Skärmdump', 'Film'].includes(p.media), `Beviset ${p.id} har media "${p.media}". Det ska vara Skärmdump, Film eller utelämnas.`);
   // Om ett bevis går att visa i bild avgör den som skriver planen. Listan gör valet synligt.

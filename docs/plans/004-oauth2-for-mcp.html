@@ -292,7 +292,7 @@
 {
   "phase": "done",
   "now": "Plan 004 är byggd. Ingen push.",
-  "updated": "2026-12-22 11:00",
+  "updated": "2026-12-22 11:03",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -320,7 +320,6 @@
     "2.10": "done",
     "2.11": "done",
     "2.12": "done",
-    "2.13": "done",
     "3.1": "done",
     "3.2": "done",
     "3.3": "done",
@@ -1796,6 +1795,18 @@
       "stage": 5,
       "kind": "Avvikelse",
       "text": "P5.1–P5.4: förvillkoren var fel formulerade, eftersom sidan och felsidan byggdes redan i steg 4.4, och stod därför som avvikande. De är omskrivna efter läget före etapp 5: testerna går igenom, och P5.1–P5.3 faller med en tillfällig ändring i sidan. Utfallen från 2026-12-22 är oförändrade och står nu som ok."
+    },
+    {
+      "at": "2026-12-22 11:02",
+      "stage": 2,
+      "kind": "Avvikelse",
+      "text": "Tillståndet hade ett steg 2.13 som klart, fast etapp 2 har 12 steg, så sidan visade \"Steg utförda\" 63 av 62. Steget är borttaget ur tillståndet. update_plan.py kontrollerar inte att ett steg finns i planen."
+    },
+    {
+      "at": "2026-12-22 11:03",
+      "stage": 6,
+      "kind": "Händelse",
+      "text": "check_plan.mjs ger nu ett fel för steg och bevis i tillståndet som inte finns i planen. Provat på versionen före rättningen, där den hittar 2.13, och på planen: inga fel."
     }
   ]
 }
