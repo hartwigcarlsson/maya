@@ -1919,3 +1919,165 @@ async fn ai_clients_card() {
         .unwrap();
     assert_eq!(name, Value::Null);
 }
+
+// Acceptanstesten 1, 2, 3, 5 och 14 i spec 004 som regressionstester (krav Q5). De andra
+// finns i tests/browser/oauth.test.mjs.
+
+/// Registrerar ett företag med formuläret, som utan JavaScript.
+async fn register_company(browser: &Browser, number: &str, name: &str) {
+    let response = browser
+        .request(reqwest::Method::POST, "/foretag/nytt")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(form_body(&[
+            ("organisationsnummer", number),
+            ("namn", name),
+        ]))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+}
+
+#[tokio::test]
+async fn acceptance_1_start_log_and_company() {
+    let mut server = Server::start();
+    let line = server.wait_for_log("nås på");
+    assert!(
+        line.contains(&format!("och MCP på {}", server.url("/mcp"))),
+        "{line}"
+    );
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    register_company(&browser, "556677-8899", "Exempelbolaget AB").await;
+    let html = get_page(&browser, "/foretag").await.text().await.unwrap();
+    assert!(html.contains("Exempelbolaget AB"), "{html}");
+}
+
+#[tokio::test]
+async fn acceptance_2_mcp_without_token() {
+    let server = Server::start();
+    let response = http().post(server.url("/mcp")).send().await.unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    assert_eq!(
+        response.headers()[header::WWW_AUTHENTICATE],
+        format!(
+            "Bearer resource_metadata=\"{}\", scope=\"read\"",
+            server.url("/.well-known/oauth-protected-resource/mcp")
+        )
+    );
+}
+
+#[tokio::test]
+async fn acceptance_3_metadata_without_session() {
+    let server = Server::start();
+    for (path, key, value) in [
+        (
+            "/.well-known/oauth-protected-resource/mcp",
+            "resource",
+            json!(server.url("/mcp")),
+        ),
+        (
+            "/.well-known/oauth-authorization-server",
+            "issuer",
+            json!(server.url("").trim_end_matches('/')),
+        ),
+    ] {
+        let response = client_with(None)
+            .get(server.url(path))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        let json = json_of(response).await;
+        assert_eq!(json[key], value, "{path}");
+        if key == "issuer" {
+            assert_eq!(json["code_challenge_methods_supported"], json!(["S256"]));
+        }
+    }
+}
+
+#[tokio::test]
+async fn acceptance_5_the_client_lists_the_company() {
+    use rmcp::{
+        ServiceExt,
+        model::CallToolRequestParams,
+        transport::{
+            StreamableHttpClientTransport,
+            auth::{AuthClient, AuthorizationRequest, OAuthState},
+            streamable_http_client::StreamableHttpClientTransportConfig,
+        },
+    };
+
+    let mut server = Server::start();
+    let (mut browser, mut device) = account(&server, "Anna Andersson", "anna@example.se").await;
+    register_company(&browser, "556677-8899", "Exempelbolaget AB").await;
+    let mcp = server.url("/mcp");
+
+    let mut state = OAuthState::new(&mcp, None).await.unwrap();
+    state
+        .start_authorization(AuthorizationRequest::new(CALLBACK).with_client_name("Claude Code"))
+        .await
+        .unwrap();
+    let authorize_url = state.get_authorization_url().await.unwrap();
+    let query = url::Url::parse(&authorize_url)
+        .unwrap()
+        .query()
+        .unwrap()
+        .to_owned();
+    let location = browser.grant(&mut device, &query).await.unwrap();
+    state.handle_callback_url(&location).await.unwrap();
+    let manager = state
+        .into_authorization_manager()
+        .expect("klienten är inloggad");
+    let transport = StreamableHttpClientTransport::with_client(
+        AuthClient::new(reqwest::Client::new(), manager),
+        StreamableHttpClientTransportConfig::with_uri(mcp),
+    );
+    let client = ().serve(transport).await.unwrap();
+    let result = client
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    let text = &result.content[0].as_text().unwrap().text;
+    assert!(
+        text.starts_with("Exempelbolaget AB (556677-8899)"),
+        "{text}"
+    );
+    let line = server.wait_for_log("MCP-anrop");
+    assert!(line.contains("tool=list_organisations"), "{line}");
+    assert!(line.contains("user_id=1"), "{line}");
+
+    // Claude Code klarar sig utan CORS, och Maya svarar inte med några CORS-headers.
+    let response = http()
+        .request(reqwest::Method::OPTIONS, server.url("/oauth/token"))
+        .header(header::ORIGIN, "https://example.com")
+        .send()
+        .await
+        .unwrap();
+    assert!(
+        !response
+            .headers()
+            .keys()
+            .any(|key| key.as_str().starts_with("access-control")),
+        "{:?}",
+        response.headers()
+    );
+}
+
+#[tokio::test]
+async fn acceptance_14_foreign_origin_and_unknown_client() {
+    let server = Server::start();
+    let (browser, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let response = http()
+        .post(server.url("/mcp"))
+        .header(header::ORIGIN, "https://example.com")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+
+    let response = get_page(&browser, "/oauth/authorize?client_id=finns-inte").await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert!(response.headers().get(header::LOCATION).is_none());
+    let html = response.text().await.unwrap();
+    assert!(html.contains("Anslutningen kan inte fortsätta"), "{html}");
+}

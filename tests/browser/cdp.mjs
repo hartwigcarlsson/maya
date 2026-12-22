@@ -4,6 +4,8 @@
 // Kräver att webbfilerna är byggda med `cargo leptos build`, och Chromium eller Chrome.
 
 import { spawn, spawnSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { createServer as createHttpServer } from 'node:http';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -288,4 +290,98 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     },
   };
   return page;
+}
+
+const base64url = bytes => Buffer.from(bytes).toString('base64url');
+
+/**
+ * En OAuth-klient i testet, som en AI-klient gör det: registrering, PKCE, en callback-server
+ * på loopback, tokens och anrop till `/mcp` (krav Q5). Med `redirectUri` används den adressen i
+ * stället för callback-servern, till exempel en på https som aldrig nås.
+ */
+export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = {}) {
+  const received = [];
+  let wake = null;
+  const server = createHttpServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost');
+    if (url.pathname === '/callback') {
+      received.push(Object.fromEntries(url.searchParams));
+      wake?.();
+    }
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<!doctype html><html lang="sv"><title>Klienten</title><p>Klienten har fått svaret.</p></html>');
+  });
+  await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+  const callback = redirectUri ?? `http://localhost:${server.address().port}/callback`;
+  const body = { redirect_uris: [callback] };
+  if (name) body.client_name = name;
+  const registered = await fetch(`${maya.url}/oauth/register`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (registered.status !== 201) throw new Error(`registreringen gav ${registered.status}`);
+  const { client_id: id } = await registered.json();
+  const resource = `${maya.url}/mcp`;
+  let verifier = null, seen = 0;
+  const form = fields => new URLSearchParams(fields).toString();
+  const formPost = (path, fields) => fetch(`${maya.url}${path}`, {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: form(fields),
+  });
+
+  const client = {
+    id,
+    callback,
+    state: null,
+    /** En ny begäran med PKCE, och adressen till `/oauth/authorize` för den. */
+    start() {
+      verifier = base64url(randomBytes(32));
+      client.state = base64url(randomBytes(12));
+      const query = new URLSearchParams({
+        response_type: 'code', client_id: id, redirect_uri: callback, state: client.state, scope: 'read',
+        resource, code_challenge: base64url(createHash('sha256').update(verifier).digest()),
+        code_challenge_method: 'S256',
+      });
+      return `${maya.url}/oauth/authorize?${query}`;
+    },
+    /** Väntar på nästa svar till callback-adressen och svarar med dess query. */
+    async answer(ms = 10000) {
+      await until('klienten fick inget svar', () => received.length > seen, ms);
+      return received[seen++];
+    },
+    /** Svaren som har kommit och inte lästs. */
+    unread: () => received.length - seen,
+    /** Byter koden mot tokens. */
+    async exchange(code) {
+      const response = await formPost('/oauth/token', {
+        grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: callback, client_id: id, resource,
+      });
+      if (response.status !== 200) throw new Error(`utbytet gav ${response.status}: ${await response.text()}`);
+      return response.json();
+    },
+    /** Loggar ut som `claude mcp logout`: återkallar refresh token. */
+    revoke: token => formPost('/oauth/revoke', { token, token_type_hint: 'refresh_token', client_id: id }),
+    /** Anropar `list_organisations` över `/mcp` och svarar med statuskoden och texten. */
+    async listOrganisations(access) {
+      const headers = {
+        authorization: `Bearer ${access}`, 'content-type': 'application/json',
+        accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18',
+      };
+      const call = (message, session) => fetch(resource, {
+        method: 'POST', headers: session ? { ...headers, 'mcp-session-id': session } : headers, body: JSON.stringify(message),
+      });
+      const initialized = await call({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {
+        protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'klienten i testet', version: '1' } } });
+      if (initialized.status !== 200) return { status: initialized.status, text: null };
+      const session = initialized.headers.get('mcp-session-id');
+      await initialized.text();
+      await (await call({ jsonrpc: '2.0', method: 'notifications/initialized' }, session)).text();
+      const response = await call({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_organisations', arguments: {} } }, session);
+      const text = await response.text();
+      if (response.status !== 200) return { status: response.status, text: null };
+      const message = text.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trim())
+        .filter(Boolean).map(data => JSON.parse(data)).find(m => m.id === 2) ?? JSON.parse(text);
+      return { status: 200, text: message.result.content.map(c => c.text).join('\n') };
+    },
+    close: () => new Promise(ok => server.close(ok)),
+  };
+  return client;
 }
