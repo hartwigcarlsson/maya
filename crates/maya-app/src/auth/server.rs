@@ -30,7 +30,7 @@ fn auth() -> Auth {
 }
 
 /// Gränssnittets fel för ett fel i kärnan. Det som inte är användarens fel loggas.
-fn problem(error: AuthError) -> ServerFnError {
+pub(crate) fn problem(error: AuthError) -> ServerFnError {
     let problem = match error {
         AuthError::Field(FieldError::CodeMissing) => Problem::CodeMissing,
         AuthError::Field(FieldError::NameMissing) => Problem::NameMissing,
@@ -41,6 +41,7 @@ fn problem(error: AuthError) -> ServerFnError {
         AuthError::CodeLocked => Problem::CodeLocked,
         AuthError::Expired => Problem::Expired,
         AuthError::UnknownPasskey => Problem::UnknownPasskey,
+        AuthError::NotUsersPasskey => Problem::NotUsersPasskey,
         AuthError::PossiblyCopied => Problem::PossiblyCopied,
         AuthError::LastPasskey => Problem::LastPasskey,
         AuthError::PasskeyNotFound => Problem::Failed,
@@ -56,7 +57,7 @@ fn problem(error: AuthError) -> ServerFnError {
     problem.into_error()
 }
 
-fn user_view(user: &User) -> UserView {
+pub(crate) fn user_view(user: &User) -> UserView {
     UserView {
         name: user.name.clone(),
         email: user.email.clone(),

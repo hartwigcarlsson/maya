@@ -952,3 +952,21 @@ async fn last_used_at_most_once_a_minute() {
     assert_ne!(last_used().await.as_deref(), Some(first.as_str()));
     assert_eq!(changes().await, writes + 1);
 }
+
+#[test]
+fn params_from_query_and_back() {
+    let query = "response_type=code&client_id=abc&state=a%2Bb%26c%23d%2525&x=1&redirect_uri=http%3A%2F%2Flocalhost%3A5555%2Fcb%3Fy%3D2";
+    let params = AuthorizeParams::from_query(query);
+    assert_eq!(params.state.as_deref(), Some("a+b&c#d%25"));
+    assert_eq!(
+        params.redirect_uri.as_deref(),
+        Some("http://localhost:5555/cb?y=2")
+    );
+    assert_eq!(AuthorizeParams::from_query(&params.to_query()), params);
+    assert_eq!(AuthorizeParams::from_query(&format!("?{query}")), params);
+    // En parameter två gånger gör begäran ogiltig.
+    assert_eq!(
+        AuthorizeParams::from_query("client_id=abc&client_id=def"),
+        AuthorizeParams::default()
+    );
+}

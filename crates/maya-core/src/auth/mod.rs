@@ -29,8 +29,9 @@ use rand::{TryRng, rngs::SysRng};
 use sha2::{Digest, Sha256};
 use sqlx::{Sqlite, Transaction};
 use webauthn_rs::prelude::{
-    CreationChallengeResponse, DiscoverableAuthentication, PasskeyRegistration,
-    PublicKeyCredential, RegisterPublicKeyCredential, RequestChallengeResponse, Uuid,
+    CreationChallengeResponse, DiscoverableAuthentication, PasskeyAuthentication,
+    PasskeyRegistration, PublicKeyCredential, RegisterPublicKeyCredential,
+    RequestChallengeResponse, Uuid,
 };
 
 use crate::Database;
@@ -118,6 +119,9 @@ pub enum AuthError {
     Expired,
     #[error("passkeyn hör inte till något konto")]
     UnknownPasskey,
+    /// Bekräftelsen gjordes med en passkey som inte hör till den inloggade användaren (O18).
+    #[error("passkeyn hör inte till den inloggade användaren")]
+    NotUsersPasskey,
     #[error("passkeyns signaturräknare har inte ökat, så passkeyn kan vara kopierad")]
     PossiblyCopied,
     #[error("den sista passkeyn kan inte tas bort")]
@@ -143,6 +147,7 @@ impl From<CeremonyError> for AuthError {
         match error {
             CeremonyError::PossiblyCopied => Self::PossiblyCopied,
             CeremonyError::NoUserHandle => Self::UnknownPasskey,
+            CeremonyError::NotListed => Self::NotUsersPasskey,
             other => Self::Ceremony(other),
         }
     }
@@ -158,6 +163,13 @@ pub struct StartedRegistration {
 /// En påbörjad inloggning.
 #[derive(Debug)]
 pub struct StartedLogin {
+    pub ceremony: String,
+    pub challenge: RequestChallengeResponse,
+}
+
+/// En påbörjad bekräftelse med den inloggade användarens passkeys (krav O10).
+#[derive(Debug)]
+pub struct StartedConfirm {
     pub ceremony: String,
     pub challenge: RequestChallengeResponse,
 }
@@ -207,6 +219,13 @@ enum Ceremony {
     },
     Login {
         state: DiscoverableAuthentication,
+    },
+    /// Bunden till sessionen och till begäran som bekräftas, så att webbläsaren aldrig skickar
+    /// begärans värden en andra gång (krav O10).
+    Confirm {
+        state: PasskeyAuthentication,
+        session_hash: Vec<u8>,
+        request: Box<crate::oauth::AuthorizeRequest>,
     },
 }
 
@@ -480,6 +499,80 @@ impl Auth {
         let session = session::insert(&mut tx, user.id, passkey_id, persistent, now).await?;
         tx.commit().await?;
         Ok((LoggedIn { user, passkey_id }, session))
+    }
+
+    /// Börjar en bekräftelse av `request` med passkeys som hör till användaren i `session`
+    /// (krav O10 och O18).
+    pub(crate) async fn start_confirm(
+        &self,
+        session: &Session,
+        request: crate::oauth::AuthorizeRequest,
+    ) -> Result<StartedConfirm, AuthError> {
+        let passkeys: Vec<_> = passkey::for_confirm(self.db.read(), session.user.id)
+            .await?
+            .into_iter()
+            .map(|(_, passkey)| passkey)
+            .collect();
+        let (challenge, state) = self.rp.start_confirm(&passkeys)?;
+        let ceremony = self.remember(Ceremony::Confirm {
+            state,
+            session_hash: session.token_hash.clone(),
+            request: Box::new(request),
+        });
+        Ok(StartedConfirm {
+            ceremony,
+            challenge,
+        })
+    }
+
+    /// Kontrollerar bekräftelsen och svarar med passkeyn och begäran ur tillståndet. Räknaren
+    /// och senast använd sparas som vid en inloggning (krav O18 och P6). En ceremoni från en
+    /// annan session räknas som okänd.
+    pub(crate) async fn finish_confirm(
+        &self,
+        session: &Session,
+        ceremony: &str,
+        credential: &PublicKeyCredential,
+    ) -> Result<(PasskeyId, crate::oauth::AuthorizeRequest), AuthError> {
+        let Ceremony::Confirm {
+            state,
+            session_hash,
+            request,
+        } = self.take(ceremony)?
+        else {
+            return Err(AuthError::Expired);
+        };
+        if session_hash != session.token_hash {
+            return Err(AuthError::Expired);
+        }
+        let user_id = session.user.id.0;
+        let result = self.rp.finish_confirm(credential, &state).map_err(|error| {
+            match &error {
+                CeremonyError::PossiblyCopied => tracing::warn!(
+                    user_id,
+                    "bekräftelsen stoppades: passkeyns signaturräknare har inte ökat, den kan vara kopierad"
+                ),
+                CeremonyError::NotListed => {
+                    tracing::info!(user_id, "bekräftelsen nekades: en annan användares passkey");
+                }
+                other => tracing::info!(user_id, "misslyckad bekräftelse: {other}"),
+            }
+            AuthError::from(error)
+        })?;
+        let Some((passkey_id, mut stored)) = passkey::for_confirm(self.db.read(), session.user.id)
+            .await?
+            .into_iter()
+            .find(|(_, passkey)| passkey.cred_id() == result.cred_id())
+        else {
+            // Passkeyn togs bort under bekräftelsen.
+            return Err(AuthError::NotUsersPasskey);
+        };
+        stored.update_credential(&result);
+        let now = self.clock.now_seconds();
+        let mut tx = self.db.begin_write().await?;
+        passkey::record_use(&mut tx, passkey_id, &stored, now).await?;
+        tx.commit().await?;
+        Ok((passkey_id, *request))
     }
 
     /// Skapar en kort session direkt efter en registrering med engångskod (krav W13).

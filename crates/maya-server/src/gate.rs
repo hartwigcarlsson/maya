@@ -169,6 +169,11 @@ async fn check(gate: Gate, mut request: Request, next: Next) -> Response {
             response
         }
         None if open => next.run(request).await,
+        // Krav O19: "Avbryt" utan session leder till inloggningen med formulärets värden, och
+        // bara handlern har dem.
+        None if path == "/oauth/authorize" && request.method() == Method::POST => {
+            next.run(request).await
+        }
         // Krav S11: en server function svarar 401 utan innehåll.
         None if is_server_function(&path) => StatusCode::UNAUTHORIZED.into_response(),
         None => {

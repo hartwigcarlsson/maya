@@ -23,7 +23,7 @@ pub use client::{
     is_loopback,
 };
 pub(crate) use grant::end_for_passkey as end_grants_for_passkey;
-pub use grant::{EndReason, GrantId, GrantInfo};
+pub use grant::{EndReason, GrantError, GrantId, GrantInfo};
 pub use token::{Access, Purged, TokenError, Tokens};
 
 use crate::{
@@ -58,6 +58,68 @@ pub struct AuthorizeParams {
     pub resource: Option<String>,
     pub code_challenge: Option<String>,
     pub code_challenge_method: Option<String>,
+}
+
+impl AuthorizeParams {
+    /// Värdena i en query eller i ett formulär, avkodade en gång. En parameter som står två
+    /// gånger gör begäran ogiltig (RFC 6749 avsnitt 3.1), och då blir alla värden tomma, så
+    /// att kontrollen visar felsidan. Okända parametrar räknas inte.
+    pub fn from_query(query: &str) -> Self {
+        let query = query.strip_prefix('?').unwrap_or(query);
+        let mut params = Self::default();
+        for (key, value) in url::form_urlencoded::parse(query.as_bytes()) {
+            let Some(field) = params.field(&key) else {
+                continue;
+            };
+            if field.is_some() {
+                return Self::default();
+            }
+            *field = Some(value.into_owned());
+        }
+        params
+    }
+
+    /// Värdena som en query, i samma ordning varje gång.
+    pub fn to_query(&self) -> String {
+        let mut query = url::form_urlencoded::Serializer::new(String::new());
+        for (key, value) in self.pairs() {
+            if let Some(value) = value {
+                query.append_pair(key, value);
+            }
+        }
+        query.finish()
+    }
+
+    /// Namnen och värdena, för formuläret "Avbryt" (O19).
+    pub fn pairs(&self) -> [(&'static str, Option<&str>); 8] {
+        [
+            ("response_type", self.response_type.as_deref()),
+            ("client_id", self.client_id.as_deref()),
+            ("redirect_uri", self.redirect_uri.as_deref()),
+            ("state", self.state.as_deref()),
+            ("scope", self.scope.as_deref()),
+            ("resource", self.resource.as_deref()),
+            ("code_challenge", self.code_challenge.as_deref()),
+            (
+                "code_challenge_method",
+                self.code_challenge_method.as_deref(),
+            ),
+        ]
+    }
+
+    fn field(&mut self, key: &str) -> Option<&mut Option<String>> {
+        Some(match key {
+            "response_type" => &mut self.response_type,
+            "client_id" => &mut self.client_id,
+            "redirect_uri" => &mut self.redirect_uri,
+            "state" => &mut self.state,
+            "scope" => &mut self.scope,
+            "resource" => &mut self.resource,
+            "code_challenge" => &mut self.code_challenge,
+            "code_challenge_method" => &mut self.code_challenge_method,
+            _ => return None,
+        })
+    }
 }
 
 /// En begäran som har gått igenom kontrollen i O6–O8.

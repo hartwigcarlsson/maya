@@ -42,6 +42,7 @@ struct AppState {
 pub struct Pages {
     db: Database,
     auth: Auth,
+    oauth: OAuth,
     public_url: Url,
     pub options: LeptosOptions,
 }
@@ -49,6 +50,10 @@ pub struct Pages {
 impl Pages {
     pub fn db(&self) -> &Database {
         &self.db
+    }
+
+    pub fn oauth(&self) -> &OAuth {
+        &self.oauth
     }
 
     /// Om webbläsaren når Maya med https, så att cookies får `Secure`.
@@ -59,6 +64,7 @@ impl Pages {
     pub fn provide(&self) {
         provide_context(self.db.clone());
         provide_context(self.auth.clone());
+        provide_context(self.oauth.clone());
         provide_context(self.public_url.clone());
     }
 }
@@ -83,6 +89,7 @@ pub fn router(
     let pages = Pages {
         db: db.clone(),
         auth,
+        oauth: oauth.clone(),
         public_url: public_url.clone(),
         options: leptos_options.clone(),
     };
@@ -103,6 +110,8 @@ pub fn router(
         // Formulären utan JavaScript. Leptos lägger till GET för samma sökvägar.
         .route("/foretag", post(organisation_form::post))
         .route("/foretag/nytt", post(organisation_form::post))
+        // "Avbryt" på sidan "Ge tillgång" (O19). Leptos svarar på GET för samma väg.
+        .route("/oauth/authorize", post(oauth::cancel))
         .leptos_routes_with_context(
             &state,
             generate_route_list(App),

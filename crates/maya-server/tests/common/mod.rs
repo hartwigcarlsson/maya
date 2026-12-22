@@ -422,6 +422,79 @@ impl Browser {
         )
         .await
     }
+
+    /// Bekräftar begäran i `query` med `device` och svarar med adressen till klienten.
+    pub async fn grant(
+        &mut self,
+        device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+        query: &str,
+    ) -> Result<String, CallError> {
+        let started = self
+            .call("/api/oauth/start", serde_json::json!({ "query": query }))
+            .await?;
+        let credential = device.login(started["challenge"].clone()).await;
+        let location = self
+            .call(
+                "/api/oauth/finish",
+                serde_json::json!({ "ceremony": started["ceremony"], "credential": credential }),
+            )
+            .await?;
+        Ok(location.as_str().unwrap().to_owned())
+    }
+}
+
+/// `maya registration-code` mot serverns datakatalog. Svarar med koden.
+pub fn registration_code(server: &Server) -> String {
+    let mut command = maya(server.data_dir.path());
+    command.args(["registration-code", "--public-url", &server.url("")]);
+    let output = command.stdout(Stdio::piped()).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    String::from_utf8(output.stdout)
+        .unwrap()
+        .split("/skapa-konto#")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .next()
+        .unwrap()
+        .to_owned()
+}
+
+/// Ett nytt konto med en passkey, och en webbläsare som är inloggad med det. Det första
+/// kontot använder koden från starten.
+pub async fn account(
+    server: &Server,
+    name: &str,
+    email: &str,
+) -> (
+    Browser,
+    maya_core::auth::soft_authenticator::SoftAuthenticator,
+) {
+    let code = if server.log().contains("/skapa-konto#") && count_sync(server, "user_account") == 0
+    {
+        first_code(server)
+    } else {
+        registration_code(server)
+    };
+    let mut browser = Browser::new(server);
+    let mut device = device(server);
+    browser
+        .create_account(&mut device, &code, name, email)
+        .await
+        .unwrap();
+    assert!(browser.cookie.is_some(), "kontot loggade inte in");
+    (browser, device)
+}
+
+fn count_sync(server: &Server, table: &'static str) -> i64 {
+    let path = server.data_dir.path().to_owned();
+    std::thread::spawn(move || {
+        tokio::runtime::Runtime::new()
+            .unwrap()
+            .block_on(count(&path, table))
+    })
+    .join()
+    .unwrap()
 }
 
 /// En enhet med egna passkeys för serverns offentliga adress.

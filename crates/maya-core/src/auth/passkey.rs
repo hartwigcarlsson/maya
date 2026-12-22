@@ -150,6 +150,26 @@ pub(super) async fn for_login(
     Ok(Some((user, PasskeyId(row.id), passkey)))
 }
 
+/// Användarens passkeys med sina data, för `allowCredentials` i en bekräftelse (krav O18).
+pub(super) async fn for_confirm(
+    db: &sqlx::SqlitePool,
+    user: UserId,
+) -> Result<Vec<(PasskeyId, Passkey)>, AuthError> {
+    let rows = sqlx::query!(
+        "SELECT id, data FROM passkey WHERE user_id = ? ORDER BY id",
+        user.0
+    )
+    .fetch_all(db)
+    .await?;
+    rows.into_iter()
+        .map(|row| {
+            let passkey = serde_json::from_str(&row.data)
+                .map_err(|error| AuthError::Corrupt(format!("passkey {}: {error}", row.id)))?;
+            Ok((PasskeyId(row.id), passkey))
+        })
+        .collect()
+}
+
 /// Sparar den nya räknaren och när passkeyn användes (krav P6).
 pub(super) async fn record_use(
     tx: &mut Transaction<'static, Sqlite>,

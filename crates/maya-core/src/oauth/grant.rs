@@ -3,8 +3,24 @@
 use jiff::Timestamp;
 use sqlx::{Sqlite, SqliteConnection, Transaction};
 
-use super::{AuthorizeRequest, Granted, OAuth, OAuthError, redirect_with};
-use crate::auth::{PasskeyId, UserId, db_time, parse_time};
+use webauthn_rs::prelude::PublicKeyCredential;
+
+use super::{
+    AuthorizeParams, AuthorizeRequest, Granted, OAuth, OAuthError, RequestError, redirect_with,
+};
+use crate::auth::{AuthError, PasskeyId, Session, StartedConfirm, UserId, db_time, parse_time};
+
+/// Varför en bekräftelse inte gav någon kod.
+#[derive(Debug, thiserror::Error)]
+pub enum GrantError {
+    /// Begäran gick inte igenom kontrollen i O6 och O7.
+    #[error("begäran gäller inte")]
+    Request(RequestError),
+    #[error(transparent)]
+    Auth(#[from] AuthError),
+    #[error(transparent)]
+    OAuth(#[from] OAuthError),
+}
 
 /// Ett godkännandes id, `oauth_grant.id`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -159,6 +175,34 @@ pub(crate) async fn end_for_passkey(
 }
 
 impl OAuth {
+    /// Kontrollerar begäran på nytt och börjar bekräftelsen med passkey (krav O10).
+    pub async fn start_grant(
+        &self,
+        session: &Session,
+        params: &AuthorizeParams,
+    ) -> Result<StartedConfirm, GrantError> {
+        let request = self
+            .check_request(params)
+            .await
+            .map_err(GrantError::Request)?;
+        Ok(self.auth.start_confirm(session, request).await?)
+    }
+
+    /// Kontrollerar passkeyn och skapar godkännandet och koden för begäran i tillståndet,
+    /// aldrig för värden från webbläsaren (krav O10, O12 och O18).
+    pub async fn finish_grant(
+        &self,
+        session: &Session,
+        ceremony: &str,
+        credential: &PublicKeyCredential,
+    ) -> Result<Granted, GrantError> {
+        let (passkey, request) = self
+            .auth
+            .finish_confirm(session, ceremony, credential)
+            .await?;
+        Ok(self.grant(session.user.id, passkey, &request).await?)
+    }
+
     /// Skapar ett godkännande efter en bekräftelse med passkey och svarar med adressen med
     /// koden (krav O10 och O12).
     pub async fn grant(

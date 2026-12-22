@@ -16,7 +16,7 @@ use webauthn_rs_proto::{
 };
 
 #[cfg(feature = "ssr")]
-mod server;
+pub(crate) mod server;
 #[cfg(feature = "ssr")]
 pub use server::current_session;
 
@@ -36,15 +36,19 @@ pub enum Problem {
     /// Tillståndet i P2 har gått ut, eller servern har startats om.
     Expired,
     UnknownPasskey,
+    /// Passkeyn hör till en annan användare än den inloggade (krav O18 och W55).
+    NotUsersPasskey,
     PossiblyCopied,
     LastPasskey,
+    /// Begäran från programmet gäller inte längre (krav O10).
+    InvalidRequest,
     /// Servern svarade inte.
     Unreachable,
     /// Övriga fel. Orsaken står i serverns logg.
     Failed,
 }
 
-const PROBLEMS: [(Problem, &str); 13] = [
+const PROBLEMS: [(Problem, &str); 15] = [
     (Problem::CodeMissing, "code_missing"),
     (Problem::CodeInvalid, "code_invalid"),
     (Problem::CodeLocked, "code_locked"),
@@ -54,6 +58,8 @@ const PROBLEMS: [(Problem, &str); 13] = [
     (Problem::EmailTaken, "email_taken"),
     (Problem::Expired, "expired"),
     (Problem::UnknownPasskey, "unknown_passkey"),
+    (Problem::NotUsersPasskey, "not_users_passkey"),
+    (Problem::InvalidRequest, "invalid_request"),
     (Problem::PossiblyCopied, "possibly_copied"),
     (Problem::LastPasskey, "last_passkey"),
     (Problem::Unreachable, "unreachable"),

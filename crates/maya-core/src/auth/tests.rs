@@ -311,3 +311,218 @@ async fn account_events_are_recorded() {
     }
     assert_eq!(setup.count("account_event").await, 7);
 }
+
+// ---------- O10 och O18: bekräftelsen med passkey ----------
+
+/// En begäran som har gått igenom kontrollen, utan databas.
+pub fn authorize_request() -> crate::oauth::AuthorizeRequest {
+    crate::oauth::AuthorizeRequest {
+        client: crate::oauth::Client {
+            id: "V1StGXR8_Z5jdHi6B-myT".to_owned(),
+            name: Some("Claude Code".to_owned()),
+            redirect_uris: vec!["http://localhost:5555/callback".to_owned()],
+            created_at: "2026-12-22T10:00:00Z".parse().unwrap(),
+        },
+        redirect_uri: "http://localhost:5555/callback".to_owned(),
+        state: Some("abc".to_owned()),
+        scope: "read".to_owned(),
+        resource: format!("{ORIGIN}/mcp"),
+        code_challenge: "bwWFMyPfdG9qreDhH2lmftFx_dFeLDalzcT1gb_j68g".to_owned(),
+    }
+}
+
+impl Setup {
+    /// Sessionen för en ny inloggning med `device`.
+    pub async fn session_of(&self, device: &mut SoftAuthenticator) -> Session {
+        let (_, new) = self.login(device, false).await.unwrap();
+        self.auth.session(&new.token).await.unwrap().unwrap()
+    }
+
+    /// Bekräftar `request` med `device` i `session`.
+    pub async fn confirm(
+        &self,
+        session: &Session,
+        device: &mut SoftAuthenticator,
+        request: crate::oauth::AuthorizeRequest,
+    ) -> Result<(PasskeyId, crate::oauth::AuthorizeRequest), AuthError> {
+        let started = self.auth.start_confirm(session, request).await.unwrap();
+        let response = device
+            .login(serde_json::to_value(&started.challenge).unwrap())
+            .await;
+        self.auth
+            .finish_confirm(
+                session,
+                &started.ceremony,
+                &serde_json::from_value(response).unwrap(),
+            )
+            .await
+    }
+}
+
+#[tokio::test]
+async fn confirm_with_own_passkey() {
+    let setup = Setup::new().await;
+    let mut device = setup.device();
+    let anna = setup
+        .create_account(&mut device, "Anna Andersson", "anna@example.se")
+        .await;
+    let mut other_device = setup.device();
+    let second = setup.add_passkey(anna.user.id, &mut other_device).await;
+    let session = setup.session_of(&mut device).await;
+
+    let started = setup
+        .auth
+        .start_confirm(&session, authorize_request())
+        .await
+        .unwrap();
+    let challenge = serde_json::to_value(&started.challenge).unwrap();
+    assert_eq!(
+        challenge["publicKey"]["allowCredentials"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(challenge["publicKey"]["userVerification"], "required");
+    assert!(challenge.get("mediation").is_none_or(Value::is_null));
+
+    setup.advance(minutes(1));
+    let (passkey, request) = setup
+        .confirm(&session, &mut other_device, authorize_request())
+        .await
+        .unwrap();
+    assert_eq!(passkey, second.passkey_id);
+    assert_eq!(request, authorize_request());
+    // Räknaren och senast använd sparas som vid en inloggning (krav P6).
+    let row = sqlx::query("SELECT data, last_used_at FROM passkey WHERE id = ?")
+        .bind(second.passkey_id.0)
+        .fetch_one(setup.auth.database().read())
+        .await
+        .unwrap();
+    let data: Value = serde_json::from_str(&row.get::<String, _>(0)).unwrap();
+    assert!(data["cred"]["counter"].as_u64().unwrap() > 0, "{data}");
+    assert!(row.get::<Option<String>, _>(1).is_some());
+}
+
+#[tokio::test]
+async fn confirm_rejects_another_users_passkey() {
+    let setup = Setup::new().await;
+    let mut annas = setup.device();
+    setup
+        .create_account(&mut annas, "Anna Andersson", "anna@example.se")
+        .await;
+    let mut bos = setup.device();
+    setup
+        .create_account(&mut bos, "Bo Berg", "bo@example.se")
+        .await;
+    let session = setup.session_of(&mut annas).await;
+
+    let started = setup
+        .auth
+        .start_confirm(&session, authorize_request())
+        .await
+        .unwrap();
+    // Bos enhet svarar bara på en passkey i listan, så listan töms, som en webbläsare
+    // som erbjuder alla passkeys.
+    let mut challenge = serde_json::to_value(&started.challenge).unwrap();
+    challenge["publicKey"]["allowCredentials"] = serde_json::json!([]);
+    let response = bos.login(challenge).await;
+    let error = setup
+        .auth
+        .finish_confirm(
+            &session,
+            &started.ceremony,
+            &serde_json::from_value(response).unwrap(),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, AuthError::NotUsersPasskey), "{error}");
+}
+
+#[tokio::test]
+async fn confirm_rejects_a_copied_passkey() {
+    let setup = Setup::new().await;
+    let mut device = setup.device();
+    setup
+        .create_account(&mut device, "Anna Andersson", "anna@example.se")
+        .await;
+    let session = setup.session_of(&mut device).await;
+    device.set_counter(0);
+
+    let error = setup
+        .confirm(&session, &mut device, authorize_request())
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, AuthError::PossiblyCopied), "{error}");
+}
+
+#[tokio::test]
+async fn confirm_is_bound_to_the_session() {
+    let setup = Setup::new().await;
+    let mut device = setup.device();
+    setup
+        .create_account(&mut device, "Anna Andersson", "anna@example.se")
+        .await;
+    let session = setup.session_of(&mut device).await;
+    let other = setup.session_of(&mut device).await;
+
+    let started = setup
+        .auth
+        .start_confirm(&session, authorize_request())
+        .await
+        .unwrap();
+    let response = device
+        .login(serde_json::to_value(&started.challenge).unwrap())
+        .await;
+    let error = setup
+        .auth
+        .finish_confirm(
+            &other,
+            &started.ceremony,
+            &serde_json::from_value(response).unwrap(),
+        )
+        .await
+        .unwrap_err();
+
+    assert!(matches!(error, AuthError::Expired), "{error}");
+}
+
+#[tokio::test]
+async fn confirm_expires_after_five_minutes() {
+    let setup = Setup::new().await;
+    let mut device = setup.device();
+    setup
+        .create_account(&mut device, "Anna Andersson", "anna@example.se")
+        .await;
+    let session = setup.session_of(&mut device).await;
+
+    for (wait, expired) in [
+        (minutes(5), false),
+        (minutes(5) + SignedDuration::from_secs(1), true),
+    ] {
+        let started = setup
+            .auth
+            .start_confirm(&session, authorize_request())
+            .await
+            .unwrap();
+        let response = device
+            .login(serde_json::to_value(&started.challenge).unwrap())
+            .await;
+        setup.advance(wait);
+        let result = setup
+            .auth
+            .finish_confirm(
+                &session,
+                &started.ceremony,
+                &serde_json::from_value(response).unwrap(),
+            )
+            .await;
+        assert_eq!(
+            matches!(result, Err(AuthError::Expired)),
+            expired,
+            "{wait:?}: {result:?}"
+        );
+    }
+}

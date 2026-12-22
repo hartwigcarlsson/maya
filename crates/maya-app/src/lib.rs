@@ -7,6 +7,7 @@
 pub mod time;
 
 pub mod auth;
+pub mod oauth;
 pub mod organisation;
 mod pages;
 
@@ -19,8 +20,8 @@ use leptos_router::{
     path,
 };
 use pages::{
-    AccountPage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage, OrganisationPage,
-    OrganisationsPage, StatusPage,
+    AccountPage, AuthorizePage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage,
+    OrganisationPage, OrganisationsPage, StatusPage,
 };
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
@@ -60,6 +61,11 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/logga-in") view=LoginPage />
                     <Route path=path!("/skapa-konto") view=CreateAccountPage ssr=SsrMode::Async />
                     <Route path=path!("/konto") view=AccountPage ssr=SsrMode::Async />
+                    <Route
+                        path=path!("/oauth/authorize")
+                        view=AuthorizePage
+                        ssr=SsrMode::Async
+                    />
                     <Route path=path!("/foretag") view=OrganisationsPage ssr=SsrMode::Async />
                     <Route
                         path=path!("/foretag/nytt")
@@ -77,13 +83,19 @@ pub fn App() -> impl IntoView {
     }
 }
 
-/// Toppmenyn (krav W19 och W25). På `/logga-in` och `/skapa-konto`, och utan session, bara ordmärket.
+/// Toppmenyn (krav W19, W25 och W42). På `/logga-in`, `/skapa-konto` och `/oauth/authorize`,
+/// och utan session, bara ordmärket.
 #[component]
 fn TopMenu() -> impl IntoView {
     let user = Resource::new(|| (), |()| auth::current_user());
     let location = use_location();
     let path = move || location.pathname.get();
-    let open_page = move || matches!(path().as_str(), "/logga-in" | "/skapa-konto");
+    let open_page = move || {
+        matches!(
+            path().as_str(),
+            "/logga-in" | "/skapa-konto" | "/oauth/authorize"
+        )
+    };
     let current = move |page: &'static str| move || (path() == page).then_some("page");
     // "Företag" är aktiv på /foretag och alla sidor under den (krav W25).
     let in_section = move |section: &'static str| {

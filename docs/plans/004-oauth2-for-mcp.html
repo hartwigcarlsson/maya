@@ -292,7 +292,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-22 09:21",
+  "updated": "2026-12-22 09:37",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -328,7 +328,15 @@
     "3.5": "done",
     "3.6": "done",
     "3.7": "done",
-    "3.8": "done"
+    "3.8": "done",
+    "4.1": "done",
+    "4.2": "done",
+    "4.3": "done",
+    "4.4": "done",
+    "4.5": "done",
+    "4.6": "done",
+    "4.7": "done",
+    "4.8": "done"
   },
   "proofs": {
     "P6.1": {
@@ -959,6 +967,162 @@
         "at": "2026-12-22 09:19",
         "out": "$ cargo test -p maya-server --test http startup_log_shows_mcp_address\nrunning 1 test\ntest startup_log_shows_mcp_address ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.04s"
       }
+    },
+    "P4.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test authorize_needs_login ... FAILED\nthread 'authorize_needs_login' (1336804) panicked at crates/maya-server/tests/oauth.rs:648:5:\nassertion `left == right` failed\n  left: 404\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth authorize_needs_login\nrunning 1 test\ntest authorize_needs_login ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.07s"
+      }
+    },
+    "P4.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test authorize_error_page ... FAILED\nthread 'authorize_error_page' (1336802) panicked at crates/maya-server/tests/oauth.rs:682:9:\nassertion `left == right` failed: []\n  left: 404\n right: 400"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth authorize_error_page\nrunning 1 test\ntest authorize_error_page ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s"
+      }
+    },
+    "P4.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test authorize_errors_go_to_the_client ... FAILED\nthread 'authorize_errors_go_to_the_client' (1336803) panicked at crates/maya-server/tests/oauth.rs:727:9:\nassertion `left == right` failed: [(\"response_type\", Some(\"token\"))]\n  left: 404\n right: 303"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth authorize_errors_go_to_the_client\nrunning 1 test\ntest authorize_errors_go_to_the_client ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.08s"
+      }
+    },
+    "P4.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test authorize_defaults ... FAILED\nthread 'authorize_defaults' (1336801) panicked at crates/maya-server/tests/oauth.rs:758:9:\nassertion `left == right` failed\n  left: 404\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth authorize_defaults\nrunning 1 test\ntest authorize_defaults ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s"
+      }
+    },
+    "P4.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test grant_with_passkey ... FAILED\nthread 'grant_with_passkey' (1336812) panicked at crates/maya-server/tests/oauth.rs:808:10:\ncalled `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003csidan Sidan finns inte, 404>\" }\n\n---- authorize_error_page stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth grant_with_passkey\nrunning 1 test\ntest grant_with_passkey ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.08s"
+      }
+    },
+    "P4.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test grant_state_is_bound_to_the_session ... FAILED\nthread 'grant_state_is_bound_to_the_session' (1336811) panicked at crates/maya-server/tests/oauth.rs:859:9:\nassertion `left == right` failed: [(\"client_id\", Some(\"V1StGXR8_Z5jdHi6B-myT\"))]\n\n$ cargo test -p maya-core auth::tests::confirm (innan Auth hade bekräftelsen)\n      1 error: could not compile `maya-core` (lib test) due to 10 previous errors\n      4 error[E0599]: no method named `finish_confirm` found for struct `auth::Auth` in the current scope\n      5 error[E0599]: no method named `start_confirm` found for struct `auth::Auth` in the current scope\n      1 error[E0599]: no variant, associated function, or constant named `NotUsersPasskey` found for enum `auth::AuthError` in the current scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth grant_state_is_bound_to_the_session\nrunning 1 test\ntest grant_state_is_bound_to_the_session ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.11s\n$ cargo test -p maya-core auth::tests::confirm\nrunning 5 tests\ntest auth::tests::confirm_rejects_another_users_passkey ... ok\ntest auth::tests::confirm_rejects_a_copied_passkey ... ok\ntest auth::tests::confirm_is_bound_to_the_session ... ok\ntest auth::tests::confirm_with_own_passkey ... ok\ntest auth::tests::confirm_expires_after_five_minutes ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 107 filtered out; finished in 0.08s"
+      }
+    },
+    "P4.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test other_users_passkey_is_rejected ... FAILED\nthread 'other_users_passkey_is_rejected' (1336821) panicked at crates/maya-server/tests/oauth.rs:902:10:\ncalled `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003csidan Sidan finns inte, 404>\" }"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth other_users_passkey_is_rejected\nrunning 1 test\ntest other_users_passkey_is_rejected ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.18s"
+      }
+    },
+    "P4.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test grant_without_session ... FAILED\nthread 'grant_without_session' (1336813) panicked at crates/maya-server/tests/oauth.rs:931:9:\n/api/oauth/start: []\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth grant_without_session\nrunning 1 test\ntest grant_without_session ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s"
+      }
+    },
+    "P4.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test cancel ... FAILED\nthread 'cancel' (1336805) panicked at crates/maya-server/tests/oauth.rs:961:5:\nassertion `left == right` failed\n  left: 404\n right: 303"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth cancel\nrunning 1 test\ntest cancel ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.09s"
+      }
+    },
+    "P4.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test code_for_tokens ... FAILED\nthread 'code_for_tokens' (1336806) panicked at crates/maya-server/tests/oauth.rs:1013:61:\ncalled `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003csidan Sidan finns inte, 404>\" }\n\n---- rmcp_oauth_client stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth code_for_tokens\nrunning 1 test\ntest code_for_tokens ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.12s"
+      }
+    },
+    "P4.11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test code_reuse ... FAILED\nthread 'code_reuse' (1336807) panicked at crates/maya-server/tests/oauth.rs:1064:64:\ncalled `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003csidan Sidan finns inte, 404>\" }\n\n---- authorize_defaults stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth code_reuse\nrunning 1 test\ntest code_reuse ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.14s"
+      }
+    },
+    "P4.12": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test rmcp_oauth_client ... FAILED\nthread 'rmcp_oauth_client' (1337473) panicked at crates/maya-server/tests/oauth.rs:1217:5:\nassertion `left == right` failed\n  left: 404\n right: 200"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth rmcp_oauth_client\nrunning 1 test\ntest rmcp_oauth_client ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.14s"
+      }
+    },
+    "P4.13": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 09:29",
+        "out": "test grants_are_logged ... FAILED\nthread 'grants_are_logged' (1336816) panicked at crates/maya-server/tests/oauth.rs:1116:65:\ncalled `Result::unwrap()` on an `Err` value: CallError { status: 404, problem: \"\u003csidan Sidan finns inte, 404>\" }\n\n---- authorize_errors_go_to_the_client stdout ----"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:37",
+        "out": "$ cargo test -p maya-server --test oauth grants_are_logged\nrunning 1 test\ntest grants_are_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.14s"
+      }
     }
   },
   "log": [
@@ -1093,6 +1257,60 @@
       "stage": 3,
       "kind": "Commit",
       "text": "Etapp 3: de öppna endpoints och /mcp med token."
+    },
+    {
+      "at": "2026-12-22 09:29",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "P4.9 före: POST /oauth/authorize gav 404, inte 405 som planen väntade. Routerns fallback svarar på alla metoder för en okänd väg."
+    },
+    {
+      "at": "2026-12-22 09:29",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "maya-core får url som direkt beroende (crates/maya-core/Cargo.toml), för AuthorizeParams::from_query. Paketet fanns redan i låsfilen."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "P4.10: planen sa invalid_grant för en annan resource, men P2.6 och RFC 8707 säger invalid_target, och det är vad koden ger. Villkoret i P4.10 är rättat."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "P4.6: att ingen ceremoni startar syns inte utifrån. Testet ser att början svarar invalid_request och att inget godkännande skapas. I koden kontrolleras begäran innan Auth::start_confirm anropas. Testet ser också att slutet bortser från en annan begärans query och state som webbläsaren skickar med: koden gäller begäran ur tillståndet."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "En tredje server function, /api/oauth/request, kontrollerar begäran för sidan. Sidan hämtar sina uppgifter med den, som /konto gör med account. Den kräver session som de andra under /api/oauth/."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "Ett fel enligt O7 skickas till klienten med 303, som \"Avbryt\" i O19. Specen säger bara omdirigering."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "Specen har inga texter för tre fall, som därför följer mönstret i W16: övriga fel från passkey-dialogen (\"Det gick inte att ge tillgång med passkeyn. Försök igen eller använd en annan passkey.\"), en begäran som inte går igenom kontrollen på nytt (\"Begäran från programmet gäller inte längre. Starta anslutningen på nytt från programmet.\") och en sida som inte går att hämta."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Bekräftelsen: Auth::start_confirm och finish_confirm med ceremonin bunden till sessionens hash och begäran, och OAuth::start_grant och finish_grant. AuthorizeParams::from_query läser query och formulär på samma sätt, och en parameter två gånger ger felsidan. \"Avbryt\" är POST /oauth/authorize i maya-server, som renderar felsidan med 400 för en okänd klient. Grinden släpper igenom just den utan session. T8 fanns redan från etapp 2 och prövas av P4.13. Webbläsartesterna: 30 av 30 går igenom efter cargo leptos build."
+    },
+    {
+      "at": "2026-12-22 09:37",
+      "stage": 4,
+      "kind": "Commit",
+      "text": "Etapp 4: godkännandet över HTTP."
     }
   ]
 }
@@ -1327,7 +1545,7 @@ const STAGES = [
       { id: 'P4.7', reqs: ['O18', 'W55'], title: 'En annan användares passkey avvisas', cmd: 'cargo test -p maya-server --test oauth other_users_passkey_is_rejected', before: RED, after: 'Testet tömmer `allowCredentials` i utmaningen innan Bos authenticator i mjukvara får den, eftersom den annars bara svarar med en passkey i listan. Bos passkey på Annas ceremoni ger felet för en annan användares passkey, och `oauth_grant` har inga rader. En passkey med lägre räknare ger `possibly_copied`.' },
       { id: 'P4.8', reqs: ['O10'], title: 'Utan session ger server functions 401', cmd: 'cargo test -p maya-server --test oauth grant_without_session', before: RED + ' Testet kräver också att de finns i `server_fn_paths()`, eftersom grinden redan ger 401 för det som inte finns.', after: 'Båda finns i `server_fn_paths()` och ger `401` utan session.' },
       { id: 'P4.9', reqs: ['O19', 'O11'], title: '"Avbryt"', cmd: 'cargo test -p maya-server --test oauth cancel', before: RED + ' `POST /oauth/authorize` ger 405.', after: 'Med session och egen `Origin` `303` till klientens adress med `error=access_denied`, `state` och `iss`. Med en främmande `Origin` `403`. Med ett okänt client id `400` och felsidan. Utan session `303` till `/logga-in?next=/oauth/authorize?…` med formulärets värden, och den adressen ger samma sida efter inloggningen.' },
-      { id: 'P4.10', reqs: ['O13', 'O15'], title: 'Kod mot tokens över HTTP', cmd: 'cargo test -p maya-server --test oauth code_for_tokens', before: RED, after: 'Fel `code_verifier`, ett annat client id och en annan `resource` ger `400` med `invalid_grant`. En annan `redirect_uri` påverkar inte. Rätt värden ger `200` med fälten och headrarna i O15.' },
+      { id: 'P4.10', reqs: ['O13', 'O15'], title: 'Kod mot tokens över HTTP', cmd: 'cargo test -p maya-server --test oauth code_for_tokens', before: RED, after: 'Fel `code_verifier` och ett annat client id ger `400` med `invalid_grant`, och en annan `resource` `400` med `invalid_target`, som i P2.6. En annan `redirect_uri` påverkar inte. Rätt värden ger `200` med fälten och headrarna i O15.' },
       { id: 'P4.11', reqs: ['O14', 'O12'], title: 'En kod två gånger över HTTP', cmd: 'cargo test -p maya-server --test oauth code_reuse', before: RED, after: 'Andra gången `invalid_grant`. Därefter ger refresh token från första gången `invalid_grant` och access token `401` på `/mcp`. En kod som gavs innan servern startades om ger `invalid_grant`, och inget godkännande upphör.' },
       { id: 'P4.12', reqs: ['Q3', 'R5'], title: 'Hela vägen med rmcp:s OAuth-klient', cmd: 'cargo test -p maya-server --test oauth rmcp_oauth_client', before: RED, after: 'Klienten får `401`, hittar metadata, registrerar sig och ger adressen till `/oauth/authorize`. Testet godkänner med session och passkey, och `handle_callback_url` godtar adressen med `iss`. `list_organisations` ger användarens företag. Efter en refresh fungerar den nya token, och den gamla access token gäller till den går ut.' },
       { id: 'P4.13', reqs: ['T8'], title: 'Loggen för godkännanden', cmd: 'cargo test -p maya-server --test oauth grants_are_logged', before: RED, after: 'Ett nytt godkännande loggas med användarens id, godkännandets id och klientens id. Upphörda godkännanden loggas med orsaken för `replaced`, `code_reuse`, `refresh_reuse` och `client_logout`. `expired` loggas av P3.15, och `revoked` och `passkey_removed` av P5.7 och P5.10. Loggen innehåller ingen av testets koder, tokens, `code_verifier` eller `code_challenge`.' },

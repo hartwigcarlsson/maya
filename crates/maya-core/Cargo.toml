@@ -16,6 +16,7 @@ sqlx.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+url.workspace = true
 uuid.workspace = true
 webauthn-rs.workspace = true
 webauthn-rs-proto.workspace = true

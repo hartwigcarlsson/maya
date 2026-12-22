@@ -3,16 +3,25 @@
 
 use axum::{
     Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, State, rejection::FormRejection},
-    http::{HeaderValue, StatusCode, header},
+    body::{Body, Bytes},
+    extract::{DefaultBodyLimit, Request, State, rejection::FormRejection},
+    http::{HeaderValue, Method, StatusCode, Uri, header, request::Parts},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use maya_core::oauth::{ClientRegistration, OAuth, RegisterError, SCOPE_READ, TokenError, Tokens};
+use maya_core::{
+    auth::Session,
+    oauth::{
+        AuthorizeParams, ClientRegistration, OAuth, RegisterError, RequestError, SCOPE_READ,
+        TokenError, Tokens,
+    },
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tracing::error;
+use url::form_urlencoded;
+
+use crate::http::Pages;
 
 /// Största registrering som tas emot (krav C7).
 const REGISTRATION_LIMIT: usize = 16 * 1024;
@@ -228,4 +237,47 @@ fn no_store(status: StatusCode, body: Value) -> Response {
 
 fn client_error(status: StatusCode, error: &'static str) -> Response {
     (status, Json(json!({ "error": error }))).into_response()
+}
+
+/// "Avbryt" på sidan "Ge tillgång": ett vanligt formulär som fungerar utan JavaScript (krav
+/// O19). Grinden har kontrollerat `Origin` och släpper igenom anropet även utan session.
+pub async fn cancel(State(pages): State<Pages>, parts: Parts, body: Bytes) -> Response {
+    let params = AuthorizeParams::from_query(&String::from_utf8_lossy(&body));
+    let path = format!("/oauth/authorize?{}", params.to_query());
+    if parts.extensions.get::<Session>().is_none() {
+        let next: String = form_urlencoded::byte_serialize(path.as_bytes()).collect();
+        return see_other(&format!("/logga-in?next={next}"));
+    }
+    match pages.oauth().check_request(&params).await {
+        Ok(request) => see_other(&pages.oauth().denied(&request)),
+        Err(RequestError::Redirect(location)) => see_other(&location),
+        // Felsidan med 400, som för samma begäran med GET (O6).
+        Err(RequestError::Page) => render_get(pages, parts, &path).await,
+    }
+}
+
+fn see_other(location: &str) -> Response {
+    Response::builder()
+        .status(StatusCode::SEE_OTHER)
+        .header(header::LOCATION, location)
+        .body(Body::empty())
+        .expect("svaret är giltigt")
+}
+
+/// Renderar sidan för `GET path` med anropets cookie och session.
+async fn render_get(pages: Pages, mut parts: Parts, path: &str) -> Response {
+    parts.method = Method::GET;
+    parts.uri = path
+        .parse::<Uri>()
+        .unwrap_or_else(|_| Uri::from_static("/oauth/authorize"));
+    parts.headers.remove(header::CONTENT_TYPE);
+    parts.headers.remove(header::CONTENT_LENGTH);
+    let options = pages.options.clone();
+    let handler = leptos_axum::render_app_async_with_context(
+        move || pages.provide(),
+        move || maya_app::shell(options.clone()),
+    );
+    handler(Request::from_parts(parts, Body::empty()))
+        .await
+        .into_response()
 }

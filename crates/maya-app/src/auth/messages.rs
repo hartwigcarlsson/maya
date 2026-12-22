@@ -39,6 +39,8 @@ pub enum Place {
     CreateAccount,
     /// "Lägg till passkey" på `/konto`.
     Account,
+    /// "Ge tillgång med passkey" på `/oauth/authorize`.
+    Grant,
 }
 
 /// Ett meddelande i kortet, `.m-notice` eller `.m-notice--danger`.
@@ -77,6 +79,13 @@ const NOT_CREATED: &str = "Det gick inte att skapa en passkey på den här enhet
 const NOT_LOGGED_IN: &str =
     "Det gick inte att logga in med passkeyn. Försök igen eller använd en annan passkey.";
 
+/// Specen har ingen text för övriga fel när tillgången bekräftas, så den här följer W16.
+const NOT_GRANTED: &str =
+    "Det gick inte att ge tillgång med passkeyn. Försök igen eller använd en annan passkey.";
+/// Begäran gick inte igenom kontrollen en andra gång (krav O10). Specen har ingen text för det.
+const REQUEST_INVALID: &str =
+    "Begäran från programmet gäller inte längre. Starta anslutningen på nytt från programmet.";
+
 /// Meddelandet när passkey-dialogen inte gav någon passkey.
 pub fn dialog_notice(place: Place, error: &DialogError) -> Notice {
     match (place, error) {
@@ -88,10 +97,14 @@ pub fn dialog_notice(place: Place, error: &DialogError) -> Notice {
             "Registreringen avbröts. Inget konto har skapats och koden gäller fortfarande.",
         ),
         (Place::Account, DialogError::Cancelled) => Notice::neutral("Ingen passkey lades till."),
+        (Place::Grant, DialogError::Cancelled) => {
+            Notice::neutral("Ingen tillgång gavs. Inget har ändrats – försök igen när du vill.")
+        }
         (_, DialogError::AlreadyRegistered) => Notice::neutral(
             "Den här enheten har redan en passkey för kontot. Välj en annan enhet eller en säkerhetsnyckel.",
         ),
         (Place::Login, DialogError::Other(_)) => Notice::danger(NOT_LOGGED_IN),
+        (Place::Grant, DialogError::Other(_)) => Notice::danger(NOT_GRANTED),
         (_, DialogError::Other(_)) => Notice::danger(NOT_CREATED),
     }
 }
@@ -107,10 +120,12 @@ pub fn problem_notice(place: Place, problem: Problem) -> Notice {
         Problem::PossiblyCopied => Notice::danger(
             "Inloggningen stoppades eftersom passkeyn kan vara kopierad. Logga in med en annan passkey, eller be den som kör Maya om en engångskod.",
         ),
+        Problem::InvalidRequest => Notice::danger(REQUEST_INVALID),
         // Fälten har egna fel. Kommer ett ändå hit visas texten i kortet.
         _ => match field_error(problem) {
             Some((_, text)) => Notice::danger(text),
             None if place == Place::Login => Notice::danger(NOT_LOGGED_IN),
+            None if place == Place::Grant => Notice::danger(NOT_GRANTED),
             None => Notice::danger(NOT_CREATED),
         },
     }
