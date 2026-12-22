@@ -286,16 +286,17 @@ pub async fn start_passkey() -> Result<RegistrationStart, ServerFnError> {
 
 pub async fn remove_passkey(id: i64) -> Result<String, ServerFnError> {
     let session = session_or_unauthorized()?;
-    let name = auth()
+    let removed = auth()
         .remove_passkey(&session, PasskeyId(id))
         .await
         .map_err(problem)?;
     info!(
         user_id = session.user.id.0,
         passkey_id = id,
+        disconnected = removed.disconnected,
         "borttagen passkey"
     );
-    Ok(name)
+    Ok(removed.name)
 }
 
 pub async fn logout() -> Result<(), ServerFnError> {

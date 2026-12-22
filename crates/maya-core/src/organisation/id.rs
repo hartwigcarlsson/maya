@@ -1,4 +1,5 @@
-//! Företagets id: ett NanoID med 21 tecken ur `A-Za-z0-9_-` (krav F1).
+//! Företagets id: ett NanoID med 21 tecken ur `A-Za-z0-9_-` (krav F1). Samma generator ger
+//! client id för OAuth (krav C5).
 
 use std::fmt;
 
@@ -51,6 +52,11 @@ impl Ids {
         Self::Given(Arc::new(Mutex::new(
             ids.iter().map(|id| (*id).to_owned()).collect(),
         )))
+    }
+
+    /// Nästa id som text, för andra id av samma slag, som client id.
+    pub(crate) fn next_nanoid(&self) -> String {
+        self.next().0
     }
 
     pub(crate) fn next(&self) -> OrganisationId {

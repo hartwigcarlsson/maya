@@ -83,7 +83,7 @@ async fn system_status_tool_matches_the_database() {
         .unwrap();
     let expected = json!({
         "version": env!("CARGO_PKG_VERSION"),
-        "schema_version": 3,
+        "schema_version": 4,
         "instance_id": row.get::<String, _>(0),
         "created_at": row.get::<String, _>(1),
     });

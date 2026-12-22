@@ -292,7 +292,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-22 08:53",
+  "updated": "2026-12-22 09:07",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -307,7 +307,20 @@
     "1.11": "done",
     "1.12": "done",
     "1.13": "done",
-    "1.14": "done"
+    "1.14": "done",
+    "2.1": "done",
+    "2.2": "done",
+    "2.3": "done",
+    "2.4": "done",
+    "2.5": "done",
+    "2.6": "done",
+    "2.7": "done",
+    "2.8": "done",
+    "2.9": "done",
+    "2.10": "done",
+    "2.11": "done",
+    "2.12": "done",
+    "2.13": "done"
   },
   "proofs": {
     "P6.1": {
@@ -542,6 +555,210 @@
         "at": "2026-12-22 08:48",
         "out": "Inte provat innan etapp 1."
       }
+    },
+    "P2.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:56",
+        "out": "$ cargo test -p maya-core db::tests\ntest db::tests::creates_database_in_empty_dir ... FAILED\ntest db::tests::schema_has_only_strict_tables ... FAILED\n  left: 3\n right: 4\n  left: [\"account_event\", \"instance\", \"organisation\", \"organisation_user\", \"passkey\", \"registration_code\", \"session\", \"user_account\"]\n right: [\"account_event\", \"instance\", \"oauth_client\", \"oauth_grant\", \"oauth_token\", \"organisation\", \"organisation_user\", \"passkey\", \"registration_code\", \"session\", \"user_account\"]\ntest result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.05s\n$ cargo test -p maya-core status\ntest status::tests::system_status_matches_the_database ... FAILED\nassertion `left == right` failed\n  left: 3\n right: 4\n$ cargo test -p maya-server --test http -- healthz_reports_ok front_page_is_rendered_on_the_server\ntest healthz_reports_ok ... FAILED\ntest front_page_is_rendered_on_the_server ... FAILED\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.04s\n$ cargo test -p maya-server --test mcp system_status_tool_matches_the_database\ntest system_status_tool_matches_the_database ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.04s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:05",
+        "out": "$ cargo test -p maya-core db::tests\ntest db::tests::unwritable_data_dir_is_reported ... ok\ntest db::tests::creates_database_in_empty_dir ... ok\ntest db::tests::write_pool_is_the_only_one_that_can_write ... ok\ntest db::tests::schema_keeps_exactly_one_instance ... ok\ntest db::tests::schema_has_only_strict_tables ... ok\ntest db::tests::write_pool_takes_the_lock_immediately ... ok\ntest db::tests::changed_migration_is_rejected ... ok\ntest db::tests::reopen_keeps_instance_id ... ok\ntest db::tests::connections_have_required_pragmas ... ok\ntest db::tests::write_pool_queues_concurrent_writes ... ok\ntest db::tests::start_runs_new_org_migrations ... ok\ntest result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.08s\n$ cargo test -p maya-core status\ntest status::tests::system_status_matches_the_database ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.01s\n$ cargo test -p maya-server --test http -- healthz_reports_ok front_page_is_rendered_on_the_server\ntest healthz_reports_ok ... ok\ntest front_page_is_rendered_on_the_server ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.03s\n$ cargo test -p maya-server --test mcp system_status_tool_matches_the_database\ntest system_status_tool_matches_the_database ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.05s"
+      }
+    },
+    "P2.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:05",
+        "out": "$ cargo test -p maya-core oauth::client::tests\ntest oauth::client::tests::limit_forgets_old_registrations ... ok\ntest oauth::client::tests::rejects_other_addresses ... ok\ntest oauth::client::tests::accepts_https_and_loopback ... ok\ntest oauth::client::tests::name_is_cleaned ... ok\ntest oauth::client::tests::limit_thirty_an_hour ... ok\ntest oauth::client::tests::every_client_is_public ... ok\ntest oauth::client::tests::limit_applies_to_register ... ok\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 99 filtered out; finished in 0.01s\n\nI kärnan har ClientRegistration bara client_name och redirect_uris, så client_secret och token_endpoint_auth_method kan inte nå databasen, och oauth_client har kolumnerna id, name, redirect_uris och created_at (every_client_is_public). Att svaret över HTTP har none och ingen client_secret prövas i P3.2."
+      }
+    },
+    "P2.16": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:05",
+        "out": "$ cargo test -p maya-core oauth::tests::request\ntest oauth::tests::request_errors_for_the_page ... ok\ntest oauth::tests::request_with_https_only_exact ... ok\ntest oauth::tests::request_with_loopback_any_port ... ok\ntest oauth::tests::request_defaults_and_case ... ok\ntest oauth::tests::request_errors_go_to_the_client ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.02s"
+      }
+    },
+    "P2.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::client::tests::name\ntest oauth::client::tests::name_is_cleaned ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.00s"
+      }
+    },
+    "P2.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::client::tests::limit\ntest oauth::client::tests::limit_forgets_old_registrations ... ok\ntest oauth::client::tests::limit_thirty_an_hour ... ok\ntest oauth::client::tests::limit_applies_to_register ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.01s"
+      }
+    },
+    "P2.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::code\ntest oauth::tests::code_expires_after_five_minutes ... ok\ntest oauth::tests::code_with_pkce ... ok\ntest oauth::tests::code_reuse_ends_the_grant ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.03s\ncode_with_pkce: fel code_verifier, en annan klient och en annan resource ger invalid_grant, invalid_grant och invalid_target; ett okänt client id invalid_client. Koden har 43 tecken. code_expires_after_five_minutes: 5 min 1 s ger invalid_grant. Att plain och en saknad metod ger invalid_request prövas på begäran i request_errors_go_to_the_client (P2.16), eftersom en sådan begäran aldrig får någon kod."
+      }
+    },
+    "P2.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::code_reuse\ntest oauth::tests::code_reuse_ends_the_grant ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::refresh\ntest oauth::tests::refresh_scope_and_client ... ok\ntest oauth::tests::refresh_token_lives_thirty_days ... ok\ntest oauth::tests::refresh_rotates_and_detects_reuse ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::only_hashes\ntest oauth::tests::only_hashes_are_stored ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::lookup\ntest oauth::tests::lookup_rejects_ended_grant_and_other_resource ... ok\ntest oauth::tests::lookup_access_token ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s"
+      }
+    },
+    "P2.11": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::replaced\ntest oauth::tests::replaced_by_a_new_grant ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.04s"
+      }
+    },
+    "P2.12": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::purge\ntest oauth::tests::purge_expires_grants_without_refresh_token ... ok\ntest oauth::tests::purge_tokens_sessions_and_grants ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.05s"
+      }
+    },
+    "P2.13": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core auth::passkey::tests::remove_passkey_ends\ntest auth::passkey::tests::remove_passkey_ends_its_grants ... ok\ntest auth::passkey::tests::remove_passkey_ends_its_sessions_except_the_current_one ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.07s"
+      }
+    },
+    "P2.17": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::disconnect\ntest oauth::tests::disconnect_by_the_user ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.14": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::revoke\ntest oauth::tests::revoke_refresh_and_access_tokens ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.15": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:06",
+        "out": "$ cargo test -p maya-core oauth::tests::last_used\ntest oauth::tests::last_used_at_most_once_a_minute ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 0.03s"
+      }
+    },
+    "P2.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-22 08:58",
+        "out": "$ cargo test -p maya-core oauth   (och auth::passkey::tests::remove_passkey_ends_its_grants)\n      6 error[E0433]: cannot find type `RequestError` in this scope\n      6 error[E0425]: cannot find function `client_name` in this scope\n      4 error[E0603]: module `tests` is private\n      4 error[E0425]: cannot find type `Client` in this scope\n      3 error[E0425]: cannot find type `GrantId` in this scope\n      3 error[E0425]: cannot find function `check_redirect_uris` in this scope\n      3 error[E0422]: cannot find struct, variant or union type `ClientRegistration` in this scope\n      2 error[E0603]: function `sha256` is private\n      2 error[E0433]: cannot find type `RegistrationLimit` in this scope\n      2 error[E0433]: cannot find type `RegisterError` in this scope\n      2 error[E0433]: cannot find type `OAuth` in this scope\n      2 error[E0433]: cannot find type `OAuthError` in this scope\n\n$ grep -rniE \"^[^/-]*(or replace|replace into)\" crates/maya-core/src crates/maya-core/migrations\ngrep: felkod 1 (1 = inga träffar)"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-22 09:05",
+        "out": "$ cargo test -p maya-core oauth::tests::permanent\ntest oauth::tests::permanent_foreign_keys_and_indexes ... ok\ntest oauth::tests::permanent_clients_and_grants ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.04s\n$ grep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/migrations\ngrep: felkod 1 (1 = inga träffar)"
+      }
     }
   },
   "log": [
@@ -604,6 +821,30 @@
       "stage": 1,
       "kind": "Commit",
       "text": "Etapp 1: det oprövade först."
+    },
+    {
+      "at": "2026-12-22 09:07",
+      "stage": 2,
+      "kind": "Avvikelse",
+      "text": "Etapp 1 lade url som beroende i maya-app (crates/maya-app/Cargo.toml), för next_from_query. url fanns redan i Cargo.lock, så inga nya paket. Filen står inte i planens fillista."
+    },
+    {
+      "at": "2026-12-22 09:07",
+      "stage": 2,
+      "kind": "Avvikelse",
+      "text": "D17: INSERT OR REPLACE går inte att stoppa med triggers, eftersom SQLite inte kör DELETE-triggers vid REPLACE utan recursive_triggers. Regeln hålls i koden och prövas med grep i P2.2, som specen säger, inte i databasen."
+    },
+    {
+      "at": "2026-12-22 09:07",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Kärnan finns i crates/maya-core/src/oauth: OAuth med register, check_request, grant, exchange_code, refresh, revoke, access, grants, disconnect och purge. purge rensar också sessionerna, så att start och varje timme kör samma funktion. Auth::remove_passkey svarar med namnet och antalet frånkopplade AI-klienter; /api/remove_passkey svarar än så länge med bara namnet. auth::tests är synlig i craten, så att oauth-testerna använder samma Setup."
+    },
+    {
+      "at": "2026-12-22 09:07",
+      "stage": 2,
+      "kind": "Commit",
+      "text": "Etapp 2: kärnan för klienter, godkännanden och tokens."
     }
   ]
 }

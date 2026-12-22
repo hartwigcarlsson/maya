@@ -1,0 +1,26 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT g.id FROM oauth_grant g\n             WHERE g.ended_at IS NULL AND g.created_at <= ?\n               AND NOT EXISTS (SELECT 1 FROM oauth_token t\n                               WHERE t.grant_id = g.id AND t.kind = 'refresh'\n                                 AND t.used_at IS NULL AND t.expires_at > ?)",
+  "describe": {
+    "columns": [
+      {
+        "name": "id",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 2
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "8f6c09cc27eb39148a163e9081e98d64ee69c9097a83fa0fc592500d44d56bba"
+}

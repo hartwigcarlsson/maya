@@ -14,6 +14,13 @@ use super::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct PasskeyId(pub i64);
 
+/// En borttagen passkey: namnet och hur många AI-klienter som kopplades från (krav W49).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RemovedPasskey {
+    pub name: String,
+    pub disconnected: u64,
+}
+
 /// En passkey som sidan Konto visar den.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PasskeyInfo {
@@ -190,7 +197,7 @@ impl Auth {
         &self,
         current: &Session,
         passkey: PasskeyId,
-    ) -> Result<String, AuthError> {
+    ) -> Result<RemovedPasskey, AuthError> {
         let user = current.user.id;
         let now = self.clock.now_seconds();
         let mut tx = self.db.begin_write().await?;
@@ -219,11 +226,18 @@ impl Auth {
         sqlx::query!("DELETE FROM passkey WHERE id = ?", passkey.0)
             .execute(&mut *tx)
             .await?;
+        // AI-klienter som fick tillgång med passkeyn kopplas från (krav T7).
+        let disconnected = crate::oauth::end_grants_for_passkey(&mut tx, passkey, now)
+            .await
+            .map_err(|error| match error {
+                crate::oauth::OAuthError::Database(error) => AuthError::Database(error),
+                other => AuthError::Corrupt(other.to_string()),
+            })?;
         let mut removed = Event::new("passkey_removed", user, Actor::User(user));
         removed.passkey = Some((passkey, name.clone()));
         event(&mut tx, now, removed).await?;
         tx.commit().await?;
-        Ok(name)
+        Ok(RemovedPasskey { name, disconnected })
     }
 }
 
@@ -382,19 +396,69 @@ mod tests {
         let session = setup.auth.session(&current.token).await.unwrap().unwrap();
         assert_eq!(session.passkey_id, Some(added.passkey_id));
 
-        let name = setup
+        let removed = setup
             .auth
             .remove_passkey(&session, added.passkey_id)
             .await
             .unwrap();
 
-        assert_eq!(name, "Firefox på Linux 2");
+        assert_eq!(removed.name, "Firefox på Linux 2");
         let alive = async |token: &str| setup.auth.session(token).await.unwrap();
         let current = alive(&current.token).await.expect("den aktuella sessionen");
         assert_eq!(current.passkey_id, None);
         assert!(alive(&other_with_second.token).await.is_none());
         assert!(alive(&with_first.token).await.is_some());
         assert_eq!(setup.count("passkey").await, 1);
+    }
+
+    #[tokio::test]
+    async fn remove_passkey_ends_its_grants() {
+        use crate::oauth::tests::Fixture;
+
+        let f = Fixture::new().await;
+        let (anna, mut first) = f.user("Anna Andersson", "anna@example.se").await;
+        let mut second = f.setup.device();
+        let added = f.setup.add_passkey(anna.user.id, &mut second).await;
+        let client = f.client(&["http://localhost:5555/callback"]).await;
+        let other = f.client(&["http://localhost:5555/callback"]).await;
+        let third = f.client(&["http://localhost:5555/callback"]).await;
+        // Två godkännanden med den andra passkeyn och ett med den första.
+        let with_second = crate::auth::Registered {
+            passkey_id: added.passkey_id,
+            ..anna.clone()
+        };
+        let (a, a_tokens) = f.tokens(&with_second, &client).await;
+        let (b, _) = f.tokens(&with_second, &other).await;
+        let (kept, kept_tokens) = f.tokens(&anna, &third).await;
+        let (_, session) = f.setup.login(&mut first, false).await.unwrap();
+        let session = f.setup.auth.session(&session.token).await.unwrap().unwrap();
+
+        let removed = f
+            .setup
+            .auth
+            .remove_passkey(&session, added.passkey_id)
+            .await
+            .unwrap();
+
+        assert_eq!(removed.name, "Firefox på Linux 2");
+        assert_eq!(removed.disconnected, 2);
+        assert_eq!(f.end_reason(a).await.as_deref(), Some("passkey_removed"));
+        assert_eq!(f.end_reason(b).await.as_deref(), Some("passkey_removed"));
+        assert_eq!(f.end_reason(kept).await, None);
+        assert!(
+            f.oauth
+                .access(&a_tokens.access_token)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            f.oauth
+                .access(&kept_tokens.access_token)
+                .await
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[tokio::test]

@@ -13,7 +13,7 @@ mod webauthn;
 pub mod soft_authenticator;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{
     collections::HashMap,
@@ -35,7 +35,7 @@ use webauthn_rs::prelude::{
 
 use crate::Database;
 
-pub use passkey::{PasskeyId, PasskeyInfo};
+pub use passkey::{PasskeyId, PasskeyInfo, RemovedPasskey};
 pub use registration_code::{CodeCheck, CodeTarget, CodeTargetInfo, IssuedCode, RegistrationCode};
 pub use session::{NewSession, Session};
 pub use user::{Email, FieldError, Name, User, UserId};
@@ -566,21 +566,21 @@ async fn event(
 }
 
 /// En tid som databasen sparar den: UTC med hela sekunder, till exempel `2026-12-20T14:32:07Z`.
-fn db_time(time: Timestamp) -> String {
+pub(crate) fn db_time(time: Timestamp) -> String {
     time.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
-fn parse_time(text: &str) -> Result<Timestamp, AuthError> {
+pub(crate) fn parse_time(text: &str) -> Result<Timestamp, AuthError> {
     text.parse()
         .map_err(|_| AuthError::Corrupt(format!("ogiltig tid {text:?}")))
 }
 
-fn sha256(data: &[u8]) -> Vec<u8> {
+pub(crate) fn sha256(data: &[u8]) -> Vec<u8> {
     Sha256::digest(data).to_vec()
 }
 
 /// `bytes` slumpade byte från operativsystemet, i base64url utan utfyllnad.
-fn random_token(bytes: usize) -> String {
+pub(crate) fn random_token(bytes: usize) -> String {
     URL_SAFE_NO_PAD.encode(random_bytes(bytes))
 }
 

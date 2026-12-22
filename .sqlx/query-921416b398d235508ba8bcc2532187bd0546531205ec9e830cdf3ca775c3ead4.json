@@ -1,0 +1,74 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT g.id AS \"id!\", c.name AS client_name, g.created_at, g.last_used_at,\n                      p.name AS \"passkey_name?\"\n               FROM oauth_grant g\n               JOIN oauth_client c ON c.id = g.client_id\n               LEFT JOIN passkey p ON p.id = g.passkey_id\n               WHERE g.user_id = ? AND g.ended_at IS NULL\n               ORDER BY g.created_at DESC, g.id DESC",
+  "describe": {
+    "columns": [
+      {
+        "name": "id!",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "name": "client_name",
+        "ordinal": 1,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_client",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "name": "created_at",
+        "ordinal": 2,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "name": "last_used_at",
+        "ordinal": 3,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "last_used_at"
+          }
+        }
+      },
+      {
+        "name": "passkey_name?",
+        "ordinal": 4,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "passkey",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Right": 1
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "921416b398d235508ba8bcc2532187bd0546531205ec9e830cdf3ca775c3ead4"
+}
