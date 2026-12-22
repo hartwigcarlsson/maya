@@ -292,7 +292,7 @@
 {
   "phase": "done",
   "now": "Plan 004 är byggd. Ingen push.",
-  "updated": "2026-12-22 10:59",
+  "updated": "2026-12-22 11:00",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -1278,7 +1278,7 @@
     },
     "P5.1": {
       "before": {
-        "ok": false,
+        "ok": true,
         "at": "2026-12-22 09:42",
         "out": "$ cargo test -p maya-server --test oauth authorize_page_html   # utan ändringen\ntest authorize_page_html ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.08s\n\n# med den tillfälliga ändringen: name.chars().count() \u003c= 40 -> name.chars().count() \u003c= 41\ntest authorize_page_html ... FAILED\n\n--\nthread 'authorize_page_html' (1365693) panicked at crates/maya-server/tests/oauth.rs:1491:5:\n\u003c!DOCTYPE html>\u003chtml lang=\"sv\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\u003clink rel=\"icon\" href=\"data:,\">\u003c!>\u003clink rel=\"modulepreload\" href=\"/pkg/maya.js\" crossorigin=\"\n--\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.07s"
       },
@@ -1290,7 +1290,7 @@
     },
     "P5.2": {
       "before": {
-        "ok": false,
+        "ok": true,
         "at": "2026-12-22 09:42",
         "out": "$ cargo test -p maya-server --test oauth authorize_page_notices   # utan ändringen\ntest authorize_page_notices ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.07s\n\n# med den tillfälliga ändringen: Programmet körs på den här datorn. Ge bara -> Programmet körs här. Ge bara\ntest authorize_page_notices ... FAILED\n\n--\nthread 'authorize_page_notices' (1367525) panicked at crates/maya-server/tests/oauth.rs:1409:28:\nProgrammet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya. finns inte:\n--\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.05s"
       },
@@ -1302,7 +1302,7 @@
     },
     "P5.3": {
       "before": {
-        "ok": false,
+        "ok": true,
         "at": "2026-12-22 09:42",
         "out": "$ cargo test -p maya-server --test oauth authorize_page_without_js   # utan ändringen\ntest authorize_page_without_js ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.06s\n\n# med den tillfälliga ändringen: disabled=move || busy.get()\n                        >\n                            \"Avbryt\" -> disabled=true\n                        >\n                            \"Avbryt\"\ntest authorize_page_without_js ... FAILED\n\n--\nthread 'authorize_page_without_js' (1369443) panicked at crates/maya-server/tests/oauth.rs:1562:5:\n\u003cbutton type=\"submit\" disabled class=\"m-button m-button--md m-button--ghost m-button--block\">\n--\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.08s"
       },
@@ -1401,7 +1401,7 @@
     },
     "P5.4": {
       "before": {
-        "ok": false,
+        "ok": true,
         "at": "2026-12-22 09:43",
         "out": "$ grep -n 'Till Maya' -B2 crates/maya-app/src/pages/authorize.rs\n229-                    \u003c/div>\n230-                    \u003ca class=\"m-button m-button--md m-button--secondary m-button--block\" href=\"/\">\n231:                        \"Till Maya\"\n$ grep -n 'AuthLayout' crates/maya-app/src/pages/authorize.rs\n6:use super::common::{AuthLayout, NoticeView, hydrated, notice_view};\n39:                            \u003cAuthLayout>\n41:                            \u003c/AuthLayout>\n117:        \u003cAuthLayout>\n204:        \u003c/AuthLayout>\n218:        \u003cAuthLayout>\n235:        \u003c/AuthLayout>"
       },
@@ -1790,6 +1790,12 @@
       "stage": 6,
       "kind": "Commit",
       "text": "b098d4e Plan 004: avvikelserna i etapp 6 rättade"
+    },
+    {
+      "at": "2026-12-22 11:00",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "P5.1–P5.4: förvillkoren var fel formulerade, eftersom sidan och felsidan byggdes redan i steg 4.4, och stod därför som avvikande. De är omskrivna efter läget före etapp 5: testerna går igenom, och P5.1–P5.3 faller med en tillfällig ändring i sidan. Utfallen från 2026-12-22 är oförändrade och står nu som ok."
     }
   ]
 }
@@ -2061,10 +2067,10 @@ const STAGES = [
       ['Ändras', 'crates/maya-server/tests/auth.rs', '`removed_passkey_ends_sessions` läser namnet ur det nya svaret, enligt beslutet om testerna för borttagen passkey'],
       ['Ändras', 'crates/maya-server/tests/oauth.rs', 'Sidornas HTML'] ],
     proofs: [
-      { id: 'P5.1', reqs: ['W42'], title: 'Sidan "Ge tillgång"', cmd: 'cargo test -p maya-server --test oauth authorize_page_html', before: 'Sidan från etapp 4 finns, men utan layout: testet faller på klasserna och texterna.', after: 'Titeln "Ge tillgång – Maya", `.m-ledger-lines` och `.m-card--form`, ingen meny i toppmenyn. Med namnet "Claude Code" rubriken "Ge Claude Code tillgång till Maya?" och dubbellinjen. Med exakt 40 tecken rubriken med namnet, med 41 tecken och utan namn "Ge ett program tillgång till Maya?". Texten om vad programmet får, `<dl>` med Inloggad som, Program med hjälptexten eller "Programmet har inte uppgett något namn.", och Svaret skickas till. Knapparna med rätt klasser, ikonen `fingerprint-pattern` med `aria-hidden="true"`, och inget `autofocus`.' },
-      { id: 'P5.2', reqs: ['W43', 'W51'], title: 'Beskeden om adressen', cmd: 'cargo test -p maya-server --test oauth authorize_page_notices', before: RED, after: 'En klient på `http://localhost:PORT/callback` ger "Den här datorn (localhost)" och varningen i W43. En klient på `https://assistent.example.com/callback` ger `assistent.example.com` och beskedet i W51 i stället. `https://exämple.se/cb` visas som `xn--exmple-cua.se`.' },
-      { id: 'P5.3', reqs: ['W44', 'W46'], title: 'Hjälptexten och sidan utan JavaScript', cmd: 'cargo test -p maya-server --test oauth authorize_page_without_js', before: RED, after: 'Hjälptexten i W44 under knapparna. Texten från W14 i spec 002 för en webbläsare utan passkeys finns i sidans kod, och P5.13 visar den i Chromium med `PublicKeyCredential` borttaget. HTML från servern har "Passkeys kräver JavaScript …" och `disabled` på "Ge tillgång med passkey", men inte på "Avbryt", som är en `button` i ett formulär med `method="post"` och `action="/oauth/authorize"`.' },
-      { id: 'P5.4', reqs: ['W45'], title: 'Felsidan', media: 'Skärmdump', cmd: CAP + " 'http://localhost:3000/oauth/authorize?client_id=finns-inte' --out $D/p5-4.png " + SESSION, before: 'Felsidan från etapp 4 har texten men inte layouten: inga bokföringslinjer och länken ser ut som en vanlig länk.', after: 'Rubriken "Anslutningen kan inte fortsätta", texten i W45 och länken "Till Maya" med knappens utseende, på bokföringslinjer. Adressen är fortfarande `/oauth/authorize`.' },
+      { id: 'P5.1', reqs: ['W42'], title: 'Sidan "Ge tillgång"', cmd: 'cargo test -p maya-server --test oauth authorize_page_html', before: 'Sidan fick layouten, texterna och klasserna redan i steg 4.4, så testet går igenom före etapp 5. Med en tillfällig ändring i sidan, gränsen 41 tecken i stället för 40 för rubriken, faller det.', after: 'Titeln "Ge tillgång – Maya", `.m-ledger-lines` och `.m-card--form`, ingen meny i toppmenyn. Med namnet "Claude Code" rubriken "Ge Claude Code tillgång till Maya?" och dubbellinjen. Med exakt 40 tecken rubriken med namnet, med 41 tecken och utan namn "Ge ett program tillgång till Maya?". Texten om vad programmet får, `<dl>` med Inloggad som, Program med hjälptexten eller "Programmet har inte uppgett något namn.", och Svaret skickas till. Knapparna med rätt klasser, ikonen `fingerprint-pattern` med `aria-hidden="true"`, och inget `autofocus`.' },
+      { id: 'P5.2', reqs: ['W43', 'W51'], title: 'Beskeden om adressen', cmd: 'cargo test -p maya-server --test oauth authorize_page_notices', before: 'Beskeden kom redan i steg 4.4, så testet går igenom före etapp 5. Med en tillfällig ändring i sidan, en annan text i W43, faller det.', after: 'En klient på `http://localhost:PORT/callback` ger "Den här datorn (localhost)" och varningen i W43. En klient på `https://assistent.example.com/callback` ger `assistent.example.com` och beskedet i W51 i stället. `https://exämple.se/cb` visas som `xn--exmple-cua.se`.' },
+      { id: 'P5.3', reqs: ['W44', 'W46'], title: 'Hjälptexten och sidan utan JavaScript', cmd: 'cargo test -p maya-server --test oauth authorize_page_without_js', before: 'Hjälptexten och läget utan JavaScript kom redan i steg 4.4, så testet går igenom före etapp 5. Med en tillfällig ändring i sidan, `disabled` på "Avbryt", faller det.', after: 'Hjälptexten i W44 under knapparna. Texten från W14 i spec 002 för en webbläsare utan passkeys finns i sidans kod, och P5.13 visar den i Chromium med `PublicKeyCredential` borttaget. HTML från servern har "Passkeys kräver JavaScript …" och `disabled` på "Ge tillgång med passkey", men inte på "Avbryt", som är en `button` i ett formulär med `method="post"` och `action="/oauth/authorize"`.' },
+      { id: 'P5.4', reqs: ['W45'], title: 'Felsidan', media: 'Skärmdump', cmd: CAP + " 'http://localhost:3000/oauth/authorize?client_id=finns-inte' --out $D/p5-4.png " + SESSION, before: 'Felsidan från steg 4.4 har redan bokföringslinjerna (`AuthLayout`) och länken "Till Maya" med knappens klasser.', after: 'Rubriken "Anslutningen kan inte fortsätta", texten i W45 och länken "Till Maya" med knappens utseende, på bokföringslinjer. Adressen är fortfarande `/oauth/authorize`.' },
       { id: 'P5.5', reqs: ['W53'], title: 'Beskedet på /logga-in', cmd: 'cargo test -p maya-server --test oauth login_notice_for_a_program', before: RED, after: '`/logga-in?next=%2Foauth%2Fauthorize%3Fclient_id%3Dx` har "Ett program vill ansluta till Maya. Logga in för att se vilket och välja om det ska få tillgång." i `.m-notice` över kryssrutan. `next=%2Fkonto` har det inte.' },
       { id: 'P5.6', reqs: ['W52'], title: '"Byt konto"', cmd: 'cargo test -p maya-server --test oauth switch_account', before: RED, after: '"Byt konto" är en `.m-button--ghost` vid Inloggad som. Dess `POST` ger `303` till `/logga-in?next=` med samma begäran, sessionen är raderad och cookien borttagen. "Logga ut" i toppmenyn leder fortfarande till `/logga-in?utloggad`.' },
       { id: 'P5.7', reqs: ['W47'], title: 'Kortet "AI-klienter"', cmd: 'cargo test -p maya-server --test oauth ai_clients_card', before: RED, after: 'Kortet står under "Passkeys" med `aria-labelledby`, `.m-table--stack`, kolumnerna Program, Tillgång sedan och Senast använd i svensk tid, `<th scope="row">` med namnet eller "Namnlöst program", kommentaren med passkeyns namn, "Inte använd än" och knappen med `aria-label="Koppla från Claude Code"` och `disabled` från servern. Nyast först, och upphörda godkännanden syns inte. Utan godkännanden "Inga AI-klienter har tillgång." Foten har adressen `http://localhost:PORT/mcp`. `/api/oauth/disconnect` med en annan användares id ger fel, och med det egna ger det `revoked` och en rad i loggen med orsaken.' },
