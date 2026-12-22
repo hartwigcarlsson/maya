@@ -161,12 +161,29 @@ try {
   await shot('smal', 400);
   await size(400, 1000); await sleep(200);
   check(await run('document.documentElement.scrollWidth <= innerWidth'), 'Sidan går att skrolla i sidled på smal skärm.');
-  for (const width of [400, 1280]) {
+  // Läget och innehållet står kvar i sidled på bred skärm. På smal skärm står raden med var man är kvar överst.
+  const inView = id => `(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return r.top >= 0 && r.top < 80 && r.bottom > r.top; })()`;
+  const marked = `(() => { const a = document.querySelector('#tree a[aria-current="location"]'); if (!a) return false;
+    const t = document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect(); return t.top <= 260 && t.bottom > 0; })()`;
+  for (const width of [400, 1000, 1280]) {
     await size(width, 1000);
-    await run(`scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' })`); await sleep(200);
-    check(await run(`(() => { const r = document.getElementById('meters').getBoundingClientRect(); return r.top >= 0 && r.bottom <= 220; })()`), `Läget syns inte överst när sidan skrollas, ${width} px bred.`);
+    await run(`scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' })`); await sleep(300);
     check(await run(`document.querySelector('.nav').getBoundingClientRect().bottom <= 0`), `Menyn skrollar inte bort, ${width} px bred.`);
+    if (width === 400) check(await run(`document.getElementById('toc').getBoundingClientRect().top === 0 && document.getElementById('here').textContent !== 'Början av planen'`), 'Raden med var man är på sidan står inte kvar överst på smal skärm.');
+    else {
+      // Under 1200 px står läget överst i vänster spalt, med innehållet under.
+      const stuck = width < 1200 ? ['laget'] : ['toc', 'laget'];
+      check((await Promise.all(stuck.map(id => run(inView(id))))).every(Boolean) && await run(`(() => { const r = document.getElementById('meters').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`), `Innehållet eller läget står inte kvar när sidan skrollas, ${width} px bred.`);
+      check(await until(marked, 3000), `Innehållet markerar inte det som läses, ${width} px bred.`);
+    }
+    check(await run(`document.getElementById('plan-bar').classList.contains('plan-bar--on')`), `Planens namn syns inte överst när rubriken har skrollat bort, ${width} px bred.`);
   }
+  // Ett klick i innehållet går till beviset, som hamnar nedanför remsan med planens namn, och markeras.
+  const target = plan.stages.at(-1).proofs.at(-1).id;
+  await run(`scrollTo({ top: 0, behavior: 'instant' }); document.querySelector('#tree a[href="#' + CSS.escape(${JSON.stringify(target)}) + '"]').click()`);
+  check(await until(`(() => { const t = document.getElementById(${JSON.stringify(target)}).getBoundingClientRect().top;
+    return t >= document.querySelector('.plan-bar__inner').getBoundingClientRect().bottom - 1 && t < 200
+      && document.querySelector('#tree a[aria-current="location"]')?.hash === '#' + ${JSON.stringify(target)}; })()`, 4000), `Ett klick i innehållet på ${target} går inte dit, eller markerar det inte.`);
   await run(`scrollTo({ top: 0, behavior: 'instant' })`);
 
   /* Direktuppdatering */

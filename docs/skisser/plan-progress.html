@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – skisser: läget och var du är i implementationsplanen</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; }
+  h3 { font-size: 16px; line-height: 1.3; }
+  h4 { font-size: 13px; line-height: 1.3; color: var(--color-foreground-muted); text-transform: uppercase; letter-spacing: .04em; }
+  p { margin: 0; max-width: 74ch; }
+  ul { margin: 0; padding-left: 20px; }
+  code { font-family: var(--font-code); font-size: .87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; }
+  .muted { color: var(--color-foreground-muted); font-size: 13px; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  svg.i--14 { width: 14px; height: 14px; }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 40px 32px 80px; display: flex; flex-direction: column; gap: 40px; }
+  .intro { display: flex; flex-direction: column; gap: 12px; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+  .reco { border-color: var(--color-primary); }
+  .alt { display: flex; flex-direction: column; gap: 14px; }
+  .alt__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+  .proscons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 24px; font-size: 14px; }
+  .proscons h4 { margin-bottom: 6px; }
+
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--reco { background: var(--color-primary); color: var(--color-primary-foreground); }
+
+  /* Skissramen: ett fönster 620 px högt där innehållet går att skrolla, så att det klistriga syns. */
+  .frame-wrap { overflow-x: auto; }
+  .frame { width: 100%; min-width: 1000px; height: 620px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); background: var(--color-background); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-card); }
+  .bar { flex: none; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--color-neutral-bg); border-bottom: 1px solid var(--color-border); font: 12px/1 var(--font-code); color: var(--color-foreground-muted); }
+  .bar::before { content: ""; width: 34px; height: 8px; background: radial-gradient(circle, var(--color-border-strong) 3px, transparent 4px) 0 0/12px 8px repeat-x; }
+  .viewport { flex: 1; min-height: 0; overflow: auto; position: relative; }
+  .layout { display: grid; gap: 24px; padding: 0 24px 24px; align-items: start; }
+
+  /* Gemensamt innehåll: etapp 3 i plan 003, mitt i bygget. */
+  .stage { background: var(--color-surface); border: 1px solid var(--color-primary); border-radius: var(--radius-card); box-shadow: var(--shadow-card); min-width: 0; }
+  .stage__head { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 12px; align-items: center; padding: 16px 20px; }
+  .stage__no { font-family: var(--font-heading); font-size: 20px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__goal { grid-column: 2 / -1; font-size: 13px; color: var(--color-foreground-secondary); }
+  .stage__body { border-top: 1px solid var(--color-border-subtle); padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .step { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: baseline; }
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+  .proof__head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+  .proof__id { font: 600 12px/1.3 var(--font-code); color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 12px; color: var(--color-foreground-muted); }
+  .proof--here { border-color: var(--color-foreground); box-shadow: 0 0 0 1px var(--color-foreground); }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding-left: 10px; font-size: 12px; color: var(--color-foreground-secondary); }
+  .side--ok { border-color: var(--color-primary); }
+  .cmd { font: 12px/1.5 var(--font-code); background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 6px 10px; }
+  .ghost { height: 120px; border: 1px dashed var(--color-border-strong); border-radius: var(--radius-card); display: flex; align-items: center; justify-content: center; color: var(--color-foreground-muted); font-size: 13px; }
+
+  /* Byggs nu och Du är här skiljs åt med ikon och ord, inte bara med färg. */
+  .now-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--color-warning-fg); }
+  .here-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--color-foreground); }
+
+  /* Små mätare i en spalt */
+  .meters { display: flex; flex-direction: column; gap: 10px; }
+  .meter { display: flex; flex-direction: column; gap: 4px; }
+  .meter__head { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-weight: 600; font-size: 13px; color: var(--color-foreground); font-variant-numeric: tabular-nums; }
+  .track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .fill { height: 100%; background: var(--color-primary); }
+  .side-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--color-foreground-muted); }
+
+  /* A · Innehållsträd */
+  .a .layout { grid-template-columns: 280px 1fr; padding-top: 24px; }
+  .a-side { position: sticky; top: 0; align-self: start; max-height: 566px; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .a-status { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .tree { list-style: none; padding: 0; margin: 0; font-size: 13px; display: flex; flex-direction: column; gap: 1px; }
+  .tree ul { list-style: none; padding: 0 0 0 22px; margin: 2px 0 4px; border-left: 1px solid var(--color-border); margin-left: 7px; }
+  .tree a { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; color: var(--color-foreground-secondary); text-decoration: none; min-height: 28px; }
+  .tree a:hover { background: var(--color-surface-subtle); }
+  .tree a[aria-current] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .tree .trail > a { color: var(--color-foreground); font-weight: 600; }
+  .tree .ok { color: var(--color-primary); }
+  .tree .doing { color: var(--color-warning-fg); }
+  .tree .count { margin-left: auto; font-size: 11px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .tree a[aria-current] .count, .tree a[aria-current] .ok { color: inherit; }
+
+  .a2 .layout { grid-template-columns: 240px minmax(0, 1fr) 220px; padding-top: 24px; }
+  .a2-status { gap: 14px; }
+  /* B · Brödsmulor och högerspalt */
+  .b .crumbs { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 10px 24px; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); font-size: 13px; }
+  .b .crumbs a { color: var(--color-foreground-secondary); text-decoration: none; }
+  .b .crumbs [aria-current] { color: var(--color-foreground); font-weight: 600; }
+  .b .layout { grid-template-columns: 1fr 260px; padding-top: 20px; }
+  .b-side { position: sticky; top: 64px; background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .b-now { border-top: 1px solid var(--color-border-subtle); padding-top: 12px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+  .b-jump { font-size: 13px; color: var(--color-primary); }
+
+  /* C · Etappräls */
+  .c .layout { grid-template-columns: 64px 1fr; padding-top: 24px; gap: 28px; }
+  .rail { position: sticky; top: 0; height: 566px; display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
+  .rail__seg { position: relative; width: 14px; margin-left: 24px; border-radius: 4px; background: var(--color-neutral-bg); }
+  .rail__seg--ok { background: var(--color-primary); }
+  .rail__seg--doing { background: linear-gradient(to bottom, var(--color-primary) 0 40%, var(--color-warning-bg) 40%); outline: 2px solid var(--color-warning-fg); outline-offset: 1px; }
+  .rail__no { position: absolute; left: -24px; top: 50%; translate: 0 -50%; width: 18px; text-align: right; font: 600 11px/1 var(--font-heading); color: var(--color-foreground-muted); }
+  .rail__wrap { position: relative; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .rail__here { position: absolute; left: 14px; top: 47%; display: flex; align-items: center; gap: 6px; z-index: 3; }
+  .rail__here::before { content: ""; width: 34px; height: 2px; background: var(--color-foreground); }
+  .rail__label { white-space: nowrap; background: var(--color-selected); color: var(--color-selected-foreground); font-size: 12px; padding: 4px 10px; border-radius: var(--radius-pill); box-shadow: var(--shadow-card); }
+  .c-top { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; justify-content: flex-end; align-items: center; padding: 8px 24px; font-size: 12px; color: var(--color-foreground-muted); }
+
+  /* D · Staplade rubriker */
+  .d .layout { grid-template-columns: 220px 1fr; padding-top: 24px; }
+  .d-side { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 6px; }
+  .d-stage { display: grid; grid-template-columns: 18px 1fr; gap: 2px 8px; padding: 8px 10px; border-radius: var(--radius-control); font-size: 13px; color: var(--color-foreground-secondary); text-decoration: none; }
+  .d-stage .track { grid-column: 2; height: 4px; }
+  .d-stage .muted { grid-column: 2; font-size: 11px; }
+  .d-stage--doing { background: var(--color-surface); border: 1px solid var(--color-warning-fg); color: var(--color-foreground); }
+  .d-total { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+  .d .stage { border-radius: var(--radius-card); overflow: clip; }
+  .d .stage__head { position: sticky; top: 0; z-index: 2; background: var(--color-surface); border-bottom: 1px solid var(--color-border); box-shadow: var(--shadow-nav); }
+  .d .subhead { position: sticky; top: 84px; z-index: 1; background: var(--color-surface-subtle); border-bottom: 1px solid var(--color-border-subtle); padding: 6px 20px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .d .subhead strong { font-family: var(--font-code); }
+
+  /* E · Hopfällbar panel med flikar */
+  .e .layout { grid-template-columns: 1fr 300px; padding-top: 24px; }
+  .e-panel { position: sticky; top: 0; height: 572px; background: var(--color-surface); border-left: 1px solid var(--color-border); box-shadow: var(--shadow-card); display: flex; flex-direction: column; margin-right: -24px; }
+  .e-panel__top { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--color-border-subtle); }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); flex: 1; }
+  .segmented span { flex: 1; text-align: center; height: 26px; line-height: 26px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--color-foreground-secondary); }
+  .segmented [aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .icon-btn { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); color: var(--color-foreground-secondary); }
+  .e-panel__body { padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+  .e-here { background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+  .e-here div:nth-child(2) { padding-left: 12px; }
+  .e-here div:nth-child(3) { padding-left: 24px; font-weight: 600; color: var(--color-foreground); }
+
+
+  @media (max-width: 640px) { .page { padding: 24px 16px 64px; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="hammer" viewBox="0 0 24 24"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></symbol>
+  <symbol id="panel-right-close" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/><path d="m8 9 3 3-3 3"/></symbol>
+</svg>
+
+<main class="page">
+  <div class="intro">
+    <p class="muted">Skisser · 2026-12-22 · gäller <code>.claude/skills/implementationsplan/assets/plan-template.html</code></p>
+    <h1>Läget i sidled och var du är på sidan</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">I dag ligger läget, fyra mätare och "Just nu", i en klistrig rad överst. Raden tar höjd från innehållet, säger inget om var på sidan du är, och den pågående etappen syns bara som en mening. Här är fem sätt, och en variant av A, att flytta läget till sidan och visa en hierarki för läspositionen när du skrollar.</p>
+    <p>Alla skisser visar plan 003 mitt i bygget: etapp 1 och 2 är klara, etapp 3 "Företagets fil" pågår med steg 3.4, och du läser beviset P3.2. Fönstren går att skrolla. Skisserna markerar två olika saker som aldrig får blandas ihop: <span class="here-tag"><svg class="i i--14"><use href="#map-pin"/></svg>Du är här</span>, där du läser, och <span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span>, där arbetet pågår. De skiljs åt med ikon och ord, inte bara med färg.</p>
+  </div>
+
+  <!-- ============ A ============ -->
+  <section class="card alt reco a" aria-labelledby="a-h">
+    <div class="alt__head"><h2 id="a-h">A · Innehållsträd i vänsterspalten</h2><span class="chip chip--reco">Rekommenderas</span></div>
+    <p>En klistrig vänsterspalt med läget överst och under det ett träd över hela sidan: Fynd, Beslut, Etapper med sina sex etapper, Kravtäckning och Logg. Trädet fäller ut den etapp du läser och visar dess steg och bevis. Raden du läser är markerad och dess föräldrar står i fet stil, så hierarkin syns direkt: Etapper › 3 Företagets fil › P3.2. Varje etapp har en statusikon och räknaren för sina bevis.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport"><div class="layout">
+        <aside class="a-side" aria-label="Läget och innehåll">
+          <div class="a-status"><span class="chip chip--doing">Byggs nu</span><span class="muted">Uppdaterad 14:32</span></div>
+          <div class="meters">
+            <div class="meter"><div class="meter__head"><span>Etapper klara</span><span class="meter__value">2 av 6</span></div><div class="track"><div class="fill" style="width:33%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Steg utförda</span><span class="meter__value">17 av 43</span></div><div class="track"><div class="fill" style="width:40%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Förvillkor</span><span class="meter__value">25 av 52</span></div><div class="track"><div class="fill" style="width:48%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Eftervillkor</span><span class="meter__value">16 av 52</span></div><div class="track"><div class="fill" style="width:31%"></div></div></div>
+          </div>
+          <nav aria-label="Planens innehåll">
+            <ul class="tree">
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Fynd</a></li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Beslut</a></li>
+              <li class="trail"><a href="#"><svg class="i i--14"><use href="#chevron-down"/></svg>Etapper</a>
+                <ul>
+                  <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>1 Formuläret utan JS<span class="count">5/5</span></a></li>
+                  <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>2 Kärnan och registret<span class="count">9/9</span></a></li>
+                  <li class="trail"><a href="#"><svg class="i i--14 doing"><use href="#hammer"/></svg>3 Företagets fil<span class="count">2/11</span></a>
+                    <ul>
+                      <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>P3.1 Filen skapas</a></li>
+                      <li><a href="#" aria-current="location"><svg class="i i--14"><use href="#map-pin"/></svg>P3.2 Raden ändras inte</a></li>
+                      <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>P3.3 Upptaget nummer</a></li>
+                      <li><a href="#"><svg class="i i--14 doing"><use href="#hammer"/></svg>P3.4 Registret misslyckas</a></li>
+                      <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>P3.5 – P3.11<span class="count">7</span></a></li>
+                    </ul>
+                  </li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>4 Server functions<span class="count">0/9</span></a></li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>5 Sidorna<span class="count">0/14</span></a></li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>6 Slutprov<span class="count">0/4</span></a></li>
+                </ul>
+              </li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Kravtäckning</a></li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Logg</a></li>
+            </ul>
+          </nav>
+        </aside>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="ghost">Etapp 1 och 2, stängda</div>
+          <article class="stage">
+            <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+            <div class="stage__body">
+              <h4>Steg</h4>
+              <ul class="steps">
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.1 Modulen <code>organisation::file</code> med inställningarna</span></li>
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.2 Migrationerna för företagets fil</span></li>
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.3 Registreringen skapar filen i ordningen i D13</span></li>
+                <li class="step"><span class="chip chip--doing">Pågår</span><span>3.4 Städningen tar bort filen om registret misslyckas</span></li>
+              </ul>
+              <h4>Bevis</h4>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+              <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.4</span><strong>Misslyckas registret tas filen bort</strong><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span><span class="proof__reqs">D13 R5 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+            </div>
+          </article>
+          <div class="ghost">Etapp 4 till 6</div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Hela sidans hierarki syns på en gång, och klick i trädet ersätter dagens länkrad överst.</li><li>Både läsposition och byggposition syns i samma träd, med var sin ikon.</li><li>Ett känt mönster från dokumentationssidor, inget att lära sig.</li><li>Innehållet får hela höjden, inget ligger över det.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>Tar 280 px i bredd, så innehållet blir smalare. Tabellerna i Fynd och Kravtäckning har redan egen skroll.</li><li>Etapp 5 har 14 bevis, så trädet måste fälla ihop allt utom etappen du läser.</li></ul></div>
+    </div>
+    <p class="muted">Smal skärm: spalten blir en knapp "Innehåll" i en klistrig rad överst med etappen du läser, och trädet öppnas som ett lager.</p>
+  </section>
+
+  <!-- ============ A2 ============ -->
+  <section class="card alt a2" aria-labelledby="a2-h">
+    <div class="alt__head"><h2 id="a2-h">A2 · Trädet till vänster och läget till höger</h2><span class="chip">Variant av A</span></div>
+    <p>Samma träd som i A, men läget har flyttat ut ur trädets spalt. Vänster spalt är bara navigering: hela sidans hierarki med var du läser och var bygget är. Höger spalt är bara läget: mätarna, "Just nu" och en länk till steget som byggs. Båda spalterna är klistriga, och innehållet ligger mellan dem.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport"><div class="layout">
+        <aside class="a-side" aria-label="Innehåll">
+          <span class="side-label">Innehåll</span>
+          <nav aria-label="Planens innehåll">
+            <ul class="tree">
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Fynd</a></li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Beslut</a></li>
+              <li class="trail"><a href="#"><svg class="i i--14"><use href="#chevron-down"/></svg>Etapper</a>
+                <ul>
+                  <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>1 Formuläret utan JS<span class="count">5/5</span></a></li>
+                  <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>2 Kärnan och registret<span class="count">9/9</span></a></li>
+                  <li class="trail"><a href="#"><svg class="i i--14 doing"><use href="#hammer"/></svg>3 Företagets fil<span class="count">2/11</span></a>
+                    <ul>
+                      <li><a href="#"><svg class="i i--14 ok"><use href="#circle-check"/></svg>P3.1 Filen skapas</a></li>
+                      <li><a href="#" aria-current="location"><svg class="i i--14"><use href="#map-pin"/></svg>P3.2 Raden ändras inte</a></li>
+                      <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>P3.3 Upptaget nummer</a></li>
+                      <li><a href="#"><svg class="i i--14 doing"><use href="#hammer"/></svg>P3.4 Registret misslyckas</a></li>
+                      <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>P3.5 – P3.11<span class="count">7</span></a></li>
+                    </ul>
+                  </li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>4 Server functions<span class="count">0/9</span></a></li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>5 Sidorna<span class="count">0/14</span></a></li>
+                  <li><a href="#"><svg class="i i--14"><use href="#circle"/></svg>6 Slutprov<span class="count">0/4</span></a></li>
+                </ul>
+              </li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Kravtäckning</a></li>
+              <li><a href="#"><svg class="i i--14"><use href="#chevron-right"/></svg>Logg</a></li>
+            </ul>
+          </nav>
+        </aside>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="ghost">Etapp 1 och 2, stängda</div>
+          <article class="stage">
+            <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+            <div class="stage__body">
+              <h4>Steg</h4>
+              <ul class="steps">
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.1 Modulen <code>organisation::file</code> med inställningarna</span></li>
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.2 Migrationerna för företagets fil</span></li>
+                <li class="step"><span class="chip chip--ok">Klart</span><span>3.3 Registreringen skapar filen i ordningen i D13</span></li>
+                <li class="step"><span class="chip chip--doing">Pågår</span><span>3.4 Städningen tar bort filen om registret misslyckas</span></li>
+              </ul>
+              <h4>Bevis</h4>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+              <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.4</span><strong>Misslyckas registret tas filen bort</strong><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span><span class="proof__reqs">D13 R5 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+            </div>
+          </article>
+          <div class="ghost">Etapp 4 till 6</div>
+        </div>
+        <aside class="a-side a2-status" aria-label="Läget">
+          <span class="side-label">Läget</span>
+          <div class="a-status"><span class="chip chip--doing">Byggs nu</span><span class="muted">Uppdaterad 14:32</span></div>
+          <div class="meters">
+            <div class="meter"><div class="meter__head"><span>Etapper klara</span><span class="meter__value">2 av 6</span></div><div class="track"><div class="fill" style="width:33%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Steg utförda</span><span class="meter__value">17 av 43</span></div><div class="track"><div class="fill" style="width:40%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Förvillkor</span><span class="meter__value">25 av 52</span></div><div class="track"><div class="fill" style="width:48%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Eftervillkor</span><span class="meter__value">16 av 52</span></div><div class="track"><div class="fill" style="width:31%"></div></div></div>
+          </div>
+          <div class="b-now"><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span><span>Etapp 3, steg 3.4: städningen tar bort filen om registret misslyckas.</span><span class="b-jump">Gå till steg 3.4</span></div>
+        </aside>
+      </div></div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Varje spalt har en uppgift: till vänster var du är, till höger hur långt bygget har kommit. Ögat vet var det ska leta.</li><li>Trädet får hela spaltens höjd, så etapp 5 med 14 bevis får plats utan att resten fälls ihop.</li><li>"Just nu" får plats som en hel mening med länk, som i B.</li><li>Innehållet får hela höjden, inget ligger över det.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>Två spalter tar tillsammans omkring 480 px. På en skärm på 1440 px blir innehållet omkring 860 px, och under ungefär 1200 px måste högerspalten ge sig.</li><li>Tabellerna i Fynd och Kravtäckning blir smalare än i A och skrollar oftare i sidled.</li></ul></div>
+    </div>
+    <p class="muted">Mellanbredd, under 1200 px: läget flyttar upp överst i vänster spalt, och sidan ser ut som A. Smal skärm: som A, en klistrig rad överst med "Innehåll" och "2 av 6 etapper", där båda öppnas som lager.</p>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="card alt b" aria-labelledby="b-h">
+    <div class="alt__head"><h2 id="b-h">B · Brödsmulor överst och läget i högerspalten</h2></div>
+    <p>Två saker delas upp: en låg klistrig rad överst visar bara var du är, som brödsmulor, och läget flyttar till en klistrig högerspalt med mätarna, "Just nu" och en länk till den pågående etappen. Brödsmulorna är länkar, så ett klick på "3 Företagets fil" tar dig till etappens början.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport">
+        <nav class="crumbs" aria-label="Du är här"><svg class="i i--14"><use href="#map-pin"/></svg><a href="#">Plan 003</a><svg class="i i--14"><use href="#chevron-right"/></svg><a href="#">Etapper</a><svg class="i i--14"><use href="#chevron-right"/></svg><a href="#">3 Företagets fil</a><svg class="i i--14"><use href="#chevron-right"/></svg><a href="#">Bevis</a><svg class="i i--14"><use href="#chevron-right"/></svg><span aria-current="location">P3.2 Raden i filen går inte att ändra</span></nav>
+        <div class="layout">
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+            <div class="ghost">Etapp 1 och 2, stängda</div>
+            <article class="stage">
+              <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+              <div class="stage__body">
+                <h4>Steg</h4>
+                <ul class="steps">
+                  <li class="step"><span class="chip chip--ok">Klart</span><span>3.3 Registreringen skapar filen i ordningen i D13</span></li>
+                  <li class="step"><span class="chip chip--doing">Pågår</span><span>3.4 Städningen tar bort filen om registret misslyckas</span></li>
+                </ul>
+                <h4>Bevis</h4>
+                <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+                <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+                <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              </div>
+            </article>
+            <div class="ghost">Etapp 4 till 6</div>
+          </div>
+          <aside class="b-side" aria-label="Läget">
+            <div class="a-status"><span class="chip chip--doing">Byggs nu</span><span class="muted">Uppdaterad 14:32</span></div>
+            <div class="meters">
+              <div class="meter"><div class="meter__head"><span>Etapper klara</span><span class="meter__value">2 av 6</span></div><div class="track"><div class="fill" style="width:33%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Steg utförda</span><span class="meter__value">17 av 43</span></div><div class="track"><div class="fill" style="width:40%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Förvillkor</span><span class="meter__value">25 av 52</span></div><div class="track"><div class="fill" style="width:48%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Eftervillkor</span><span class="meter__value">16 av 52</span></div><div class="track"><div class="fill" style="width:31%"></div></div></div>
+            </div>
+            <div class="b-now"><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span><span>Etapp 3, steg 3.4: städningen tar bort filen om registret misslyckas.</span><span class="b-jump">Gå till steg 3.4</span></div>
+          </aside>
+        </div>
+      </div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Läsposition och byggposition har var sin plats, så de kan inte förväxlas.</li><li>Brödsmulorna är en rad och fungerar likadant på smal skärm.</li><li>Minsta ändringen från dagens sida: raden överst blir lägre, läget flyttar åt höger.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>Brödsmulorna visar bara din väg, inte syskonen. För att hoppa till etapp 5 måste du skrolla eller gå via "Etapper".</li><li>En rad ligger fortfarande över innehållet, om än bara 40 px.</li></ul></div>
+    </div>
+    <p class="muted">Smal skärm: högerspalten blir en rad längst ned med "2 av 6 etapper" och "Byggs nu: 3.4", som fälls upp till mätarna.</p>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="card alt c" aria-labelledby="c-h">
+    <div class="alt__head"><h2 id="c-h">C · Etappräls i marginalen</h2></div>
+    <p>En smal räls längs vänsterkanten är en karta över etapperna. Varje etapp är ett segment, lika högt som etappens andel av bevisen, och fylls i takt med att dess bevis blir klara. En markör med en etikett visar var du läser: "3 Företagets fil › P3.2". Den pågående etappen har en ram. Mätarna för hela planen står som en rad text uppe till höger.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport">
+        <div class="c-top"><span><strong class="meter__value">2/6</strong> etapper</span><span><strong class="meter__value">17/43</strong> steg</span><span><strong class="meter__value">25/52</strong> förvillkor</span><span><strong class="meter__value">16/52</strong> eftervillkor</span><span class="chip chip--doing">Byggs nu · 3.4</span></div>
+        <div class="layout">
+          <nav class="rail" aria-label="Etapperna">
+            <div class="rail__wrap">
+              <a class="rail__seg rail__seg--ok" style="flex:5" title="1 Formuläret utan JavaScript, klar"><span class="rail__no">1</span></a>
+              <a class="rail__seg rail__seg--ok" style="flex:9" title="2 Kärnan, klar"><span class="rail__no">2</span></a>
+              <a class="rail__seg rail__seg--doing" style="flex:11" title="3 Företagets fil, pågår"><span class="rail__no">3</span></a>
+              <a class="rail__seg" style="flex:9" title="4 Server functions"><span class="rail__no">4</span></a>
+              <a class="rail__seg" style="flex:14" title="5 Sidorna"><span class="rail__no">5</span></a>
+              <a class="rail__seg" style="flex:4" title="6 Slutprov"><span class="rail__no">6</span></a>
+              <div class="rail__here"><span class="rail__label"><svg class="i i--14" style="vertical-align:-2px"><use href="#map-pin"/></svg> 3 Företagets fil › P3.2</span></div>
+            </div>
+          </nav>
+          <div style="display:flex;flex-direction:column;gap:16px;min-width:0;max-width:860px">
+            <div class="ghost">Etapp 1 och 2, stängda</div>
+            <article class="stage">
+              <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+              <div class="stage__body">
+                <h4>Bevis</h4>
+                <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+                <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+                <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              </div>
+            </article>
+            <div class="ghost">Etapp 4 till 6</div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Tar minst plats av alla alternativ, under 70 px i bredd.</li><li>Rälsen visar på en gång hur långt bygget har kommit och hur mycket som återstår, viktat efter bevisen.</li><li>Fungerar som en skrollbar: klick på ett segment hoppar till etappen.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>Etappernas namn syns bara i etiketten och vid hovring, och hovring räcker inte från tangentbord eller pekskärm.</li><li>Fynd, Beslut, Kravtäckning och Logg får ingen plats i rälsen.</li><li>Nytt mönster som måste förklaras.</li></ul></div>
+    </div>
+    <p class="muted">Smal skärm: rälsen blir en vågrät stapel under menyn, med etiketten under.</p>
+  </section>
+
+  <!-- ============ D ============ -->
+  <section class="card alt d" aria-labelledby="d-h">
+    <div class="alt__head"><h2 id="d-h">D · Staplade klistriga rubriker och etapplista</h2></div>
+    <p>Hierarkin bor i innehållet: när du skrollar in i en etapp fastnar etappens rubrik överst, och under den fastnar rubriken för delen du läser, "Bevis · P3.2". När du skrollar vidare till etapp 4 byter rubrikerna. Vänsterspalten är en enkel lista över etapperna med en stapel för varje etapps bevis och summan för hela planen längst ned.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport"><div class="layout">
+        <nav class="d-side" aria-label="Etapperna">
+          <span class="side-label">Etapper</span>
+          <a class="d-stage" href="#"><svg class="i i--14" style="color:var(--color-primary)"><use href="#circle-check"/></svg><span>1 Formuläret utan JS</span><div class="track"><div class="fill" style="width:100%"></div></div></a>
+          <a class="d-stage" href="#"><svg class="i i--14" style="color:var(--color-primary)"><use href="#circle-check"/></svg><span>2 Kärnan och registret</span><div class="track"><div class="fill" style="width:100%"></div></div></a>
+          <a class="d-stage d-stage--doing" href="#" aria-current="location"><svg class="i i--14" style="color:var(--color-warning-fg)"><use href="#hammer"/></svg><span><strong>3 Företagets fil</strong></span><div class="track"><div class="fill" style="width:18%"></div></div><span class="muted">2 av 11 bevis · byggs nu · du är här</span></a>
+          <a class="d-stage" href="#"><svg class="i i--14"><use href="#circle"/></svg><span>4 Server functions</span><div class="track"></div></a>
+          <a class="d-stage" href="#"><svg class="i i--14"><use href="#circle"/></svg><span>5 Sidorna</span><div class="track"></div></a>
+          <a class="d-stage" href="#"><svg class="i i--14"><use href="#circle"/></svg><span>6 Slutprov</span><div class="track"></div></a>
+          <div class="d-total meters">
+            <div class="meter"><div class="meter__head"><span>Steg</span><span class="meter__value">17 av 43</span></div><div class="track"><div class="fill" style="width:40%"></div></div></div>
+            <div class="meter"><div class="meter__head"><span>Eftervillkor</span><span class="meter__value">16 av 52</span></div><div class="track"><div class="fill" style="width:31%"></div></div></div>
+          </div>
+        </nav>
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <article class="stage">
+            <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+            <div class="subhead"><svg class="i i--14"><use href="#map-pin"/></svg>Bevis <svg class="i i--14"><use href="#chevron-right"/></svg><strong>P3.2</strong> Raden i filen går inte att ändra</div>
+            <div class="stage__body">
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+              <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.4</span><strong>Misslyckas registret tas filen bort</strong><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.5</span><strong>En befintlig fil rörs inte</strong></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+            </div>
+          </article>
+          <div class="ghost">Etapp 4 till 6</div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Hierarkin står precis där du läser, ögat behöver inte gå till en spalt.</li><li>Rubrikerna fastnar med CSS, <code>position: sticky</code>, utan JavaScript.</li><li>Varje etapps framsteg syns för sig, inte bara summan.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>De staplade rubrikerna tar 110 px av höjden inne i etappen.</li><li>Ingen plats för Fynd, Beslut och Logg i spalten.</li><li>Rubriken för delen du läser kräver ändå lite JavaScript för att veta vilket bevis det är.</li></ul></div>
+    </div>
+    <p class="muted">Smal skärm: spalten försvinner, de staplade rubrikerna står kvar och mätarna flyttar till etappens rubrik.</p>
+  </section>
+
+  <!-- ============ E ============ -->
+  <section class="card alt e" aria-labelledby="e-h">
+    <div class="alt__head"><h2 id="e-h">E · Hopfällbar sidopanel med två flikar</h2></div>
+    <p>En panel längs högerkanten med två flikar: "Läget" med mätarna och "Just nu", och "Innehåll" med trädet från A. Överst i panelen står alltid "Du är här" som en kort hierarki i tre nivåer, oavsett flik. Panelen fälls ihop till en smal remsa med etappernas statusikoner när du vill ha hela bredden, och valet sparas i webbläsaren som dagens filter.</p>
+    <div class="frame-wrap"><div class="frame">
+      <div class="bar">docs/plans/003-registrera-foretag.html</div>
+      <div class="viewport"><div class="layout">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <div class="ghost">Etapp 1 och 2, stängda</div>
+          <article class="stage">
+            <div class="stage__head"><span class="stage__no">3</span><h3>Företagets fil</h3><span class="chip chip--doing">Pågår · 3 av 7 steg</span><p class="stage__goal">Varje registrering skapar <code>org/&lt;id&gt;.db</code> med egna migrationer och en kopia av företaget.</p></div>
+            <div class="stage__body">
+              <h4>Bevis</h4>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.1</span><strong>Registreringen skapar filen med kopian</strong><span class="proof__reqs">D10 D11 D12 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · stämmer</div></div></div>
+              <div class="proof proof--here"><div class="proof__head"><span class="proof__id">P3.2</span><strong>Raden i filen går inte att ändra</strong><span class="proof__reqs">D12 Q7</span></div><div class="cmd">cargo test -p maya-core organisation::tests::file_row_is_permanent</div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side side--ok">Efter · en andra rad, DELETE och UPDATE nekas av triggers</div></div></div>
+              <div class="proof"><div class="proof__head"><span class="proof__id">P3.3</span><strong>Ett upptaget nummer ger ingen fil</strong><span class="proof__reqs">D13 Q7</span></div><div class="sides"><div class="side side--ok">Före · föll som väntat</div><div class="side">Efter · inte kört</div></div></div>
+            </div>
+          </article>
+          <div class="ghost">Etapp 4 till 6</div>
+        </div>
+        <aside class="e-panel" aria-label="Läget och innehåll">
+          <div class="e-panel__top"><div class="segmented" role="group" aria-label="Visa"><span aria-pressed="true">Läget</span><span>Innehåll</span></div><span class="icon-btn" aria-label="Fäll ihop panelen"><svg class="i"><use href="#panel-right-close"/></svg></span></div>
+          <div class="e-panel__body">
+            <div class="e-here" aria-label="Du är här">
+              <div class="here-tag"><svg class="i i--14"><use href="#map-pin"/></svg>Etapper</div>
+              <div>3 Företagets fil</div>
+              <div>P3.2 Raden i filen går inte att ändra</div>
+            </div>
+            <div class="a-status"><span class="chip chip--doing">Byggs nu</span><span class="muted">Uppdaterad 14:32</span></div>
+            <div class="meters">
+              <div class="meter"><div class="meter__head"><span>Etapper klara</span><span class="meter__value">2 av 6</span></div><div class="track"><div class="fill" style="width:33%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Steg utförda</span><span class="meter__value">17 av 43</span></div><div class="track"><div class="fill" style="width:40%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Förvillkor</span><span class="meter__value">25 av 52</span></div><div class="track"><div class="fill" style="width:48%"></div></div></div>
+              <div class="meter"><div class="meter__head"><span>Eftervillkor</span><span class="meter__value">16 av 52</span></div><div class="track"><div class="fill" style="width:31%"></div></div></div>
+            </div>
+            <div class="b-now"><span class="now-tag"><svg class="i i--14"><use href="#hammer"/></svg>Byggs nu</span><span>Etapp 3, steg 3.4: städningen tar bort filen om registret misslyckas.</span><span class="b-jump">Gå till steg 3.4</span></div>
+          </div>
+        </aside>
+      </div></div>
+    </div></div>
+    <div class="proscons">
+      <div><h4>För</h4><ul><li>Samlar allt från A och B men låter dig välja hur mycket plats det tar.</li><li>"Du är här" syns alltid, också när läget visas.</li><li>Ihopfälld ger den nästan full bredd åt tabellerna i Fynd och Kravtäckning.</li></ul></div>
+      <div><h4>Emot</h4><ul><li>Mest kod och flest lägen att prova: flik, ihopfälld och utfälld, bred och smal.</li><li>Det du letar efter kan ligga under den andra fliken.</li></ul></div>
+    </div>
+    <p class="muted">Smal skärm: panelen blir ett lager nerifrån med samma två flikar, och "Du är här" står kvar som en rad längst ned.</p>
+  </section>
+
+  <section class="card" aria-labelledby="reco-h">
+    <h2 id="reco-h">Rekommendation: A</h2>
+    <p>A löser båda problemen med ett enda, känt mönster. Trädet visar hela sidan och var du är i den, och samma träd visar var bygget är, så du ser direkt om du läser något som redan är klart eller något som återstår. Det ersätter både dagens länkrad och den klistriga raden, så innehållet får hela höjden. A2 är samma lösning med läget i en egen högerspalt. Den passar bra på en bred skärm och faller tillbaka till A när skärmen är smalare. B är det försiktigare valet om du vill behålla innehållets bredd, och D:s staplade rubriker går att lägga till i A senare om hierarkin behöver stå närmare texten.</p>
+    <h3>Vad som ändras i mallen med A</h3>
+    <ul>
+      <li><code>.status</code> och <code>.nav__links</code> ersätts av en <code>aside</code> i ett tvåspaltigt grid. Mätarna och <code>#now-text</code> ritas av samma kod som i dag.</li>
+      <li>Trädet ritas från <code>STAGES</code> och proofs, så det följer planen utan ändringar i <code>plan-data</code>.</li>
+      <li>Läspositionen hittas med en <code>IntersectionObserver</code> på etapper och bevis och markeras med <code>aria-current="location"</code>. Ingen skrollhändelse, ingen animation.</li>
+      <li><code>scroll-padding-top</code> sätts till ett fast värde, eftersom inget längre ligger över innehållet.</li>
+      <li><code>check_plan.mjs</code> får prova att trädet markerar rätt bevis efter ett hopp, och att det fungerar på 320 px.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
