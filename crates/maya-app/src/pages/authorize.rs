@@ -101,6 +101,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
     } else {
         view.redirect_host.clone()
     };
+    let lead = view.lead();
     let warning = if view.loopback {
         "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya."
             .to_owned()
@@ -121,9 +122,7 @@ fn GrantCard(view: GrantView, query: String) -> impl IntoView {
                             {heading}
                         </h1>
                         <div class="m-rule-double" aria-hidden="true"></div>
-                        <p class="app-auth__lead">
-                            "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder."
-                        </p>
+                        <p class="app-auth__lead">{lead}</p>
                     </div>
                     <dl class="app-auth__user">
                         <div>

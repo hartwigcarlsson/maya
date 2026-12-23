@@ -6,7 +6,8 @@ use sqlx::{Sqlite, SqliteConnection, Transaction};
 use webauthn_rs::prelude::PublicKeyCredential;
 
 use super::{
-    AuthorizeParams, AuthorizeRequest, Granted, OAuth, OAuthError, RequestError, redirect_with,
+    AuthorizeParams, AuthorizeRequest, Granted, OAuth, OAuthError, RequestError, SCOPE_READ,
+    redirect_with,
 };
 use crate::auth::{AuthError, PasskeyId, Session, StartedConfirm, UserId, db_time, parse_time};
 
@@ -62,6 +63,8 @@ pub struct GrantInfo {
     pub last_used_at: Option<Timestamp>,
     /// Passkeyn som bekräftade godkännandet, `None` om den är borttagen.
     pub passkey_name: Option<String>,
+    /// `read` eller `read propose`, för kommentaren i kortet (krav W83).
+    pub scope: String,
 }
 
 /// Skapar ett godkännande. Ett godkännande som gäller för samma användare och klient upphör
@@ -236,7 +239,7 @@ impl OAuth {
     pub async fn grants(&self, user: UserId) -> Result<Vec<GrantInfo>, OAuthError> {
         let rows = sqlx::query!(
             r#"SELECT g.id AS "id!", c.name AS client_name, g.created_at, g.last_used_at,
-                      p.name AS "passkey_name?"
+                      p.name AS "passkey_name?", g.scope
                FROM oauth_grant g
                JOIN oauth_client c ON c.id = g.client_id
                LEFT JOIN passkey p ON p.id = g.passkey_id
@@ -254,9 +257,27 @@ impl OAuth {
                     created_at: time(&row.created_at)?,
                     last_used_at: row.last_used_at.as_deref().map(time).transpose()?,
                     passkey_name: row.passkey_name,
+                    scope: row.scope,
                 })
             })
             .collect()
+    }
+
+    /// Om användaren har en tillgång som gäller med bara `read` för klienten, för ingressen på
+    /// sidan "Ge tillgång" (krav W82).
+    pub async fn reads_only(&self, user: UserId, client_id: &str) -> Result<bool, OAuthError> {
+        let found = sqlx::query_scalar!(
+            r#"SELECT EXISTS (
+                   SELECT 1 FROM oauth_grant
+                   WHERE user_id = ? AND client_id = ? AND ended_at IS NULL AND scope = ?
+               ) AS "found!: bool""#,
+            user.0,
+            client_id,
+            SCOPE_READ
+        )
+        .fetch_one(self.db().read())
+        .await?;
+        Ok(found)
     }
 
     /// Användaren kopplar från ett program (krav W48). Ett godkännande som hör till en annan

@@ -1,12 +1,14 @@
-//! Kontrollen framför `/mcp`: Origin och Host, token, scope och session-id (krav M7–M12).
+//! Kontrollen framför `/mcp`: Origin och Host, token, scope och session-id (krav M7–M12), och
+//! scope per tool (krav M24 i spec 006).
 
 use std::{
     collections::HashMap,
+    pin::Pin,
     sync::{Arc, Mutex},
 };
 
 use axum::{
-    body::Body,
+    body::{Body, Bytes, HttpBody},
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header, uri::Authority},
     middleware::Next,
@@ -14,16 +16,23 @@ use axum::{
 };
 use maya_core::{
     auth::{Url, UserId},
-    oauth::{OAuth, SCOPE_READ},
+    oauth::{Access, OAuth, SCOPE_PROPOSE, SCOPE_READ, has_scope},
 };
 use rmcp::transport::streamable_http_server::session::{
     SessionManager, local::LocalSessionManager,
 };
-use tracing::error;
+use serde_json::Value;
+use tracing::{error, info};
 
 use crate::mcp::OwnAddresses;
 
 const SESSION_HEADER: &str = "mcp-session-id";
+/// Scope som `/mcp` ber om i `401`, så att en ny klient ber om båda (krav O22).
+const SCOPE_ALL: &str = "read propose";
+/// Tools som skapar förslag och kräver `propose` (krav M24).
+pub const PROPOSE_TOOLS: [&str; 1] = ["propose_kontoandringar"];
+/// Samma gräns för anropets storlek som rmcp har (`DEFAULT_MAX_REQUEST_BODY_BYTES`).
+const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone)]
 pub struct Bearer {
@@ -74,7 +83,7 @@ impl Bearer {
         );
         Self {
             challenge: format!(
-                r#"Bearer resource_metadata="{resource_metadata}", scope="{SCOPE_READ}""#
+                r#"Bearer resource_metadata="{resource_metadata}", scope="{SCOPE_ALL}""#
             ),
             resource_metadata,
             hosts: own.hosts.iter().map(|host| normalize_host(host)).collect(),
@@ -111,16 +120,17 @@ impl Bearer {
         let value = match error {
             None => self.challenge.clone(),
             Some(error) => format!(
-                r#"Bearer error="{error}", resource_metadata="{}", scope="{SCOPE_READ}""#,
+                r#"Bearer error="{error}", resource_metadata="{}", scope="{SCOPE_ALL}""#,
                 self.resource_metadata
             ),
         };
         with_challenge(StatusCode::UNAUTHORIZED, &value)
     }
 
-    fn insufficient_scope(&self) -> Response {
+    /// `403` med de scopes som anropet kräver (krav M12 i spec 004 och M24).
+    fn insufficient_scope(&self, scope: &str) -> Response {
         let value = format!(
-            r#"Bearer error="insufficient_scope", scope="{SCOPE_READ}", resource_metadata="{}""#,
+            r#"Bearer error="insufficient_scope", scope="{scope}", resource_metadata="{}""#,
             self.resource_metadata
         );
         with_challenge(StatusCode::FORBIDDEN, &value)
@@ -184,8 +194,8 @@ pub async fn check(State(bearer): State<Bearer>, mut request: Request, next: Nex
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         }
     };
-    if !access.scope.split(' ').any(|scope| scope == SCOPE_READ) {
-        return bearer.insufficient_scope();
+    if !has_scope(&access.scope, SCOPE_READ) {
+        return bearer.insufficient_scope(SCOPE_READ);
     }
 
     // Krav M11: ett session-id hör till användaren som skapade sessionen. För en annan
@@ -207,9 +217,30 @@ pub async fn check(State(bearer): State<Bearer>, mut request: Request, next: Nex
         }
     }
 
+    // Krav M24: ett anrop av ett tool som skapar förslag kräver propose. Anropet läses här,
+    // innan rmcp får det, och byggs sedan upp igen med samma bytes (risk R3).
+    if request.method() == Method::POST && !has_scope(&access.scope, SCOPE_PROPOSE) {
+        let (parts, body) = request.into_parts();
+        let bytes = match read_body(body, MAX_BODY_BYTES).await {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return StatusCode::PAYLOAD_TOO_LARGE.into_response(),
+            Err(_) => return StatusCode::BAD_REQUEST.into_response(),
+        };
+        if let Some(tool) = propose_tool(&bytes) {
+            info!(
+                user_id = access.user.0,
+                grant_id = access.grant.0,
+                tool,
+                "MCP-anropet kräver propose"
+            );
+            return bearer.insufficient_scope(SCOPE_ALL);
+        }
+        request = Request::from_parts(parts, Body::from(bytes));
+    }
+
     let user = access.user;
     let method = request.method().clone();
-    request.extensions_mut().insert(access);
+    request.extensions_mut().insert::<Access>(access);
     let response = next.run(request).await;
 
     match session {
@@ -238,6 +269,38 @@ pub async fn check(State(bearer): State<Bearer>, mut request: Request, next: Nex
         Some(_) => {}
     }
     response
+}
+
+/// Hela anropet, högst `limit` byte. `None` när det är större.
+async fn read_body(mut body: Body, limit: usize) -> Result<Option<Bytes>, axum::Error> {
+    let mut data = Vec::new();
+    while let Some(frame) = std::future::poll_fn(|cx| Pin::new(&mut body).poll_frame(cx)).await {
+        let Ok(chunk) = frame?.into_data() else {
+            continue;
+        };
+        if data.len() + chunk.len() > limit {
+            return Ok(None);
+        }
+        data.extend_from_slice(&chunk);
+    }
+    Ok(Some(Bytes::from(data)))
+}
+
+/// Namnet på ett tool i [`PROPOSE_TOOLS`] som anropet vill köra, om det är ett `tools/call`
+/// med ett sådant namn. Ett anrop som inte är JSON lämnas till rmcp, som svarar som förut.
+fn propose_tool(bytes: &[u8]) -> Option<&'static str> {
+    let message: Value = serde_json::from_slice(bytes).ok()?;
+    let messages = match &message {
+        Value::Array(messages) => messages.as_slice(),
+        _ => std::slice::from_ref(&message),
+    };
+    messages.iter().find_map(|message| {
+        if message.get("method")?.as_str()? != "tools/call" {
+            return None;
+        }
+        let name = message.get("params")?.get("name")?.as_str()?;
+        PROPOSE_TOOLS.into_iter().find(|tool| *tool == name)
+    })
 }
 
 fn session_not_found() -> Response {

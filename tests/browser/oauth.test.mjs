@@ -76,6 +76,9 @@ async function logInAt(query) {
   });
 }
 
+// Ingressen på sidan "Ge tillgång" när klienten ber om `read propose` (W82 i spec 006).
+const LEAD_PROPOSE = 'Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.';
+
 test('R7: next behåller hela queryn tecken för tecken genom inloggningen', async () => {
   // Värden som själva är kodade: +, &, # och ett kodat %, och en redirect_uri med egen query.
   const target = '/konto?state=a%2Bb%26c%23d%2525'
@@ -207,6 +210,9 @@ test('A4: sidan "Ge tillgång" för Claude Code (maya)', async () => {
     ['Svaret skickas till', ['Den här datorn (localhost)']],
   ]);
   assert.equal(await browser.text('.m-notice[role=note]'), 'Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya.');
+  // Klienten bad om scope ur svaret 401 (O22 och W82 i spec 006).
+  assert.equal(claude.scope, 'read propose');
+  assert.equal(await browser.text('.app-auth__lead'), LEAD_PROPOSE);
   assert.equal(await browser.eval('document.querySelector(".m-nav__links")'), null, 'toppmenyn har bara ordmärket');
   assert.equal(await browser.eval('document.activeElement.tagName'), 'BODY');
 });
@@ -222,7 +228,7 @@ test('A6: /konto efter inloggningen', async () => {
   const [row, ...rest] = await clientRows(browser);
   assert.equal(rest.length, 0);
   assert.equal(row[0], CLAUDE_CODE);
-  assert.match(row[1], /^Kan läsa, inte ändra\. Fick tillgång med passkeyn .+\.$/);
+  assert.match(row[1], /^Kan läsa och föreslå ändringar\. Fick tillgång med passkeyn .+\.$/);
   assert.match(row[2], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Tillgång sedan');
   assert.match(row[3], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/, 'Senast använd');
 });
@@ -285,6 +291,7 @@ test('A10: koppla från', async () => {
   await browser.click('button[aria-label="Koppla från Claude Code (maya)"]');
   await until('dialogen öppnas inte med fokus på Avbryt', async () => (await browser.focused()) === 'disconnect-cancel');
   assert.equal(await browser.text('#disconnect-heading'), 'Koppla från Claude Code (maya)?');
+  assert.equal(await browser.text('.app-dialog__text'), 'Programmet kan inte längre läsa eller föreslå något i Maya. Förslag som det har lämnat ligger kvar tills du godkänner eller avvisar dem.');
   await browser.click('.m-overlay .m-button--primary');
   await until('beskedet visas inte', async () => (await browser.text('.m-notice')) === 'Claude Code (maya) är frånkopplat.');
   await until('fokus står inte på kortets rubrik', async () => (await browser.focused()) === 'ai-clients-heading');
@@ -348,7 +355,7 @@ test('A13: en andra passkey tas bort', async () => {
   const tokens = await giveAccess(browser, claude);
   await browser.goto(`${maya.url}/konto`);
   const [row] = await clientRows(browser);
-  assert.equal(row[1], `Kan läsa, inte ändra. Fick tillgång med passkeyn ${name}.`);
+  assert.equal(row[1], `Kan läsa och föreslå ändringar. Fick tillgång med passkeyn ${name}.`);
 
   await browser.click(`button[aria-label="Ta bort passkeyn ${name}"]`);
   assert.match(await browser.text('.app-dialog__text'), /AI-klienter som fick tillgång med den kopplas från/);

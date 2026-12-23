@@ -40,6 +40,27 @@ pub struct GrantView {
     pub fields: Vec<(String, String)>,
     /// Sidans adress med samma begäran, för `next` i "Byt konto" (W52).
     pub next: String,
+    /// Om begäran gäller `read propose` (krav W82 i spec 006).
+    pub propose: bool,
+    /// Om användaren redan har en tillgång med bara `read` för samma client id (krav W82).
+    pub reads_already: bool,
+}
+
+impl GrantView {
+    /// Ingressen, som följer begärans scope (krav W82).
+    pub fn lead(&self) -> String {
+        if !self.propose {
+            return "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.".to_owned();
+        }
+        let lead = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
+        if self.reads_already {
+            format!(
+                "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar. {lead}"
+            )
+        } else {
+            lead.to_owned()
+        }
+    }
 }
 
 /// Kortet "AI-klienter" på `/konto` (krav W47).
@@ -61,6 +82,8 @@ pub struct GrantRowView {
     pub last_used_at: Option<String>,
     /// `None` om passkeyn är borttagen.
     pub passkey_name: Option<String>,
+    /// Om tillgången har `propose` (krav W83 i spec 006).
+    pub propose: bool,
 }
 
 impl GrantRowView {
@@ -69,6 +92,28 @@ impl GrantRowView {
         self.client_name
             .clone()
             .unwrap_or_else(|| "Namnlöst program".to_owned())
+    }
+
+    /// Kommentaren under namnet, som följer tillgångens scope (krav W83).
+    pub fn note(&self) -> String {
+        let can = if self.propose {
+            "Kan läsa och föreslå ändringar."
+        } else {
+            "Kan läsa, inte ändra."
+        };
+        match &self.passkey_name {
+            Some(passkey) => format!("{can} Fick tillgång med passkeyn {passkey}."),
+            None => can.to_owned(),
+        }
+    }
+
+    /// Texten i dialogen "Koppla från" (krav W48 i spec 004 och W83).
+    pub fn disconnect_text(&self) -> &'static str {
+        if self.propose {
+            "Programmet kan inte längre läsa eller föreslå något i Maya. Förslag som det har lämnat ligger kvar tills du godkänner eller avvisar dem."
+        } else {
+            "Programmet kan inte längre läsa något i Maya. Vill du använda det igen loggar du in från programmet på nytt."
+        }
     }
 }
 

@@ -1,0 +1,21 @@
+{
+  "db_name": "SQLite",
+  "query": "SELECT EXISTS (\n                   SELECT 1 FROM oauth_grant\n                   WHERE user_id = ? AND client_id = ? AND ended_at IS NULL AND scope = ?\n               ) AS \"found!: bool\"",
+  "describe": {
+    "columns": [
+      {
+        "name": "found!: bool",
+        "ordinal": 0,
+        "type_info": "Integer",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Right": 3
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d7b5682c4fa7e71b219fa6d6a3ca043a1973f58b310ffa75bba2e9de13bbcf6a"
+}

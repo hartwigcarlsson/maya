@@ -12,7 +12,7 @@ use axum::{
 use maya_core::{
     auth::Session,
     oauth::{
-        AuthorizeParams, ClientRegistration, OAuth, RegisterError, RequestError, SCOPE_READ,
+        AuthorizeParams, ClientRegistration, OAuth, RegisterError, RequestError, SCOPES,
         TokenError, Tokens,
     },
 };
@@ -54,7 +54,7 @@ async fn resource_metadata(State(oauth): State<OAuth>) -> Response {
     Json(json!({
         "resource": oauth.resource(),
         "authorization_servers": [oauth.issuer()],
-        "scopes_supported": [SCOPE_READ],
+        "scopes_supported": SCOPES,
         "bearer_methods_supported": ["header"],
         "resource_name": "Maya",
     }))
@@ -75,7 +75,7 @@ async fn server_metadata(State(oauth): State<OAuth>) -> Response {
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": [SCOPE_READ],
+        "scopes_supported": SCOPES,
         "authorization_response_iss_parameter_supported": true,
     }))
     .into_response()

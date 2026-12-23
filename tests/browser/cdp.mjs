@@ -336,6 +336,9 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
   if (registered.status !== 201) throw new Error(`registreringen gav ${registered.status}`);
   const { client_id: id } = await registered.json();
   const resource = `${maya.url}/mcp`;
+  // Scope ur den första utmaningen, som en klient gör (O22 i spec 006).
+  const challenge = (await fetch(resource, { method: 'POST' })).headers.get('www-authenticate') ?? '';
+  const scope = /scope="([^"]*)"/.exec(challenge)?.[1] ?? 'read';
   let verifier = null, seen = 0;
   const form = fields => new URLSearchParams(fields).toString();
   const formPost = (path, fields) => fetch(`${maya.url}${path}`, {
@@ -345,13 +348,14 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
   const client = {
     id,
     callback,
+    scope,
     state: null,
     /** En ny begäran med PKCE, och adressen till `/oauth/authorize` för den. */
     start() {
       verifier = base64url(randomBytes(32));
       client.state = base64url(randomBytes(12));
       const query = new URLSearchParams({
-        response_type: 'code', client_id: id, redirect_uri: callback, state: client.state, scope: 'read',
+        response_type: 'code', client_id: id, redirect_uri: callback, state: client.state, scope,
         resource, code_challenge: base64url(createHash('sha256').update(verifier).digest()),
         code_challenge_method: 'S256',
       });

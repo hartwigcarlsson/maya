@@ -262,10 +262,10 @@ async fn token_is_required() {
     session(&server).await;
     let base = server.url("");
     let challenge = format!(
-        r#"Bearer resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read""#
+        r#"Bearer resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read propose""#
     );
     let invalid = format!(
-        r#"Bearer error="invalid_token", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read""#
+        r#"Bearer error="invalid_token", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="read propose""#
     );
     let client = reqwest::Client::new();
 
@@ -333,7 +333,7 @@ async fn token_is_required() {
     assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
     assert_eq!(
         www_authenticate(&response),
-        r#"Bearer error="invalid_token", resource_metadata="https://maya.example.se/.well-known/oauth-protected-resource/mcp", scope="read""#
+        r#"Bearer error="invalid_token", resource_metadata="https://maya.example.se/.well-known/oauth-protected-resource/mcp", scope="read propose""#
     );
 }
 
@@ -942,4 +942,133 @@ async fn acceptance_11() {
         let line = server.wait_for_log(&format!("tool={tool}"));
         assert!(line.contains("user_id=1"), "{line}");
     }
+}
+
+/// En MCP-session med `initialize` och `notifications/initialized`, som dagens klienter gör.
+/// Svarar med sessionens id.
+async fn mcp_session(server: &Server, token: &str) -> String {
+    let response = initialize(server).bearer_auth(token).send().await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let session = response.headers()["mcp-session-id"]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    response.text().await.unwrap();
+    let response = in_session(server, &session, token)
+        .json(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+        .send()
+        .await
+        .unwrap();
+    assert!(response.status().is_success(), "{}", response.status());
+    session
+}
+
+fn in_session(server: &Server, session: &str, token: &str) -> reqwest::RequestBuilder {
+    reqwest::Client::new()
+        .post(server.url("/mcp"))
+        .header("mcp-session-id", session)
+        .header("mcp-protocol-version", "2025-06-18")
+        .header(header::ACCEPT, "application/json, text/event-stream")
+        .bearer_auth(token)
+}
+
+/// Svaret med `id` i en ström med server-sent events, eller i ett svar med JSON.
+fn message_with_id(text: &str, id: i64) -> Value {
+    text.lines()
+        .filter_map(|line| line.strip_prefix("data:"))
+        .map(str::trim)
+        .filter(|data| !data.is_empty())
+        .filter_map(|data| serde_json::from_str::<Value>(data).ok())
+        .find(|message| message["id"] == id)
+        .unwrap_or_else(|| serde_json::from_str(text).unwrap_or_else(|_| panic!("{text}")))
+}
+
+fn tools_call(id: i64, name: &str) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "id": id,
+        "method": "tools/call",
+        "params": { "name": name, "arguments": {} }
+    })
+}
+
+/// Krav M24 och risk R3: `bearer` läser anropet och svarar 403 innan rmcp får det.
+#[tokio::test]
+async fn propose_needs_scope() {
+    let server = Server::start();
+    let cookie = session(&server).await;
+    let read = oauth_grant_for(&server, 1, "read").await.access;
+    let propose = oauth_grant_for(&server, 1, "read propose").await.access;
+    let base = server.url("");
+
+    // Med bara read: 403 med utmaningen, och andra tools fungerar i samma session.
+    let session = mcp_session(&server, &read).await;
+    let response = in_session(&server, &session, &read)
+        .json(&tools_call(2, "propose_kontoandringar"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        www_authenticate(&response),
+        format!(
+            r#"Bearer error="insufficient_scope", scope="read propose", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp""#
+        )
+    );
+    let response = in_session(&server, &session, &read)
+        .json(&tools_call(3, "list_organisations"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 3);
+    assert!(message["result"]["content"].is_array(), "{message}");
+
+    // Med propose når anropet rmcp. Toolet finns inte än, så rmcp svarar med ett fel.
+    let session = mcp_session(&server, &propose).await;
+    let response = in_session(&server, &session, &propose)
+        .json(&tools_call(2, "propose_kontoandringar"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 2);
+    assert_eq!(message["error"]["message"], "tool not found", "{message}");
+
+    // Ett anrop över 4 MiB, och ett som inte är JSON.
+    let big = json!({
+        "jsonrpc": "2.0", "id": 4, "method": "tools/call",
+        "params": { "name": "list_organisations", "arguments": { "x": "x".repeat(4 * 1024 * 1024) } }
+    });
+    let response = in_session(&server, &session, &read)
+        .json(&big)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    // Samma svar som rmcp gav före kontrollen i bearer.
+    let response = in_session(&server, &session, &read)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body("inte json")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let message: Value = serde_json::from_str(&response.text().await.unwrap()).unwrap();
+    assert_eq!(message["error"]["code"], -32700, "{message}");
+
+    // Anropet byggs upp igen med samma bytes: argumenten kommer fram oförändrade.
+    let id = register(&server, &cookie, "556677-8899", "Exempelbolaget AB").await;
+    let response = in_session(&server, &session, &read)
+        .json(&json!({
+            "jsonrpc": "2.0", "id": 5, "method": "tools/call",
+            "params": { "name": "list_rakenskapsar", "arguments": { "organisation_id": id } }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 5);
+    let text = message["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains(&format!("/foretag/{id}")), "{message}");
 }
