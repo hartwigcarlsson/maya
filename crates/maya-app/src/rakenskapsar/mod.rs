@@ -120,14 +120,14 @@ pub const SVAR_MISSING: &str = "Välj Ja eller Nej.";
 
 /// Felen i formuläret. Alla fält kontrolleras på en gång (krav W61).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct YearErrors {
+pub struct ArErrors {
     pub form: bool,
     pub svar: bool,
     pub start: Option<StartError>,
     pub slut: Option<EndError>,
 }
 
-impl YearErrors {
+impl ArErrors {
     pub fn is_empty(&self) -> bool {
         !self.form && !self.svar && self.start.is_none() && self.slut.is_none()
     }
@@ -150,7 +150,7 @@ impl YearErrors {
 
 /// Det som formuläret skickar.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct YearInput {
+pub struct ArInput {
     pub foretagsform: String,
     /// `ja`, `nej` eller tomt.
     pub svar: String,
@@ -162,18 +162,18 @@ pub struct YearInput {
 /// Ett formulär som skickades utan JavaScript och kom tillbaka med fel (krav S25). Servern
 /// lägger det i Leptos context, och sidan tar med det i datan för hydrering.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PostedYear {
-    pub input: YearInput,
-    pub errors: YearErrors,
+pub struct PostedAr {
+    pub input: ArInput,
+    pub errors: ArErrors,
     /// Året gick inte att spara av ett annat skäl än fälten.
     pub failed: bool,
 }
 
 /// Formuläret som servern fick, om sidan renderas som svar på ett POST.
-pub fn posted_year() -> Option<PostedYear> {
+pub fn posted_ar() -> Option<PostedAr> {
     #[cfg(feature = "ssr")]
     {
-        leptos::prelude::use_context::<PostedYear>()
+        leptos::prelude::use_context::<PostedAr>()
     }
     #[cfg(not(feature = "ssr"))]
     {
@@ -183,8 +183,8 @@ pub fn posted_year() -> Option<PostedYear> {
 
 /// Sidan "Lägg till räkenskapsår" (krav W59).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum NewYearPage {
-    Form(NewYearView),
+pub enum NewArPage {
+    Form(NewArView),
     /// Företaget har redan ett räkenskapsår, och sidan leder till företagets sida (krav S24).
     HasYear {
         id: String,
@@ -193,7 +193,7 @@ pub enum NewYearPage {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct NewYearView {
+pub struct NewArView {
     pub id: String,
     pub name: String,
     /// Som `556677-8899`.
@@ -206,7 +206,7 @@ pub struct NewYearView {
 /// Ett år i kortet "Räkenskapsår" (krav W57). Hela raden är nyckeln i tabellen, så att en
 /// rad som har ändrats ritas om.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct YearView {
+pub struct ArView {
     /// Som `2026-07-01`, det som webbläsaren skickar för att stänga eller ta bort året.
     pub start: String,
     /// Som `2026-07-01 – 2027-06-30`.
@@ -231,7 +231,7 @@ pub enum CloseButton {
 
 /// Nästa år i kortets fot (krav W62).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum NextYear {
+pub enum NastaAr {
     Possible {
         period: String,
     },
@@ -249,9 +249,9 @@ pub struct RakenskapsarView {
     /// Enligt Y13, eller "Inget räkenskapsår än".
     pub rakenskapsar: String,
     /// Det senaste året först.
-    pub years: Vec<YearView>,
+    pub ar: Vec<ArView>,
     /// `None` utan år.
-    pub next: Option<NextYear>,
+    pub next: Option<NastaAr>,
     /// Det första året lades just till, och sidan visar beskedet med perioden (krav W69).
     pub just_added: Option<String>,
 }
@@ -270,11 +270,11 @@ pub enum Change {
 
 /// Svaret på formuläret med JavaScript.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum FirstYear {
+pub enum ForstaArResult {
     Added {
         id: String,
     },
-    Invalid(YearErrors),
+    Invalid(ArErrors),
     /// Företaget har redan ett år. Sidan går till företagets sida.
     HasYear {
         id: String,
@@ -290,7 +290,7 @@ pub async fn rakenskapsar(id: String) -> Result<Option<RakenskapsarView>, Server
 
 /// Sidan "Lägg till räkenskapsår".
 #[server(prefix = "/api", endpoint = "new_rakenskapsar", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
-pub async fn new_rakenskapsar(id: String) -> Result<NewYearPage, ServerFnError> {
+pub async fn new_rakenskapsar(id: String) -> Result<NewArPage, ServerFnError> {
     server::new_rakenskapsar(id).await
 }
 
@@ -298,8 +298,8 @@ pub async fn new_rakenskapsar(id: String) -> Result<NewYearPage, ServerFnError> 
 #[server(prefix = "/api", endpoint = "add_first_rakenskapsar", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
 pub async fn add_first_rakenskapsar(
     id: String,
-    input: YearInput,
-) -> Result<FirstYear, ServerFnError> {
+    input: ArInput,
+) -> Result<ForstaArResult, ServerFnError> {
     server::add_first_rakenskapsar(id, input).await
 }
 

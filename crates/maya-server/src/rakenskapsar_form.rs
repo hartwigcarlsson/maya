@@ -13,7 +13,7 @@ use axum::{
 };
 use leptos::prelude::*;
 use maya_app::{
-    rakenskapsar::{FirstOutcome, PostedYear, YearInput, add_first, notice_cookie},
+    rakenskapsar::{ArInput, FirstOutcome, PostedAr, add_first, notice_cookie},
     shell,
 };
 use maya_core::{
@@ -66,7 +66,7 @@ pub async fn post(
     let Some(user) = user(&parts) else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
-    let input = YearInput {
+    let input = ArInput {
         foretagsform: fields.foretagsform,
         svar: fields.svar,
         forsta: fields.forsta.is_some(),
@@ -87,7 +87,7 @@ pub async fn post(
         FirstOutcome::NotFound => (Default::default(), false),
         FirstOutcome::Failed => (Default::default(), true),
     };
-    let posted = PostedYear {
+    let posted = PostedAr {
         input,
         errors,
         failed,
@@ -119,7 +119,7 @@ pub async fn redirect(
 }
 
 /// Renderar sidan i `parts` på nytt, med formuläret som skickades.
-async fn render(pages: Pages, parts: Parts, posted: Option<PostedYear>) -> Response {
+async fn render(pages: Pages, parts: Parts, posted: Option<PostedAr>) -> Response {
     let options = pages.options.clone();
     let handler = leptos_axum::render_app_async_with_context(
         move || {

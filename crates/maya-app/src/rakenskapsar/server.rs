@@ -16,8 +16,8 @@ use maya_core::{
 use tracing::error;
 
 use super::{
-    Change, CloseButton, EndError, FirstYear, NewYearPage, NewYearView, NextYear, RakenskapsarView,
-    StartError, YearErrors, YearInput, YearView,
+    ArErrors, ArInput, ArView, Change, CloseButton, EndError, ForstaArResult, NastaAr, NewArPage,
+    NewArView, RakenskapsarView, StartError,
 };
 use crate::{
     auth::{Problem, current_session},
@@ -34,7 +34,7 @@ const NOTICE_MAX_AGE: u32 = 60;
 #[derive(Debug)]
 pub enum FirstOutcome {
     Added(OrganisationId),
-    Invalid(YearErrors),
+    Invalid(ArErrors),
     /// Företaget har redan ett år (krav S24 och S25).
     HasYear(OrganisationId),
     /// Företaget finns inte eller är inte användarens.
@@ -50,7 +50,7 @@ pub async fn add_first(
     auth: &Auth,
     user: UserId,
     id: &str,
-    input: &YearInput,
+    input: &ArInput,
 ) -> FirstOutcome {
     let Some(id) = OrganisationId::parse(id) else {
         return FirstOutcome::NotFound;
@@ -69,7 +69,7 @@ pub async fn add_first(
     };
     match service(db, auth).add_first(user, &id, &forsta).await {
         Ok(_) => FirstOutcome::Added(id),
-        Err(Error::Fields(errors)) => FirstOutcome::Invalid(year_errors(errors)),
+        Err(Error::Fields(errors)) => FirstOutcome::Invalid(ar_errors(errors)),
         Err(Error::AlreadyHasYear) => FirstOutcome::HasYear(id),
         Err(Error::NotFound) => FirstOutcome::NotFound,
         Err(other) => {
@@ -105,8 +105,8 @@ fn service_in_context() -> Rakenskapsar {
     service(&expect_context::<Database>(), &expect_context::<Auth>())
 }
 
-fn year_errors(errors: core::ForstaArErrors) -> YearErrors {
-    YearErrors {
+fn ar_errors(errors: core::ForstaArErrors) -> ArErrors {
+    ArErrors {
         form: errors.form,
         svar: errors.svar,
         start: errors.period.start.map(|error| match error {
@@ -187,7 +187,7 @@ pub fn view(oversikt: &Oversikt, just_added: bool) -> RakenskapsarView {
                 Err(StangError::OlderOpen) => CloseButton::Inactive,
                 Err(StangError::NotEnded | StangError::AlreadyClosed) => CloseButton::None,
             };
-            YearView {
+            ArView {
                 start: ar.period.start.to_string(),
                 period: ar.period.to_string(),
                 comments,
@@ -201,10 +201,10 @@ pub fn view(oversikt: &Oversikt, just_added: bool) -> RakenskapsarView {
         })
         .collect();
     let next = match oversikt.nasta() {
-        Ok(period) => Some(NextYear::Possible {
+        Ok(period) => Some(NastaAr::Possible {
             period: period.to_string(),
         }),
-        Err(NastaError::NotYet { start }) => Some(NextYear::NotYet {
+        Err(NastaError::NotYet { start }) => Some(NastaAr::NotYet {
             start: start.to_string(),
         }),
         Err(NastaError::NoYear) => None,
@@ -217,7 +217,7 @@ pub fn view(oversikt: &Oversikt, just_added: bool) -> RakenskapsarView {
         rakenskapsar: oversikt
             .describe()
             .unwrap_or_else(|| "Inget räkenskapsår än".to_owned()),
-        years,
+        ar: years,
         next,
         just_added: just_added
             .then(|| oversikt.senaste().map(|ar| ar.period.to_string()))
@@ -242,20 +242,20 @@ pub async fn rakenskapsar(id: String) -> Result<Option<RakenskapsarView>, Server
     Ok(Some(view(&oversikt, just_added)))
 }
 
-pub async fn new_rakenskapsar(id: String) -> Result<NewYearPage, ServerFnError> {
+pub async fn new_rakenskapsar(id: String) -> Result<NewArPage, ServerFnError> {
     let user = user()?;
     let Some(id) = OrganisationId::parse(&id) else {
-        return Ok(NewYearPage::NotFound);
+        return Ok(NewArPage::NotFound);
     };
     let oversikt = match service_in_context().oversikt(user, &id).await {
         Ok(oversikt) => oversikt,
-        Err(Error::NotFound) => return Ok(NewYearPage::NotFound),
+        Err(Error::NotFound) => return Ok(NewArPage::NotFound),
         Err(other) => return Err(failed(other)),
     };
     if !oversikt.ar.is_empty() {
-        return Ok(NewYearPage::HasYear { id: id.to_string() });
+        return Ok(NewArPage::HasYear { id: id.to_string() });
     }
-    Ok(NewYearPage::Form(NewYearView {
+    Ok(NewArPage::Form(NewArView {
         id: id.to_string(),
         name: oversikt.organisation.name.clone(),
         organisationsnummer: oversikt.organisation.organisationsnummer.to_string(),
@@ -270,18 +270,18 @@ pub async fn new_rakenskapsar(id: String) -> Result<NewYearPage, ServerFnError> 
 
 pub async fn add_first_rakenskapsar(
     id: String,
-    input: YearInput,
-) -> Result<FirstYear, ServerFnError> {
+    input: ArInput,
+) -> Result<ForstaArResult, ServerFnError> {
     let user = user()?;
     let db = expect_context::<Database>();
     let auth = expect_context::<Auth>();
     match add_first(&db, &auth, user, &id, &input).await {
         FirstOutcome::Added(id) => {
             set_cookie(&notice_cookie(Some(&id), secure()));
-            Ok(FirstYear::Added { id: id.to_string() })
+            Ok(ForstaArResult::Added { id: id.to_string() })
         }
-        FirstOutcome::Invalid(errors) => Ok(FirstYear::Invalid(errors)),
-        FirstOutcome::HasYear(id) => Ok(FirstYear::HasYear { id: id.to_string() }),
+        FirstOutcome::Invalid(errors) => Ok(ForstaArResult::Invalid(errors)),
+        FirstOutcome::HasYear(id) => Ok(ForstaArResult::HasYear { id: id.to_string() }),
         FirstOutcome::NotFound | FirstOutcome::Failed => Err(Problem::Failed.into_error()),
     }
 }

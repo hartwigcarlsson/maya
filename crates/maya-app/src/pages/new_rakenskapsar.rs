@@ -16,9 +16,9 @@ use crate::{
         messages::{Notice, UNREACHABLE},
     },
     rakenskapsar::{
-        FORM_FIELD, FORM_MISSING, FORMS, FORSTA_FIELD, FirstYear, NewYearPage, NewYearView,
-        PostedYear, QUESTION_HEADING, SLUT_FIELD, START_FIELD, SVAR_FIELD, SVAR_JA, SVAR_MISSING,
-        YearErrors, YearInput, add_first_rakenskapsar, new_rakenskapsar, posted_year, question,
+        ArErrors, ArInput, FORM_FIELD, FORM_MISSING, FORMS, FORSTA_FIELD, ForstaArResult,
+        NewArPage, NewArView, PostedAr, QUESTION_HEADING, SLUT_FIELD, START_FIELD, SVAR_FIELD,
+        SVAR_JA, SVAR_MISSING, add_first_rakenskapsar, new_rakenskapsar, posted_ar, question,
         twelve_months_from,
     },
 };
@@ -32,8 +32,8 @@ pub const ADDING: &str = "Lägger till …";
 
 /// Formuläret som skickades utan JavaScript, om sidan är svaret på ett POST. Följer med i
 /// datan för hydrering, så att sidan inte tappar felen och värdena (krav S25).
-fn posted() -> Option<PostedYear> {
-    SharedValue::new(posted_year).into_inner()
+fn posted() -> Option<PostedAr> {
+    SharedValue::new(posted_ar).into_inner()
 }
 
 /// `/foretag/<id>/rakenskapsar/nytt` (krav W59–W61, W66 och W68). Ett företag som inte finns
@@ -52,14 +52,14 @@ pub fn NewRakenskapsarPage() -> impl IntoView {
                 let posted = posted.clone();
                 Suspend::new(async move {
                     match loaded.await {
-                        Ok(NewYearPage::Form(view)) => {
-                            view! { <NewYear view posted /> }.into_any()
+                        Ok(NewArPage::Form(view)) => {
+                            view! { <NewAr view posted /> }.into_any()
                         }
-                        Ok(NewYearPage::HasYear { id }) => {
+                        Ok(NewArPage::HasYear { id }) => {
                             redirect(&format!("/foretag/{id}"));
                             ().into_any()
                         }
-                        Ok(NewYearPage::NotFound) => view! { <NotFoundPage /> }.into_any(),
+                        Ok(NewArPage::NotFound) => view! { <NotFoundPage /> }.into_any(),
                         Err(_) => {
                             view! { <NoticeView notice=Notice::danger(NOT_LOADED) /> }.into_any()
                         }
@@ -83,20 +83,20 @@ fn redirect(location: &str) {
 }
 
 #[component]
-fn NewYear(view: NewYearView, posted: Option<PostedYear>) -> impl IntoView {
+fn NewAr(view: NewArView, posted: Option<PostedAr>) -> impl IntoView {
     let action = format!("/foretag/{}/rakenskapsar/nytt", view.id);
     let back = format!("/foretag/{}", view.id);
-    let posted = posted.unwrap_or_else(|| PostedYear {
-        input: YearInput {
+    let posted = posted.unwrap_or_else(|| PostedAr {
+        input: ArInput {
             foretagsform: view.saved_form.clone().unwrap_or_default(),
             svar: match view.saved_svar {
                 Some(true) => "ja".to_owned(),
                 Some(false) => "nej".to_owned(),
                 None => String::new(),
             },
-            ..YearInput::default()
+            ..ArInput::default()
         },
-        ..PostedYear::default()
+        ..PostedAr::default()
     });
     let ready = hydrated();
     let errors = RwSignal::new(posted.errors.clone());
@@ -133,25 +133,25 @@ fn NewYear(view: NewYearView, posted: Option<PostedYear>) -> impl IntoView {
                 .map(|input| input.value())
                 .unwrap_or_default()
         };
-        let input = YearInput {
+        let input = ArInput {
             foretagsform: form.get_untracked(),
             svar: svar.get_untracked(),
             forsta: forsta.get_untracked(),
             start: value(start_input),
             slut: value(slut_input),
         };
-        errors.set(YearErrors::default());
+        errors.set(ArErrors::default());
         notice.set(None);
         busy.set(true);
         let navigate = navigate.clone();
         let id = id.clone();
         leptos::task::spawn_local(async move {
             match add_first_rakenskapsar(id, input).await {
-                Ok(FirstYear::Added { id } | FirstYear::HasYear { id }) => {
+                Ok(ForstaArResult::Added { id } | ForstaArResult::HasYear { id }) => {
                     navigate(&format!("/foretag/{id}"), Default::default());
                     return;
                 }
-                Ok(FirstYear::Invalid(invalid)) => {
+                Ok(ForstaArResult::Invalid(invalid)) => {
                     let field = invalid.first_field().unwrap_or(FORM_FIELD);
                     errors.set(invalid);
                     browser::focus(field);

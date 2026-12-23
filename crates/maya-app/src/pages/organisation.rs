@@ -18,7 +18,7 @@ use crate::{
     },
     organisation::{OrganisationView, organisation},
     rakenskapsar::{
-        Change, CloseButton, NextYear, RakenskapsarView, YearView, add_next_rakenskapsar,
+        ArView, Change, CloseButton, NastaAr, RakenskapsarView, add_next_rakenskapsar,
         close_rakenskapsar, rakenskapsar, remove_rakenskapsar,
     },
 };
@@ -201,7 +201,7 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
             .map(|period| Notice::neutral(Texts::NEXT.done(&period))),
     );
     let busy = RwSignal::new(None::<Busy>);
-    let confirm = RwSignal::new(None::<(Action, YearView)>);
+    let confirm = RwSignal::new(None::<(Action, ArView)>);
     let card_heading = NodeRef::<H2>::new();
     let id = StoredValue::new(id);
 
@@ -296,11 +296,11 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
         }
     };
 
-    let empty = move || years.with(|years| years.years.is_empty());
+    let empty = move || years.with(|years| years.ar.is_empty());
     let has_inactive = move || {
         years.with(|years| {
             years
-                .years
+                .ar
                 .iter()
                 .any(|year| year.close == CloseButton::Inactive)
         })
@@ -352,11 +352,11 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
                         </thead>
                         <tbody>
                             <For
-                                each=move || years.get().years
+                                each=move || years.get().ar
                                 key=|year| year.clone()
                                 let:year
                             >
-                                <YearRow year ready busy confirm />
+                                <ArRow year ready busy confirm />
                             </For>
                         </tbody>
                     </table>
@@ -371,7 +371,7 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
                         years
                             .with(|years| years.next.clone())
                             .map(|next| match next {
-                                NextYear::Possible { period } => {
+                                NastaAr::Possible { period } => {
                                     let label = format!("Lägg till räkenskapsåret {period}");
                                     let hint = format!("Nästa år blir {period}.");
                                     view! {
@@ -385,7 +385,7 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
                                                 on:click=move |_| {
                                                     let start = years
                                                         .with_untracked(|years| {
-                                                            years.years.first().map(|year| year.start.clone())
+                                                            years.ar.first().map(|year| year.start.clone())
                                                         })
                                                         .unwrap_or_default();
                                                     run(Busy::Next, start, "next-year".to_owned());
@@ -407,7 +407,7 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
                                     }
                                         .into_any()
                                 }
-                                NextYear::NotYet { start } => {
+                                NastaAr::NotYet { start } => {
                                     view! {
                                         <p class="m-field__hint" id="next-year-hint">
                                             {format!(
@@ -432,7 +432,7 @@ fn Years(id: String, years: RwSignal<RakenskapsarView>) -> impl IntoView {
             confirm
                 .get()
                 .map(|(action, year)| {
-                    let only = years.with_untracked(|years| years.years.len() == 1);
+                    let only = years.with_untracked(|years| years.ar.len() == 1);
                     let (heading, text, button, working) = match action {
                         Action::Close => (
                             "Stäng räkenskapsåret ",
@@ -516,11 +516,11 @@ fn button_id(action: Action, start: &str) -> String {
 }
 
 #[component]
-fn YearRow(
-    year: YearView,
+fn ArRow(
+    year: ArView,
     ready: RwSignal<bool>,
     busy: RwSignal<Option<Busy>>,
-    confirm: RwSignal<Option<(Action, YearView)>>,
+    confirm: RwSignal<Option<(Action, ArView)>>,
 ) -> impl IntoView {
     let close = (year.close != CloseButton::None).then(|| {
         let inactive = year.close == CloseButton::Inactive;

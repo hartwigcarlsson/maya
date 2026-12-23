@@ -871,3 +871,75 @@ async fn list_rakenskapsar() {
     let line = server.wait_for_log("ERROR");
     assert!(line.contains(&anna_id), "{line}");
 }
+
+/// Punkt 11 i acceptanstestet med klienten i testet i stället för Claude Code: företaget hittas
+/// med list_organisations, och list_rakenskapsar ger två år, det ena stängt.
+#[tokio::test]
+async fn acceptance_11() {
+    let mut server = Server::launch(&[], &[("MAYA_TODAY", "2026-12-22")], "nås på http");
+    let token = session(&server).await;
+    let id = register(&server, &token, "556677-8899", "Exempelbolaget AB").await;
+    call(
+        &server,
+        &token,
+        "add_first_rakenskapsar",
+        json!({ "id": id, "input": { "foretagsform": "aktiebolag", "svar": "", "forsta": true,
+            "start": "2025-07-15", "slut": "2026-06-30" } }),
+    )
+    .await;
+    call(
+        &server,
+        &token,
+        "add_next_rakenskapsar",
+        json!({ "id": id, "start": "2025-07-15" }),
+    )
+    .await;
+    call(
+        &server,
+        &token,
+        "close_rakenskapsar",
+        json!({ "id": id, "start": "2025-07-15" }),
+    )
+    .await;
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+
+    let organisations = client
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    let found = organisations.structured_content.unwrap()["organisations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|organisation| organisation["name"] == "Exempelbolaget AB")
+        .map(|organisation| organisation["id"].as_str().unwrap().to_owned())
+        .unwrap();
+    assert_eq!(found, id);
+    let result = call_list_rakenskapsar(&client, &found).await;
+
+    let years = result.structured_content.unwrap()["rakenskapsar"].clone();
+    let years: Vec<_> = years
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|year| {
+            format!(
+                "{} – {} {}",
+                year["start"].as_str().unwrap(),
+                year["slut"].as_str().unwrap(),
+                year["status"].as_str().unwrap()
+            )
+        })
+        .collect();
+    assert_eq!(
+        years,
+        [
+            "2026-07-01 – 2027-06-30 öppet",
+            "2025-07-15 – 2026-06-30 stängt"
+        ]
+    );
+    for tool in ["list_organisations", "list_rakenskapsar"] {
+        let line = server.wait_for_log(&format!("tool={tool}"));
+        assert!(line.contains("user_id=1"), "{line}");
+    }
+}

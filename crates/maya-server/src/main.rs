@@ -68,6 +68,8 @@ enum RunError {
     },
     #[error(transparent)]
     Io(#[from] io::Error),
+    /// Bara i debug-bygget, som `MAYA_TODAY`.
+    #[cfg(debug_assertions)]
     #[error("MAYA_TODAY ska vara ett datum som 2026-12-22, inte {0:?}")]
     Today(String),
 }
