@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "",
-  "updated": "2026-12-23 22:11",
+  "now": "Etapp 3 är klar och committad.",
+  "updated": "2026-12-23 22:21",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -412,7 +412,13 @@
     "2.5": "done",
     "2.6": "done",
     "2.7": "done",
-    "2.8": "done"
+    "2.8": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done"
   },
   "proofs": {
     "P8.1": {
@@ -851,6 +857,102 @@
         "at": "2026-12-23 20:28",
         "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file db::tests::unwritable_copy_stops_the_migration\ntest db::tests::start_runs_new_org_migrations ... ok\ntest db::tests::copy_matches_the_file ... ok\ntest db::tests::unwritable_copy_stops_the_migration ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 155 filtered out; finished in 0.12s\n$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ntest step_4_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.11s\n\n4 tester. start_runs_new_org_migrations: med 0001–0003 och testets egen 0004 blir versionen 4, och kopian heter \u003cid>.schema3.\u003ctid>.db. copy_matches_the_file: kopian har version 3, samma rader och integrity_check ok, och saknar testets tabell. unwritable_copy_stops_the_migration: filen står kvar på version 3 när kopior/ eller kopior/org/ inte går att skriva. step_4_file_is_migrated: en fil från steg 4 får version 3 och en kopia med schema1 i namnet och version 1."
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::create\ntest kontoplan::tests::create_concurrently ... FAILED\ntest kontoplan::tests::create ... FAILED\nthread 'kontoplan::tests::create_concurrently' (2218212) panicked at crates/maya-core/src/kontoplan/tests.rs:707:22:\ncalled `Result::unwrap()` on an `Err` value: JoinError::Panic(Id(22), \"not yet implemented\", ...)\nthread 'kontoplan::tests::create' (2218211) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 164 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::create\ntest kontoplan::tests::create ... ok\ntest kontoplan::tests::create_concurrently ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 164 filtered out; finished in 0.15s\n\ncreate: ett företag utan företagsform och räkenskapsår får kontoplanen med källan \"Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1\", version 1, 130, 2026-12-23T12:00:00Z, användare 1 och \"Anna Andersson\". 130 aktiva konton från urvalet i 44 grupper, lika med urval(), och 70 rader i kontogrupp. kontohandelse har kontoplan_skapad och sedan 130 fran_urvalet med nummer, namn, grupp, fran_urvalet 1 och aktiv 1. Ett andra försök ger AlreadyExists, och antalen är 1, 130, 70 och 131 som förut."
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::create_concurrently\ntest kontoplan::tests::create_concurrently ... FAILED\nthread 'kontoplan::tests::create_concurrently' (2218246) panicked at crates/maya-core/src/kontoplan/tests.rs:707:22:\ncalled `Result::unwrap()` on an `Err` value: JoinError::Panic(Id(18), \"not yet implemented\", ...)\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::create_concurrently\ntest kontoplan::tests::create_concurrently ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.11s\n\ncreate_concurrently: tio uppgifter på fyra trådar ger (1, 9) för Created och AlreadyExists. kontoplan har 1 rad, konto 130 och kontohandelse 131."
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::add\ntest kontoplan::tests::add ... FAILED\nthread 'kontoplan::tests::add' (2218274) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::add\ntest kontoplan::tests::add ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.12s\n\n6994 \"Testkonto\" får grupp 69, fran_urvalet false och händelsen \"tillagt 6994 - Testkonto 69 0 1\". 4100 → 40, 6600 → 65, 7100 → 70, 8500 → 84. Tomt och blanksteg ger Missing. 999, 9000, 12a, 19300, 0930, -193 och 1930.0 ger Format. 1930 ger Exists { namn: \"Företagskonto\" }, och 1940 efter inaktivering ExistsInactive { namn: \"Övriga bankkonton\" }. \" 6996 \" och \"  Med blanksteg  \" sparas som 6996 \"Med blanksteg\". Tomt namn ger Missing, 201 tecken TooLong, och \\n, \\t, U+0007, U+0085 och U+2028 Styrtecken. 200 tecken med å, ä och ö godtas. Båda fälten får fel på en gång. Inget nekat försök gav ett konto eller en händelse."
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::change\ntest kontoplan::tests::change ... FAILED\nthread 'kontoplan::tests::change' (2218300) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::change\ntest kontoplan::tests::change ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.06s\n\nNamnbyte på 1930 ger \"namn_andrat 1930 Företagskonto Bankkonto\", och raden i konto är \"1930 Bankkonto 1 19 1\" (nummer, grupp och ursprung kvar), med bas_namn \"Företagskonto\". Namn och läge på 6590 ger namn_andrat och inaktiverat, och aktivering sedan aktiverat. Samma namn och läge ger Unchanged och ingen händelse. Tomt namn, en radbrytning och 201 tecken ger Error::Namn. 6992 efter borttagning ger Gone och ingen händelse."
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::remove\ntest kontoplan::tests::remove ... FAILED\nthread 'kontoplan::tests::remove' (2218325) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::remove\ntest kontoplan::tests::remove ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.06s\n\n\"borttaget 6994 Testkonto - 69 0 1\" för ett eget konto och \"borttaget 1940 Övriga bankkonton - 19 1 0\" för ett inaktivt konto från urvalet (namn, grupp, ursprung och läge). Kontona finns inte i konto. 1940 läggs till igen som eget konto i grupp 19 utan bas_namn. 1234 och 6994 igen ger Gone utan händelse."
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::filter\ntest kontoplan::tests::filter ... FAILED\nthread 'kontoplan::tests::filter' (2218350) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::filter\ntest kontoplan::tests::filter ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.10s\n\nKlass 1 ger alla konton i klass 1, 1220 först och 1940 sist, och 5-6 klass 5 och 6. 1930 ger [1930], 19 ger [1910, 1920, 1930, 1940] (inte 1519 och 7519). \"övriga externa\", \"ÖVRIGA EXTERNA\" och \" Övriga Externa \" ger [6590, 6990, 6991, 6992], och \"övriga\" [1790, 1940, 2990, 3990, 6590, 6990, 6991, 6992, 7690]. Med 1940 inaktiverat ger klass 1 och 19 [1910, 1920, 1930], och med inaktiva också 1940. Antalen per klass med \"övriga\" är [1, 1, 1, 0, 0, 4, 1, 0] = 8 och med inaktiva [2, 1, 1, 0, 0, 4, 1, 0] = 9, totalt 130 och inaktiva 1. Ett okänt klass-värde (0, 9, x, 5–6, 1-2, \" 1\", 10) räknas som Alla. Utan kontoplan är kontoplan None."
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::access\ntest kontoplan::tests::access ... FAILED\nthread 'kontoplan::tests::access' (2218400) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n$ grep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs\\|/tests.rs'\nfelkod 1 (inga träffar)\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::access\ntest kontoplan::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.08s\n$ grep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs\\|/tests.rs'\nfelkod 1 (inga träffar)\n\naccess: användare 2 får NotFound för användare 1:s företag och för ett okänt id i create, read, konto, add, change och remove. Antalet konton och händelser och namn och läge på alla konton är oförändrade. Ingen -wal efter read, konto, add, change, remove, ett nekat create och ett nytt create."
+      }
+    },
+    "P3.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:17",
+        "out": "$ cargo test -p maya-core kontoplan::tests::history\ntest kontoplan::tests::history ... FAILED\nthread 'kontoplan::tests::history' (2218375) panicked at crates/maya-core/src/kontoplan/mod.rs:220:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.02s\n\nTesterna faller på `todo!()` i skelettet för `Kontoplan` och `konto.rs`. Rad 220 i mod.rs är `create`."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:21",
+        "out": "$ cargo test -p maya-core kontoplan::tests::history\ntest kontoplan::tests::history ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.09s\n\nHändelserna före namnbytet i maya.db har \"Anna Andersson\", de efter \"Anna Svensson\". Kontoplanen byggd ur kontohandelse ensam före namnbytet och borttagningen har 131 konton med 1930 \"Företagskonto\" och 1940 \"Övriga bankkonton\", aktivt, grupp 19, från urvalet. Efter dem har den 130, 1930 \"Bank\" och inget 1940, lika med tabellen konto. Nekade försök (ta bort 1940 igen, lägga till 1930, ändra 1940, samma namn på 1930, skapa igen) ger inga händelser. Historiken för 1930 är namn_andrat och sedan fran_urvalet."
+      }
     }
   },
   "log": [
@@ -919,6 +1021,18 @@
       "stage": 2,
       "kind": "Commit",
       "text": "Etapp 2: Sverige med stort S i grupp 43, 44 och 46. 306 tester i cargo test går igenom."
+    },
+    {
+      "at": "2026-12-23 22:21",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "API i `maya-core::kontoplan`: `Kontoplan::new(&db, clock)` med `create`, `read(user, id, &Filter)` (ger `Vy` med företaget och `Option\u003cKontoplanen>`, med kontogrupperna, kontona som filtret visar, antalen per klass, totalt och inaktiva), `konto(user, id, nummer)` (`KontoVy` med kontogrupp och historik, den senaste först), `add(user, id, &NyttKonto)`, `change(user, id, nummer, namn, aktiv)` (`Andrat::Unchanged` eller `Changed`) och `remove`. Felen är `NotFound`, `NoKontoplan`, `AlreadyExists`, `Fields(NyttKontoErrors)`, `Namn(NamnError)`, `Gone`, `File` och `Corrupt`. `Klass::parse` ger Alla för ett ogiltigt `klass`, som fyndet om S33 säger. `Konto::bas_namn` är namnet i händelsen \"konto från urvalet\" när kontot har bytt namn. Ändringarna finns som `pub(crate)` funktioner på en transaktion (`insert_konto`, `rename`, `set_aktiv`, `delete`, `find`, `has_kontoplan`) med `Utfor` och `forslag_id`, för godkänn och ångra i etapp 4. Namnet trimmas med `str::trim` och nekas med styrtecken enligt `char::is_control`, U+2028 och U+2029."
+    },
+    {
+      "at": "2026-12-23 22:21",
+      "stage": 3,
+      "kind": "Commit",
+      "text": "Etapp 3: kontoplanen i maya-core skapas från urvalet, läses med klass, sökning och inaktiva, och konton läggs till, byter namn, inaktiveras, aktiveras och tas bort med en händelse för varje ändring. 314 tester i cargo test går igenom (1 ignorerad, som förut)."
     }
   ]
 }
