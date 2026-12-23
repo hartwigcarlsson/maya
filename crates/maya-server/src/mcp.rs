@@ -6,7 +6,12 @@ use axum::http::request::Parts;
 use maya_core::{
     Database,
     auth::{Clock, Url},
-    oauth::Access,
+    forslag::{
+        self, AndringFel, AndringTyp, Avsandare, Forslag, ForslagFel, Hinder, NyAndring,
+        NyttForslag, Ogiltigt,
+    },
+    kontoplan::{self, Filter, Klass, Kontoplan, Kontoplanen, NamnError},
+    oauth::{Access, OAuth, SCOPE_PROPOSE, has_scope},
     organisation::{Organisation, OrganisationId, Organisations},
     rakenskapsar::{self, Rakenskapsar},
     system_status,
@@ -62,7 +67,7 @@ impl OwnAddresses {
 /// stängs när `shutdown` avbryts.
 pub fn service(
     db: Database,
-    clock: Clock,
+    oauth: OAuth,
     own: &OwnAddresses,
     public_url: &Url,
     shutdown: &CancellationToken,
@@ -79,7 +84,7 @@ pub fn service(
     let sessions = Arc::new(LocalSessionManager::default());
     let issuer = public_url.as_str().trim_end_matches('/').to_owned();
     let service = StreamableHttpService::new(
-        move || Ok(MayaMcp::new(db.clone(), clock.clone(), issuer.clone())),
+        move || Ok(MayaMcp::new(db.clone(), oauth.clone(), issuer.clone())),
         sessions.clone(),
         config,
     );
@@ -103,7 +108,9 @@ fn own_hosts(address: SocketAddr) -> Vec<String> {
 #[derive(Clone)]
 pub struct MayaMcp {
     db: Database,
-    /// Dagens datum för räkenskapsåren, samma klocka som webben.
+    /// Programmets namn för förslagen (krav M25 i spec 006).
+    oauth: OAuth,
+    /// Dagens datum för räkenskapsåren och tiden för förslagen, samma klocka som webben.
     clock: Clock,
     /// Den offentliga adressen utan avslutande snedstreck, för länkar i svaren.
     issuer: String,
@@ -121,6 +128,15 @@ fn access(parts: &Parts, tool: &str) -> Result<Access, String> {
     info!(tool = %tool, user_id = access.user.0, grant_id = access.grant.0, "MCP-anrop");
     Ok(access)
 }
+
+/// Samma svar för ett okänt id, ett som inte är ett NanoID och en annan användares företag
+/// (krav M17 i spec 005).
+const NOT_FOUND: &str = "Företaget finns inte i Maya, eller så har du inte tillgång till det.";
+
+/// Det största antalet konton i ett svar från list_konton utan klass och sok (risk R5). Med
+/// 180 konton är svaret omkring 9 700 tokens, räknat som tecken delat med 3 på text och
+/// structured content, och Claude Code varnar över 10 000 (testet `list_konton_size`).
+const KONTON_MAX: usize = 180;
 
 /// Användarens företag (krav M13).
 #[derive(Serialize, JsonSchema)]
@@ -182,6 +198,149 @@ struct RakenskapsarOutputYear {
     stangt_at: Option<String>,
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct KontonInput {
+    /// Företagets id i Maya, från list_organisations
+    organisation_id: String,
+    /// Kontoklass 1–8, till exempel 1 för tillgångar eller 3 för intäkter. Utan klass kommer alla kontoklasser
+    #[schemars(range(min = 1, max = 8))]
+    klass: Option<u8>,
+    /// Kontonummer från början, som 19, eller en del av namnet, utan hänsyn till skiftläge
+    sok: Option<String>,
+    /// Ta med inaktiva konton, standard falskt
+    inaktiva: Option<bool>,
+}
+
+/// Företagets kontoplan (krav M20 i spec 006).
+#[derive(Serialize, JsonSchema)]
+struct KontonOutput {
+    /// Kontoplanen, eller null om företaget inte har någon än
+    kontoplan: Option<KontoplanOutput>,
+    /// Alla kontogrupper, sorterade på nummer
+    kontogrupper: Vec<KontogruppOutput>,
+    /// Kontona som klass, sok och inaktiva visar, sorterade på nummer
+    konton: Vec<KontoOutput>,
+    /// Antalet förslag som väntar på användarens godkännande
+    forslag_som_vantar: usize,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct KontoplanOutput {
+    /// Källan, till exempel "Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1"
+    kalla: String,
+    /// Alla konton i kontoplanen, även inaktiva
+    antal_konton: usize,
+    /// De inaktiva kontona bland dem
+    inaktiva: usize,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct KontogruppOutput {
+    /// Kontogruppens nummer, två siffror som 19
+    nummer: u8,
+    /// Kontogruppens namn
+    namn: String,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct KontoOutput {
+    /// Kontonummer, fyra siffror
+    nummer: u16,
+    /// Kontots namn
+    namn: String,
+    /// Om kontot är aktivt
+    aktiv: bool,
+    /// Kontogruppens nummer
+    kontogrupp: u8,
+    /// Om kontot är eget, alltså inte från urvalet ur BAS
+    eget: bool,
+}
+
+impl KontonOutput {
+    fn new(kontoplanen: &Kontoplanen, forslag_som_vantar: usize) -> Self {
+        Self {
+            kontoplan: Some(KontoplanOutput {
+                kalla: kontoplanen.kalla.clone(),
+                antal_konton: kontoplanen.totalt,
+                inaktiva: kontoplanen.inaktiva,
+            }),
+            kontogrupper: kontoplanen
+                .kontogrupper
+                .iter()
+                .map(|grupp| KontogruppOutput {
+                    nummer: grupp.nummer,
+                    namn: grupp.namn.clone(),
+                })
+                .collect(),
+            konton: kontoplanen
+                .konton
+                .iter()
+                .map(|konto| KontoOutput {
+                    nummer: konto.nummer,
+                    namn: konto.namn.clone(),
+                    aktiv: konto.aktiv,
+                    kontogrupp: konto.kontogrupp,
+                    eget: !konto.fran_urvalet,
+                })
+                .collect(),
+            forslag_som_vantar,
+        }
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct ForslagInput {
+    /// Företagets id i Maya, från list_organisations
+    organisation_id: String,
+    /// Varför ändringarna behövs, 1–2000 tecken. Användaren läser den innan förslaget godkänns
+    motivering: String,
+    /// Ändringarna, 1–100 stycken, med ett kontonummer högst en gång
+    andringar: Vec<AndringInput>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+struct AndringInput {
+    /// lagg_till, byt_namn, inaktivera, aktivera eller ta_bort
+    typ: AndringTypInput,
+    /// Kontonummer, fyra siffror mellan 1000 och 8999
+    nummer: i64,
+    /// Kontots namn på svenska, för lagg_till och byt_namn. Används inte för de andra typerna
+    namn: Option<String>,
+}
+
+#[derive(Clone, Copy, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum AndringTypInput {
+    LaggTill,
+    BytNamn,
+    Inaktivera,
+    Aktivera,
+    TaBort,
+}
+
+impl From<AndringTypInput> for AndringTyp {
+    fn from(typ: AndringTypInput) -> Self {
+        match typ {
+            AndringTypInput::LaggTill => Self::LaggTill,
+            AndringTypInput::BytNamn => Self::BytNamn,
+            AndringTypInput::Inaktivera => Self::Inaktivera,
+            AndringTypInput::Aktivera => Self::Aktivera,
+            AndringTypInput::TaBort => Self::TaBort,
+        }
+    }
+}
+
+/// Ett sparat förslag (krav M22 i spec 006).
+#[derive(Serialize, JsonSchema)]
+struct ForslagOutput {
+    /// Förslagets id i företaget
+    id: i64,
+    /// vantar, eftersom förslaget just har sparats
+    status: &'static str,
+    /// Adressen där användaren godkänner eller avvisar förslaget
+    url: String,
+}
+
 /// Vilket program och vilken databas som körs.
 #[derive(Serialize, JsonSchema)]
 struct SystemStatusOutput {
@@ -195,27 +354,29 @@ struct SystemStatusOutput {
     created_at: String,
 }
 
-// Varje anrop har en token med scope read, kontrollerad i `bearer` (krav M7 och M12). Ett tool
-// som ändrar något kräver en ny scope, se beslut B4.
+// Varje anrop har en token med scope read, kontrollerad i `bearer` (krav M7 och M12).
+// propose_kontoandringar kräver också propose (krav M24 i spec 006). Inget tool ändrar
+// kontoplanen: ett förslag ändrar något först när användaren har beslutat om det i webben.
 #[tool_router(router = tool_router)]
 impl MayaMcp {
-    fn new(db: Database, clock: Clock, issuer: String) -> Self {
+    fn new(db: Database, oauth: OAuth, issuer: String) -> Self {
         let mut tool_router = Self::tool_router();
-        // Beskrivningen har serverns offentliga adress (krav M15).
-        if let Some(route) = tool_router.map.get_mut("list_rakenskapsar")
-            && let Some(description) = &route.attr.description
-        {
-            route.attr.description = Some(description.replace("<issuer>", &issuer).into());
+        // Beskrivningarna har serverns offentliga adress (krav M15 och M21).
+        for route in tool_router.map.values_mut() {
+            if let Some(description) = &route.attr.description {
+                route.attr.description = Some(description.replace("<issuer>", &issuer).into());
+            }
         }
         Self {
             db,
-            clock,
+            clock: oauth.auth().clock().clone(),
+            oauth,
             issuer,
             tool_router,
         }
     }
 
-    /// Visar användarens företag i Maya: id, organisationsnummer, namn och när företaget registrerades. Id:t används med list_rakenskapsar.
+    /// Visar användarens företag i Maya: id, organisationsnummer, namn och när företaget registrerades. Id:t används med list_rakenskapsar, list_konton och propose_kontoandringar.
     #[tool(
         name = "list_organisations",
         title = "Företag",
@@ -277,10 +438,6 @@ impl MayaMcp {
         Parameters(input): Parameters<RakenskapsarInput>,
     ) -> Result<CallToolResult, String> {
         let access = access(&parts, "list_rakenskapsar")?;
-        // Samma svar för ett okänt id, ett som inte är ett NanoID och en annan användares
-        // företag (krav M17).
-        const NOT_FOUND: &str =
-            "Företaget finns inte i Maya, eller så har du inte tillgång till det.";
         let id = OrganisationId::parse(&input.organisation_id).ok_or(NOT_FOUND)?;
         let oversikt = match Rakenskapsar::new(&self.db, self.clock.clone())
             .oversikt(access.user, &id)
@@ -353,6 +510,191 @@ impl MayaMcp {
         Ok(result)
     }
 
+    /// Visar kontoplanen för ett av användarens företag: källan, kontogrupperna och kontona med nummer, namn, om de är aktiva och om de är egna, och antalet förslag som väntar. Kontoplanen börjar som ett urval ur BAS 2026 för aktiebolag. Konton som saknas och andra ändringar föreslås med propose_kontoandringar och godkänns av användaren i webben. Utan klass och sok kommer alla konton, men har svaret fler än 180 konton ber toolet om klass eller sok. Inaktiva konton kommer bara med inaktiva. organisation_id är id:t från list_organisations.
+    #[tool(
+        name = "list_konton",
+        title = "Kontoplan",
+        annotations(title = "Kontoplan", read_only_hint = true, open_world_hint = false),
+        output_schema = rmcp::handler::server::tool::schema_for_output::<KontonOutput>()
+    )]
+    async fn list_konton(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(input): Parameters<KontonInput>,
+    ) -> Result<CallToolResult, String> {
+        let access = access(&parts, "list_konton")?;
+        let id = OrganisationId::parse(&input.organisation_id).ok_or(NOT_FOUND)?;
+        let filter = Filter {
+            // Ett värde utanför 1–8 räknas som alla kontoklasser, som på kontoplanens sida.
+            klass: input
+                .klass
+                .map_or(Klass::Alla, |klass| Klass::parse(&klass.to_string())),
+            sok: input.sok.unwrap_or_default(),
+            inaktiva: input.inaktiva.unwrap_or(false),
+        };
+        const READ_ERROR: &str = "Kontoplanen gick inte att läsa. Orsaken står i Mayas logg.";
+        let vy = match Kontoplan::new(&self.db, self.clock.clone())
+            .read(access.user, &id, &filter)
+            .await
+        {
+            Ok(vy) => vy,
+            Err(kontoplan::Error::NotFound) => return Err(NOT_FOUND.to_owned()),
+            Err(read_error) => {
+                // Orsaken hör hemma i loggen, inte hos klienten.
+                error!(organisation_id = %id, "{read_error}");
+                return Err(READ_ERROR.to_owned());
+            }
+        };
+        let Some(kontoplanen) = vy.kontoplan else {
+            let mut result =
+                CallToolResult::success(vec![ContentBlock::text(self.no_kontoplan(&id))]);
+            result.structured_content = Some(json!(KontonOutput {
+                kontoplan: None,
+                kontogrupper: Vec::new(),
+                konton: Vec::new(),
+                forslag_som_vantar: 0,
+            }));
+            return Ok(result);
+        };
+        // Risk R5: utan klass och sok får svaret högst KONTON_MAX konton.
+        if filter.klass == Klass::Alla
+            && filter.sok.trim().is_empty()
+            && kontoplanen.konton.len() > KONTON_MAX
+        {
+            let per_klass = (1..=8u8)
+                .map(|klass| {
+                    format!(
+                        "{klass}: {}",
+                        tal(kontoplanen.antal.per_klass[usize::from(klass - 1)])
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            return Err(format!(
+                "Kontoplanen har för många konton för ett svar utan klass eller sok: {} konton, och gränsen är {KONTON_MAX}. Ange klass (1–8) eller sok, ett kontonummer från början eller en del av namnet. Konton per kontoklass: {per_klass}.",
+                tal(kontoplanen.konton.len())
+            ));
+        }
+        let vantar = match Forslag::new(&self.db, self.clock.clone())
+            .read(access.user, &id)
+            .await
+        {
+            Ok(vy) => vy.vantar.len(),
+            Err(forslag::Error::NotFound) => return Err(NOT_FOUND.to_owned()),
+            Err(read_error) => {
+                error!(organisation_id = %id, "{read_error}");
+                return Err(READ_ERROR.to_owned());
+            }
+        };
+        let mut lines = vec![konton_header(&kontoplanen, vantar)];
+        for konto in &kontoplanen.konton {
+            let mut line = format!("{} {}", konto.nummer, konto.namn);
+            if !konto.aktiv {
+                line.push_str(", inaktivt");
+            }
+            if !konto.fran_urvalet {
+                line.push_str(", eget konto");
+            }
+            lines.push(line);
+        }
+        let mut result = CallToolResult::success(vec![ContentBlock::text(lines.join("\n"))]);
+        result.structured_content = Some(json!(KontonOutput::new(&kontoplanen, vantar)));
+        Ok(result)
+    }
+
+    /// Föreslår ändringar i kontoplanen för ett av användarens företag: lägga till konton, byta namn, inaktivera, aktivera och ta bort. Förslaget sparas med en motivering. Inget ändras förrän användaren har godkänt förslaget på <issuer>/foretag/<id>/kontoplan. Kontonamn skrivs på svenska, som resten av kontoplanen. Ett förslag där någon ändring inte går att göra sparas inte, och svaret säger vilka ändringar det gäller. Läs kontoplanen med list_konton först. organisation_id är id:t från list_organisations.
+    #[tool(
+        name = "propose_kontoandringar",
+        title = "Föreslå ändringar i kontoplanen",
+        annotations(
+            title = "Föreslå ändringar i kontoplanen",
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        ),
+        output_schema = rmcp::handler::server::tool::schema_for_output::<ForslagOutput>()
+    )]
+    async fn propose_kontoandringar(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(input): Parameters<ForslagInput>,
+    ) -> Result<CallToolResult, String> {
+        let access = access(&parts, "propose_kontoandringar")?;
+        // `bearer` svarar redan 403 (krav M24). Kontrollen här gäller ett anrop som `bearer`
+        // läste på ett annat sätt än rmcp, till exempel med name två gånger.
+        if !has_scope(&access.scope, SCOPE_PROPOSE) {
+            info!(
+                user_id = access.user.0,
+                grant_id = access.grant.0,
+                "propose_kontoandringar utan propose"
+            );
+            return Err("Tillgången saknar scope propose och får bara läsa. Användaren behöver logga in på nytt och godkänna att programmet får föreslå ändringar.".to_owned());
+        }
+        let id = OrganisationId::parse(&input.organisation_id).ok_or(NOT_FOUND)?;
+        const SAVE_ERROR: &str = "Förslaget gick inte att spara. Orsaken står i Mayas logg.";
+        // Programmets namn som det står i oauth_client nu (krav M25).
+        let client_name = match self.oauth.client(&access.client_id).await {
+            Ok(client) => client.and_then(|client| client.name),
+            Err(read_error) => {
+                error!(organisation_id = %id, "{read_error}");
+                return Err(SAVE_ERROR.to_owned());
+            }
+        };
+        let nytt = NyttForslag {
+            motivering: input.motivering,
+            andringar: input
+                .andringar
+                .into_iter()
+                .map(|andring| NyAndring {
+                    typ: andring.typ.into(),
+                    nummer: andring.nummer,
+                    namn: andring.namn,
+                })
+                .collect(),
+        };
+        let avsandare = Avsandare {
+            grant_id: access.grant.0,
+            client_id: access.client_id.clone(),
+            client_name,
+        };
+        let forslaget = match Forslag::new(&self.db, self.clock.clone())
+            .create(access.user, &id, &nytt, &avsandare)
+            .await
+        {
+            Ok(forslaget) => forslaget,
+            Err(forslag::Error::NotFound) => return Err(NOT_FOUND.to_owned()),
+            Err(forslag::Error::NoKontoplan) => return Err(self.no_kontoplan(&id)),
+            Err(forslag::Error::TooMany) => {
+                return Err(format!(
+                    "Företaget har redan {} förslag som väntar. Användaren behöver godkänna eller avvisa dem först.",
+                    forslag::VANTAR_MAX
+                ));
+            }
+            Err(forslag::Error::Invalid(ogiltigt)) => {
+                return Err(invalid_text(&ogiltigt, &nytt.andringar));
+            }
+            Err(save_error) => {
+                // Orsaken hör hemma i loggen, inte hos klienten.
+                error!(organisation_id = %id, "{save_error}");
+                return Err(SAVE_ERROR.to_owned());
+            }
+        };
+        let url = format!(
+            "{}/foretag/{id}/kontoplan#forslag-{}",
+            self.issuer, forslaget.id
+        );
+        let mut result = CallToolResult::success(vec![ContentBlock::text(format!(
+            "Förslaget är sparat och väntar på godkännande. Inget i kontoplanen har ändrats. Användaren godkänner eller avvisar det på {url}."
+        ))]);
+        result.structured_content = Some(json!(ForslagOutput {
+            id: forslaget.id,
+            status: forslaget.status.as_str(),
+            url,
+        }));
+        Ok(result)
+    }
+
     /// Visar Mayas systemstatus: programversion, schemaversion, databasens id och när databasen skapades.
     #[tool(
         name = "system_status",
@@ -375,6 +717,111 @@ impl MayaMcp {
             created_at: status.created_at.to_string(),
         }))
     }
+}
+
+impl MayaMcp {
+    /// Texten när företaget saknar kontoplan (krav M20 och M23 i spec 006).
+    fn no_kontoplan(&self, id: &OrganisationId) -> String {
+        format!(
+            "Företaget har ingen kontoplan i Maya än. Användaren skapar den på {}/foretag/{id}/kontoplan/ny.",
+            self.issuer
+        )
+    }
+}
+
+/// Ett tal med blanksteg mellan tusental, "1 000".
+fn tal(n: usize) -> String {
+    let digits = n.to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(' ');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// Första raden i svaret från list_konton (krav M20 i spec 006), till exempel "BAS 2026, urval
+/// för aktiebolag, 131 konton, varav 1 inaktivt, visar 12. 1 förslag väntar på godkännande."
+fn konton_header(kontoplanen: &Kontoplanen, vantar: usize) -> String {
+    let totalt = kontoplanen.totalt;
+    let mut header = format!(
+        "BAS 2026, urval för aktiebolag, {} {}",
+        tal(totalt),
+        if totalt == 1 { "konto" } else { "konton" }
+    );
+    if kontoplanen.inaktiva > 0 {
+        header.push_str(&format!(
+            ", varav {} {}",
+            tal(kontoplanen.inaktiva),
+            if kontoplanen.inaktiva == 1 {
+                "inaktivt"
+            } else {
+                "inaktiva"
+            }
+        ));
+    }
+    if kontoplanen.konton.len() != totalt {
+        header.push_str(&format!(", visar {}", tal(kontoplanen.konton.len())));
+    }
+    header.push_str(&match vantar {
+        0 => ". Inga förslag väntar på godkännande.".to_owned(),
+        n => format!(". {} förslag väntar på godkännande.", tal(n)),
+    });
+    header
+}
+
+/// Det största antalet rader med fel i svaret (krav M23 i spec 006).
+const FEL_MAX: usize = 20;
+
+/// Svaret för ett förslag som inte sparas: en rad per fel, högst 20 och sedan "och <n> till"
+/// (krav M23 i spec 006).
+fn invalid_text(ogiltigt: &Ogiltigt, andringar: &[NyAndring]) -> String {
+    let mut rows: Vec<String> = ogiltigt
+        .forslag
+        .iter()
+        .map(|fel| {
+            match fel {
+                ForslagFel::MotiveringSaknas => "Motiveringen saknas.",
+                ForslagFel::MotiveringForLang => "Motiveringen är längre än 2 000 tecken.",
+                ForslagFel::IngaAndringar => "Förslaget har inga ändringar.",
+                ForslagFel::ForMangaAndringar => "Förslaget har fler än 100 ändringar.",
+            }
+            .to_owned()
+        })
+        .collect();
+    for (plats, fel) in &ogiltigt.andringar {
+        let nummer = andringar
+            .get(plats.wrapping_sub(1))
+            .map_or_else(String::new, |andring| andring.nummer.to_string());
+        let orsak = match fel {
+            AndringFel::Nummer => "ska vara fyra siffror mellan 1000 och 8999".to_owned(),
+            AndringFel::FleraAndringar => "numret står i flera ändringar".to_owned(),
+            AndringFel::Namn(NamnError::Missing) => "saknar namn".to_owned(),
+            AndringFel::Namn(NamnError::TooLong) => "namnet är längre än 200 tecken".to_owned(),
+            AndringFel::Namn(NamnError::Styrtecken) => {
+                "namnet har radbrytningar eller andra styrtecken".to_owned()
+            }
+            AndringFel::Hinder(Hinder::FinnsRedan { namn, aktiv }) => {
+                let inaktivt = if *aktiv { "" } else { ", inaktivt" };
+                format!("finns redan ({namn}){inaktivt}")
+            }
+            AndringFel::Hinder(Hinder::FinnsInte) => "finns inte".to_owned(),
+            AndringFel::Hinder(Hinder::RedanAktivt) => "är redan aktivt".to_owned(),
+            AndringFel::Hinder(Hinder::RedanInaktivt) => "är redan inaktivt".to_owned(),
+            AndringFel::Hinder(Hinder::HeterRedan { namn }) => format!("heter redan {namn}"),
+        };
+        rows.push(format!("Ändring {plats}: konto {nummer} {orsak}."));
+    }
+    let more = rows.len().saturating_sub(FEL_MAX);
+    rows.truncate(FEL_MAX);
+    let mut lines = vec!["Förslaget är inte sparat.".to_owned()];
+    lines.extend(rows);
+    if more > 0 {
+        lines.push(format!("och {} till.", tal(more)));
+    }
+    lines.join("\n")
 }
 
 #[tool_handler(router = self.tool_router)]

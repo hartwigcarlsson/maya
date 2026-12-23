@@ -7,6 +7,12 @@ use std::time::Duration;
 use common::{
     OAuthTokens, Server, oauth_grant_for, oauth_grant_with, oauth_token, session, session_for,
 };
+use maya_core::{
+    Database,
+    auth::{Clock, UserId},
+    kontoplan::Kontoplan,
+    organisation::OrganisationId,
+};
 use reqwest::{StatusCode, header};
 use rmcp::{
     RoleClient, ServiceExt,
@@ -60,7 +66,7 @@ async fn client_connects_without_session() {
 
     let client = ().serve(transport(&server, &token)).await.unwrap();
 
-    assert_eq!(client.list_all_tools().await.unwrap().len(), 3);
+    assert_eq!(client.list_all_tools().await.unwrap().len(), 5);
 }
 
 #[tokio::test]
@@ -124,7 +130,8 @@ async fn system_status_tool_hides_the_cause_of_an_error() {
     assert!(!text.contains("no such table"), "{text}");
 }
 
-/// Bara tools som läser finns, och alla kräver scope read (krav M12, M13 och M18).
+/// Tools som läser, och propose_kontoandringar som bara sparar ett förslag (krav M12, M13, M18,
+/// M19 och M21 i spec 006).
 #[tokio::test]
 async fn tools_are_exposed() {
     let server = Server::start();
@@ -140,7 +147,13 @@ async fn tools_are_exposed() {
 
     assert_eq!(
         names,
-        ["list_organisations", "list_rakenskapsar", "system_status"]
+        [
+            "list_konton",
+            "list_organisations",
+            "list_rakenskapsar",
+            "propose_kontoandringar",
+            "system_status"
+        ]
     );
 }
 
@@ -440,7 +453,7 @@ async fn session_belongs_to_its_user() {
     // Utan sessioner fungerar båda.
     for token in [&annas, &bos] {
         let client = ().serve(transport(&server, token)).await.unwrap();
-        assert_eq!(client.list_all_tools().await.unwrap().len(), 3);
+        assert_eq!(client.list_all_tools().await.unwrap().len(), 5);
     }
 }
 
@@ -1024,7 +1037,7 @@ async fn propose_needs_scope() {
     let message = message_with_id(&response.text().await.unwrap(), 3);
     assert!(message["result"]["content"].is_array(), "{message}");
 
-    // Med propose når anropet rmcp. Toolet finns inte än, så rmcp svarar med ett fel.
+    // Med propose når anropet rmcp, och toolet svarar.
     let session = mcp_session(&server, &propose).await;
     let response = in_session(&server, &session, &propose)
         .json(&tools_call(2, "propose_kontoandringar"))
@@ -1033,7 +1046,13 @@ async fn propose_needs_scope() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     let message = message_with_id(&response.text().await.unwrap(), 2);
-    assert_eq!(message["error"]["message"], "tool not found", "{message}");
+    // Toolet finns, och rmcp säger att argumenten saknas.
+    assert_eq!(message["result"]["isError"], true, "{message}");
+    assert_eq!(
+        message["result"]["content"][0]["text"],
+        "failed to deserialize parameters: missing field `organisation_id`",
+        "{message}"
+    );
 
     // Ett anrop över 4 MiB, och ett som inte är JSON.
     let big = json!({
@@ -1071,4 +1090,836 @@ async fn propose_needs_scope() {
     let message = message_with_id(&response.text().await.unwrap(), 5);
     let text = message["result"]["content"][0]["text"].as_str().unwrap();
     assert!(text.contains(&format!("/foretag/{id}")), "{message}");
+
+    // Med kontoplan: list_konton fungerar med bara read, och propose_kontoandringar ger 403.
+    create_kontoplan(&server, 1, &id).await;
+    let session = mcp_session(&server, &read).await;
+    let list = json!({
+        "jsonrpc": "2.0", "id": 6, "method": "tools/call",
+        "params": { "name": "list_konton", "arguments": { "organisation_id": id } }
+    });
+    let response = in_session(&server, &session, &read)
+        .json(&list)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 6);
+    assert_eq!(message["result"]["isError"], false, "{message}");
+    let arguments = json!({
+        "organisation_id": id,
+        "motivering": "Konto för molntjänster.",
+        "andringar": [{ "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" }]
+    });
+    let response = in_session(&server, &session, &read)
+        .json(&json!({
+            "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+            "params": { "name": "propose_kontoandringar", "arguments": arguments }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+
+    // Krav G9 och fyndet om dubbla nycklar: med name två gånger sparas inget förslag med bara
+    // read. bearer läser det sista värdet som serde_json. Står propose_kontoandringar sist
+    // svarar bearer 403. Står det först når anropet rmcp, som nekar en nyckel som står två
+    // gånger.
+    let mut answers = Vec::new();
+    for (n, (first, last)) in [
+        ("propose_kontoandringar", "list_konton"),
+        ("list_konton", "propose_kontoandringar"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let id = 8 + i64::try_from(n).unwrap();
+        let body = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"{first}","name":"{last}","arguments":{arguments}}}}}"#
+        );
+        let response = in_session(&server, &session, &read)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(body)
+            .send()
+            .await
+            .unwrap();
+        let status = response.status();
+        let text = response.text().await.unwrap();
+        if last == "propose_kontoandringar" {
+            assert_eq!(status, StatusCode::FORBIDDEN, "{text}");
+            answers.push(format!("{first}, {last}: {status}"));
+        } else {
+            assert_eq!(status, StatusCode::OK, "{text}");
+            let message = message_with_id(&text, id);
+            assert_eq!(message["error"]["code"], -32602, "{message}");
+            assert_eq!(
+                message["error"]["message"], "invalid parameters for tools/call",
+                "{message}"
+            );
+            answers.push(format!("{first}, {last}: {status} {message}"));
+        }
+    }
+    println!("{}", answers.join("\n"));
+    assert_eq!(org_count(&server, &id, "forslag").await, 0);
+
+    // Med read propose sparas förslaget.
+    let session = mcp_session(&server, &propose).await;
+    let response = in_session(&server, &session, &propose)
+        .json(&json!({
+            "jsonrpc": "2.0", "id": 10, "method": "tools/call",
+            "params": { "name": "propose_kontoandringar", "arguments": arguments }
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 10);
+    assert_eq!(
+        message["result"]["structuredContent"]["status"], "vantar",
+        "{message}"
+    );
+    assert_eq!(org_count(&server, &id, "forslag").await, 1);
+}
+
+/// En kontoplan från urvalet för företaget `id`, skapad av användaren `user` med samma funktion
+/// som webben använder.
+async fn create_kontoplan(server: &Server, user: i64, id: &str) {
+    kontoplan_core(server)
+        .await
+        .create(UserId(user), &OrganisationId::parse(id).unwrap())
+        .await
+        .unwrap();
+}
+
+async fn kontoplan_core(server: &Server) -> Kontoplan {
+    let db = Database::open(server.data_dir.path()).await.unwrap();
+    Kontoplan::new(&db, Clock::default())
+}
+
+fn org_url(server: &Server, id: &str) -> String {
+    format!(
+        "sqlite://{}",
+        server
+            .data_dir
+            .path()
+            .join(format!("org/{id}.db"))
+            .display()
+    )
+}
+
+/// Antalet rader i en tabell i företagets fil.
+async fn org_count(server: &Server, id: &str, table: &str) -> i64 {
+    let mut conn = SqliteConnection::connect(&org_url(server, id))
+        .await
+        .unwrap();
+    let count = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    count
+}
+
+/// Ett värde ur företagets fil.
+async fn org_scalar(server: &Server, id: &str, query: &str) -> Value {
+    let mut conn = SqliteConnection::connect(&org_url(server, id))
+        .await
+        .unwrap();
+    let value: String =
+        sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT json_array(({query}))")))
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+    conn.close().await.unwrap();
+    serde_json::from_str::<Value>(&value).unwrap()[0].clone()
+}
+
+async fn call_tool(
+    client: &RunningService<RoleClient, ClientConfig>,
+    name: &'static str,
+    arguments: Value,
+) -> rmcp::model::CallToolResult {
+    client
+        .call_tool(
+            CallToolRequestParams::new(name).with_arguments(arguments.as_object().unwrap().clone()),
+        )
+        .await
+        .unwrap()
+}
+
+fn sorted_keys(object: &Value) -> Vec<String> {
+    let mut keys: Vec<_> = object.as_object().unwrap().keys().cloned().collect();
+    keys.sort();
+    keys
+}
+
+const NOT_FOUND: &str = "Företaget finns inte i Maya, eller så har du inte tillgång till det.";
+
+/// Krav M19, M21 och M26: titlar, märkning och beskrivningar.
+#[tokio::test]
+async fn konto_tools_are_described() {
+    let server = Server::start();
+    let client = connect(&server).await;
+    let base = server.url("");
+
+    let tools = client.list_all_tools().await.unwrap();
+    let tool = |name: &str| tools.iter().find(|tool| tool.name == name).unwrap().clone();
+
+    let list = tool("list_konton");
+    assert_eq!(list.title.as_deref(), Some("Kontoplan"));
+    let annotations = list.annotations.as_ref().unwrap();
+    assert_eq!(annotations.read_only_hint, Some(true));
+    assert_eq!(annotations.open_world_hint, Some(false));
+    assert!(list.output_schema.is_some());
+    let schema = Value::Object((*list.input_schema).clone());
+    assert_eq!(
+        sorted_keys(&schema["properties"]),
+        ["inaktiva", "klass", "organisation_id", "sok"],
+        "{schema}"
+    );
+    assert_eq!(schema["required"], json!(["organisation_id"]), "{schema}");
+    let description = list.description.as_deref().unwrap();
+    for part in [
+        "urval ur BAS 2026 för aktiebolag",
+        "propose_kontoandringar",
+        "godkänns av användaren i webben",
+        "Utan klass och sok kommer alla konton",
+        "fler än 180 konton",
+    ] {
+        assert!(description.contains(part), "{part}: {description}");
+    }
+
+    let propose = tool("propose_kontoandringar");
+    assert_eq!(
+        propose.title.as_deref(),
+        Some("Föreslå ändringar i kontoplanen")
+    );
+    let annotations = propose.annotations.as_ref().unwrap();
+    assert_eq!(annotations.read_only_hint, Some(false));
+    assert_eq!(annotations.destructive_hint, Some(false));
+    assert_eq!(annotations.idempotent_hint, Some(false));
+    assert_eq!(annotations.open_world_hint, Some(false));
+    assert!(propose.output_schema.is_some());
+    let schema = Value::Object((*propose.input_schema).clone());
+    assert_eq!(
+        sorted_keys(&schema["properties"]),
+        ["andringar", "motivering", "organisation_id"],
+        "{schema}"
+    );
+    let description = propose.description.as_deref().unwrap();
+    for part in [
+        format!("{base}/foretag/<id>/kontoplan"),
+        "Inget ändras förrän användaren har godkänt förslaget".to_owned(),
+        "på svenska".to_owned(),
+    ] {
+        assert!(description.contains(&part), "{part}: {description}");
+    }
+    assert!(!description.contains("<issuer>"), "{description}");
+
+    let organisations = tool("list_organisations");
+    let description = organisations.description.as_deref().unwrap();
+    for part in ["list_rakenskapsar", "list_konton", "propose_kontoandringar"] {
+        assert!(description.contains(part), "{part}: {description}");
+    }
+}
+
+/// Krav M19 och M20: svaret från list_konton, för två användare och med filtren.
+#[tokio::test]
+async fn list_konton() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let bos = session_for(&server, 2).await;
+    let anna_id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let bo_id = register(&server, &bos, "556000-1116", "Bos bolag AB").await;
+    let empty_id = register(&server, &annas, "556222-3338", "Annas andra AB").await;
+    create_kontoplan(&server, 1, &anna_id).await;
+    create_kontoplan(&server, 2, &bo_id).await;
+    let anna = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    let bo = connect_with(&server, &oauth_grant_for(&server, 2, "read").await.access).await;
+    let base = server.url("");
+
+    let result = call_tool(&anna, "list_konton", json!({ "organisation_id": anna_id })).await;
+    assert_eq!(result.is_error, Some(false));
+    let body = text(&result);
+    let lines: Vec<_> = body.lines().collect();
+    assert_eq!(
+        lines[0],
+        "BAS 2026, urval för aktiebolag, 130 konton. Inga förslag väntar på godkännande."
+    );
+    assert_eq!(lines.len(), 131);
+    assert!(lines.contains(&"1930 Företagskonto"), "{body}");
+    assert_eq!(lines[1], "1220 Inventarier, verktyg och installationer");
+    let structured = result.structured_content.clone().unwrap();
+    assert_eq!(
+        structured["kontoplan"],
+        json!({
+            "kalla": "Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1",
+            "antal_konton": 130,
+            "inaktiva": 0,
+        })
+    );
+    assert_eq!(structured["kontogrupper"].as_array().unwrap().len(), 70);
+    assert_eq!(
+        structured["kontogrupper"][0],
+        json!({ "nummer": 10, "namn": "Immateriella anläggningstillgångar" })
+    );
+    assert_eq!(structured["konton"].as_array().unwrap().len(), 130);
+    let konto_1930 = structured["konton"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|konto| konto["nummer"] == 1930)
+        .unwrap();
+    assert_eq!(
+        konto_1930,
+        &json!({ "nummer": 1930, "namn": "Företagskonto", "aktiv": true, "kontogrupp": 19, "eget": false })
+    );
+    assert_eq!(structured["forslag_som_vantar"], 0);
+
+    // Ett inaktivt konto, ett eget konto och ett förslag som väntar.
+    let core = kontoplan_core(&server).await;
+    let anna_org = OrganisationId::parse(&anna_id).unwrap();
+    core.change(UserId(1), &anna_org, 1940, "Övriga bankkonton", false)
+        .await
+        .unwrap();
+    core.add(
+        UserId(1),
+        &anna_org,
+        &maya_core::kontoplan::NyttKonto {
+            nummer: "6994".to_owned(),
+            namn: "Testkonto".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+    let proposer = connect_with(
+        &server,
+        &oauth_grant_for(&server, 1, "read propose").await.access,
+    )
+    .await;
+    let saved = call_tool(
+        &proposer,
+        "propose_kontoandringar",
+        json!({ "organisation_id": anna_id, "motivering": "Molntjänster.",
+                "andringar": [{ "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" }] }),
+    )
+    .await;
+    assert_eq!(saved.is_error, Some(false), "{saved:?}");
+    let result = call_tool(&anna, "list_konton", json!({ "organisation_id": anna_id })).await;
+    let body = text(&result);
+    let lines: Vec<_> = body.lines().collect();
+    assert_eq!(
+        lines[0],
+        "BAS 2026, urval för aktiebolag, 131 konton, varav 1 inaktivt, visar 130. 1 förslag väntar på godkännande."
+    );
+    assert!(lines.contains(&"6994 Testkonto, eget konto"), "{body}");
+    assert!(!body.contains("1940"), "{body}");
+    assert_eq!(
+        result.structured_content.as_ref().unwrap()["forslag_som_vantar"],
+        1
+    );
+    let result = call_tool(
+        &anna,
+        "list_konton",
+        json!({ "organisation_id": anna_id, "inaktiva": true }),
+    )
+    .await;
+    let body = text(&result);
+    assert!(
+        body.starts_with("BAS 2026, urval för aktiebolag, 131 konton, varav 1 inaktivt. "),
+        "{body}"
+    );
+    assert!(
+        body.lines()
+            .any(|line| line == "1940 Övriga bankkonton, inaktivt"),
+        "{body}"
+    );
+
+    // Filtren.
+    let numbers = |result: &rmcp::model::CallToolResult| -> Vec<u64> {
+        result.structured_content.as_ref().unwrap()["konton"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|konto| konto["nummer"].as_u64().unwrap())
+            .collect()
+    };
+    let result = call_tool(
+        &anna,
+        "list_konton",
+        json!({ "organisation_id": anna_id, "klass": 1, "sok": "1930" }),
+    )
+    .await;
+    assert_eq!(numbers(&result), [1930]);
+    assert_eq!(
+        text(&result),
+        "BAS 2026, urval för aktiebolag, 131 konton, varav 1 inaktivt, visar 1. 1 förslag väntar på godkännande.\n1930 Företagskonto"
+    );
+    let result = call_tool(
+        &anna,
+        "list_konton",
+        json!({ "organisation_id": anna_id, "sok": "övriga externa" }),
+    )
+    .await;
+    assert_eq!(numbers(&result), [6590, 6990, 6991, 6992]);
+    let result = call_tool(
+        &anna,
+        "list_konton",
+        json!({ "organisation_id": anna_id, "klass": 3 }),
+    )
+    .await;
+    assert!(numbers(&result).iter().all(|n| (3000..4000).contains(n)));
+
+    // Var och en ser sitt eget företag.
+    let result = call_tool(&bo, "list_konton", json!({ "organisation_id": bo_id })).await;
+    assert!(
+        text(&result).starts_with("BAS 2026, urval för aktiebolag, 130 konton. Inga förslag"),
+        "{}",
+        text(&result)
+    );
+    for id in [bo_id.as_str(), "V1StGXR8_Z5jdHi6B-myT", "inte ett id"] {
+        let result = call_tool(&anna, "list_konton", json!({ "organisation_id": id })).await;
+        assert_eq!(result.is_error, Some(true), "{id}");
+        assert!(result.structured_content.is_none(), "{id}");
+        assert_eq!(text(&result), NOT_FOUND, "{id}");
+    }
+
+    // Utan kontoplan.
+    let result = call_tool(&anna, "list_konton", json!({ "organisation_id": empty_id })).await;
+    assert_eq!(result.is_error, Some(false));
+    assert_eq!(
+        text(&result),
+        format!(
+            "Företaget har ingen kontoplan i Maya än. Användaren skapar den på {base}/foretag/{empty_id}/kontoplan/ny."
+        )
+    );
+    assert_eq!(
+        result.structured_content,
+        Some(
+            json!({ "kontoplan": null, "kontogrupper": [], "konton": [], "forslag_som_vantar": 0 })
+        )
+    );
+}
+
+/// Krav M22 och M25: ett giltigt förslag sparas med tillgången och programmets namn.
+#[tokio::test]
+async fn propose_saves() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let bos = session_for(&server, 2).await;
+    let anna_id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let bo_id = register(&server, &bos, "556000-1116", "Bos bolag AB").await;
+    create_kontoplan(&server, 1, &anna_id).await;
+    create_kontoplan(&server, 2, &bo_id).await;
+    let tokens = oauth_grant_for(&server, 1, "read propose").await;
+    let client = connect_with(&server, &tokens.access).await;
+    let base = server.url("");
+    let konton_before = org_scalar(
+        &server,
+        &anna_id,
+        "SELECT group_concat(nummer || ' ' || namn || ' ' || aktiv, '|') FROM konto",
+    )
+    .await;
+
+    let result = call_tool(
+        &client,
+        "propose_kontoandringar",
+        json!({
+            "organisation_id": anna_id,
+            "motivering": "Företaget betalar för molntjänster varje månad.",
+            "andringar": [
+                { "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" },
+                { "typ": "byt_namn", "nummer": 1930, "namn": "Bankkonto" },
+                { "typ": "inaktivera", "nummer": 1940 },
+            ]
+        }),
+    )
+    .await;
+
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    let url = format!("{base}/foretag/{anna_id}/kontoplan#forslag-1");
+    assert_eq!(
+        text(&result),
+        format!(
+            "Förslaget är sparat och väntar på godkännande. Inget i kontoplanen har ändrats. Användaren godkänner eller avvisar det på {url}."
+        )
+    );
+    assert_eq!(
+        result.structured_content,
+        Some(json!({ "id": 1, "status": "vantar", "url": url }))
+    );
+    assert_eq!(
+        org_scalar(
+            &server,
+            &anna_id,
+            "SELECT grant_id || ' ' || client_id || ' ' || client_name || ' ' || user_id || ' ' || status FROM forslag"
+        )
+        .await,
+        json!(format!("{} {} Claude Code 1 vantar", tokens.grant_id, tokens.client_id))
+    );
+    assert_eq!(
+        org_scalar(
+            &server,
+            &anna_id,
+            "SELECT group_concat(ordning || ' ' || typ || ' ' || nummer || ' ' || coalesce(namn, '-'), '|') FROM forslag_andring"
+        )
+        .await,
+        json!("1 lagg_till 6995 Molntjänster|2 byt_namn 1930 Bankkonto|3 inaktivera 1940 -")
+    );
+    // Kontoplanen är oförändrad.
+    assert_eq!(
+        org_scalar(
+            &server,
+            &anna_id,
+            "SELECT group_concat(nummer || ' ' || namn || ' ' || aktiv, '|') FROM konto"
+        )
+        .await,
+        konton_before
+    );
+
+    // Den andra användarens företag och ett okänt id.
+    for id in [bo_id.as_str(), "V1StGXR8_Z5jdHi6B-myT", "inte ett id"] {
+        let result = call_tool(
+            &client,
+            "propose_kontoandringar",
+            json!({ "organisation_id": id, "motivering": "Molntjänster.",
+                    "andringar": [{ "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" }] }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(true), "{id}");
+        assert!(result.structured_content.is_none(), "{id}");
+        assert_eq!(text(&result), NOT_FOUND, "{id}");
+    }
+    assert_eq!(org_count(&server, &anna_id, "forslag").await, 1);
+    assert_eq!(org_count(&server, &bo_id, "forslag").await, 0);
+}
+
+/// Krav M23 och G3: ett ogiltigt förslag ger en rad per fel och sparas inte.
+#[tokio::test]
+async fn propose_rejects() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let empty_id = register(&server, &annas, "556222-3338", "Annas andra AB").await;
+    create_kontoplan(&server, 1, &id).await;
+    let core = kontoplan_core(&server).await;
+    let org = OrganisationId::parse(&id).unwrap();
+    core.change(UserId(1), &org, 1910, "Kassa", false)
+        .await
+        .unwrap();
+    core.change(UserId(1), &org, 1940, "Övriga bankkonton", false)
+        .await
+        .unwrap();
+    let client = connect_with(
+        &server,
+        &oauth_grant_for(&server, 1, "read propose").await.access,
+    )
+    .await;
+    let base = server.url("");
+    let propose = |id: String, motivering: String, andringar: Value| {
+        let client = &client;
+        async move {
+            let result = call_tool(
+                client,
+                "propose_kontoandringar",
+                json!({ "organisation_id": id, "motivering": motivering, "andringar": andringar }),
+            )
+            .await;
+            assert_eq!(result.is_error, Some(true), "{result:?}");
+            assert!(result.structured_content.is_none(), "{result:?}");
+            text(&result).to_owned()
+        }
+    };
+    let events_before = org_count(&server, &id, "kontohandelse").await;
+
+    let text = propose(
+        id.clone(),
+        "Rätta kontoplanen.".to_owned(),
+        json!([
+            { "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" },
+            { "typ": "lagg_till", "nummer": 1930, "namn": "Bank" },
+            { "typ": "lagg_till", "nummer": 1910, "namn": "Kassa" },
+            { "typ": "ta_bort", "nummer": 6000 },
+            { "typ": "lagg_till", "nummer": 999, "namn": "Fel" },
+            { "typ": "byt_namn", "nummer": 6990 },
+            { "typ": "byt_namn", "nummer": 6991, "namn": "x".repeat(201) },
+            { "typ": "byt_namn", "nummer": 6992, "namn": "Två\nrader" },
+            { "typ": "inaktivera", "nummer": 2440 },
+            { "typ": "aktivera", "nummer": 2440 },
+            { "typ": "aktivera", "nummer": 6590 },
+            { "typ": "inaktivera", "nummer": 1940 },
+            { "typ": "byt_namn", "nummer": 1220, "namn": "Inventarier, verktyg och installationer" },
+            { "typ": "lagg_till", "nummer": 9000, "namn": "Fel" },
+        ]),
+    )
+    .await;
+    assert_eq!(
+        text,
+        "Förslaget är inte sparat.\n\
+         Ändring 2: konto 1930 finns redan (Företagskonto).\n\
+         Ändring 3: konto 1910 finns redan (Kassa), inaktivt.\n\
+         Ändring 4: konto 6000 finns inte.\n\
+         Ändring 5: konto 999 ska vara fyra siffror mellan 1000 och 8999.\n\
+         Ändring 6: konto 6990 saknar namn.\n\
+         Ändring 7: konto 6991 namnet är längre än 200 tecken.\n\
+         Ändring 8: konto 6992 namnet har radbrytningar eller andra styrtecken.\n\
+         Ändring 9: konto 2440 numret står i flera ändringar.\n\
+         Ändring 10: konto 2440 numret står i flera ändringar.\n\
+         Ändring 11: konto 6590 är redan aktivt.\n\
+         Ändring 12: konto 1940 är redan inaktivt.\n\
+         Ändring 13: konto 1220 heter redan Inventarier, verktyg och installationer.\n\
+         Ändring 14: konto 9000 ska vara fyra siffror mellan 1000 och 8999."
+    );
+
+    // En typ som inte finns och ett nummer som inte är ett heltal tolkas inte av rmcp, och
+    // svaret är ett fel från rmcp (fyndet om M21 och M23).
+    for andring in [
+        json!({ "typ": "flytta", "nummer": 1930 }),
+        json!({ "typ": "ta_bort", "nummer": "1930" }),
+        json!({ "typ": "ta_bort", "nummer": 1930.5 }),
+    ] {
+        let result = call_tool(
+            &client,
+            "propose_kontoandringar",
+            json!({ "organisation_id": id, "motivering": "Fel.", "andringar": [andring] }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(true), "{andring}");
+        let answer = &result.content[0].as_text().unwrap().text;
+        assert!(
+            answer.starts_with("failed to deserialize parameters: "),
+            "{andring}: {answer}"
+        );
+    }
+
+    // Fel för hela förslaget.
+    let one = json!([{ "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" }]);
+    assert_eq!(
+        propose(id.clone(), "  ".to_owned(), one.clone()).await,
+        "Förslaget är inte sparat.\nMotiveringen saknas."
+    );
+    assert_eq!(
+        propose(id.clone(), "å".repeat(2001), one.clone()).await,
+        "Förslaget är inte sparat.\nMotiveringen är längre än 2 000 tecken."
+    );
+    assert_eq!(
+        propose(id.clone(), "Inget.".to_owned(), json!([])).await,
+        "Förslaget är inte sparat.\nFörslaget har inga ändringar."
+    );
+    let many: Vec<Value> = (0..101)
+        .map(|n| json!({ "typ": "lagg_till", "nummer": 7000 + n, "namn": "Konto" }))
+        .collect();
+    assert_eq!(
+        propose(id.clone(), "Många.".to_owned(), json!(many)).await,
+        "Förslaget är inte sparat.\nFörslaget har fler än 100 ändringar."
+    );
+
+    // 25 ogiltiga ändringar ger 20 rader och "och 5 till".
+    let invalid: Vec<Value> = (0..25)
+        .map(|n| json!({ "typ": "ta_bort", "nummer": 7000 + n }))
+        .collect();
+    let text = propose(id.clone(), "Ta bort.".to_owned(), json!(invalid)).await;
+    let lines: Vec<_> = text.lines().collect();
+    assert_eq!(lines.len(), 22, "{text}");
+    assert_eq!(lines[1], "Ändring 1: konto 7000 finns inte.");
+    assert_eq!(lines[20], "Ändring 20: konto 7019 finns inte.");
+    assert_eq!(lines[21], "och 5 till.");
+
+    // Utan kontoplan.
+    assert_eq!(
+        propose(empty_id.clone(), "Molntjänster.".to_owned(), one.clone()).await,
+        format!(
+            "Företaget har ingen kontoplan i Maya än. Användaren skapar den på {base}/foretag/{empty_id}/kontoplan/ny."
+        )
+    );
+    assert_eq!(org_count(&server, &id, "forslag").await, 0);
+    assert_eq!(org_count(&server, &id, "forslag_andring").await, 0);
+    assert_eq!(
+        org_count(&server, &id, "kontohandelse").await,
+        events_before
+    );
+
+    // Med 20 förslag som väntar.
+    for _ in 0..20 {
+        let result = call_tool(
+            &client,
+            "propose_kontoandringar",
+            json!({ "organisation_id": id, "motivering": "Molntjänster.", "andringar": one }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(false), "{result:?}");
+    }
+    assert_eq!(
+        propose(id.clone(), "Molntjänster.".to_owned(), one.clone()).await,
+        "Företaget har redan 20 förslag som väntar. Användaren behöver godkänna eller avvisa dem först."
+    );
+    assert_eq!(org_count(&server, &id, "forslag").await, 20);
+}
+
+/// Krav H6 och G10: förslaget loggas med id:n, utan motiveringen och namnen.
+#[tokio::test]
+async fn propose_is_logged() {
+    let mut server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    create_kontoplan(&server, 1, &id).await;
+    let tokens = oauth_grant_for(&server, 1, "read propose").await;
+    let client = connect_with(&server, &tokens.access).await;
+
+    let result = call_tool(
+        &client,
+        "propose_kontoandringar",
+        json!({
+            "organisation_id": id,
+            "motivering": "Hemlig motivering om leverantören Zyxwvut.",
+            "andringar": [
+                { "typ": "lagg_till", "nummer": 6995, "namn": "Kontonamnet Qwertzu" },
+                { "typ": "byt_namn", "nummer": 1930, "namn": "Bytt namn Asdfghj" },
+            ]
+        }),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+
+    let line = server.wait_for_log("förslaget är sparat");
+    for part in [
+        "user_id=1".to_owned(),
+        format!("organisation_id={id}"),
+        "forslag_id=1".to_owned(),
+        format!("grant_id={}", tokens.grant_id),
+    ] {
+        assert!(line.contains(&part), "{part}: {line}");
+    }
+    let log = server.log();
+    for secret in ["Zyxwvut", "Qwertzu", "Asdfghj", "Hemlig motivering"] {
+        assert!(!log.contains(secret), "{secret}: {log}");
+    }
+    println!("{line}");
+}
+
+/// Svaret som list_konton skulle ge utan klass och sok, byggt ur svaren per kontoklass. Med
+/// samma form som toolet: rubriken, en rad per konto och structured content i kompakt JSON.
+fn full_answer(header: &str, parts: &[rmcp::model::CallToolResult]) -> (String, Value) {
+    let mut lines = vec![header.to_owned()];
+    let mut konton = Vec::new();
+    for part in parts {
+        lines.extend(text(part).lines().skip(1).map(str::to_owned));
+        konton.extend(
+            part.structured_content.as_ref().unwrap()["konton"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .cloned(),
+        );
+    }
+    let mut structured = parts[0].structured_content.clone().unwrap();
+    structured["konton"] = Value::Array(konton);
+    (lines.join("\n"), structured)
+}
+
+/// Risk R5: storleken på svaret från list_konton med 130, 300 och 1 000 konton, och gränsen
+/// för när toolet kräver klass eller sok.
+#[tokio::test]
+async fn list_konton_size() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    create_kontoplan(&server, 1, &id).await;
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    let urval = maya_core::kontoplan::urval::urval();
+
+    // Nya konton med namnen ur urvalet i tur och ordning, spridda över alla kontoklasser.
+    let mut conn = SqliteConnection::connect(&org_url(&server, &id))
+        .await
+        .unwrap();
+    let mut free = (1000u16..9000)
+        .step_by(7)
+        .filter(|nummer| urval.konton.iter().all(|konto| konto.nummer != *nummer));
+    let mut added = 130;
+    let mut report = Vec::new();
+    for total in [130, LIMIT, LIMIT + 1, 200, 300, 1000] {
+        while added < total {
+            let nummer = free.next().unwrap();
+            sqlx::query(
+                "INSERT INTO konto (nummer, namn, aktiv, kontogrupp, fran_urvalet)
+                 VALUES (?1, ?2, 1, (SELECT max(nummer) FROM kontogrupp WHERE nummer <= ?1 / 100), 0)",
+            )
+            .bind(nummer)
+            .bind(urval.konton[added % urval.konton.len()].namn)
+            .execute(&mut conn)
+            .await
+            .unwrap();
+            added += 1;
+        }
+        let all = call_tool(&client, "list_konton", json!({ "organisation_id": id })).await;
+        let mut parts = Vec::new();
+        for klass in 1..=8 {
+            parts.push(
+                call_tool(
+                    &client,
+                    "list_konton",
+                    json!({ "organisation_id": id, "klass": klass }),
+                )
+                .await,
+            );
+        }
+        let header = format!(
+            "BAS 2026, urval för aktiebolag, {} konton. Inga förslag väntar på godkännande.",
+            thousands(total)
+        );
+        let (full_text, full_structured) = full_answer(&header, &parts);
+        if total <= LIMIT {
+            // Svaret är det fulla, och bygget ur kontoklasserna ger samma svar.
+            assert_eq!(all.is_error, Some(false), "{total}");
+            assert_eq!(text(&all), full_text, "{total}");
+            assert_eq!(
+                all.structured_content.as_ref(),
+                Some(&full_structured),
+                "{total}"
+            );
+        } else {
+            assert_eq!(all.is_error, Some(true), "{total}");
+            assert!(all.structured_content.is_none());
+            let message = text(&all);
+            assert!(
+                message.starts_with(&format!(
+                    "Kontoplanen har för många konton för ett svar utan klass eller sok: {} konton, och gränsen är {LIMIT}.",
+                    thousands(total)
+                )),
+                "{message}"
+            );
+            // Med sok kommer kontona, också över gränsen.
+            let result = call_tool(
+                &client,
+                "list_konton",
+                json!({ "organisation_id": id, "sok": "1930" }),
+            )
+            .await;
+            assert_eq!(result.is_error, Some(false), "{total}");
+        }
+        let text_chars = full_text.chars().count();
+        let json_chars = serde_json::to_string(&full_structured)
+            .unwrap()
+            .chars()
+            .count();
+        report.push(format!(
+            "{total} konton: text {text_chars} tecken, structured content {json_chars} tecken, \
+             sammanlagt {} tecken, omkring {} tokens (tecken / 3)",
+            text_chars + json_chars,
+            (text_chars + json_chars).div_ceil(3)
+        ));
+    }
+    conn.close().await.unwrap();
+    println!("{}", report.join("\n"));
+}
+
+/// Gränsen i R5: över så många konton kräver list_konton klass eller sok.
+const LIMIT: usize = 180;
+
+fn thousands(n: usize) -> String {
+    if n >= 1000 {
+        format!("{} {:03}", n / 1000, n % 1000)
+    } else {
+        n.to_string()
+    }
 }

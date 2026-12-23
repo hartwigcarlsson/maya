@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 4 är klar och committad.",
-  "updated": "2026-12-23 22:34",
+  "now": "Etapp 5 är klar och committad.",
+  "updated": "2026-12-23 23:47",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -423,7 +423,13 @@
     "4.2": "done",
     "4.3": "done",
     "4.4": "done",
-    "4.5": "done"
+    "4.5": "done",
+    "5.1": "done",
+    "5.2": "done",
+    "5.3": "done",
+    "5.4": "done",
+    "5.5": "done",
+    "5.6": "done"
   },
   "proofs": {
     "P8.1": {
@@ -1054,6 +1060,90 @@
         "at": "2026-12-23 22:32",
         "out": "$ cargo test -p maya-core forslag::tests::access\ntest forslag::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.10s\n\nAnvändare 2 får NotFound för användare 1:s företag och för ett okänt id i create, read, approve, reject och undo. forslag och kontohandelse har lika många rader och statusen är densamma. Efter varje anrop av användare 1 finns ingen -wal bredvid filen."
       }
+    },
+    "P5.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user konto_tools_are_described\ntest client_connects_without_session ... FAILED\ntest tools_are_exposed ... FAILED\ntest konto_tools_are_described ... FAILED\ntest session_belongs_to_its_user ... FAILED\nthread 'client_connects_without_session' (2254719) panicked at crates/maya-server/tests/mcp.rs:69:5:\nassertion `left == right` failed\n  left: 3\n right: 5\nthread 'tools_are_exposed' (2254722) panicked at crates/maya-server/tests/mcp.rs:148:5:\nassertion `left == right` failed\n  left: [\"list_organisations\", \"list_rakenskapsar\", \"system_status\"]\n right: [\"list_konton\", \"list_organisations\", \"list_rakenskapsar\", \"propose_kontoandringar\", \"system_status\"]\nthread 'konto_tools_are_described' (2254720) panicked at crates/maya-server/tests/mcp.rs:1245:73:\nthread 'session_belongs_to_its_user' (2254721) panicked at crates/maya-server/tests/mcp.rs:456:9:\nassertion `left == right` failed\n  left: 3\n right: 5\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.09s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 23:28",
+        "out": "$ cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user konto_tools_are_described\ntest konto_tools_are_described ... ok\ntest client_connects_without_session ... ok\ntest tools_are_exposed ... ok\ntest session_belongs_to_its_user ... ok\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.45s\n\nTools: list_konton, list_organisations, list_rakenskapsar, propose_kontoandringar, system_status, också utan session och för två användare. list_konton har titeln \"Kontoplan\", read_only_hint sant, open_world_hint falskt, ett output schema och parametrarna inaktiva, klass, organisation_id och sok, där bara organisation_id krävs. Beskrivningen säger \"urval ur BAS 2026 för aktiebolag\", \"propose_kontoandringar\", \"godkänns av användaren i webben\", \"Utan klass och sok kommer alla konton\" och \"fler än 180 konton\". propose_kontoandringar har titeln \"Föreslå ändringar i kontoplanen\", read_only_hint, destructive_hint och idempotent_hint falska, ett output schema, parametrarna andringar, motivering och organisation_id, och beskrivningen har \u003cissuer>/foretag/\u003cid>/kontoplan med serverns adress, \"Inget ändras förrän användaren har godkänt förslaget\" och \"på svenska\". Beskrivningen av list_organisations nämner list_rakenskapsar, list_konton och propose_kontoandringar."
+      }
+    },
+    "P5.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp list_konton\ntest list_konton_size ... FAILED\ntest list_konton ... FAILED\nthread 'list_konton_size' (2254872) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\nthread 'list_konton' (2254871) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.18s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 23:28",
+        "out": "$ cargo test -p maya-server --test mcp list_konton\ntest list_konton ... ok\ntest list_konton_size ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 8.30s\n\nlist_konton: första raden \"BAS 2026, urval för aktiebolag, 130 konton. Inga förslag väntar på godkännande.\", sedan 130 rader med bland annat \"1930 Företagskonto\". Structured content har källan, 70 grupper, 130 konton ({\"nummer\": 1930, \"namn\": \"Företagskonto\", \"aktiv\": true, \"kontogrupp\": 19, \"eget\": false}) och forslag_som_vantar 0. Med 1940 inaktivt, 6994 eget och ett förslag: \"131 konton, varav 1 inaktivt, visar 130. 1 förslag väntar på godkännande.\", raden \"6994 Testkonto, eget konto\", och 1940 bara med inaktiva, som \"1940 Övriga bankkonton, inaktivt\". klass 1 och sok \"1930\" ger 1930, sok \"övriga externa\" 6590, 6990, 6991 och 6992, och klass 3 bara 3xxx. Bo ser sitt företag med 130 konton. Annas anrop med Bos id, ett okänt id och ett som inte är ett NanoID ger texten i M17 utan structured content. Utan kontoplan blir svaret lyckat med texten i M20 och {\"kontoplan\": null, \"kontogrupper\": [], \"konton\": [], \"forslag_som_vantar\": 0}."
+      }
+    },
+    "P5.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp propose_saves\ntest propose_saves ... FAILED\nthread 'propose_saves' (2254967) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.14s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:58",
+        "out": "$ cargo test -p maya-server --test mcp propose_saves\ntest propose_saves ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.12s\n\npropose_saves: lägg till 6995, byt namn på 1930 och inaktivera 1940 ger texten \"Förslaget är sparat och väntar på godkännande. Inget i kontoplanen har ändrats. Användaren godkänner eller avvisar det på \u003cissuer>/foretag/\u003cid>/kontoplan#forslag-1.\" och structured content {\"id\": 1, \"status\": \"vantar\", \"url\": …}. Raden i forslag har tillgångens id, klientens id, \"Claude Code\" som i oauth_client, användare 1 och vantar, och forslag_andring de tre ändringarna i ordning. Kontona är oförändrade. Den andra användarens företag, ett okänt id och ett som inte är ett NanoID ger texten i M17 utan structured content, och forslag har lika många rader som före i båda företagen."
+      }
+    },
+    "P5.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp propose_rejects\ntest propose_rejects ... FAILED\nthread 'propose_rejects' (2255026) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.14s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:58",
+        "out": "$ cargo test -p maya-server --test mcp propose_rejects\ntest propose_rejects ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.30s\n\npropose_rejects: 14 ändringar ger \"Förslaget är inte sparat.\" och en rad per ogiltig ändring: \"Ändring 2: konto 1930 finns redan (Företagskonto).\", \"Ändring 3: konto 1910 finns redan (Kassa), inaktivt.\", \"finns inte\", \"ska vara fyra siffror mellan 1000 och 8999\" (999 och 9000), \"saknar namn\", \"namnet är längre än 200 tecken\", \"namnet har radbrytningar eller andra styrtecken\", \"numret står i flera ändringar\" på båda ändringarna med 2440, \"är redan aktivt\", \"är redan inaktivt\" och \"heter redan Inventarier, verktyg och installationer\". Ändring 1, som går, har ingen rad. En typ som inte finns och ett nummer som text eller decimaltal ger \"failed to deserialize parameters: …\" från rmcp. \"Motiveringen saknas.\" (bara blanksteg), \"Motiveringen är längre än 2 000 tecken.\", \"Förslaget har inga ändringar.\" och \"Förslaget har fler än 100 ändringar.\". 25 ogiltiga ändringar ger 20 rader och \"och 5 till.\". Utan kontoplan texten i M20. Alla är fel utan structured content, och forslag, forslag_andring och kontohandelse har lika många rader som före. Med 20 förslag som väntar: \"Företaget har redan 20 förslag som väntar. Användaren behöver godkänna eller avvisa dem först.\" och forslag har 20 rader."
+      }
+    },
+    "P5.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp propose_needs_scope\ntest propose_needs_scope ... FAILED\nthread 'propose_needs_scope' (2255595) panicked at crates/maya-server/tests/mcp.rs:1051:5:\nassertion `left != right` failed: {\"jsonrpc\":\"2.0\",\"id\":2,\"error\":{\"code\":-32602,\"message\":\"tool not found\"}}\n  left: String(\"tool not found\")\n right: \"tool not found\"\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.06s\nTestet från etapp 1, före ändringen:\n$ cargo test -p maya-server --test mcp propose_needs_scope\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.24s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 23:28",
+        "out": "$ cargo test -p maya-server --test mcp propose_needs_scope -- --nocapture\npropose_kontoandringar, list_konton: 200 OK {\"jsonrpc\":\"2.0\",\"id\":8,\"error\":{\"code\":-32602,\"message\":\"invalid parameters for tools/call\"}}\nlist_konton, propose_kontoandringar: 403 Forbidden\ntest propose_needs_scope ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 1.93s\n\n$ grep -c 'approve\\|godkann\\|reject\\|undo' crates/maya-server/src/mcp.rs\n0\n\npropose_needs_scope: med read ger propose_kontoandringar 403 med headern i M24, och list_organisations, list_rakenskapsar och list_konton går igenom i samma session. Med name två gånger sparas inget förslag: med propose_kontoandringar sist ger bearer 403, och med det först svarar rmcp -32602 \"invalid parameters for tools/call\". Med read propose når anropet toolet (utan argument: \"failed to deserialize parameters: missing field `organisation_id`\"), och med argument sparas förslaget med status vantar. forslag har 0 rader före det och 1 efter. Anrop över 4 MiB ger 413, och ett anrop som inte är JSON ger samma svar som förut (-32700)."
+      }
+    },
+    "P5.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp list_konton_size -- --nocapture\nthread 'list_konton_size' (2255152) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\ntest list_konton_size ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.12s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 23:28",
+        "out": "$ cargo test -p maya-server --test mcp list_konton_size -- --nocapture\n130 konton: text 4794 tecken, structured content 17066 tecken, sammanlagt 21860 tecken, omkring 7287 tokens (tecken / 3)\n180 konton: text 7192 tecken, structured content 21914 tecken, sammanlagt 29106 tecken, omkring 9702 tokens (tecken / 3)\n181 konton: text 7261 tecken, structured content 22032 tecken, sammanlagt 29293 tecken, omkring 9765 tokens (tecken / 3)\n200 konton: text 8325 tecken, structured content 24027 tecken, sammanlagt 32352 tecken, omkring 10784 tokens (tecken / 3)\n300 konton: text 12943 tecken, structured content 33545 tecken, sammanlagt 46488 tecken, omkring 15496 tokens (tecken / 3)\n1000 konton: text 46783 tecken, structured content 101684 tecken, sammanlagt 148467 tecken, omkring 49489 tokens (tecken / 3)\ntest list_konton_size ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 8.09s\n\nGränsen är 180 enligt beslutet om R5. Med 130 och 180 konton är svaret utan klass och sok hela kontoplanen, och det är tecken för tecken likt svaret byggt ur de åtta kontoklasserna. Med 181, 200, 300 och 1 000 konton blir svaret ett fel utan structured content: \"Kontoplanen har för många konton för ett svar utan klass eller sok: \u003cn> konton, och gränsen är 180. …\" med antalet per kontoklass, och sok \"1930\" ger fortfarande ett lyckat svar."
+      }
+    },
+    "P5.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:51",
+        "out": "$ cargo test -p maya-server --test mcp propose_is_logged\ntest propose_is_logged ... FAILED\nthread 'propose_is_logged' (2255206) panicked at crates/maya-server/tests/mcp.rs:1232:10:\ncalled `Result::unwrap()` on an `Err` value: McpError(ErrorData { code: ErrorCode(-32602), message: \"tool not found\", data: None })\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.10s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:58",
+        "out": "$ cargo test -p maya-server --test mcp propose_is_logged -- --nocapture\n2026-12-23T21:58:01.219059Z  INFO serve_inner: förslaget är sparat user_id=1 organisation_id=zk6dFMMnXm_09cEW9pHbs forslag_id=1 grant_id=1 typ=\"forslag_skapat\"\ntest propose_is_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.07s\n\npropose_is_logged: raden har user_id, organisation_id, forslag_id och grant_id. Motiveringen och de två kontonamnen i förslaget står inte någonstans i serverns logg."
+      }
     }
   },
   "log": [
@@ -1158,6 +1248,78 @@
       "stage": 4,
       "kind": "Commit",
       "text": "Etapp 4: förslagen i maya-core sparas med prövade ändringar, och godkänns helt eller inte alls, avvisas och ångras, med förslagets id i varje händelse. 323 tester i cargo test går igenom (1 ignorerad, som förut)."
+    },
+    {
+      "at": "2026-12-23 22:43",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Användaren beslutade att ett namnbyte till samma namn nekas med \"heter redan \u003cnamn>\"."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Fillistan i etapp 5 saknade crates/maya-server/src/http.rs. mcp::service behöver OAuth för att propose_kontoandringar ska nå OAuth::client (M25), och http.rs skapar tjänsten. Löst: http.rs står i fillistan, mcp::service får OAuth i stället för klockan och tar klockan ur den."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Fyndet om M21 och M23 sade att rmcp svarar med invalid_params när parametrarna inte går att tolka. rmcp 3.16.0 svarar i stället med ett tool-svar med isError och texten \"failed to deserialize parameters: …\", till exempel för en typ som inte finns, ett nummer som text eller som decimaltal och ett anrop utan organisation_id. Löst: fyndet är rättat, och propose_rejects och propose_needs_scope prövar svaret."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Eftervillkoret i P5.5 räknade med 403 eller ett fel från toolet för name två gånger. Med propose_kontoandringar först når anropet rmcp, som nekar nyckeln som står två gånger med JSON-RPC-felet -32602 \"invalid parameters for tools/call\", så toolet körs aldrig. Med propose_kontoandringar sist svarar bearer 403. Löst: eftervillkoret beskriver de två svaren, testet kräver just dem och att inget förslag sparas, och kontrollen av propose i toolet står kvar."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Specen och planen säger inte hur första raden i list_konton ser ut när filtret visar färre konton, när konton är inaktiva och när förslag väntar, hur raden för hela förslaget ser ut i M23, vad en klass utanför 1–8 ger och vad toolet svarar utan propose. Löst: fyndet om texter som specen lämnar öppna har tolkningarna, koden följer dem, och list_konton och propose_rejects prövar dem. Specen får dem i slutprovet enligt beslutet om specen."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Beslutet om R5 säger att toolet kräver klass eller sok över det största hundratal konton som ryms under 10 000 tokens. Mätningen ger 100, eftersom 200 konton är omkring 10 784 tokens. Då kräver toolet klass eller sok redan för urvalet med 130 konton, vilket säger emot M19 (\"utan klass och sok kommer alla konton\"), M20 och P5.2. Frågan går till användaren."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Händelse",
+      "text": "Mätningen i P5.6 av svaret från list_konton utan klass och sok, med structured content i kompakt JSON och tokens som tecken delat med 3. 130 konton (urvalet): text 4 794 tecken, structured content 17 066, sammanlagt 21 860, omkring 7 287 tokens. 150: 24 640 tecken, 8 214 tokens. 170: 27 568, 9 190. 180: 29 106, 9 702. 190: 30 756, 10 252. 200: 32 352, 10 784. 300: text 12 943, structured content 33 545, sammanlagt 46 488, omkring 15 496 tokens. 1 000: text 46 783, structured content 101 684, sammanlagt 148 467, omkring 49 489 tokens. De nya kontona har namn ur urvalet i tur och ordning och är egna, så raden har \", eget konto\". Räknas bara texten ryms omkring 600 konton, uppskattat ur talen."
+    },
+    {
+      "at": "2026-12-23 22:57",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Beslutet om R5 säger att toolet kräver klass eller sok över det största hundratal konton som ryms under 10 000 tokens. Mätningen ger 100, eftersom 200 konton är omkring 10 784 tokens. Då kräver toolet klass eller sok redan för urvalet med 130 konton, vilket säger emot M19 (\"utan klass och sok kommer alla konton\"), M20 och P5.2. Frågan går till användaren."
+    },
+    {
+      "at": "2026-12-23 23:27",
+      "stage": 5,
+      "kind": "Händelse",
+      "text": "Användaren beslutade att gränsen i R5 är 180 konton: räknat i tiotal, så att urvalet med 130 konton ryms. Gränsen gäller antalet konton som svaret skulle få, efter inaktiva. Beslutet om R5 är ändrat, och R5, M19 och M20 får 180 i slutprovet."
+    },
+    {
+      "at": "2026-12-23 23:28",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Beslutet om R5 gav gränsen 100, vilket sade emot M19, M20 och P5.2. Löst: användaren beslutade 180, beslutet i planen är ändrat, KONTON_MAX och testets gräns är 180, och P5.1, P5.2, P5.5 och P5.6 är omkörda."
+    },
+    {
+      "at": "2026-12-23 23:44",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "cargo test --workspace --no-fail-fast fallerar i login_page_redirects (auth), open_paths_need_no_session (gate) och tre sidtester i http, och http-testerna hänger sedan. Samma sak på d6cb7b6, före etapp 5, i en worktree utanför repot, så felet kommer inte från etappen. Orsaken: --workspace tar med maya-frontend, och då får Leptos både hydrate och ssr (cargo tree visar båda), vilket kommentaren i Cargo.toml säger inte går. Servern stänger då anslutningen när en sida renderas (hyper IncompleteMessage). Löst: hela sviten är cargo test med default-members, som CI kör och som planen anger. Den går igenom, 329 tester och 1 ignorerad. --workspace används inte, och överlämningen säger det."
+    },
+    {
+      "at": "2026-12-23 23:47",
+      "stage": 5,
+      "kind": "Commit",
+      "text": "Etapp 5: list_konton läser kontoplanen med klass, sök och inaktiva och kräver klass eller sok över 180 konton, och propose_kontoandringar sparar förslag med tillgången och programmets namn eller ger raderna i M23. 329 tester i cargo test går igenom (1 ignorerad, som förut)."
     }
   ]
 }
@@ -1180,7 +1342,7 @@ const PLAN = {
 const FINDINGS = [
   ['R3, M24', 'rmcp 3.16.0 läser hela anropet själv i `handle_post` (`transport/streamable_http_server/tower.rs` rad 2235–2280) med gränsen 4 MiB (`DEFAULT_MAX_REQUEST_BODY_BYTES`, rad 55) och tar emot ett meddelande per POST: `JsonRpcMessage` har ingen batch (`model.rs` rad 834). Headern `Mcp-Method` från SEP-2243 krävs bara från protokollet 2026-07-28 (`validate_standard_headers`, rad 993–1004), så äldre klienter skickar den inte. `bearer` är en middleware i axum och får anropet före rmcp.', '`bearer` läser anropets body med samma gräns, 4 MiB, tolkar den som JSON och svarar 403 med utmaningen i M24 när `method` är `tools/call`, `params.name` är `propose_kontoandringar` och tillgången saknar `propose`. Annars byggs anropet upp igen med samma bytes och går vidare till rmcp. Ett anrop som inte är JSON lämnas till rmcp, som svarar som förut. Det prövas redan i etapp 1, innan toolet finns: med `propose` når anropet rmcp, som svarar att toolet inte finns (P1.4).'],
   ['R3, M24, G9', 'serde_json behåller det sista värdet när en nyckel står två gånger i ett objekt. Det är inte prövat vilket värde rmcp:s egna typer väljer för `{"name": "propose_kontoandringar", "name": "list_konton"}`. Väljer de olika kunde en token med bara `read` ta sig förbi kontrollen i `bearer`.', 'Toolet `propose_kontoandringar` kontrollerar också själv att tillgången i anropet har `propose`, med `Access` som `bearer` lägger i anropet. Svaret är då samma fel som M24 beskriver i text. P5.5 skickar anropet med nyckeln två gånger i båda ordningarna och visar att inget förslag sparas. Det är ett tillägg till M24, se beslutet om specen.'],
-  ['M21, M23', 'rmcp 3.16.0 tolkar parametrarna med serde (`handler/server/tool.rs` rad 27–30) och svarar med JSON-RPC-felet `invalid_params` när de inte går att tolka. Ett sådant svar är inget tool-svar och har inga rader enligt M23.', 'Parametrarna tolkas så att alla fel som M23 räknar upp kommer fram till Maya: `namn` och `motivering` är valfri text, `andringar` en lista utan gräns i typen, och längder och antal prövas i `maya-core`. `typ` är en enum och `nummer` ett heltal i schemat, så en okänd typ eller ett nummer som inte är ett heltal ger `invalid_params` från rmcp, som M23 inte nämner. Raden "ska vara fyra siffror mellan 1000 och 8999" gäller alltså heltal utanför intervallet.'],
+  ['M21, M23', 'rmcp 3.16.0 tolkar parametrarna med serde (`handler/server/tool.rs` rad 27–30) och svarar med JSON-RPC-felet `invalid_params` när de inte går att tolka. Ett sådant svar är inget tool-svar och har inga rader enligt M23.', 'Parametrarna tolkas så att alla fel som M23 räknar upp kommer fram till Maya: `namn` och `motivering` är valfri text, `andringar` en lista utan gräns i typen, och längder och antal prövas i `maya-core`. `typ` är en enum och `nummer` ett heltal i schemat, så en okänd typ eller ett nummer som inte är ett heltal ger ett fel från rmcp, som M23 inte nämner. Etapp 5 visade att rmcp 3.16.0 då svarar med ett tool-svar med `isError` och texten "failed to deserialize parameters: …", inte med `invalid_params`. Raden "ska vara fyra siffror mellan 1000 och 8999" gäller alltså heltal utanför intervallet.'],
   ['R4, W84', 'lucide-leptos 3.63.0 har `Check` och `CircleAlert` bakom featuren `notifications` (`src/lib.rs` rad 823–824 och 888–889), `ExternalLink` bakom `arrows`, `text` eller `social` (rad 1496–1497), och `ArrowLeft` bakom `arrows` (rad 187–188). `arrows` och `notifications` är påslagna i `Cargo.toml` rad 35.', 'Inga ändringar i beroendena. P7.8 visar att `Cargo.toml` och `Cargo.lock` är oförändrade.'],
   ['Q2, avsnitt 3', '`sha2` 0.11.3 finns redan i `maya-core/Cargo.toml`, för OAuth.', 'Kontrollvärdet för `aktiebolag.tsv` räknas med `sha2`. Inga nya crates.'],
   ['U2, U6, U10, U14, R6', 'BAS-filen `BAS_kontoplan_2026_v2.xlsx` från bas.se, "v 1.1", lästes 2026-12-23 i en tillfällig katalog utanför repot. Alla 130 kontona i U14 finns i filen med samma namn, inget har markeringen `#`, och kontogruppen för vart och ett följer regeln i J4. Kontona hör till 44 grupper. Filen har 70 kontogrupper, och 31–34, 41, 66, 71 och 85–87 saknas. Det längsta namnet i urvalet har 70 tecken och det längsta i hela BAS 173. Åtta namn i urvalet har en radbrytning mitt i namnet i Excelfilen, till exempel 1630 "Avräkning för skatter och avgifter \\n(skattekonto)", och specen har dem med ett blanksteg.', 'Urvalet följer specen. "Ordagrant som i BAS 2026" betyder att blanksteg och radbrytningar i följd blir ett blanksteg och att blanksteg runt om tas bort, vilket J3 kräver. Se beslutet om specen.'],
@@ -1197,7 +1359,7 @@ const FINDINGS = [
   ['D26, J2', 'En STRICT-tabell gör om texten `\'1930\'` till heltalet 1930 i en kolumn med typen INTEGER, och `\'19a0\'` ger "datatype mismatch". Provat i sqlite3 3.54.1.', 'P2.3 prövar `\'19a0\'` och visar att `\'1930\'` sparas som heltal, i stället för att vänta att texten nekas.'],
   ['H6, G10', '`maya-core` har ingen `tracing-subscriber` bland sina dev-dependencies, och inget test där fångar loggen.', 'Loggningen prövas i servertesterna med `wait_for_log`, för konton (P6.2, P6.6), förslag (P5.7) och beslut (P7.1). Inget beroende läggs till.'],
   ['A9, R2', '`claude mcp logout` återkallar refresh token, och det avslutar tillgången med orsaken `client_logout` (`oauth/token.rs` rad 306). Efter logout finns ingen tillgång med `read` kvar, så början i W82 visas inte och den gamla tillgången upphör inte med `replaced`. Det säger emot reservvägen i R2.', 'Punkt 9 körs först med `claude mcp login maya --no-browser` utan logout. Behövs logout är det en avvikelse mot förväntat resultat i punkt 9 som kommer till dig som fråga. Servern för `$T/steg5` har samma adress och port i etapp 1 och 8, och passkeyn som bekräftade tillgången med `read` tas inte bort, eftersom tillgången då upphör med `passkey_removed`.'],
-  ['W71, W73, W74, W75, W76, W77, W78, S33, M22, M23, G3, U16', 'Specen lämnar några texter och fall öppna: när raden över tabellen säger "Visar 12 av 130 konton" (W73) och när "Visar 130 konton" (punkt 4), artikeln i "<namn> är ett <företagsform>" för former som stiftelse och ekonomisk förening och vad som gäller utan företagsform (W71), en tom flik utan sökning (W74), vart "Avbryt" i W75 går när inget konto finns, beskedet på kontots sida när ett förslag vill lägga till numret (W76, punkt 11), ett ogiltigt `klass` (S33), en tom lista med ändringar (M23), ett okänt företag i `propose_kontoandringar` (M22) och varifrån "Hette <namn> i BAS 2026" läses (W74, W76, U16). Etapp 4 visade fler: ett namnbyte till det namn som kontot redan har, ett namn på en ändring som inte har namn, ett namn med styrtecken (J3 nekar det, men M23 har ingen rad för det), en motivering med bara blanksteg, samma nummer i flera ändringar, ett förslag med fler än 100 ändringar och ordningen under "Beslutade förslag" (W78).', 'Planen bygger så här: "Visar <n> konton" när alla konton syns, annars "Visar <n> av <totalt> konton" med alla konton, även inaktiva, i totalen. "är ett" för handelsbolag och kommanditbolag och "är en" för övriga former, med formen i gemener, och inget besked utan företagsform. En tom flik utan sökning: "Inga konton i <flik>." "Avbryt" i W75 går till `…/kontoplan`. Beskedet "Ett förslag från <program> vill lägga till ett konto med det här numret." Ett ogiltigt `klass` räknas som Alla. Tom lista: "förslaget har inga ändringar". Ett okänt företag ger texten i M17 i spec 005 och inget sparas. Det ursprungliga namnet läses ur händelsen "konto från urvalet" i `kontohandelse`, inte ur listan i programmet. Ett namnbyte till samma namn går inte, med orsaken "konto <nummer> heter redan <namn>" i W77 och raden "heter redan <namn>" i M23, eftersom ett godkännande annars inte ändrar något och J9 inte skriver någon händelse för det. Ett namn på inaktivera, aktivera eller ta bort används inte och sparas inte. Ett namn med styrtecken ger raden "namnet har radbrytningar eller andra styrtecken" i M23. Motiveringen sparas utan blanksteg runt om, och en med bara blanksteg saknas. Varje ändring med ett nummer som står flera gånger får raden "numret står i flera ändringar", och en ändring får bara det första felet i ordningen nummer, flera ändringar, namn och kontoplanen. Med fler än 100 ändringar prövas de inte en och en. "Beslutade förslag" har det senaste beslutet först, och ett ångrande räknas som ett beslut. Se beslutet om specen.'],
+  ['W71, W73, W74, W75, W76, W77, W78, S33, M22, M23, G3, U16', 'Specen lämnar några texter och fall öppna: när raden över tabellen säger "Visar 12 av 130 konton" (W73) och när "Visar 130 konton" (punkt 4), artikeln i "<namn> är ett <företagsform>" för former som stiftelse och ekonomisk förening och vad som gäller utan företagsform (W71), en tom flik utan sökning (W74), vart "Avbryt" i W75 går när inget konto finns, beskedet på kontots sida när ett förslag vill lägga till numret (W76, punkt 11), ett ogiltigt `klass` (S33), en tom lista med ändringar (M23), ett okänt företag i `propose_kontoandringar` (M22) och varifrån "Hette <namn> i BAS 2026" läses (W74, W76, U16). Etapp 4 visade fler: ett namnbyte till det namn som kontot redan har, ett namn på en ändring som inte har namn, ett namn med styrtecken (J3 nekar det, men M23 har ingen rad för det), en motivering med bara blanksteg, samma nummer i flera ändringar, ett förslag med fler än 100 ändringar och ordningen under "Beslutade förslag" (W78). Etapp 5 visade fler: första raden i svaret från list_konton när filtret visar färre konton, när några är inaktiva och när förslag väntar, raden för hela förslaget i M23, en klass utanför 1–8 i list_konton och svaret från toolet när tillgången saknar propose.', 'Planen bygger så här: "Visar <n> konton" när alla konton syns, annars "Visar <n> av <totalt> konton" med alla konton, även inaktiva, i totalen. "är ett" för handelsbolag och kommanditbolag och "är en" för övriga former, med formen i gemener, och inget besked utan företagsform. En tom flik utan sökning: "Inga konton i <flik>." "Avbryt" i W75 går till `…/kontoplan`. Beskedet "Ett förslag från <program> vill lägga till ett konto med det här numret." Ett ogiltigt `klass` räknas som Alla. Tom lista: "förslaget har inga ändringar". Ett okänt företag ger texten i M17 i spec 005 och inget sparas. Det ursprungliga namnet läses ur händelsen "konto från urvalet" i `kontohandelse`, inte ur listan i programmet. Ett namnbyte till samma namn går inte, med orsaken "konto <nummer> heter redan <namn>" i W77 och raden "heter redan <namn>" i M23, eftersom ett godkännande annars inte ändrar något och J9 inte skriver någon händelse för det. Ett namn på inaktivera, aktivera eller ta bort används inte och sparas inte. Ett namn med styrtecken ger raden "namnet har radbrytningar eller andra styrtecken" i M23. Motiveringen sparas utan blanksteg runt om, och en med bara blanksteg saknas. Varje ändring med ett nummer som står flera gånger får raden "numret står i flera ändringar", och en ändring får bara det första felet i ordningen nummer, flera ändringar, namn och kontoplanen. Med fler än 100 ändringar prövas de inte en och en. "Beslutade förslag" har det senaste beslutet först, och ett ångrande räknas som ett beslut. Första raden i list_konton är "BAS 2026, urval för aktiebolag, <n> konton", med ", varav <i> inaktiva" när några är inaktiva och ", visar <m>" när filtret visar färre, och sedan ". Inga förslag väntar på godkännande." eller ". <n> förslag väntar på godkännande.". Tal över 999 skrivs "1 000" med vanligt blanksteg. En klass utanför 1–8 räknas som alla, som på sidan. Gränsen i R5 räknas på antalet konton som svaret utan klass och sok skulle få, alltså efter valet av inaktiva, och över den svarar toolet med ett fel som ber om klass eller sok och ger antalet per kontoklass. Ett ogiltigt förslag ger först raden "Förslaget är inte sparat.", sedan felen för hela förslaget som meningar, till exempel "Motiveringen saknas.", och sist "Ändring <plats>: konto <nummer> <rad>." för varje ändring. Utan propose svarar toolet "Tillgången saknar scope propose och får bara läsa. Användaren behöver logga in på nytt och godkänna att programmet får föreslå ändringar." Se beslutet om specen.'],
   ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0.', 'Ett eftervillkor med `cargo test` räknas bara när utdatan visar att filtret körde testerna. Antalet skrivs in med resultatet.'],
   ['Slutprovet', 'Chromium, ffmpeg, sqlite3 3.54.1, cargo-leptos och Node 26.13.1 finns. Claude Code användes mot Maya i plan 004 och 005 med `claude mcp add --scope local`, inloggning med `--no-browser` och `claude -p \'<prompt>\' --allowedTools \'mcp__maya__*\'`.', 'Punkt 9 och 11 görs på samma sätt i `$T/projekt`, se beslutet om Claude Code. Inget behöver installeras.'],
 ];
@@ -1210,11 +1372,12 @@ const DECISIONS = [
   ['Hur committas arbetet?', 'En commit per etapp på grenen `plan-006-kontoplan`', 'Beslutat i plan 004 och 005. Grenen skapas från `spec-006-kontoplan`, som har den godkända specen. En commit när hela `cargo test` går igenom och etappens alla bevis stämmer. Ingen push förrän du ber om det, och main nås genom en pull request, eftersom main kräver grön CI.'],
   ['Vem gör punkt 9 och 11 med den riktiga Claude Code?', 'Claude, i en tillfällig projektkatalog', 'Beslutat i plan 004 och 005: `claude mcp add --scope local` i `$T/projekt`, inloggningen med `--no-browser` och adressen i Chromium med den virtuella authenticatorn, och `claude -p \'<prompt>\' --allowedTools \'mcp__maya__*\'` med påhittade uppgifter. Servern tas bort med `claude mcp remove` efteråt. Inloggningen efter 403 görs med `claude mcp login`, se fyndet om A9.'],
   ['R1: får urvalet ur BAS ligga i det publika repot innan BAS-kontogruppen har svarat?', 'Bygg som specen säger, men pusha inte förrän du har bestämt dig', 'Beslutat 2026-12-23. Etapperna committas lokalt på grenen med `aktiebolag.tsv` och specen med listan. Du frågar BAS-kontogruppen och säger till när grenen får pushas.'],
-  ['R5: när ska list_konton kräva klass eller sok?', 'Gränsen räknas ur mätningen', 'Beslutat 2026-12-23. P5.6 mäter svaret med 130, 300 och 1 000 konton, med structured content, och räknar tokens som tecken delat med 3. Toolet kräver klass eller sok över det största hundratal konton som ryms under 10 000 tokens. R5, M19 och M20 får talet i slutprovet.'],
+  ['R5: när ska list_konton kräva klass eller sok?', 'Över 180 konton i svaret', 'Beslutat 2026-12-23 att gränsen räknas ur mätningen, och 2026-12-24 att den är 180. P5.6 mätte svaret med structured content och tokens som tecken delat med 3: 130 konton ger omkring 7 287 tokens, 180 omkring 9 702 och 200 omkring 10 784. Räknat i hundratal blev gränsen 100, och då hade redan urvalet med 130 konton krävt klass eller sok, vilket säger emot M19. Gränsen räknas därför i tiotal. Den gäller antalet konton som svaret skulle få, efter inaktiva. R5, M19 och M20 får 180 i slutprovet.'],
   ['Får fyra tester som inte står i avsnitt 7 ändras?', 'Ja, ändra dem och skriv in dem i avsnitt 7', 'Beslutat 2026-12-23. `acceptance_2_mcp_without_token` får `scope="read propose"` i 401 (P1.3), A10 i `oauth.test.mjs` dialogtexten i W83 (P1.8), och `copy_matches_the_file` och `unwritable_copy_stops_the_migration` version 3 före testets egen migration (P2.7). Avsnitt 7 i specen får dem i slutprovet.'],
   ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-23. Specen får tolkningarna i fynden: U2, M22, M23, M24, S33, W71, W73–W76, R2–R5, A9, A11, A12 och avsnitt 2, 5 och 7.'],
   ['U6: skrivs förkortningar i gruppernas namn med gemener?', 'Ja, som U6 och U14 säger', 'Beslutat 2026-12-23. "Reklam och pr" och "Sålda handelsvaror vmb". Regeln i U6 gäller utan undantag.'],
   ['U6: behåller egennamn stor bokstav i gruppernas namn?', 'Ja, "Sverige" med stort S', 'Beslutat 2026-12-23, när etapp 2 visade att regeln i U6 gav "i sverige" i grupp 43, 44 och 46. Egennamn undantas från regeln, så grupp 43 heter "Inköp av råvaror och material i Sverige (råvaror och förnödenheter)". Förkortningar skrivs fortfarande med gemener. U6 i specen får undantaget för egennamn i slutprovet.'],
+  ['Ska ett förslag om att byta namn till det namn kontot redan har nekas?', 'Ja, med "heter redan <namn>"', 'Beslutat 2026-12-24. Ett godkännande skulle annars inte ändra något och inte ge någon händelse att ångra. G3, M23 och W77 får regeln i slutprovet.'],
 ];
 
 const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
@@ -1358,13 +1521,14 @@ const STAGES = [
       COMMIT ],
     files: [
       ['Ändras', 'crates/maya-server/src/mcp.rs', '`list_konton`, `propose_kontoandringar` och beskrivningen av `list_organisations`'],
+      ['Ändras', 'crates/maya-server/src/http.rs', '`mcp::service` får `OAuth` i stället för klockan, så att toolet når `OAuth::client` (M25)'],
       ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Q6, och de tre testerna enligt avsnitt 7'] ],
     proofs: [
       { id: 'P5.1', reqs: ['M19', 'M21', 'M26', 'Q6'], title: 'Fem tools med titlar och beskrivningar', cmd: 'cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user konto_tools_are_described', before: 'De tre ändrade testerna faller: bara tre tools. ' + RED, after: 'Tools är `list_konton`, `list_organisations`, `list_rakenskapsar`, `propose_kontoandringar` och `system_status`. `list_konton` har titeln "Kontoplan", `read_only_hint` sant och ett output schema, och beskrivningen på svenska säger att kontoplanen börjar som ett urval ur BAS 2026 för aktiebolag, att ändringar föreslås med `propose_kontoandringar` och godkänns i webben, och att utan klass och sok kommer alla konton, med förbehållet enligt beslutet om gränsen. `propose_kontoandringar` har titeln "Föreslå ändringar i kontoplanen", `read_only_hint`, `destructive_hint` och `idempotent_hint` falska, och beskrivningen nämner `<issuer>/foretag/<id>/kontoplan` och svenska namn. Beskrivningen av `list_organisations` nämner båda nya tools.' },
       { id: 'P5.2', reqs: ['M19', 'M20', 'Q6'], title: 'Svaret från list_konton', cmd: 'cargo test -p maya-server --test mcp list_konton', before: RED, after: 'Texten börjar med "BAS 2026, urval för aktiebolag, 130 konton" och har raden "1930 Företagskonto", ", inaktivt" och ", eget konto" där det gäller. Structured content har källan, 70 grupper, kontona och antalet förslag som väntar. `klass: 1` och `sok: "1930"` ger 1930, `sok: "övriga externa"` kontona 6590, 6990, 6991 och 6992. Två användare får var sitt företags kontoplan, och den andra användarens `organisation_id` ger texten i M17 i spec 005. Utan kontoplan är svaret lyckat med texten i M20, `kontoplan` null och tomma listor. Ett okänt företag ger texten i M17 i spec 005.' },
       { id: 'P5.3', reqs: ['M22', 'M25', 'G1', 'Q6'], title: 'Ett förslag sparas med tillgången och programmets namn', cmd: 'cargo test -p maya-server --test mcp propose_saves', before: RED, after: 'Svaret har texten i M22 med `<issuer>/foretag/<id>/kontoplan#forslag-<id>`, och structured content id, status `vantar` och adressen. Raden i `forslag` har tillgångens id, klientens id och programmets namn som i `oauth_client`. Kontoplanen är oförändrad. Med en annan användares `organisation_id` och med ett okänt id är svaret texten i M17 i spec 005, och `forslag` har lika många rader som före.' },
       { id: 'P5.4', reqs: ['M23', 'G3', 'Q6'], title: 'Ett ogiltigt förslag ger raderna och sparas inte', cmd: 'cargo test -p maya-server --test mcp propose_rejects', before: RED, after: 'Ett fel utan structured content med raderna "Ändring 2: konto 1930 finns redan (Företagskonto).", ", inaktivt" för ett inaktivt konto, och varje annan rad i M23. 25 ogiltiga ändringar ger 20 rader och "och 5 till". Utan kontoplan står texten i M20, med 20 väntande förslag texten om gränsen. `forslag` har lika många rader före och efter.' },
-      { id: 'P5.5', reqs: ['M24', 'R3', 'G9', 'Q6'], title: 'Bara read kan inte föreslå', cmd: 'cargo test -p maya-server --test mcp propose_needs_scope', before: 'Testet från etapp 1 går igenom med svaret att toolet inte finns. De nya fallen med dubbla nycklar faller.', after: 'Med `read` ger toolet 403 med headern i M24, och `list_konton` går igenom. Med `name` två gånger i båda ordningarna sparas inget förslag med `read`: antingen 403 eller ett fel från toolet som säger att tillgången saknar propose. Med `read propose` sparas förslaget. Inget tool godkänner, avvisar eller ångrar: `grep -c \'approve\\|godkann\\|reject\\|undo\' crates/maya-server/src/mcp.rs` ger 0.' },
+      { id: 'P5.5', reqs: ['M24', 'R3', 'G9', 'Q6'], title: 'Bara read kan inte föreslå', cmd: 'cargo test -p maya-server --test mcp propose_needs_scope', before: 'Testet från etapp 1 går igenom med svaret att toolet inte finns. De nya fallen med dubbla nycklar faller.', after: 'Med `read` ger toolet 403 med headern i M24, och `list_konton` går igenom. Med `name` två gånger sparas inget förslag med `read`: med `propose_kontoandringar` sist svarar `bearer` 403, och med det först svarar rmcp med JSON-RPC-felet -32602 "invalid parameters for tools/call", eftersom rmcp nekar en nyckel som står två gånger. Med `read propose` sparas förslaget. Inget tool godkänner, avvisar eller ångrar: `grep -c \'approve\\|godkann\\|reject\\|undo\' crates/maya-server/src/mcp.rs` ger 0.' },
       { id: 'P5.6', reqs: ['R5', 'Q6', 'M20'], title: 'Storleken på svaret från list_konton', cmd: 'cargo test -p maya-server --test mcp list_konton_size -- --nocapture', before: RED, after: 'Tecken i text och i structured content och uppskattade tokens (tecken delat med 3) skrivs ut för 130, 300 och 1 000 konton och står i loggen. Testet låser gränsen enligt beslutet om gränsen: över den ger `list_konton` utan klass och sok ett fel som ber om klass eller sok, under den alla konton.' },
       { id: 'P5.7', reqs: ['H6', 'G10'], title: 'Förslagen loggas utan text från programmet', cmd: 'cargo test -p maya-server --test mcp propose_is_logged', before: RED, after: 'Serverns logg har en rad med `user_id`, `organisation_id`, `forslag_id` och `grant_id`, och varken motiveringen eller kontonamnen i förslaget.' },
     ] },

@@ -84,8 +84,7 @@ pub fn router(
 ) -> Router {
     let auth = oauth.auth().clone();
     let own = mcp::OwnAddresses::new(address, public_url);
-    let (mcp, sessions) =
-        mcp::service(db.clone(), auth.clock().clone(), &own, public_url, shutdown);
+    let (mcp, sessions) = mcp::service(db.clone(), oauth.clone(), &own, public_url, shutdown);
     let bearer = bearer::Bearer::new(oauth.clone(), &own, sessions);
     // Krav M7–M12: token och scope före tjänsten, och Origin och Host före token.
     let mcp = any_service(mcp).layer(middleware::from_fn_with_state(bearer, bearer::check));
