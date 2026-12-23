@@ -391,7 +391,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-23 13:20",
+  "updated": "2026-12-23 13:25",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -404,7 +404,15 @@
     "2.2": "done",
     "2.3": "done",
     "2.4": "done",
-    "2.5": "done"
+    "2.5": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done",
+    "3.7": "done",
+    "3.8": "done"
   },
   "proofs": {
     "A1": {
@@ -670,6 +678,114 @@
         "at": "2026-12-23 13:19",
         "out": "$ cargo test -p maya-server --test rakenskapsar --release -- --ignored start_time_with_many_files --nocapture\nen fil är 1048 kB\n200 filer: 644.793929ms med nya migrationer, 140.824186ms utan\ntest start_time_with_many_files ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.01s"
       }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::foretagsform\ntest rakenskapsar::foretagsform::tests::kalenderar ... ok\ntest rakenskapsar::foretagsform::tests::question ... ok\ntest rakenskapsar::foretagsform::tests::forms ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 132 filtered out; finished in 0.00s"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::first\ntest rakenskapsar::tests::first_is_one_transaction ... ok\ntest rakenskapsar::tests::first ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 133 filtered out; finished in 0.03s"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::next\ntest rakenskapsar::tests::next ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.05s"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::close\ntest rakenskapsar::tests::close ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.06s"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::remove\ntest rakenskapsar::tests::remove ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.02s"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::events\ntest rakenskapsar::tests::events ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.02s"
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::access\ntest rakenskapsar::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.03s\n$ grep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs\\|/tests.rs'\n(inga träffar)\n$ grep -rn 'open_file\\|file_path' crates/maya-core/src/rakenskapsar\ncrates/maya-core/src/rakenskapsar/tests.rs:37:        let path = organisation::file_path(dir.path(), &registered.id);\ncrates/maya-core/src/rakenskapsar/tests.rs:39:        let conn = organisation::open_file(&path).await.unwrap();\ncrates/maya-core/src/rakenskapsar/tests.rs:320:        organisation::file_path(self.dir.path(), &self.id)\ncrates/maya-core/src/rakenskapsar/tests.rs:324:        organisation::open_file(&self.path()).await.unwrap()"
+      }
+    },
+    "P3.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core auth::tests::clock_moved_to\ntest auth::tests::clock_moved_to ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.00s"
+      }
+    },
+    "P3.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core -- rakenskapsar auth::tests::clock_moved_to   # utan koden i etapp 3\nerror[E0432]: unresolved imports `super::Error`, `super::ForstaAr`, `super::Lage`, `super::NastaError`, `super::Rakenskapsar`, `super::StangError`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:264:13\n    |\n264 | use super::{Error, ForstaAr, Lage, NastaError, Period, Rakenskapsar, StangError};\n--\nerror[E0433]: cannot find `Form` in `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:432:60\n    |\n432 |     assert_eq!(oversikt.foretagsform.unwrap().form, super::Form::Aktiebolag);\n--\nerror[E0425]: cannot find type `ForstaArErrors` in module `super`\n   --> crates/maya-core/src/rakenskapsar/tests.rs:374:52\n    |\n374 | fn fields(result: Result\u003cPeriod, Error>) -> super::ForstaArErrors {\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:543:28\n    |\n543 |         let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/auth/tests.rs:546:24\n    |\n546 |     let clock = Clock::frozen_at(\"2026-12-23T10:00:00Z\".parse().unwrap()).moved_to(day);\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:303:44\n    |\n303 |         Rakenskapsar::new(&self.db, Clock::frozen_at(time.parse().unwrap()))\n--\nerror[E0599]: no method named `moved_to` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:312:57\n    |\n312 |         Rakenskapsar::new(&self.db, self.clock_at_one().moved_to(day))\n--\nerror[E0599]: no associated function or constant named `frozen_at` found for struct `auth::Clock` in the current scope\n   --> crates/maya-core/src/rakenskapsar/tests.rs:316:16\n    |\n316 |         Clock::frozen_at(\"2026-12-22T13:00:00Z\".parse().unwrap())\n--"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:24",
+        "out": "$ cargo test -p maya-core rakenskapsar::tests::today_is_swedish\ntest rakenskapsar::tests::today_is_swedish ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 134 filtered out; finished in 0.02s"
+      }
     }
   },
   "log": [
@@ -726,6 +842,24 @@
       "stage": 2,
       "kind": "Commit",
       "text": "Etapp 2 i plan 005: kopia före migration"
+    },
+    {
+      "at": "2026-12-23 13:24",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "Förvillkoren i etapp 3 är körda som en kompilering utan etappens kod (mod.rs från etapp 2, utan foretagsform.rs och Clock::moved_to): testerna kompilerar inte, eftersom typerna och funktionerna saknas. Samma utdata står vid alla nio bevis."
+    },
+    {
+      "at": "2026-12-23 13:24",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "P3.7: grep utesluter också testfilerna (/tests.rs), eftersom testerna i Q3 ska gå direkt mot filen med SQL och därför öppnar den själva. Utdatan visar att bara testerna i rakenskapsar/ använder open_file och file_path."
+    },
+    {
+      "at": "2026-12-23 13:25",
+      "stage": 3,
+      "kind": "Commit",
+      "text": "Etapp 3 i plan 005: räkenskapsår i kärnan"
     }
   ]
 }
@@ -868,7 +1002,7 @@ const STAGES = [
       { id: 'P3.4', reqs: ['L1', 'L2', 'L3', 'L4', 'Q3'], title: 'Stängning', cmd: 'cargo test -p maya-core rakenskapsar::tests::close', before: RED, after: 'Ett år som slutar i dag eller senare ger `NotEnded`, ett som slutade i går stängs. Två år som har tagit slut: det yngre ger `OlderOpen`, det äldre stängs. Ett stängt år ger `AlreadyClosed`. Två år är öppna samtidigt. `stangt_at` är UTC som `2026-12-22T13:00:00Z`, och händelsen har samma tid.' },
       { id: 'P3.5', reqs: ['Y10', 'Q3'], title: 'Borttagning', cmd: 'cargo test -p maya-core rakenskapsar::tests::remove', before: RED, after: 'Det senaste öppna året tas bort, och händelserna för det är skapat och borttaget. Ett stängt år och ett år som inte är det senaste ger `NotRemovable` och ligger kvar.' },
       { id: 'P3.6', reqs: ['H1', 'H2', 'Q3'], title: 'Händelser med användarens namn vid tillfället', cmd: 'cargo test -p maya-core rakenskapsar::tests::events', before: RED, after: 'Formen angiven, år skapat, stängt och borttaget ger var sin rad med typ, form och svar eller start, slut och markering, tid i UTC, användarens id och namn. Efter att användarens namn ändrats i `maya.db` har de gamla raderna det gamla namnet. Ett nekat försök ger ingen rad.' },
-      { id: 'P3.7', reqs: ['Y11', 'D24', 'Q3'], title: 'Bara genom användarens koppling, och filen stängs', cmd: "cargo test -p maya-core rakenskapsar::tests::access\ngrep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs'", before: RED + ' grep ger inga träffar.', after: 'Användare 2 får samma `NotFound` för användare 1:s företag som för ett okänt id, i alla fem funktionerna, och filen har samma antal rader i `handelse` efteråt. Efter varje anrop finns ingen `-wal` bredvid filen. grep ger inga träffar: bara `organisation` öppnar filen.' },
+      { id: 'P3.7', reqs: ['Y11', 'D24', 'Q3'], title: 'Bara genom användarens koppling, och filen stängs', cmd: "cargo test -p maya-core rakenskapsar::tests::access\ngrep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs\\|/tests.rs'", before: RED + ' grep ger inga träffar.', after: 'Användare 2 får samma `NotFound` för användare 1:s företag som för ett okänt id, i alla fem funktionerna, och filen har samma antal rader i `handelse` efteråt. Efter varje anrop finns ingen `-wal` bredvid filen. grep ger inga träffar: bara `organisation` öppnar filen.' },
       { id: 'P3.8', reqs: ['Y5', 'Y7', 'L1'], title: 'Klockan kan flyttas till en dag', cmd: 'cargo test -p maya-core auth::tests::clock_moved_to', before: RED, after: 'Med `moved_to(2026-12-22)` är dagen i svensk tid 2026-12-22 både kl. 00.30 och 23.30 svensk tid, också över sommartid.' },
       { id: 'P3.9', reqs: ['Y5', 'Y7', 'L1'], title: 'I dag räknas i svensk tid', cmd: 'cargo test -p maya-core rakenskapsar::tests::today_is_swedish', before: RED, after: 'Med klockan låst på `2026-12-31T23:30:00Z` är i dag 2027-01-01: året `2026-01-01 – 2026-12-31` går att stänga, och nästa år efter det går att lägga till. Med `2026-12-31T22:30:00Z` är i dag 2026-12-31, och året går inte att stänga.' },
     ] },

@@ -87,6 +87,18 @@ pub enum RegisterError {
     Database(#[from] sqlx::Error),
 }
 
+/// Företagets fil gick inte att öppna genom kopplingen.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum LinkedFileError {
+    #[error(transparent)]
+    Read(#[from] ReadError),
+    #[error("företagets fil {} går inte att öppna: {source}", path.display())]
+    Open {
+        path: std::path::PathBuf,
+        source: sqlx::Error,
+    },
+}
+
 /// Registret gick inte att läsa.
 #[derive(Debug, thiserror::Error)]
 pub enum ReadError {
@@ -262,6 +274,24 @@ impl Organisations {
         .await?
         .map(Organisation::try_from)
         .transpose()
+    }
+
+    /// Företagets fil, öppnad genom användarens koppling till företaget. `None` om företaget
+    /// inte finns eller om användaren inte är kopplad till det (krav Y11 i spec 005 och F6).
+    /// Den som anropar stänger filen (krav D24).
+    pub(crate) async fn open_linked_file(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+    ) -> Result<Option<(Organisation, sqlx::SqliteConnection)>, LinkedFileError> {
+        let Some(organisation) = self.get(user, id).await? else {
+            return Ok(None);
+        };
+        let path = file::path(self.data_dir(), id);
+        let conn = file::open(&path)
+            .await
+            .map_err(|source| LinkedFileError::Open { path, source })?;
+        Ok(Some((organisation, conn)))
     }
 
     /// Felet för ett nummer som redan är registrerat. Namnet lämnas bara ut till en
