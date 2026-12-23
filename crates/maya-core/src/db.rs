@@ -463,16 +463,17 @@ mod tests {
             .unwrap();
         let migrations = dir.path().join("migrations");
         fs::create_dir(&migrations).unwrap();
-        fs::copy(
-            concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/org_migrations/0001_organisation.sql"
-            ),
-            migrations.join("0001_organisation.sql"),
-        )
-        .unwrap();
+        for name in ["0001_organisation.sql", "0002_rakenskapsar.sql"] {
+            fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("org_migrations")
+                    .join(name),
+                migrations.join(name),
+            )
+            .unwrap();
+        }
         fs::write(
-            migrations.join("0002_test.sql"),
+            migrations.join("0003_test.sql"),
             "CREATE TABLE test (value INTEGER NOT NULL) STRICT;",
         )
         .unwrap();
@@ -488,7 +489,7 @@ mod tests {
             .fetch_one(&mut conn)
             .await
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
     }
 
     #[tokio::test]

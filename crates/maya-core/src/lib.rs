@@ -4,6 +4,7 @@ pub mod auth;
 mod db;
 pub mod oauth;
 pub mod organisation;
+pub mod rakenskapsar;
 mod status;
 
 pub use db::{Database, OpenError, OrganisationFileError};
