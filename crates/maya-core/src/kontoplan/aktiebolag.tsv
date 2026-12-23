@@ -1,0 +1,201 @@
+typ	nummer	namn	kontogrupp
+kontogrupp	10	Immateriella anläggningstillgångar
+kontogrupp	11	Byggnader och mark
+kontogrupp	12	Maskiner respektive inventarier
+kontogrupp	13	Finansiella anläggningstillgångar
+kontogrupp	14	Lager, produkter i arbete och pågående arbeten
+kontogrupp	15	Kundfordringar
+kontogrupp	16	Övriga kortfristiga fordringar
+kontogrupp	17	Förutbetalda kostnader och upplupna intäkter
+kontogrupp	18	Kortfristiga placeringar
+kontogrupp	19	Kassa och bank
+kontogrupp	20	Eget kapital
+kontogrupp	21	Obeskattade reserver
+kontogrupp	22	Avsättningar
+kontogrupp	23	Långfristiga skulder
+kontogrupp	24	Kortfristiga skulder till kreditinstitut, kunder och leverantörer
+kontogrupp	25	Skatteskulder
+kontogrupp	26	Moms och punktskatter
+kontogrupp	27	Personalens skatter, avgifter och löneavdrag
+kontogrupp	28	Övriga kortfristiga skulder
+kontogrupp	29	Upplupna kostnader och förutbetalda intäkter
+kontogrupp	30	Huvudintäkter
+kontogrupp	35	Fakturerade kostnader
+kontogrupp	36	Rörelsens sidointäkter
+kontogrupp	37	Intäktskorrigeringar
+kontogrupp	38	Aktiverat arbete för egen räkning
+kontogrupp	39	Övriga rörelseintäkter
+kontogrupp	40	Inköp av handelsvaror
+kontogrupp	42	Sålda handelsvaror vmb
+kontogrupp	43	Inköp av råvaror och material i sverige (råvaror och förnödenheter)
+kontogrupp	44	Inköp av råvaror och material, tjänster m.m. i sverige, omvänd betalningsskyldighet (råvaror och förnödenheter)
+kontogrupp	45	Inköp av råvaror och material, tjänster m.m. från utlandet (råvaror och förnödenheter)
+kontogrupp	46	Inköp av tjänster, underentreprenader och legoarbeten i sverige (råvaror och förnödenheter)
+kontogrupp	47	Reduktion av inköpspriser (råvaror och förnödenheter)
+kontogrupp	48	Andra produktionskostnader (råvaror och förnödenheter)
+kontogrupp	49	Förändring av lager, produkter i arbete och pågående arbeten
+kontogrupp	50	Lokalkostnader
+kontogrupp	51	Fastighetskostnader
+kontogrupp	52	Hyra av anläggningstillgångar
+kontogrupp	53	Energikostnader för drift (ej råvaror och förnödenheter)
+kontogrupp	54	Förbrukningsinventarier och förbrukningsmaterial
+kontogrupp	55	Reparation och underhåll
+kontogrupp	56	Kostnader för transportmedel
+kontogrupp	57	Frakter och transporter
+kontogrupp	58	Resekostnader
+kontogrupp	59	Reklam och pr
+kontogrupp	60	Övriga försäljningskostnader
+kontogrupp	61	Kontorsmaterial och trycksaker
+kontogrupp	62	Tele, data och post
+kontogrupp	63	Företagsförsäkringar och övriga riskkostnader
+kontogrupp	64	Förvaltningskostnader
+kontogrupp	65	Övriga externa tjänster
+kontogrupp	67	Särskilt för ideella föreningar och stiftelser
+kontogrupp	68	Inhyrd personal
+kontogrupp	69	Övriga externa kostnader
+kontogrupp	70	Löner till kollektivanställda
+kontogrupp	72	Löner till tjänstemän och företagsledare
+kontogrupp	73	Kostnadsersättningar och förmåner
+kontogrupp	74	Pensionskostnader
+kontogrupp	75	Sociala och andra avgifter enligt lag och avtal
+kontogrupp	76	Övriga personalkostnader
+kontogrupp	77	Nedskrivningar och återföring av nedskrivningar
+kontogrupp	78	Avskrivningar enligt plan
+kontogrupp	79	Övriga rörelsekostnader
+kontogrupp	80	Resultat från andelar i koncernföretag
+kontogrupp	81	Resultat från andelar i intresseföretag och gemensamt styrda företag samt övriga företag som det finns ett ägarintresse i
+kontogrupp	82	Resultat från övriga värdepapper och långfristiga fordringar (anläggningstillgångar)
+kontogrupp	83	Övriga ränteintäkter och liknande resultatposter
+kontogrupp	84	Räntekostnader och liknande resultatposter
+kontogrupp	88	Bokslutsdispositioner
+kontogrupp	89	Skatter och årets resultat
+konto	1220	Inventarier, verktyg och installationer	12
+konto	1229	Ackumulerade avskrivningar på inventarier, verktyg och installationer	12
+konto	1460	Lager av handelsvaror	14
+konto	1510	Kundfordringar	15
+konto	1519	Nedskrivning av kundfordringar	15
+konto	1610	Kortfristiga fordringar hos anställda	16
+konto	1630	Avräkning för skatter och avgifter (skattekonto)	16
+konto	1650	Momsfordran	16
+konto	1680	Andra kortfristiga fordringar	16
+konto	1710	Förutbetalda hyreskostnader	17
+konto	1790	Övriga förutbetalda kostnader och upplupna intäkter	17
+konto	1910	Kassa	19
+konto	1920	PlusGiro	19
+konto	1930	Företagskonto	19
+konto	1940	Övriga bankkonton	19
+konto	2081	Aktiekapital	20
+konto	2091	Balanserad vinst eller förlust	20
+konto	2093	Erhållna aktieägartillskott	20
+konto	2098	Vinst eller förlust från föregående år	20
+konto	2099	Årets resultat	20
+konto	2110	Periodiseringsfonder	21
+konto	2150	Ackumulerade överavskrivningar	21
+konto	2350	Andra långfristiga skulder till kreditinstitut	23
+konto	2393	Lån från närstående personer, långfristig del	23
+konto	2440	Leverantörsskulder	24
+konto	2510	Skatteskulder	25
+konto	2512	Beräknad inkomstskatt	25
+konto	2514	Beräknad särskild löneskatt på pensionskostnader	25
+konto	2518	Betald F-skatt	25
+konto	2610	Utgående moms, 25 %	26
+konto	2611	Utgående moms på försäljning inom Sverige, 25 %	26
+konto	2614	Utgående moms omvänd betalskyldighet, 25 %	26
+konto	2615	Utgående moms import av varor, 25 %	26
+konto	2620	Utgående moms, 12 %	26
+konto	2630	Utgående moms, 6 %	26
+konto	2640	Ingående moms	26
+konto	2641	Debiterad ingående moms	26
+konto	2645	Beräknad ingående moms på förvärv från utlandet	26
+konto	2647	Ingående moms omvänd betalningsskyldighet varor och tjänster i Sverige	26
+konto	2650	Redovisningskonto för moms	26
+konto	2710	Personalskatt	27
+konto	2730	Lagstadgade sociala avgifter och särskild löneskatt	27
+konto	2731	Avräkning lagstadgade sociala avgifter	27
+konto	2732	Avräkning särskild löneskatt	27
+konto	2820	Kortfristiga skulder till anställda	28
+konto	2893	Skulder till närstående personer, kortfristig del	28
+konto	2910	Upplupna löner	29
+konto	2920	Upplupna semesterlöner	29
+konto	2940	Upplupna lagstadgade sociala och andra avgifter	29
+konto	2941	Beräknade upplupna lagstadgade sociala avgifter	29
+konto	2990	Övriga upplupna kostnader och förutbetalda intäkter	29
+konto	3001	Försäljning inom Sverige, 25 % moms	30
+konto	3002	Försäljning inom Sverige, 12 % moms	30
+konto	3003	Försäljning inom Sverige, 6 % moms	30
+konto	3004	Försäljning inom Sverige, momsfri	30
+konto	3105	Försäljning varor till land utanför EU	30
+konto	3106	Försäljning varor till annat EU-land, momspliktig	30
+konto	3108	Försäljning varor till annat EU-land, momsfri	30
+konto	3305	Försäljning tjänster till land utanför EU	30
+konto	3308	Försäljning tjänster till annat EU-land	30
+konto	3740	Öres- och kronutjämning	37
+konto	3960	Valutakursvinster på fordringar och skulder av rörelsekaraktär	39
+konto	3990	Övriga ersättningar, bidrag och intäkter	39
+konto	4010	Inköp av handelsvaror i Sverige	40
+konto	4515	Inköp av råvaror och material från annat EU-land, 25 %	45
+konto	4531	Inköp av tjänster från ett land utanför EU, 25 % moms	45
+konto	4535	Inköp av tjänster från annat EU-land, 25 %	45
+konto	5010	Lokalhyra	50
+konto	5060	Städning och renhållning	50
+konto	5070	Reparation och underhåll av lokaler	50
+konto	5410	Förbrukningsinventarier	54
+konto	5420	Programvaror	54
+konto	5460	Förbrukningsmaterial	54
+konto	5611	Drivmedel för personbilar, mc, m.m.	56
+konto	5612	Försäkring och skatt för personbilar, mc, m.m.	56
+konto	5615	Leasing av personbilar, mc, m.m.	56
+konto	5800	Resekostnader (gruppkonto)	58
+konto	5810	Biljetter	58
+konto	5831	Kost och logi i Sverige	58
+konto	5910	Annonsering	59
+konto	6040	Kontokortsavgifter	60
+konto	6071	Representation, avdragsgill	60
+konto	6072	Representation, ej avdragsgill	60
+konto	6110	Kontorsmateriel	61
+konto	6212	Mobiltelefon	62
+konto	6230	Datakommunikation	62
+konto	6250	Porto	62
+konto	6310	Företagsförsäkringar	63
+konto	6351	Konstaterade förluster på kundfordringar	63
+konto	6420	Ersättningar till revisor	64
+konto	6530	Redovisningstjänster	65
+konto	6540	IT-tjänster	65
+konto	6550	Konsultarvoden	65
+konto	6570	Bankkostnader	65
+konto	6590	Övriga externa tjänster	65
+konto	6970	Tidningar, facklitteratur, m.m.	69
+konto	6981	Föreningsavgifter, avdragsgilla	69
+konto	6982	Föreningsavgifter, ej avdragsgilla	69
+konto	6990	Övriga externa kostnader	69
+konto	6991	Övriga externa kostnader, avdragsgilla	69
+konto	6992	Övriga externa kostnader, ej avdragsgilla	69
+konto	7090	Förändring av semesterlöneskuld	70
+konto	7210	Löner till tjänstemän	72
+konto	7220	Löner till företagsledare	72
+konto	7331	Skattefria bilersättningar	73
+konto	7332	Skattepliktiga bilersättningar	73
+konto	7385	Kostnader för fri bil	73
+konto	7410	Pensionsförsäkringspremier	74
+konto	7510	Arbetsgivaravgifter 31,42 %	75
+konto	7519	Arbetsgivaravgifter för semester- och löneskulder	75
+konto	7533	Särskild löneskatt för pensionskostnader	75
+konto	7570	Premier för arbetsmarknadsförsäkringar	75
+konto	7610	Utbildning	76
+konto	7620	Sjuk- och hälsovård	76
+konto	7631	Personalrepresentation, avdragsgill	76
+konto	7632	Personalrepresentation, ej avdragsgill	76
+konto	7690	Övriga personalkostnader	76
+konto	7832	Avskrivningar på inventarier, verktyg och installationer	78
+konto	7960	Valutakursförluster på fordringar och skulder av rörelsekaraktär	79
+konto	8310	Ränteintäkter från omsättningstillgångar	83
+konto	8314	Skattefria ränteintäkter	83
+konto	8410	Räntekostnader för långfristiga skulder	84
+konto	8422	Dröjsmålsräntor för leverantörsskulder	84
+konto	8423	Räntekostnader för skatter och avgifter	84
+konto	8810	Förändring av periodiseringsfond	88
+konto	8811	Avsättning till periodiseringsfond	88
+konto	8819	Återföring från periodiseringsfond	88
+konto	8850	Förändring av överavskrivningar	88
+konto	8910	Skatt som belastar årets resultat	89
+konto	8999	Årets resultat	89
