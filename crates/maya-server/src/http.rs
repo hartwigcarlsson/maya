@@ -27,7 +27,7 @@ use tower_http::{
 };
 use tracing::{Level, error, info_span};
 
-use crate::{assets, bearer, gate, mcp, oauth, organisation_form};
+use crate::{assets, bearer, gate, mcp, oauth, organisation_form, rakenskapsar_form};
 
 #[derive(Clone, FromRef)]
 struct AppState {
@@ -56,6 +56,10 @@ impl Pages {
         &self.oauth
     }
 
+    pub fn auth(&self) -> &Auth {
+        &self.auth
+    }
+
     /// Om webbläsaren når Maya med https, så att cookies får `Secure`.
     pub fn secure(&self) -> bool {
         self.public_url.scheme() == "https"
@@ -80,7 +84,8 @@ pub fn router(
 ) -> Router {
     let auth = oauth.auth().clone();
     let own = mcp::OwnAddresses::new(address, public_url);
-    let (mcp, sessions) = mcp::service(db.clone(), &own, public_url, shutdown);
+    let (mcp, sessions) =
+        mcp::service(db.clone(), auth.clock().clone(), &own, public_url, shutdown);
     let bearer = bearer::Bearer::new(oauth.clone(), &own, sessions);
     // Krav M7–M12: token och scope före tjänsten, och Origin och Host före token.
     let mcp = any_service(mcp).layer(middleware::from_fn_with_state(bearer, bearer::check));
@@ -110,6 +115,11 @@ pub fn router(
         // Formulären utan JavaScript. Leptos lägger till GET för samma sökvägar.
         .route("/foretag", post(organisation_form::post))
         .route("/foretag/nytt", post(organisation_form::post))
+        .route(
+            "/foretag/{id}/rakenskapsar/nytt",
+            post(rakenskapsar_form::post),
+        )
+        .route("/foretag/{id}/rakenskapsar", get(rakenskapsar_form::redirect))
         // "Avbryt" på sidan "Ge tillgång" (O19). Leptos svarar på GET för samma väg.
         .route("/oauth/authorize", post(oauth::cancel))
         .leptos_routes_with_context(

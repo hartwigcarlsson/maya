@@ -60,7 +60,7 @@ async fn client_connects_without_session() {
 
     let client = ().serve(transport(&server, &token)).await.unwrap();
 
-    assert_eq!(client.list_all_tools().await.unwrap().len(), 2);
+    assert_eq!(client.list_all_tools().await.unwrap().len(), 3);
 }
 
 #[tokio::test]
@@ -124,9 +124,9 @@ async fn system_status_tool_hides_the_cause_of_an_error() {
     assert!(!text.contains("no such table"), "{text}");
 }
 
-/// Bara tools som läser finns, och alla kräver scope read (krav M12 och M13).
+/// Bara tools som läser finns, och alla kräver scope read (krav M12, M13 och M18).
 #[tokio::test]
-async fn only_list_organisations_and_system_status_are_exposed() {
+async fn tools_are_exposed() {
     let server = Server::start();
     let client = connect(&server).await;
 
@@ -138,7 +138,10 @@ async fn only_list_organisations_and_system_status_are_exposed() {
         .map(|tool| tool.name)
         .collect();
 
-    assert_eq!(names, ["list_organisations", "system_status"]);
+    assert_eq!(
+        names,
+        ["list_organisations", "list_rakenskapsar", "system_status"]
+    );
 }
 
 #[tokio::test]
@@ -437,7 +440,7 @@ async fn session_belongs_to_its_user() {
     // Utan sessioner fungerar båda.
     for token in [&annas, &bos] {
         let client = ().serve(transport(&server, token)).await.unwrap();
-        assert_eq!(client.list_all_tools().await.unwrap().len(), 2);
+        assert_eq!(client.list_all_tools().await.unwrap().len(), 3);
     }
 }
 
@@ -631,4 +634,240 @@ fn free_port() -> u16 {
         .local_addr()
         .unwrap()
         .port()
+}
+
+/// Ett företag registrerat med formuläret, med sin fil. Svarar med id:t.
+async fn register(server: &Server, token: &str, number: &str, name: &str) -> String {
+    let response = common::client_with(Some(token))
+        .post(server.url("/foretag/nytt"))
+        .header(header::ORIGIN, server.url(""))
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(
+            url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs([("organisationsnummer", number), ("namn", name)])
+                .finish(),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    response.headers()[header::LOCATION]
+        .to_str()
+        .unwrap()
+        .trim_start_matches("/foretag/")
+        .to_owned()
+}
+
+/// Anropar en server function med webbens session.
+async fn call(server: &Server, token: &str, endpoint: &str, body: Value) -> Value {
+    let mut browser = common::Browser::new(server);
+    browser.cookie = Some(token.to_owned());
+    browser
+        .call(&format!("/api/{endpoint}"), body)
+        .await
+        .unwrap()
+}
+
+async fn call_list_rakenskapsar(
+    client: &RunningService<RoleClient, ClientConfig>,
+    id: &str,
+) -> rmcp::model::CallToolResult {
+    client
+        .call_tool(
+            CallToolRequestParams::new("list_rakenskapsar").with_arguments(
+                json!({ "organisation_id": id })
+                    .as_object()
+                    .unwrap()
+                    .clone(),
+            ),
+        )
+        .await
+        .unwrap()
+}
+
+fn text(result: &rmcp::model::CallToolResult) -> &str {
+    &result.content[0].as_text().unwrap().text
+}
+
+/// Krav M15 och M18: det nya toolet och beskrivningarna.
+#[tokio::test]
+async fn list_rakenskapsar_tool() {
+    let server = Server::start();
+    let client = connect(&server).await;
+    let base = server.url("");
+
+    let tools = client.list_all_tools().await.unwrap();
+    let tool = tools
+        .iter()
+        .find(|tool| tool.name == "list_rakenskapsar")
+        .unwrap();
+    assert_eq!(tool.title.as_deref(), Some("Räkenskapsår"));
+    assert_eq!(
+        tool.annotations.as_ref().unwrap().read_only_hint,
+        Some(true)
+    );
+    let schema = Value::Object((*tool.input_schema).clone());
+    assert_eq!(
+        schema["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect::<Vec<_>>(),
+        ["organisation_id"],
+        "{schema}"
+    );
+    assert_eq!(schema["required"], json!(["organisation_id"]), "{schema}");
+    let description = tool.description.as_deref().unwrap();
+    assert!(
+        description.contains(&format!("{base}/foretag/<id>")),
+        "{description}"
+    );
+    assert!(
+        description.contains("läggs till, stängs och tas bort i webben"),
+        "{description}"
+    );
+    let organisations = tools
+        .iter()
+        .find(|tool| tool.name == "list_organisations")
+        .unwrap();
+    assert!(
+        organisations
+            .description
+            .as_deref()
+            .unwrap()
+            .contains("list_rakenskapsar"),
+        "{organisations:?}"
+    );
+
+    // En token utan read kommer inte fram till något tool.
+    let write = oauth_grant_for(&server, 1, "write").await;
+    let response = initialize(&server)
+        .bearer_auth(&write.access)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+}
+
+/// Krav M16 och M17: svaret från list_rakenskapsar.
+#[tokio::test]
+async fn list_rakenskapsar() {
+    let mut server = Server::launch(&[], &[("MAYA_TODAY", "2026-12-22")], "nås på http");
+    let annas = session(&server).await;
+    let bos = session_for(&server, 2).await;
+    let anna_id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let bo_id = register(&server, &bos, "556000-1116", "Bos bolag AB").await;
+    let empty_id = register(&server, &annas, "556222-3338", "Annas andra AB").await;
+    let first = |forsta: bool, start: &str, slut: &str| json!({ "foretagsform": "aktiebolag", "svar": "", "forsta": forsta, "start": start, "slut": slut });
+    call(
+        &server,
+        &annas,
+        "add_first_rakenskapsar",
+        json!({ "id": anna_id, "input": first(true, "2025-07-15", "2026-06-30") }),
+    )
+    .await;
+    call(
+        &server,
+        &annas,
+        "add_next_rakenskapsar",
+        json!({ "id": anna_id, "start": "2025-07-15" }),
+    )
+    .await;
+    call(
+        &server,
+        &annas,
+        "close_rakenskapsar",
+        json!({ "id": anna_id, "start": "2025-07-15" }),
+    )
+    .await;
+    call(
+        &server,
+        &bos,
+        "add_first_rakenskapsar",
+        json!({ "id": bo_id, "input": first(false, "2026-01-01", "2026-12-31") }),
+    )
+    .await;
+
+    let anna = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    let bo = connect_with(&server, &oauth_grant_for(&server, 2, "read").await.access).await;
+
+    let result = call_list_rakenskapsar(&anna, &anna_id).await;
+    assert_eq!(result.is_error, Some(false));
+    assert_eq!(
+        text(&result),
+        "Aktiebolag, räkenskapsår 1 juli – 30 juni\n2026-07-01 – 2027-06-30, öppet\n2025-07-15 – 2026-06-30, stängt 2026-12-22, företagets första räkenskapsår"
+    );
+    let structured = result.structured_content.unwrap();
+    let closed_at = structured["rakenskapsar"][1]["stangt_at"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert!(
+        closed_at.starts_with("2026-12-22T") && closed_at.ends_with('Z'),
+        "{closed_at}"
+    );
+    assert_eq!(
+        structured,
+        json!({
+            "foretagsform": "Aktiebolag",
+            "kalenderar": false,
+            "rakenskapsar": [
+                { "start": "2026-07-01", "slut": "2027-06-30", "status": "öppet", "forsta": false, "stangt_at": null },
+                { "start": "2025-07-15", "slut": "2026-06-30", "status": "stängt", "forsta": true, "stangt_at": closed_at },
+            ],
+        })
+    );
+
+    // Var och en ser sitt eget företag.
+    let result = call_list_rakenskapsar(&bo, &bo_id).await;
+    assert_eq!(
+        text(&result),
+        "Aktiebolag, räkenskapsår Kalenderår\n2026-01-01 – 2026-12-31, öppet"
+    );
+
+    // Den andra användarens företag, ett okänt id och ett som inte är ett NanoID.
+    let mut answers = Vec::new();
+    for id in [bo_id.as_str(), "V1StGXR8_Z5jdHi6B-myT", "inte ett id"] {
+        let result = call_list_rakenskapsar(&anna, id).await;
+        assert_eq!(result.is_error, Some(true), "{id}");
+        assert!(result.structured_content.is_none(), "{id}");
+        answers.push(text(&result).to_owned());
+    }
+    assert_eq!(
+        answers[0],
+        "Företaget finns inte i Maya, eller så har du inte tillgång till det."
+    );
+    assert!(
+        answers.iter().all(|answer| answer == &answers[0]),
+        "{answers:?}"
+    );
+
+    // Utan år.
+    let result = call_list_rakenskapsar(&anna, &empty_id).await;
+    assert_eq!(result.is_error, Some(false));
+    assert_eq!(
+        text(&result),
+        format!(
+            "Företaget har inget räkenskapsår i Maya än. Lägg till det på {}/foretag/{empty_id}.",
+            server.url("")
+        )
+    );
+    assert_eq!(
+        result.structured_content,
+        Some(json!({ "foretagsform": null, "kalenderar": false, "rakenskapsar": [] }))
+    );
+
+    // En oläsbar fil.
+    let path = server.data_dir.path().join(format!("org/{anna_id}.db"));
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let result = call_list_rakenskapsar(&anna, &anna_id).await;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!(result.is_error, Some(true));
+    assert_eq!(
+        text(&result),
+        "Räkenskapsåren gick inte att läsa. Orsaken står i Mayas logg."
+    );
+    let line = server.wait_for_log("ERROR");
+    assert!(line.contains(&anna_id), "{line}");
 }

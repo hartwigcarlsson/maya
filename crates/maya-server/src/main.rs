@@ -10,6 +10,7 @@ mod http;
 mod mcp;
 mod oauth;
 mod organisation_form;
+mod rakenskapsar_form;
 
 use std::{
     io::{self, IsTerminal},
@@ -67,6 +68,8 @@ enum RunError {
     },
     #[error(transparent)]
     Io(#[from] io::Error),
+    #[error("MAYA_TODAY ska vara ett datum som 2026-12-22, inte {0:?}")]
+    Today(String),
 }
 
 #[tokio::main]
@@ -99,6 +102,23 @@ async fn main() -> ExitCode {
     }
 }
 
+/// Klockan som servern räknar med. I debug-bygget kan `MAYA_TODAY` flytta den till en annan
+/// dag i svensk tid, så att testerna kan sätta dagens datum (beslutet om dagens datum i plan
+/// 005). Release-bygget har inte koden.
+fn clock() -> Result<Clock, RunError> {
+    #[cfg(debug_assertions)]
+    if let Some(value) = std::env::var_os("MAYA_TODAY") {
+        let text = value.to_string_lossy().into_owned();
+        let day = maya_core::rakenskapsar::period::parse_date(&text)
+            .ok()
+            .filter(|_| text.len() == 10)
+            .ok_or(RunError::Today(text))?;
+        tracing::warn!("dagens datum är {day} enligt MAYA_TODAY, bara för tester");
+        return Ok(Clock::default().moved_to(day));
+    }
+    Ok(Clock::default())
+}
+
 async fn run(config: &Config) -> Result<(), RunError> {
     let mut stop = StopSignal::new()?;
     // En adress som inte går att använda stoppar starten innan något annat görs.
@@ -126,7 +146,7 @@ async fn run(config: &Config) -> Result<(), RunError> {
         Some(url) => url,
         None => config::public_url(None, address.port())?,
     };
-    let auth = Auth::new(db.clone(), &public_url, Clock::default())?;
+    let auth = Auth::new(db.clone(), &public_url, clock()?)?;
     let oauth = OAuth::new(auth.clone(), &public_url);
     purge(&oauth).await?;
     debug!("lyssnar på {address}");
@@ -186,7 +206,7 @@ async fn run(config: &Config) -> Result<(), RunError> {
 async fn registration_code(config: &Config, email: Option<&str>) -> Result<(), RunError> {
     let public_url = config::public_url(config.public_url.as_deref(), config.listen.port())?;
     let db = Database::open(&config.data_dir).await?;
-    let auth = Auth::new(db.clone(), &public_url, Clock::default())?;
+    let auth = Auth::new(db.clone(), &public_url, clock()?)?;
     let user = match email {
         None => None,
         Some(email) => Some(
