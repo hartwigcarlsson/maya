@@ -190,6 +190,10 @@
   .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
   .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
   .m-table--stack td:last-child:not([data-label]) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  /* Variant --actions-below: åtgärden står under radens övriga celler, vänsterställd, för rader
+     med flera knappar som inte ryms bredvid rubrikcellen. */
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]) { grid-column: 1; grid-row: auto; align-self: start; margin-top: var(--primitive-space-8); text-align: left; }
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]):not(:has(a, button)) { display: none; }
 }
 
 /* === Diagram === */

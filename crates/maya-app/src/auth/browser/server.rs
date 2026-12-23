@@ -38,3 +38,7 @@ pub fn take_hash() -> Option<String> {
 }
 
 pub fn focus(_id: &str) {}
+
+pub fn exists(_id: &str) -> bool {
+    false
+}

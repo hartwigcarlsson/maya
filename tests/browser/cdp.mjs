@@ -41,12 +41,13 @@ async function freePort() {
 }
 
 /** Startar Maya med en tom datakatalog på en ledig port. */
-export async function startMaya() {
+export async function startMaya({ env: extra = {} } = {}) {
   const binary = process.env.MAYA_BIN || join(root, 'target/debug/maya');
   if (!existsSync(binary)) throw new Error(`${binary} finns inte. Kör cargo leptos build först.`);
   const port = await freePort();
   const dataDir = mkdtempSync(join(tmpdir(), 'maya-webbtest-'));
-  const env = { ...process.env, MAYA_LOG: 'info' };
+  // `extra` är miljövariabler för testet, till exempel MAYA_TODAY i debug-bygget.
+  const env = { ...process.env, MAYA_LOG: 'info', ...extra };
   delete env.MAYA_PUBLIC_URL;
   delete env.MAYA_DATA_DIR;
   delete env.MAYA_LISTEN;

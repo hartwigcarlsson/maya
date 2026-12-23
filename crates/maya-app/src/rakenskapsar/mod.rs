@@ -203,8 +203,9 @@ pub struct NewYearView {
     pub saved_svar: Option<bool>,
 }
 
-/// Ett år i kortet "Räkenskapsår" (krav W57).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// Ett år i kortet "Räkenskapsår" (krav W57). Hela raden är nyckeln i tabellen, så att en
+/// rad som har ändrats ritas om.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct YearView {
     /// Som `2026-07-01`, det som webbläsaren skickar för att stänga eller ta bort året.
     pub start: String,
@@ -220,7 +221,7 @@ pub struct YearView {
 }
 
 /// Knappen "Stäng året" på raden (krav W57 och W63).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum CloseButton {
     None,
     Active,
