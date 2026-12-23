@@ -27,10 +27,12 @@ Filer i skillen:
 
 ### 1. Förbered
 
+- **Utgå från det senaste i `origin/main`.** Kör `git fetch origin` och `git switch --detach origin/main` innan du läser något annat, så att specerna och koden du läser är de senaste och inte det som råkar vara utcheckat. Har arbetskatalogen ändringar som inte är committade, stanna och fråga användaren vad som ska göras med dem. Flytta, stasha eller kasta dem inte på eget bevåg.
 - **Läs `AGENTS.md`.** Där står syftet, språkregeln och reglerna för designsystemet.
 - **Läs den senaste specen i `docs/specs`.** Avsnittet "Framåt" säger vad nästa steg var tänkt att bli. Avsnittet "Beslut" är redan fattat och öppnas inte igen. Kraven visar vad som ska finnas.
 - **Titta i koden.** Det som faktiskt är byggt kan skilja sig från förra specen. Specen ska bygga på koden som den är.
 - **Välj nummer och namn.** Nästa lediga nummer med tre siffror. Filnamnet är `NNN-kort-namn.html` med gemener och bindestreck, utan å, ä och ö.
+- **Skapa en ny gren för specen.** När numret och namnet är valda skapar du grenen med `git switch -c spec-NNN-kort-namn`, med samma `NNN-kort-namn` som filen. Grenen utgår då från `origin/main`. Finns grenen redan, lokalt eller i `origin`, fråga användaren innan du gör något med den. Alla filer för specen skrivs på den här grenen.
 - **Avgränsa steget.** Ett steg ska gå att bygga och visa upp som en helhet. Rymmer begäran flera steg, skriv specen för det första och lägg resten under "Framåt". Är avgränsningen oklar, välj den minsta som ger något körbart och säg det i slutmeddelandet.
 - **Slå upp fakta, minns dem inte.** Hämta versioner från crates.io samma dag och skriv datumet i avsnitt 3. Kontrollera vad som är installerat på datorn. Spara länken till varje källa du läser, eftersom påståendet ska ha en källhänvisning, se "Källor" nedan. Det som inte gick att verifiera blir en risk i avsnitt 9 och får inte stå som ett påstående. En spec som bygger på en gissad version leder till fel som upptäcks först när steget byggs.
 
@@ -180,10 +182,11 @@ Skärmbilder och andra tillfälliga filer läggs utanför repot.
 
 ### 7. Lämna över
 
-Filerna ska ligga i repot. Publicera dem inte någon annanstans, och committa inte förrän användaren ber om det.
+Filerna ska ligga i repot, på grenen `spec-NNN-kort-namn`. Publicera dem inte någon annanstans, och committa eller pusha inte förrän användaren ber om det.
 
 Slutmeddelandet innehåller:
 
+- grenen som specen ligger på
 - sökvägen till specen och en `file://`-länk till beslutssidan
 - en `file://`-länk till skissfilen, om granskningen gav en
 - vad UI- och UX-granskningen ändrade, och det du valde att inte föra in
@@ -196,6 +199,8 @@ Slutmeddelandet innehåller:
 ## Lägg in besluten
 
 Användaren klistrar in en prompt som börjar med "Uppdatera specen docs/specs/...". Den listar besluten, användarens kommentarer och vad som ska göras. Följ den, med de här tilläggen.
+
+**Grenen.** Ändringarna görs på specens gren, `spec-NNN-kort-namn`. Är en annan gren utcheckad, byt till den, och finns den bara i `origin`, hämta den. Finns grenen inte alls, fråga användaren var ändringarna ska göras.
 
 **Där förslaget valdes** ändras inget i kraven.
 

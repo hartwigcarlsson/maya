@@ -293,14 +293,22 @@ export async function startBrowser({ width = 1280, height = 800, profile } = {})
     async close() {
       const gone = new Promise(r => chrome.once('exit', r));
       try {
-        const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+        // Varje steg har en tidsgräns, så att en webbläsare som inte svarar inte håller kvar körningen.
+        const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(5000) })).json();
         const browser = new WebSocket(webSocketDebuggerUrl);
-        await new Promise((ok, fail) => { browser.addEventListener('open', ok); browser.addEventListener('error', fail); });
+        await new Promise((ok, fail) => {
+          browser.addEventListener('open', ok);
+          browser.addEventListener('error', fail);
+          setTimeout(() => fail(new Error('Ingen anslutning till webbläsaren.')), 5000).unref();
+        });
         browser.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
       } catch {
         chrome.kill();
       }
-      if (await Promise.race([gone.then(() => true), sleep(5000)]) !== true) chrome.kill();
+      if (await Promise.race([gone.then(() => true), sleep(5000)]) !== true) {
+        chrome.kill('SIGKILL');
+        await Promise.race([gone, sleep(2000)]);
+      }
       rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     },
   };
@@ -396,7 +404,9 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
         .filter(Boolean).map(data => JSON.parse(data)).find(m => m.id === 2) ?? JSON.parse(text);
       return { status: 200, text: message.result.content.map(c => c.text).join('\n') };
     },
-    close: () => new Promise(ok => server.close(ok)),
+    // Chromium kan hålla en anslutning öppen mot callback-servern, och då väntar server.close()
+    // för evigt. Därför stängs alla anslutningar först.
+    close: () => new Promise(ok => { server.close(ok); server.closeAllConnections(); }),
   };
   return client;
 }
