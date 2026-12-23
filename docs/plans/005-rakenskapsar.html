@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 005: Räkenskapsår</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 16px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 14px; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 14px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 13px; }
+
+  /* Tre spalter: innehållet till vänster, planen i mitten och läget till höger. Sidospalterna står kvar när sidan skrollas. */
+  .shell { display: grid; grid-template-columns: clamp(264px, 15vw, 400px) minmax(0, 1fr) clamp(248px, 13vw, 340px); gap: clamp(28px, 1.5vw, 48px); max-width: 2560px; margin: 0 auto; padding: 28px 32px 64px; align-items: start; }
+  .shell .doc { max-width: none; margin: 0; padding: 0; grid-column: 2; grid-row: 1; min-width: 0; }
+  .sides-wrap { display: contents; }
+  .toc, .status { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 12px; }
+  .toc { grid-column: 1; grid-row: 1; padding: 14px 8px; }
+  .toc > .side-label { padding: 0 8px; }
+  .status { grid-column: 3; grid-row: 1; padding: 16px; gap: 14px; }
+  .side-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--color-foreground-muted); }
+  .toc__fold > summary { display: none; }
+  /* Planens namn följer med överst när rubriken har skrollat bort. Remsan har ingen höjd, så att inget flyttar sig när den visas. */
+  .plan-bar { position: sticky; top: 0; z-index: 4; height: 0; }
+  .plan-bar__inner { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 14px 0 12px; background: var(--color-background); border-bottom: 1px solid var(--color-border); opacity: 0; translate: 0 -6px; visibility: hidden; transition: opacity .15s, translate .15s, visibility 0s .15s; }
+  .plan-bar--on .plan-bar__inner { opacity: 1; translate: 0 0; visibility: visible; transition: opacity .15s, translate .15s; }
+  .plan-bar__title { font-family: var(--font-heading); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+
+  .i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; max-width: none; }
+  .tree li + li { margin-top: 1px; }
+  .tree ul { margin: 2px 0 4px 19px; padding-left: 6px; border-left: 1px solid var(--color-border); }
+  .tree__row { display: flex; align-items: flex-start; gap: 2px; }
+  .tree a { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; min-height: 28px; padding: 5px 8px; border-radius: 6px; color: var(--color-foreground-secondary); text-decoration: none; font-size: 14px; line-height: 1.35; }
+  .tree a .i { margin-top: 2px; }
+  .tree a:hover { background: var(--color-surface-subtle); color: var(--color-foreground); }
+  .tree a[aria-current] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .tree a[aria-current] :is(.i, .tree__count) { color: inherit; }
+  .tree li.trail > .tree__row > a { color: var(--color-foreground); font-weight: 600; }
+  .tree__twist { flex: none; width: 24px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-muted); cursor: pointer; padding: 0; }
+  .tree__twist:hover { background: var(--color-surface-subtle); color: var(--color-foreground); }
+  .tree__twist .i { transition: rotate .15s; }
+  .tree__twist[aria-expanded="true"] .i { rotate: 90deg; }
+  .tree__spacer { flex: none; width: 24px; }
+  .tree__label { flex: 1; min-width: 0; }
+  .tree__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; }
+  .tree__count { flex: none; margin-left: auto; padding-left: 4px; font-size: 12px; line-height: 20px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .meters { display: flex; flex-direction: column; gap: 10px; }
+  .meter { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .now { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); font-size: 14px; }
+  .status .live { margin-left: 0; }
+
+  @media (max-width: 1199px) {
+    .shell { grid-template-columns: 280px minmax(0, 1fr); }
+    .sides-wrap { display: flex; flex-direction: column; gap: 12px; grid-column: 1; grid-row: 1; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; }
+    .toc, .status { position: static; max-height: none; overflow: visible; }
+    .status { order: -1; }
+    .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+    .now > div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  }
+  @media (max-width: 799px) {
+    html { scroll-padding-top: 124px; }
+    .plan-bar { top: var(--toc-h, 57px); }
+    .plan-bar__inner { padding: 8px 0; }
+    .plan-bar__title { font-size: 16px; }
+    .shell { display: block; padding: 0 0 48px; }
+    .shell .doc { padding: 0 16px; }
+    .sides-wrap { display: contents; }
+    .toc { position: sticky; top: 0; z-index: 5; max-height: none; overflow: visible; border-width: 0 0 1px; border-radius: 0; box-shadow: var(--shadow-nav); padding: 8px 16px; }
+    .toc > .side-label { display: none; }
+    .toc__fold > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
+    .toc__fold > summary::-webkit-details-marker { display: none; }
+    .here { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+    .here span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toc__button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); font-size: 14px; font-weight: 600; }
+    .toc__fold[open] .toc__button .i { rotate: 180deg; }
+    #tree { max-height: 60dvh; overflow: auto; padding: 6px 0 8px; }
+    .status { position: static; margin: 16px; }
+  }
+  @media (min-width: 800px) { .here, .toc__button { display: none; } }
+
+  /* Status i trädet */
+  .badge { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+  .badge .i { width: 12px; height: 12px; margin: 0; stroke-width: 3; }
+  .badge--ok { background: var(--color-primary); color: var(--color-primary-foreground); }
+  .badge--doing { color: var(--color-warning-fg); }
+  .badge--doing .i { width: 16px; height: 16px; stroke-width: 2.5; animation: spin 1.2s linear infinite; }
+  .tree a[aria-current] .badge--doing { color: var(--color-selected-foreground); }
+  @keyframes spin { to { rotate: 360deg; } }
+  .badge--fail { background: var(--color-danger-fg); color: var(--color-primary-foreground); }
+  .badge--part { box-shadow: inset 0 0 0 1.5px var(--color-border-field); background: linear-gradient(to top, var(--color-border-field) 50%, transparent 50%); }
+  .badge--todo { border: 1.5px dashed var(--color-border-field); }
+  .badge--part .i, .badge--todo .i { display: none; }
+  .tree a[data-st="ok"] { color: var(--color-foreground); }
+  .tree a:is([data-st="todo"], [data-st="part"]) { color: var(--color-foreground-muted); }
+  .tree a[aria-current] { color: var(--color-selected-foreground); }
+  .tree a[aria-current] .badge--todo { border-color: var(--color-selected-foreground); }
+  .tree a[aria-current] .badge--part { box-shadow: inset 0 0 0 1.5px var(--color-selected-foreground); background: linear-gradient(to top, var(--color-selected-foreground) 50%, transparent 50%); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 8px 0; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); font-size: 13px; color: var(--color-foreground-muted); }
+  .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .badge { margin: 0; }
+
+  /* Steg och sidor i bevisen: det som väntar är streckat och svagare, det som är klart har en bock. */
+  .chip:not([class*="chip--"]) { background: none; box-shadow: inset 0 0 0 1px var(--color-border-field); color: var(--color-foreground-muted); }
+  .step__state .chip:not([class*="chip--"]), .side__head .chip:not([class*="chip--"]) { box-shadow: none; border: 1.5px dashed var(--color-border-field); }
+  .step:has(.chip:not([class*="chip--"])) > span:last-child { color: var(--color-foreground-muted); }
+  .chip--ok::before { content: ""; width: 11px; height: 11px; margin-right: 5px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .step__state .chip--ok { background: var(--color-primary); color: var(--color-primary-foreground); }
+
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 14px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 22px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 13px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 14px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 13px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  /* Det som just ändrades: en ljusgrön bakgrund och ring som tonar bort. */
+  @keyframes flash { from { background: var(--color-success-bg); box-shadow: 0 0 0 3px var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 30px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 15px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 13.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav { padding-left: 16px; padding-right: 16px; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+</svg>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+</header>
+
+<div class="shell">
+<div class="sides-wrap">
+  <aside class="toc" id="toc" aria-label="Innehåll">
+    <span class="side-label">Innehåll</span>
+    <details class="toc__fold" id="toc-fold" open>
+      <summary><span class="here"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><span id="here">Början av planen</span></span><span class="toc__button">Innehåll <svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></summary>
+      <nav id="tree" aria-label="Planens innehåll"></nav>
+    </details>
+  </aside>
+
+  <aside class="status" id="laget" aria-label="Läget">
+    <span class="side-label">Läget</span>
+    <div><span class="chip" id="phase"></span></div>
+    <div class="meters" id="meters"></div>
+    <div class="now" aria-live="polite">
+      <div><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <button class="button" id="go-now" type="button" hidden></button>
+    </div>
+    <span class="live" id="live">Läser filen</span>
+  </aside>
+</div>
+
+<main class="doc">
+  <div class="plan-bar" id="plan-bar" aria-hidden="true"><div class="plan-bar__inner"><span class="plan-bar__title" id="plan-bar-title"></span><span class="muted" id="plan-bar-meta"></span></div></div>
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen väntar på din granskning. Inget är implementerat.",
+  "updated": "2026-12-23",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    { "at": "2026-12-23", "stage": null, "kind": "Händelse", "text": "Planen skapad." },
+    { "at": "2026-12-23", "stage": null, "kind": "Beslut", "text": "Alla sex frågor besvarade med förslagen. De står under Beslut, och planen följer dem." }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '005',
+  file: '005-rakenskapsar.html',
+  title: 'Räkenskapsår',
+  date: '2026-12-23',
+  lead: 'Sex etapper. Först det som specen pekar ut som oprövat: reglerna för datum och om de går att uttrycka i triggers och CHECK i SQLite (R2), prövat med SQL direkt mot filen, och kopian före migrationen (R4) med felvägen när den inte går att skriva. Sedan inifrån och ut: räkenskapsår, stängning och händelser i `maya-core`, formuläret, server functions och `list_rakenskapsar`, och sist kortet på företagets sida med dialogerna och designsystemet. Slutprovet går igenom specens 13 acceptanstest i Chromium med film och skärmdumpar och sparar dem som regressionstester.',
+  commitPerStage: false,
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['D21, R2', 'I SQLite går en CHECK igenom när uttrycket är NULL. `date(\'skräp\')` ger NULL, så `CHECK (date(d) = d)` släpper igenom `skräp`. Provat med sqlite3 3.54.1: raden sparades. `CHECK (date(d) IS d)` stoppar den, liksom `2026-02-31`, som `date()` gör om till `2026-03-03`.', 'Varje datumkolumn får `CHECK (length(kolumn) = 10 AND date(kolumn) IS kolumn)`. Längden behövs, eftersom `date(\'-2026-01-01\') IS \'-2026-01-01\'` är sant (provat). P1.3 prövar `skräp`, `2026-02-31`, `2026-1-01` och `-2026-01-01` med SQL direkt mot filen. Specens "lika med värdet" ändras, se beslutet om specen.'],
+  ['Y4, Y8, R5', 'SQLite och jiff räknar olika när månaden saknar dagen. `date(\'2025-08-31\', \'+18 months\', \'-1 day\')` ger `2027-03-02`, eftersom 2027-02-31 rinner över till mars. jiff 1.1.1 (`Date::checked_add_span`, `civil/date.rs` rad 1349–1377) gör `Date::new_constrain` och ger 2027-02-28, minus en dag 2027-02-27. Med SQLites tal skulle CHECK släppa igenom ett första år 2025-08-31 – 2027-02-28, som Rust avvisar. Eftersom varje år slutar den sista dagen i en månad är gränsen i Y4 detsamma som att slutet är före den första dagen i månaden arton månader efter startmånaden.', 'Både CHECK och Rust använder den formen: `slut < date(start, \'start of month\', \'+18 months\')`. Den ger samma svar i SQLite och jiff, även för 2025-08-31, och P1.1 och P1.3 prövar den dagen. Månadens sista dag skrivs `date(d, \'start of month\', \'+1 month\', \'-1 day\')` i stället för `end of month`, som kom i 3.54.0, så att schemat fungerar likadant i en äldre `sqlite3` och i den SQLite som Node har i CI. sqlx bygger in 3.54.1 (`libsqlite3-sys` 0.40.0, `sqlite3.h` rad 149), så båda formerna fungerar i Maya.'],
+  ['W59, D21', 'jiff 1.1.1 godtar `20260101` (testet `ok_date_basic` i `fmt/temporal/parser.rs`), men `Date::from_str` godtar också former som W59 inte nämner, till exempel `+002026-03-14`.', 'Maya tolkar datumet själv: blanksteg runt om tas bort, och sedan godtas bara tio tecken `ÅÅÅÅ-MM-DD` eller åtta siffror. Siffrorna ges till `Date::new`, som avvisar `2026-02-31`. Allt annat ger "Skriv datumet som ÅÅÅÅ-MM-DD, till exempel 2026-01-01." (P1.2).'],
+  ['Y8, Y9, Y10, L2, E6, H2, R2', 'Alla regler i triggers och CHECK går att skriva med det som finns i SQLite 3.54.1: `date(max(slut), \'+1 day\')` för följden, `BEFORE UPDATE OF` och `BEFORE DELETE` med `WHEN` för resten. Provat med sqlite3 för datumen ovan, inte än i en migration.', 'Reservvägen i R2, kontrollen i Rust, behövs bara om P1.3 eller P1.4 faller. Utöver specen får `rakenskapsar` en trigger som stoppar ett nytt år som inte slutar den sista dagen i en månad, och en som stoppar att ett år stängs före ett äldre öppet år. Månadsslutet blir en trigger och inte en CHECK, eftersom ett förkortat sista år enligt Framåt får sluta mitt i en månad, och en trigger går att byta i en migration utan att tabellen byggs om, så att "stängda år är alltid de äldsta" också gäller i filen. "Ett år vars slut är före dess start" blir en CHECK och inte en trigger, med samma verkan.'],
+  ['Y11, D20', 'Kontrollen av queries i sqlx görs mot `maya.db`, som inte har företagens tabeller. `organisation/file.rs` använder därför `sqlx::query` utan makro mot företagets fil.', 'Alla queries mot företagets fil skrivs utan makro, och testerna i Q3 täcker var och en. Bara uppslaget av användarens namn i `maya.db` för H1 blir `sqlx::query!` och får en fil i `.sqlx/`.'],
+  ['D22, R4', 'sqlx 0.9.1 har inget anrop som säger om en fil har nya migrationer. `Migrator::run_direct` (`migrate/migrator.rs` rad 227) läser listan själv och kör det som saknas. `VACUUM INTO` går inte att köra inne i en transaktion.', 'Före `run_direct` läser servern de körda migrationerna med `Migrate::list_applied_migrations` och jämför med `Migrator::iter()`. Saknas någon görs kopian med `VACUUM INTO` på samma connection, utanför transaktion, och först därefter körs migrationerna. En ny fil som skapas vid registreringen har inget att kopiera och får ingen kopia. Kopian prövas mot originalet med `PRAGMA integrity_check`, raden i `organisation` och schemaversionen (P2.1).'],
+  ['Avsnitt 7, Q5–Q7', 'Specen säger att testerna sätter dagens datum själva, men inte hur. "I dag" räknas av servern, inte av webbläsaren, och `Clock` i `auth/mod.rs` kan bara flyttas inifrån testerna i `maya-core`. Sessionscookien har `Max-Age` och inte `Expires` (`auth/server.rs` rad 89), så en flyttad klocka i servern påverkar inte cookien i Chromium.', 'Planen låter servern läsa `MAYA_TODAY=2026-12-22` i debug-bygget och flytta sin `Clock` så att dagen i svensk tid blir den dagen. Release-bygget har inte koden. Se beslutet om dagens datum.'],
+  ['S26, W62, Y12', 'Specen säger att webbläsaren skickar årets start, men inte vilken start som skickas för "Lägg till nästa år", och inte hur servern skiljer "fanns redan" från "något har ändrats".', 'Webbläsaren skickar starten på det senaste år som sidan visar. Är det fortfarande det senaste läggs nästa år till. Har just året efter det lagts till sedan dess blir svaret "fanns redan", annars "något har ändrats". Varje ändring görs i en transaktion med `BEGIN IMMEDIATE`, så det andra av två samtidiga försök ser det nya året och får "fanns redan" innan triggern i Y8 behövs. Triggern prövas för sig med SQL (P1.3), och det samtidiga fallet med tio försök på en gång (P3.3).'],
+  ['E6', '"När nästa år läggs till sparas formen och svaret på nytt" kan läsas som knappen "Lägg till nästa år". Men när det enda året är borttaget har kortet bara knappen "Lägg till räkenskapsår" enligt W58, och då är det formuläret som sparar formen.', 'Formen och svaret ersätts när det första året läggs till igen i formuläret, med en ny händelse. Se beslutet om specen.'],
+  ['Avsnitt 7', '`client_connects_without_session` (`crates/maya-server/tests/mcp.rs` rad 63) och `session_belongs_to_its_user` (rad 440) kräver exakt två tools och får tre med `list_rakenskapsar`. Inget av dem står i specens lista över regressionstester som ändras. Övriga tester med schemaversion gäller `maya.db`, som inte ändras.', 'Båda får tre tools. Se beslutet om testerna.'],
+  ['A1, A13', 'Det nya programmet skapar alltid företagets fil med båda migrationerna, så en fil "från steg 4" går inte att få fram med det. Punkt 13 kräver "en ny migration i en testbyggnad", men för en fil från steg 4 är 0002 just en ny migration.', 'Före etapp 1 görs en datakatalog `$D/steg4` med programmet i nuvarande `HEAD`, med ett konto och Exempelbolaget AB, och den används i A1 och A13. Testet i Rust bygger en fil med bara 0001, som `start_runs_new_org_migrations` gör, och startar det riktiga programmet mot den. Punkt 13 prövas med det programmet och en skrivskyddad `kopior/`, utan testbyggnad.'],
+  ['A9, Q7', 'Q7 lägger punkt 9 i webbläsartestet. Node 26.13.1 här har SQLite 3.54.1 i `node:sqlite`, Node 24 i CI har en version som inte är kontrollerad.', 'Webbläsartestet kör de två satserna med `node:sqlite` direkt mot företagets fil. Triggerna i Y9, L2 och H2 använder inga datumfunktioner, och schemat undviker `end of month`, så versionen spelar ingen roll.'],
+  ['S24, S27', '`/foretag/nytt` har redan både en route för POST i axum och sidan i Leptos på samma väg (`http.rs`). Det är inte provat för en väg med parameter, där axum 0.8.9 skriver `{id}` och Leptos `:id`.', '`POST /foretag/{id}/rakenskapsar/nytt` läggs till på samma sätt, och P4.1 prövar att GET och POST båda når fram. Svaret 303 när året finns sätts med `ResponseOptions`, som `authorize.rs` rad 53–56 gör. `/foretag/{id}/rakenskapsar` blir en egen handler i axum som svarar 303 eller renderar appen, som då visar sidan för en okänd sökväg med 404.'],
+  ['W57, W58, W67', 'lucide-leptos 3.63.0 har `Lock` bakom featuren `security` (`src/lib.rs` rad 2517–2518), som är påslagen i `Cargo.toml` rad 35. `Plus` används redan på `/foretag`.', 'Inga ändringar i beroendena.'],
+  ['Avsnitt 5', 'Projektstrukturen saknar några filer som måste ändras.', 'Även `maya-core/src/auth/mod.rs` (`Clock` flyttas till en dag), `maya-server/src/main.rs` (`MAYA_TODAY`), `maya-app/src/pages/mod.rs`, `maya-app/src/organisation/mod.rs` och `server.rs` (raderna i Företagsuppgifter), `maya-core/src/organisation/tests.rs`, `crates/maya-server/tests/common/mod.rs` (en fil från steg 4), `tests/browser/cdp.mjs` (miljövariabler till servern) och `.sqlx/` ändras. Se beslutet om specen.'],
+  ['R5, Y4', 'Varken Skatteverket eller BFN säger hur arton månader räknas från en dag mitt i en månad. Skatteverkets broschyr SKV 424, utgåva 6 (december 2026), säger att det första räkenskapsåret för ett nytt aktiebolag räknas från och med dagen då bolaget registrerades och "kan vara kortare än tolv månader eller förlängt, dock högst till arton månader". Den säger också att det finns elva fasta tolvmånadersperioder utöver kalenderår, så åren slutar den sista dagen i en månad. BFNAR 2013:2 tar inte upp årets längd. Lästa 2026-12-23.', 'Regeln i Y4 följer lagtexten ordagrant och är det försiktiga valet: `2025-07-15 – 2027-01-31`, drygt 18,5 månader, nekas. Eftersom året slutar vid ett månadsskifte ger "från startdagen" och "i kalendermånader där startmånaden räknas" samma gräns, och bara en läsning där startmånaden inte räknas skulle tillåta 2027-01-31. Att det första året slutar den sista dagen i en månad följer av att året efter ska vara en av de fasta perioderna. Gränsen ändras inte, och R5 står kvar som risk med de här källorna, se beslutet om specen.'],
+  ['R3, E3, E4, W60', 'Frågan i E3 följer BFL 3 kap. 1 § och SKV 424 ordagrant. Om E4 säger Skatteverket att de flesta samfällighetsföreningar är delägarbeskattade: "de flesta gemensamhetsanläggningar, viltvårdsområden, fiskevårdsområden och vägsamfälligheter". Bara en förening som förvaltar en mark- eller regleringssamfällighet som är en egen taxeringsenhet, till exempel en allmänningsskog, är föreningsbeskattad (skatteverket.se, "Så deklarerar du för en samfällighet", läst 2026-12-23). Frågan i E4 är rätt i sak, men Skatteverkets ord är "delägarbeskattad" och "föreningsbeskattad", och för annan juridisk person passar ordet "föreningen" inte. Ingen källa säger om ett dödsbo som delägare räknas som fysisk person i E3.', 'Planen bygger E3 som specen säger. För E4 använder planen frågan "Är samfälligheten delägarbeskattad, så att delägarna tar upp sin del av intäkterna och kostnaderna i sina egna deklarationer?" för samfällighetsförening och "Förvaltar den juridiska personen en samfällighet där delägarna, inte den själv, beskattas för inkomsterna?" för annan juridisk person, med hjälptexten "Det gäller de flesta vägsamfälligheter, gemensamhetsanläggningar, viltvårdsområden och fiskevårdsområden. Svarar du ja måste räkenskapsåret vara kalenderår." Se beslutet om E4.'],
+  ['W61', 'Specen säger inte vilket fel som visas när flera träffar samma fält, till exempel ett handelsbolag med Ja och `2026-07-01 – 2027-05-31`, som är både för kort och inte slutar i december.', 'Ett fel per fält, det första i ordningen: saknas, format, gränserna i Y5, månadens första dag, månadens sista dag, slut efter start, arton månader, tolv månader, 31 december. Se beslutet om specen.'],
+  ['M16, M17', 'Specen säger inte om "Företaget finns inte …" är ett fel eller ett lyckat svar, eller vad structured content är utan år. Toolet har ett output schema, så ett lyckat svar måste ha structured content.', '"Företaget finns inte …" och "Räkenskapsåren gick inte att läsa …" är fel utan structured content, som `list_organisations` gör med sitt fel. Utan år är svaret lyckat, med formen eller null och en tom lista. Se beslutet om specen.'],
+  ['S25', 'Specen säger inte vad ett POST till formuläret ger när företaget redan har ett år, till exempel från en flik som öppnades före tillägget.', '303 till företagets sida, utan ändring, som GET i S24. Se beslutet om specen.'],
+  ['Y12', 'Specen säger att det andra av två samtidiga försök "stoppas av Y8". Med `BEGIN IMMEDIATE` väntar det andra på skrivlåset och ser det nya året, så triggern nås inte.', 'Svaret blir ändå beskedet i W62. Triggern är sista spärr och prövas för sig (P1.3). Se beslutet om specen.'],
+  ['R4', 'Specen säger att tiden med många eller stora filer inte är mätt.', 'P2.6 mäter starten med 200 filer, med och utan nya migrationer. Resultatet skrivs in, och R4 står kvar som öppen för filer med bokföring.'],
+  ['Avsnitt 5, 6 och 7', 'Avsnitt 6 säger att steget inte lägger till någon konfiguration, men `MAYA_TODAY` är en miljövariabel i debug-bygget. Punkt 13 i avsnitt 7 kräver en testbyggnad, som inte behövs enligt fyndet om A1 och A13. Avsnitt 5 lägger S27 i `maya-app/src/lib.rs`, men vägen blir en handler i axum i `rakenskapsar_form.rs`.', 'Planen följer fynden. Avsnitt 5, 6 och 7 rättas enligt beslutet om specen.'],
+  ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0.', 'Ett eftervillkor med `cargo test` räknas bara när utdatan visar att filtret körde testerna. Antalet skrivs in med resultatet.'],
+  ['Slutprovet', 'Chromium, ffmpeg, sqlite3 3.54.1, cargo-leptos och Node 26.13.1 finns. Claude Code användes mot Maya i plan 004 med `claude mcp add --scope local`, inloggning med `--no-browser` och `claude -p --allowedTools \'mcp__maya__*\'`.', 'Punkt 11 görs på samma sätt i en tillfällig projektkatalog, se beslutet om Claude Code. Inget behöver installeras.'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [];
+
+// Besvarade frågor: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Hur sätter testerna dagens datum?', 'Med `MAYA_TODAY`, bara i debug-bygget', 'Beslutat 2026-12-23. Servern läser till exempel `MAYA_TODAY=2026-12-22`, flyttar sin klocka dit och loggar en varning, och ett ogiltigt datum avslutar den med felkod (P4.9). Testerna i Rust och i Chromium använder debug-bygget. Release-bygget har inte koden (P6.5).'],
+  ['Får `client_connects_without_session` och `session_belongs_to_its_user` ändras till tre tools?', 'Ja, ändra dem och skriv in dem i avsnitt 7', 'Beslutat 2026-12-23. Testerna prövar i övrigt samma sak och ändras i etapp 4 (P4.5). Avsnitt 7 i specen får båda i slutprovet.'],
+  ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-23. D21 får `length(v) = 10 AND date(v) IS v`. Y4 och Y8 får gränsen i formen med `start of month`. W59 säger vilka former av datum som godtas. Y8 får CHECK för slutet före starten och triggerna för månadens sista dag och stängning i ordning. E6 säger att formen ersätts när det första året läggs till igen i formuläret. S26 och W62 får vilken start som skickas och när svaret är "fanns redan". D22 säger att en ny fil inte får någon kopia. W61 får ordningen mellan felen, M16 och M17 vad som är fel och vad som är lyckat svar, S25 vad ett POST ger när året finns, och Y12 att det andra försöket väntar på skrivlåset. Avsnitt 5 får de extra filerna och S27 som handler i axum, avsnitt 6 `MAYA_TODAY`, och avsnitt 7 hur testerna sätter dagens datum, de två MCP-testerna och punkt 13 med en datakatalog från steg 4 i stället för en testbyggnad. R2 skrivs som avgjord, R3 och R5 får källorna från förarbetet och står kvar, och R4 får mätningen och står kvar för filer med bokföring.'],
+  ['Hur committas arbetet?', 'En commit per etapp på grenen `plan-005-rakenskapsar`', 'Beslutat 2026-12-23, som i plan 004. En commit när hela `cargo test` går igenom och etappens alla bevis stämmer. Ingen push förrän du ber om det, och main nås genom en pull request, eftersom main kräver grön CI.'],
+  ['Vem gör punkt 11 med den riktiga Claude Code?', 'Claude, i en tillfällig projektkatalog', 'Beslutat 2026-12-23, som i plan 004: `claude mcp add --scope local` i en katalog under `$D`, inloggningen med `--no-browser` och adressen i Chromium med den virtuella authenticatorn, och `claude -p --allowedTools \'mcp__maya__*\' \'Vilka räkenskapsår har Exempelbolaget?\'` med påhittade uppgifter. Servern tas bort med `claude mcp remove` efteråt.'],
+  ['Vilken text ska frågan i E4 ha?', 'Skatteverkets ord: delägarbeskattad', 'Beslutat 2026-12-23. För samfällighetsförening "Är samfälligheten delägarbeskattad, så att delägarna tar upp sin del av intäkterna och kostnaderna i sina egna deklarationer?", för annan juridisk person "Förvaltar den juridiska personen en samfällighet där delägarna, inte den själv, beskattas för inkomsterna?", med hjälptexten "Det gäller de flesta vägsamfälligheter, gemensamhetsanläggningar, viltvårdsområden och fiskevårdsområden. Svarar du ja måste räkenskapsåret vara kalenderår." E4, W60 och R3 i specen får texten i slutprovet.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+const NOT_BUILT = 'Finns inte: företagets sida har inget kort "Räkenskapsår", och `/foretag/<id>/rakenskapsar/nytt` ger 404. Körs före etapp 1.';
+const CAP = 'node .claude/skills/implementationsplan/scripts/capture.mjs';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest A<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: 'Datumreglerna och migrationen', goal: 'Svar på R2 innan något annat byggs: reglerna för datum finns i Rust, och migrationen 0002 ger företagets fil tabellerna `foretagsform`, `rakenskapsar` och `handelse` med triggers och CHECK som håller följden, låser start och slut och gör stängningen och händelserna permanenta, prövat med SQL direkt mot filen.',
+    steps: [
+      'Kör förvillkoren för slutprovet, A1–A13 och P6.1–P6.5, i `$D`, en tillfällig katalog utanför repot.',
+      'Gör med programmet i nuvarande `HEAD` datakatalogen `$D/steg4` med ett konto och Exempelbolaget AB, 556677-8899, och en kopia av den i `$D/steg4b` till A13.',
+      'Skriv testerna nedan och se dem falla. Ändra `file_is_created` enligt avsnitt 7, och `start_runs_new_org_migrations` så att det kopierar båda migrationerna och lägger sin egen som 0003, så att testet går igenom när 0002 finns. Kontrollen av kopian i samma test kommer i etapp 2.',
+      'Skriv `rakenskapsar/period.rs`: tolkningen av ett datum enligt fyndet om W59, ett normalt år (Y2, Y3), företagets första år (Y4) med gränsen i formen med `start of month`, gränserna i Y5, nästa år (Y6), perioden som text (Y1) och företagets räkenskapsår som text (Y13), med felen i W61 som en enum.',
+      'Skriv `org_migrations/0002_rakenskapsar.sql`: de tre tabellerna, STRICT, med CHECK med `IS` för varje datum och tidpunkt, triggers för Y8, Y9, Y10, L2, E6 och H2, och triggerna för månadens sista dag och stängning i ordning.',
+      'Avgör R2: gå igenom varje regel i Y8, Y9, Y10, L2, E6 och H2 och skriv i loggen om den finns i filen eller bara i Rust. Kräver någon regel reservvägen får du veta det innan etapp 2 börjar.',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ny', 'crates/maya-core/org_migrations/0002_rakenskapsar.sql', '`foretagsform`, `rakenskapsar` och `handelse` med CHECK och triggers'],
+      ['Ny', 'crates/maya-core/src/rakenskapsar/mod.rs', 'Modulen, än så länge med `period` och felen'],
+      ['Ny', 'crates/maya-core/src/rakenskapsar/period.rs', 'Reglerna för datum (Y1–Y6, Y13), med tester (Q2)'],
+      ['Ny', 'crates/maya-core/src/rakenskapsar/tests.rs', 'Q3: triggers och CHECK med SQL direkt mot filen'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `rakenskapsar`'],
+      ['Ändras', 'crates/maya-core/src/organisation/tests.rs', '`file_is_created`: schemaversion 2 och de nya STRICT-tabellerna, enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-core/src/db.rs', '`start_runs_new_org_migrations` med båda migrationerna och sin egen som 0003, enligt avsnitt 7'] ],
+    proofs: [
+      { id: 'P1.1', reqs: ['Q2', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', 'R5', 'R6'], title: 'Reglerna för datum', cmd: 'cargo test -p maya-core rakenskapsar::period', before: RED, after: '`2026-07-01 – 2027-06-30` och `2026-01-01 – 2026-12-31` godtas som normala år, `2026-07-01 – 2027-06-30` inte när kalenderår krävs. Som företagets första år godtas `2026-03-31 – 2026-03-31` (en dag), `2025-07-15 – 2026-12-31` och `2025-07-01 – 2026-12-31`, men inte `2025-07-15 – 2027-01-31`. `2025-08-31` får sluta senast `2027-01-31`. `2026-07-01 – 2027-06-29` ger felet om månadens sista dag. Start `1999-12-01` och dagen efter ett år från i dag ger felet om gränserna, `2000-01-01` och exakt ett år från i dag godtas. Nästa år efter `2025-07-15 – 2026-06-30` är `2026-07-01 – 2027-06-30`, efter `2025-03-01 – 2026-08-31` `2026-09-01 – 2027-08-31`. Efter ett år som slutar `2027-02-28` slutar nästa `2028-02-29`.' },
+      { id: 'P1.2', reqs: ['D21', 'W59'], title: 'Datumen tolkas strikt', cmd: 'cargo test -p maya-core rakenskapsar::period::tests::parse', before: RED, after: '`2026-01-01`, `20260101` och ` 2026-01-01 ` ger 2026-01-01. `2026-02-31`, `2026-1-01`, `+002026-01-01`, `2026-01-01T00:00`, `2026/01/01` och `0226-01-01` med fel år ger `Format` respektive gränsfelet. Tomt ger `Missing`.' },
+      { id: 'P1.3', reqs: ['D20', 'D21', 'Y8', 'R2', 'Q3'], title: 'Följden i filen', cmd: 'cargo test -p maya-core rakenskapsar::tests::sql_sequence', before: RED, after: 'Med SQL direkt mot filen: ett andra år som börjar dagen efter godtas, ett som börjar två dagar efter eller samma dag nekas av triggern. Ett andra år med markeringen för företagets första nekas. `skräp`, `2026-02-31`, `2026-1-01` och `-2026-01-01` som datum nekas. Slut före start och `2025-07-15 – 2027-01-31` nekas av CHECK, slut som inte är månadens sista dag av triggern, `2025-07-15 – 2026-12-31` och `2025-08-31 – 2027-01-31` godtas. En tidpunkt som inte är RFC 3339 nekas.' },
+      { id: 'P1.4', reqs: ['Y9', 'Y10', 'L2', 'E6', 'H2', 'Q3'], title: 'Det som inte får ändras i filen', cmd: "cargo test -p maya-core rakenskapsar::tests::sql_permanent\ngrep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/org_migrations", before: RED + ' grep ger inga träffar.', after: 'UPDATE av start, slut och markeringen nekas. `stangt_at` går att sätta en gång, inte ändras eller sättas till NULL. DELETE av ett stängt år och av ett år som inte är det senaste nekas, DELETE av det senaste öppna godtas. Ett år kan inte stängas när ett äldre är öppet. UPDATE och DELETE i `foretagsform` nekas när `rakenskapsar` har en rad och godtas när den är tom. En andra rad i `foretagsform` nekas alltid. UPDATE och DELETE i `handelse` nekas alltid. grep ger inga träffar.' },
+      { id: 'P1.5', reqs: ['D20', 'Q3'], title: 'Schemaversion 2 och STRICT', cmd: 'cargo test -p maya-core organisation::tests::file_is_created', before: 'Det ändrade testet faller: versionen är 1 och bara `organisation` är STRICT.', after: 'Versionen är 2, och STRICT-tabellerna är `foretagsform`, `handelse`, `organisation` och `rakenskapsar`. Ingen tabell utom `_sqlx_migrations` är utan STRICT.' },
+      { id: 'P1.6', reqs: ['Y1', 'Y13'], title: 'Perioden och företagets räkenskapsår som text', cmd: 'cargo test -p maya-core rakenskapsar::period::tests::text', before: RED, after: '`2026-01-01 – 2026-12-31` med tankstreck och blanksteg. Ett senaste år som slutar i december ger "Kalenderår", i juni "1 juli – 30 juni", i februari "1 mars – sista februari", i april "1 maj – 30 april".' },
+    ] },
+
+  { title: 'Kopia före migration', goal: 'Servern kopierar varje företags fil till `data/kopior/org/` innan den kör nya migrationer mot den, och avslutas utan att migrera när kopian inte går att göra. En fil från steg 4 får schemaversion 2 när servern startar.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Lägg till kontrollen av kopian i `start_runs_new_org_migrations` enligt avsnitt 7.',
+      'Låt kontrollen av företagens filer i `db.rs` läsa de körda migrationerna och jämföra med migratorn. Saknas någon: skapa `kopior/org/`, gör kopian med `VACUUM INTO` till `<id>.schema<N>.<tid>.db` och kör migrationerna först sedan.',
+      'Lägg till felet för en kopia som inte går att göra, med både filen och kopian i meddelandet, och låt `main.rs` avsluta med felkod som för de andra felen i D11.',
+      'Lägg i `tests/common/mod.rs` en hjälp som gör en datakatalog som i steg 4: ett konto och ett företag vars fil bara har 0001.',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ändras', 'crates/maya-core/src/db.rs', 'Kopian före migrationen och felet när den inte går att göra (D22). `start_runs_new_org_migrations` enligt avsnitt 7, och nya tester'],
+      ['Ändras', 'crates/maya-core/src/organisation/file.rs', 'Sökvägen till kopiorna, `kopior/org/`'],
+      ['Ändras', 'crates/maya-core/src/organisation/mod.rs', 'Exporterar sökvägen till kopiorna inom kärnan'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Felet för kopian ger felkod och meddelande'],
+      ['Ny', 'crates/maya-server/tests/rakenskapsar.rs', 'Q4 över det riktiga programmet: A1 och A13'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', 'En datakatalog som i steg 4'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['D22', 'Q4', 'R4'], title: 'Kopian görs före migrationen och har filens innehåll', cmd: 'cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file', before: 'Det ändrade testet faller: ingen kopia finns. ' + RED, after: '2 tester körs och går igenom. Versionen blir 3. `kopior/org/` har exakt en fil, `<id>.schema2.<tid>.db`, där tid är UTC som `20261222T120000Z` och ligger mellan testets start och slut. Kopian har schemaversion 2, samma rad i `organisation` och samma rader i `rakenskapsar` och `handelse` som filen hade före migrationen, och `PRAGMA integrity_check` ger `ok`.' },
+      { id: 'P2.2', reqs: ['D22'], title: 'Ingen kopia utan nya migrationer', cmd: 'cargo test -p maya-core db::tests::copy_only_for_new_migrations', before: 'Testet faller på första kontrollen: efter kontrollen med en extra migration finns ingen kopia.', after: 'Efter registreringen finns ingen katalog `kopior/`: en ny fil får ingen kopia. Kontrollen med en extra migration ger exakt en kopia, och två kontroller till med samma migrationer ger ingen ny.' },
+      { id: 'P2.3', reqs: ['D22', 'Q4', 'A13'], title: 'En kopia som inte går att göra stoppar migrationen', cmd: 'cargo test -p maya-core db::tests::unwritable_copy_stops_the_migration\ncargo test -p maya-server --test rakenskapsar unwritable_copy_stops_the_server', before: RED, after: 'Med `kopior/` skrivskyddad, och med `kopior/org/` skrivskyddad, ger kontrollen felet med filens sökväg, och filens schemaversion är oförändrad. Programmet avslutas med felkod 1 och "maya avbröts: … företagets fil …/org/<id>.db …", och porten öppnas aldrig.' },
+      { id: 'P2.4', reqs: ['D23'], title: 'Kopiorna räknas inte som filer utan registret', cmd: 'cargo test -p maya-server --test rakenskapsar copies_are_not_orphans', before: 'Testet faller: `kopior/org/` finns inte efter starten med en fil från steg 4.', after: 'Kopian finns i `kopior/org/`, och efter en omstart har loggen ingen rad med "har ingen rad i registret".' },
+      { id: 'P2.6', reqs: ['R4'], title: 'Hur lång tid kopiorna tar vid start', cmd: 'cargo test -p maya-server --test rakenskapsar --release -- --ignored start_time_with_many_files --nocapture', before: RED, after: 'Med 200 filer från steg 4 på 1 MB var skrivs tiden från start till "nås på http" ut, med och utan nya migrationer, och båda står i loggen. Testet är `#[ignore]`, eftersom det bara mäter. Tar 200 filer mer än 10 sekunder får du veta det, eftersom R4 då kommer tillbaka som beslut.' },
+      { id: 'P2.5', reqs: ['D20', 'A1'], title: 'En fil från steg 4 får schemaversion 2', cmd: 'cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated', before: RED, after: 'Servern startar. Filen har schemaversion 2 och samma rad i `organisation`, och `kopior/org/` har en kopia med `schema1` i namnet.' },
+    ] },
+
+  { title: 'Räkenskapsår i kärnan', goal: '`maya-core` lägger till det första året med företagsformen, lägger till nästa år, stänger och tar bort år, med en händelse för varje ändring, och bara genom användarens koppling till företaget.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Lägg i `organisation` en funktion inom kärnan som slår upp företaget genom användarens koppling och öppnar dess fil, och inget annat sätt att öppna filen utanför modulen (Y11, F6 i spec 003).',
+      'Skriv `rakenskapsar/foretagsform.rs`: formerna i E1, vilka som har frågan i E3 och E4, och om kalenderår krävs.',
+      'Skriv `Rakenskapsar` i `rakenskapsar/mod.rs` med `Database` och `Clock`: översikten med form, år, status och i dag, det första året med formen (E2, E5, E6, Y4, Y5) och alla fel på en gång, nästa år (Y6, Y7, Y12), stängning (L1, L4) och borttagning (Y10). Varje ändring görs i en transaktion med `BEGIN IMMEDIATE` som också skriver händelsen med användarens namn (H1), och filen stängs efter varje anrop (D24).',
+      'Logga varje ändring med användarens id, företagets id och årets start och slut (H3).',
+      'Lägg till `Clock::moved_to` i `auth/mod.rs`, som flyttar klockan så att dagen i svensk tid blir en given dag.',
+      'Kör `cargo sqlx prepare --workspace` mot en databas med migrationerna i `$D/prep.db`, så att `.sqlx/` får uppslaget av användarens namn.',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ändras', 'crates/maya-core/src/rakenskapsar/mod.rs', '`Rakenskapsar`: översikt, första året, nästa år, stängning, borttagning, händelser och loggning'],
+      ['Ny', 'crates/maya-core/src/rakenskapsar/foretagsform.rs', 'Företagsformerna och frågan om kalenderår (E1–E5)'],
+      ['Ändras', 'crates/maya-core/src/rakenskapsar/tests.rs', 'Q3 genom `maya-core`'],
+      ['Ändras', 'crates/maya-core/src/organisation/mod.rs', 'Företagets fil genom användarens koppling'],
+      ['Ändras', 'crates/maya-core/src/organisation/file.rs', 'Öppnar filen för en transaktion med `BEGIN IMMEDIATE`'],
+      ['Ändras', 'crates/maya-core/src/auth/mod.rs', '`Clock::moved_to`, med test'],
+      ['Ändras', '.sqlx/', 'Underlag för uppslaget av användarens namn'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['E1', 'E3', 'E4', 'E5', 'R3', 'Q3'], title: 'Företagsformerna och frågan', cmd: 'cargo test -p maya-core rakenskapsar::foretagsform', before: RED, after: 'Nio former i ordningen i E1, ingen enskild firma. Frågan finns för handelsbolag, kommanditbolag, samfällighetsförening och annan juridisk person med texten i E3 respektive texten i E4 enligt beslutet om E4, och för ingen annan. Ja ger kalenderår, Nej inte. För ett aktiebolag sparas inget svar, även om ett skickas.' },
+      { id: 'P3.2', reqs: ['E2', 'E6', 'Y3', 'Y4', 'Y5', 'Q3'], title: 'Det första året med företagsformen', cmd: 'cargo test -p maya-core rakenskapsar::tests::first', before: RED, after: 'Tomt ger felen för form, start och slut på en gång. Handelsbolag utan svar ger felet för frågan. Handelsbolag med Ja och `2026-07-01 – 2027-06-30` ger "måste sluta den 31 december". Handelsbolag med Ja och kryss ger "måste sluta den 31 december" för `2025-07-15 – 2026-06-30` och godtar `2025-07-15 – 2026-12-31`. Aktiebolag med `2025-07-15 – 2026-06-30` utan kryss ger felet om första dagen, med kryss sparas året, formen och två händelser i samma transaktion. Ett andra försök ger `AlreadyHasYear`. Går året inte att spara finns varken formen eller någon händelse. Efter att det enda året tagits bort ligger formen kvar, och ett nytt första år med en annan form ersätter den med en ny händelse.' },
+      { id: 'P3.3', reqs: ['Y6', 'Y7', 'Y12', 'S26', 'Q3'], title: 'Nästa år', cmd: 'cargo test -p maya-core rakenskapsar::tests::next', before: RED, after: 'Med i dag 2026-12-22 efter `2025-07-15 – 2026-06-30`: nästa år blir `2026-07-01 – 2027-06-30` och sedan `2027-07-01 – 2028-06-30`. Ett tredje ger `NotYet` med starten 2027-07-01. Med i dag 2027-07-01 går det att lägga till, med i dag 2027-06-30 inte. Med starten på ett äldre år ger anropet `Changed`, och med starten på året före det senaste `AlreadyExists`. Tio samtidiga anrop med samma start ger ett nytt år, ett `Added` och nio `AlreadyExists`.' },
+      { id: 'P3.4', reqs: ['L1', 'L2', 'L3', 'L4', 'Q3'], title: 'Stängning', cmd: 'cargo test -p maya-core rakenskapsar::tests::close', before: RED, after: 'Ett år som slutar i dag eller senare ger `NotEnded`, ett som slutade i går stängs. Två år som har tagit slut: det yngre ger `OlderOpen`, det äldre stängs. Ett stängt år ger `AlreadyClosed`. Två år är öppna samtidigt. `stangt_at` är UTC som `2026-12-22T13:00:00Z`, och händelsen har samma tid.' },
+      { id: 'P3.5', reqs: ['Y10', 'Q3'], title: 'Borttagning', cmd: 'cargo test -p maya-core rakenskapsar::tests::remove', before: RED, after: 'Det senaste öppna året tas bort, och händelserna för det är skapat och borttaget. Ett stängt år och ett år som inte är det senaste ger `NotRemovable` och ligger kvar.' },
+      { id: 'P3.6', reqs: ['H1', 'H2', 'Q3'], title: 'Händelser med användarens namn vid tillfället', cmd: 'cargo test -p maya-core rakenskapsar::tests::events', before: RED, after: 'Formen angiven, år skapat, stängt och borttaget ger var sin rad med typ, form och svar eller start, slut och markering, tid i UTC, användarens id och namn. Efter att användarens namn ändrats i `maya.db` har de gamla raderna det gamla namnet. Ett nekat försök ger ingen rad.' },
+      { id: 'P3.7', reqs: ['Y11', 'D24', 'Q3'], title: 'Bara genom användarens koppling, och filen stängs', cmd: "cargo test -p maya-core rakenskapsar::tests::access\ngrep -rn 'open_file\\|file_path' crates/maya-core/src --include=*.rs | grep -v 'organisation/\\|db.rs'", before: RED + ' grep ger inga träffar.', after: 'Användare 2 får samma `NotFound` för användare 1:s företag som för ett okänt id, i alla fem funktionerna, och filen har samma antal rader i `handelse` efteråt. Efter varje anrop finns ingen `-wal` bredvid filen. grep ger inga träffar: bara `organisation` öppnar filen.' },
+      { id: 'P3.8', reqs: ['Y5', 'Y7', 'L1'], title: 'Klockan kan flyttas till en dag', cmd: 'cargo test -p maya-core auth::tests::clock_moved_to', before: RED, after: 'Med `moved_to(2026-12-22)` är dagen i svensk tid 2026-12-22 både kl. 00.30 och 23.30 svensk tid, också över sommartid.' },
+      { id: 'P3.9', reqs: ['Y5', 'Y7', 'L1'], title: 'I dag räknas i svensk tid', cmd: 'cargo test -p maya-core rakenskapsar::tests::today_is_swedish', before: RED, after: 'Med klockan låst på `2026-12-31T23:30:00Z` är i dag 2027-01-01: året `2026-01-01 – 2026-12-31` går att stänga, och nästa år efter det går att lägga till. Med `2026-12-31T22:30:00Z` är i dag 2026-12-31, och året går inte att stänga.' },
+    ] },
+
+  { title: 'Formuläret, servern och MCP', goal: 'Det första året går att lägga till på `/foretag/<id>/rakenskapsar/nytt`, med och utan JavaScript. Server functions för nästa år, stängning och borttagning finns, och Claude kan läsa åren med `list_rakenskapsar`.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Ändra `only_list_organisations_and_system_status_are_exposed` enligt avsnitt 7, och `client_connects_without_session` och `session_belongs_to_its_user` enligt beslutet om testerna.',
+      'Låt `main.rs` läsa `MAYA_TODAY` enligt beslutet om dagens datum: ett ogiltigt datum avslutar servern med felkod, och ett giltigt flyttar klockan och loggar en varning.',
+      'Skriv `maya-app/src/rakenskapsar/`: vyerna för kortet och formuläret, felen med texterna i W61, och server functions för översikten, det första året, nästa år, stängning och borttagning, med svar för "fanns redan" och "något har ändrats". Cookien `maya_rakenskapsar` bär beskedet i W69.',
+      'Skriv sidan `/foretag/<id>/rakenskapsar/nytt` i `pages/new_rakenskapsar.rs` enligt W59–W61, med fokus på det första fältet med fel och W68 i webbläsaren. Sidan svarar 303 när året finns och 404 för ett okänt företag.',
+      'Skriv `rakenskapsar_form.rs` i maya-server för POST utan JavaScript, och lägg i `http.rs` till vägen för POST och `/foretag/{id}/rakenskapsar` (S27).',
+      'Lägg till `list_rakenskapsar` i `mcp.rs` enligt M15–M17 och ändra beskrivningen av `list_organisations` (M18).',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ny', 'crates/maya-app/src/rakenskapsar/mod.rs', 'Vyer, fel och server functions'],
+      ['Ny', 'crates/maya-app/src/rakenskapsar/server.rs', 'Serverdelen, som formuläret utan JavaScript också använder'],
+      ['Ny', 'crates/maya-app/src/pages/new_rakenskapsar.rs', 'Sidan "Lägg till räkenskapsår" (W59–W61, W66, W68)'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'Exporterar sidan'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Routen `/foretag/:id/rakenskapsar/nytt` och modulen `rakenskapsar`'],
+      ['Ny', 'crates/maya-server/src/rakenskapsar_form.rs', 'POST utan JavaScript (S25) och `/foretag/{id}/rakenskapsar` (S27)'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Vägarna för POST och S27'],
+      ['Ändras', 'crates/maya-server/src/main.rs', '`MAYA_TODAY` i debug-bygget'],
+      ['Ändras', 'crates/maya-server/src/mcp.rs', '`list_rakenskapsar` och beskrivningen av `list_organisations`'],
+      ['Ändras', 'crates/maya-server/tests/rakenskapsar.rs', 'Q5'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Q6, och de två testerna enligt avsnitt 7 och beslutet om testet'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['S23', 'S24', 'S27', 'Q5'], title: 'Vägarna kräver inloggning och koppling', cmd: 'cargo test -p maya-server --test rakenskapsar routes\ncargo test -p maya-server gate::tests::open_paths_are_exactly_those_in_s10', before: RED + ' Grindens test går igenom.', after: 'Utan session ger `/foretag/<id>/rakenskapsar/nytt`, `/foretag/<id>/rakenskapsar` och POST till formuläret 303 till `/logga-in`. Med en annan användares företag och ett okänt id ger de 404 med "Sidan finns inte", samma innehåll i båda fallen. Med ett år ger formuläret 303 till `/foretag/<id>`, och `/foretag/<id>/rakenskapsar` ger alltid 303 dit. Grindens test går igenom oförändrat.' },
+      { id: 'P4.2', reqs: ['S25', 'S23', 'W61', 'Q5'], title: 'Formuläret utan JavaScript', cmd: 'cargo test -p maya-server --test rakenskapsar form_without_javascript', before: RED, after: 'En tabell i testet med inmatning, exakt text och fält ger alla tolv texter i W61 under rätt fält: tomt ger form, start och slut i den ordningen med `autofocus` på Företagsform. Handelsbolag utan svar ger "Välj Ja eller Nej." med `aria-describedby` på gruppen och `autofocus` på första radioknappen. `2026/01/01` ger formatfelet, `2025-07-15` utan kryss felet om första dagen, `2026-07-01 – 2027-06-29` månadens sista dag, `2026-07-01 – 2027-05-31` tolv månader, med kryss `2025-07-15 – 2027-01-31` arton månader, handelsbolag med Ja `2026-07-01 – 2027-06-30` 31 december, `2026-07-01 – 2026-06-30` slut efter start, och `1999-12-01` gränserna med dagen ett år efter i dag. Fel om längd och kalenderår står under Slutdatum, ett fel per fält i ordningen i fyndet om W61. Värdena står kvar. Med kryss ger ett giltigt år 303 till `/foretag/<id>` med `Set-Cookie: maya_rakenskapsar=<id>`, och ett andra POST när året finns ger 303 dit utan ändring. Ett POST med `Origin: https://example.com` ger 403.' },
+      { id: 'P4.3', reqs: ['S26', 'Y7', 'Y10', 'L1', 'Q5'], title: 'Server functions avgör själva', cmd: 'cargo test -p maya-server --test rakenskapsar server_functions', before: RED, after: 'Nästa år med starten på det senaste ger det nya året, med en äldre start svaret "något har ändrats", och när det senaste inte har börjat ett fel. Ett anrop med extra fält för slut och start ger samma år som utan dem. Stängning av ett år som inte har tagit slut och borttagning av ett stängt år nekas, och inget ändras i filen. En annan användare får samma svar som för ett okänt företag. Varje ny server function ger 401 utan session och 403 med `Origin: https://example.com`, och ingenting ändras.' },
+      { id: 'P4.4', reqs: ['H3'], title: 'Ändringarna loggas', cmd: 'cargo test -p maya-server --test rakenskapsar changes_are_logged', before: RED, after: 'Serverns logg har en rad för varje ändring med `user_id`, `organisation_id`, `start` och `slut`, och ingen rad med namn eller organisationsnummer.' },
+      { id: 'P4.5', reqs: ['M15', 'M18', 'Q6'], title: 'Toolet och beskrivningarna', cmd: 'cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user list_rakenskapsar_tool', before: 'De tre ändrade testerna faller: bara två tools. ' + RED, after: 'Tools är `list_organisations`, `list_rakenskapsar` och `system_status`. `list_rakenskapsar` har titeln "Räkenskapsår", `read_only_hint` sant, parametern `organisation_id` och en beskrivning på svenska som säger att år läggs till, stängs och tas bort på `<issuer>/foretag/<id>`. Beskrivningen av `list_organisations` nämner `list_rakenskapsar`. En token utan `read` ger 403 även för det nya toolet.' },
+      { id: 'P4.6', reqs: ['M16', 'M17', 'Q6'], title: 'Svaret från list_rakenskapsar', cmd: 'cargo test -p maya-server --test mcp list_rakenskapsar', before: RED, after: 'Med ett stängt och ett öppet år är texten exakt "Aktiebolag, räkenskapsår 1 juli – 30 juni\\n2026-07-01 – 2027-06-30, öppet\\n2025-07-15 – 2026-06-30, stängt 2026-12-22, företagets första räkenskapsår", och structured content har form, kalenderår, och åren med start, slut, status, markering och tid. Två användare får var sitt företags år. Den andra användarens företag, ett okänt id och ett id som inte är ett NanoID ger samma text enligt M17, som fel utan structured content. Utan år står texten med adressen, som lyckat svar med formen eller null och en tom lista. Med företagets fil oläsbar (`chmod 000`) svarar toolet "Räkenskapsåren gick inte att läsa. Orsaken står i Mayas logg.", och orsaken står i loggen.' },
+      { id: 'P4.7', reqs: ['W59', 'W60', 'W66', 'R1', 'E1'], title: 'Formulärets sida', media: 'Skärmdump', cmd: CAP + " http://localhost:3000/foretag/$ID/rakenskapsar/nytt --out $D/p4-7.png --no-js \"cdp:Network.setCookie {\\\"name\\\":\\\"maya_session\\\",\\\"value\\\":\\\"$TOKEN\\\",\\\"url\\\":\\\"http://localhost:3000\\\"}\" reload 'js:[document.title, [...document.querySelectorAll(\"select option\")].map(o => o.textContent), document.querySelectorAll(\"input[type=date]\").length]'", before: NOT_BUILT, after: 'Titeln är "Lägg till räkenskapsår – Maya". Länken med företagets namn, rubriken, ingressen och företagets namn och organisationsnummer med texten om att det inte går att ändra. Fälten i ordningen i W59, med "Välj företagsform" och de nio formerna, och frågan synlig med rubriken "Bara för handelsbolag …". Inga `input[type=date]`, datumfälten har `inputmode="numeric"`.' },
+      { id: 'P4.8', reqs: ['W60', 'W61', 'W68'], title: 'Formuläret med JavaScript', media: 'Film', cmd: '# capture.mjs med session: välj Handelsbolag, sedan Aktiebolag; skriv 2026-07-01 i Startdatum; kryssa i rutan; töm och skicka', before: NOT_BUILT, after: 'Frågan visas för Handelsbolag med texten i E3 och försvinner för Aktiebolag. Slutdatum blir `2027-06-30` när starten skrivs, inte när rutan är ikryssad, och inte efter att användaren ändrat slutet. Hjälptexterna byter till texterna för företagets första år. Med Ja blir hjälptexten under Slutdatum den om 31 december. Ett tomt formulär ger alla fel utan omladdning, och fokus står i Företagsform.' },
+      { id: 'P4.9', reqs: ['Y5', 'Y7', 'L1'], title: 'Dagens datum i debug-bygget', cmd: "MAYA_TODAY=2026-12-22 timeout 10 cargo run -q -- --data-dir $D/today 2>&1 | grep -m1 MAYA_TODAY\nMAYA_TODAY=2026-13-01 timeout 10 cargo run -q -- --data-dir $D/today; echo $?", before: 'Ingen rad: grep ger inget. Det ogiltiga datumet ignoreras, servern startar och stoppas av `timeout` med 124.', after: 'En varning "dagens datum är 2026-12-22 enligt MAYA_TODAY". Med 2026-13-01 avslutas servern med felkod 1 och ett meddelande som namnger `MAYA_TODAY`.' },
+    ] },
+
+  { title: 'Kortet på företagets sida och designsystemet', goal: 'Företagets sida visar företagsformen och räkenskapsåret i Företagsuppgifter, och kortet "Räkenskapsår" med tabellen, knapparna, dialogerna och beskeden. Designsystemet beskriver kortet, varianten av tabellen, `<select>` och radiogruppen.',
+    steps: [
+      'Skriv `tests/browser/rakenskapsar.test.mjs` med punkterna 2–10 och 12 och se det falla. Låt `startMaya` i `cdp.mjs` ta miljövariabler, så att testet kan sätta `MAYA_TODAY=2026-12-22`.',
+      'Lägg till raderna Företagsform och Räkenskapsår i Företagsuppgifter (W56) och byt texten under korten (W58). Ändra `organisation_page_html` enligt avsnitt 7.',
+      'Skriv kortet "Räkenskapsår" i `pages/organisation.rs`: texten och knappen utan år (W58), tabellen med status, kommentarer och knappar (W57), foten med nästa år (W62), dialogerna (W63, W64), knapparna inaktiva före hydreringen och beskeden (W65), och beskedet efter det första året med fokus på kortets rubrik (W69).',
+      'Lägg till varianten av `.m-table--stack` där knapparna står under raden i `components.css`, och det som bara gäller Maya i `style/main.css`, med tokens och utan hårdkodade värden.',
+      'Beskriv kortet, varianten, `<select>` och radiogruppen i `komponenter.md`, och `lock` i "Ikoner i bruk" i `README.md` (W67).',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/pages/organisation.rs', 'Raderna i Företagsuppgifter, kortet "Räkenskapsår", dialogerna och beskeden'],
+      ['Ändras', 'crates/maya-app/src/organisation/mod.rs', '`OrganisationView` får företagsformen och räkenskapsåret'],
+      ['Ändras', 'crates/maya-app/src/organisation/server.rs', 'Fyller i dem'],
+      ['Ändras', 'crates/maya-server/tests/organisation.rs', '`organisation_page_html` med texten i W58, enligt avsnitt 7'],
+      ['Ändras', 'docs/design-system/components.css', 'Varianten av `.m-table--stack` med knapparna under raden'],
+      ['Ändras', 'style/main.css', 'Kortet och formuläret'],
+      ['Ändras', 'docs/design-system/komponenter.md', 'Kortet "Räkenskapsår" under "Tabell", `<select>` och radiogruppen under "Fält"'],
+      ['Ändras', 'docs/design-system/README.md', '`lock`, 12 px, i "Ikoner i bruk"'],
+      ['Ny', 'tests/browser/rakenskapsar.test.mjs', 'Q7: punkterna 2–10 och 12'],
+      ['Ändras', 'tests/browser/cdp.mjs', '`startMaya` tar miljövariabler'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['W56', 'W58'], title: 'Ett företag utan räkenskapsår', media: 'Skärmdump', cmd: "cargo test -p maya-server --test organisation organisation_page_html\n# capture.mjs med session: /foretag/$ID", before: 'Det ändrade testet faller: texten är den gamla. ' + NOT_BUILT, after: 'Företagsuppgifter har Företagsform "Inte angiven" och Räkenskapsår "Inget räkenskapsår än" efter Namn. Kortet har texten i W58 och knappen "Lägg till räkenskapsår" med plus. Under korten står "Kontoplan och bokföring kommer i senare versioner av Maya."' },
+      { id: 'P5.2', reqs: ['W57', 'Y1', 'W56'], title: 'Tabellen med alla lägen', media: 'Skärmdump', cmd: "# capture.mjs med session och MAYA_TODAY=2026-12-22: ett företag med 2023-07-15 – 2024-06-30 stängt, 2024-07-01 – 2025-06-30 och 2025-07-01 – 2026-06-30 som har tagit slut, 2026-07-01 – 2027-06-30 som pågår och 2027-07-01 – 2028-06-30 som inte har börjat\n# 'js:' som läser scope, aria-labelledby, aria-describedby och låsets aria-hidden och storlek", before: NOT_BUILT, after: 'Det senaste året först. "Öppet" som grönt chip, "Stängt" neutralt med låset och "<dag> av <namn>" under. Kommentarerna "Har inte börjat", "Pågår", "Har tagit slut" och "Företagets första räkenskapsår". 2024-07-01 – 2025-06-30 har "Stäng året" aktiv, och 2025-07-01 – 2026-06-30, som har tagit slut men inte är det äldsta öppna, har "Stäng året" inaktiv och texten "Räkenskapsår stängs i tur och ordning, det äldsta först." under tabellen, kopplad med `aria-describedby`. `js:` ger `th scope="row"` på perioden, tabellens `aria-labelledby` lika med kortets rubrik och låset 12 px med `aria-hidden="true"`. Företagsuppgifter visar formen och "1 juli – 30 juni".' },
+      { id: 'P5.3', reqs: ['W62', 'W65'], title: '"Lägg till nästa år"', media: 'Film', cmd: "# capture.mjs med session och 'cdp:Fetch.enable' som håller svaret från /api/ i 2 s: klicka \"Lägg till nästa år\" två gånger, sedan en gång efter att samma år lagts till i en annan flik", before: NOT_BUILT, after: 'Knappen säger "Lägger till …" medan servern svarar. Beskedet "Räkenskapsåret <period> är tillagt." står direkt ovanför kortet, fokus på kortets rubrik, och raden står först. När året inte har börjat står bara "Nästa räkenskapsår går att lägga till från <start>, när det senaste året har börjat." Efter den andra fliken: "Räkenskapsåret fanns redan. Sidan är uppdaterad."' },
+      { id: 'P5.4', reqs: ['W63', 'W65', 'L1'], title: '"Stäng året"', media: 'Film', cmd: "# capture.mjs med session och svaret från /api/ hållet i 2 s: \"Stäng året\", Esc, \"Stäng året\", \"Stäng räkenskapsår\"; samma för \"Ta bort räkenskapsår\"", before: NOT_BUILT, after: 'Dialogen har rubriken och texten i W63 och fokus på "Avbryt". Esc stänger den och fokus går tillbaka till radens knapp. Efter bekräftelsen säger knappen "Stänger …", och "Tar bort …" för borttagningen, sedan visar raden Stängt med låset, beskedet "Räkenskapsåret <period> är stängt." står ovanför kortet och fokus är på kortets rubrik.' },
+      { id: 'P5.5', reqs: ['W64', 'W65', 'Y10', 'W56'], title: '"Ta bort"', media: 'Film', cmd: '# capture.mjs med session: "Ta bort" på det senaste året, sedan på det enda året', before: NOT_BUILT, after: 'Dialogen har texten i W64, och för det enda året också "Företagsformen är förvald när du lägger till ett år igen." Beskedet "Räkenskapsåret <period> är borttaget." Efter det enda året visar kortet texten i W58, och Företagsuppgifter visar formen och "Inget räkenskapsår än" utan omladdning. Formuläret har formen förvald.' },
+      { id: 'P5.6', reqs: ['W65'], title: 'Fel och sidan före hydreringen', media: 'Film', cmd: "# capture.mjs --no-js med session: 'js:' som läser knapparnas disabled\n# capture.mjs med session: stäng året i en annan flik och klicka sedan; gör företagets fil oläsbar och klicka; stoppa servern och klicka", before: NOT_BUILT, after: 'Utan JavaScript är knapparna inaktiva. "Räkenskapsåret gick inte att stänga, eftersom något har ändrats sedan sidan öppnades. Sidan är uppdaterad." som `.m-notice--danger`, och tabellen visar det stängda året. Med filen oläsbar "Räkenskapsåret gick inte att stänga. Försök igen." Med servern stoppad "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." Efter felen är dialogen stängd och fokus på radens knapp.' },
+      { id: 'P5.7', reqs: ['W66', 'W57'], title: '320 px bredd', media: 'Skärmdump', cmd: "# capture.mjs --width 320 på företagets sida och formuläret, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_BUILT, after: '`true` på båda. Tabellen visar raderna under varandra, och på raden med båda knapparna står "Stäng året" och "Ta bort" under periodens celler, vänsterställda, "Stäng året" först. Perioden i dialogens rubrik bryts vid tankstrecket.' },
+      { id: 'P5.8', reqs: ['W69', 'W65'], title: 'Beskedet efter det första året, och utan JavaScript', media: 'Film', cmd: '# capture.mjs --no-js: lägg till det första året; ladda om', before: NOT_BUILT, after: '"Räkenskapsåret <period> är tillagt." ovanför kortet och "Att lägga till nästa år, stänga och ta bort kräver JavaScript." i kortets fot. Efter omladdningen finns beskedet inte kvar. Med JavaScript har kortets rubrik fokus efter tillägget.' },
+      { id: 'P5.9', reqs: ['W67'], title: 'Designsystemet beskriver kortet', cmd: "grep -n 'Räkenskapsår' docs/design-system/komponenter.md | head -3\ngrep -n '<select\\|<fieldset\\|<legend' docs/design-system/komponenter.md | head -3\ngrep -n '^| *`lock`' docs/design-system/README.md\n# manuell läsning av avsnitten", before: 'Ingen träff på de tre.', after: 'Kortet "Räkenskapsår" står under "Tabell" med varianten där knapparna står under raden. "Fält" har `<select>` som `.m-input` och radiogruppen med `<fieldset>`, `<legend>` och `.m-check`. `lock`, 12 px, för chipet "Stängt" står i "Ikoner i bruk".' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt i Chromium, i terminalen och med Claude Code, och sparas som regressionstester.',
+    steps: [
+      'Kör kvalitetskontrollerna.',
+      'Kopiera repots filer utan byggresultat till `$D/ren` och kör testerna där.',
+      'Gå igenom A1–A13 med `$D/steg4` och `MAYA_TODAY=2026-12-22`, och påhittade namn och företag. Det som syns i webbläsaren bevisas med film eller skärmdump.',
+      'Gå igenom punkt 11 med den riktiga Claude Code enligt beslutet om Claude Code.',
+      'Läs igenom all ny kod och text mot språkregeln och kontrollera att inga färger eller mått är hårdkodade.',
+      'Gör slutproven till regressionstester: punkterna 2–10 och 12 i `tests/browser/rakenskapsar.test.mjs` och 1 och 13 i `crates/maya-server/tests/rakenskapsar.rs`, som Q7 säger, och 11 i `crates/maya-server/tests/mcp.rs` med klienten i testet. Samma handgrepp och väntade utfall som filmerna och skärmdumparna.',
+      'Rätta specen enligt beslutet om specen och sammanfatta resultatet och avvikelserna i loggen.',
+      'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-005-rakenskapsar`, tillsammans med den uppdaterade planen. Ingen push.' ],
+    files: [
+      ['Ändras', 'tests/browser/rakenskapsar.test.mjs', 'Punkterna 2–10 och 12 med samma handgrepp som genomgången'],
+      ['Ändras', 'crates/maya-server/tests/rakenskapsar.rs', 'Punkterna 1 och 13'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Punkt 11 med klienten i testet'],
+      ['Ändras', 'docs/specs/005-rakenskapsar.html', 'Tolkningarna och svaren enligt beslutet om specen'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning', cmd: 'cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings', before: 'Felkod 0 på alla tre i steg 4. Körs före etapp 1.', after: 'Felkod 0 på alla tre med all ny kod.' },
+      { id: 'P6.2', reqs: ['Q2', 'Q3', 'Q4', 'Q5', 'Q6'], title: 'Alla tester går igenom i en ren checkout', cmd: 'mkdir $D/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $D/ren\ncd $D/ren && SQLX_OFFLINE=true cargo test', before: 'Testerna från steg 4 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel och inga överhoppade tester. Testerna i `rakenskapsar/`, `tests/rakenskapsar.rs` och de nya i `tests/mcp.rs` och `db.rs` finns med.' },
+      { id: 'P6.3', reqs: ['Q8'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css och components.css\ngrep -rnP '\\b(fn|struct|enum|mod|const|static|let|type)\\s+\\w*[åäöÅÄÖ]' crates --include=*.rs\ngrep -noP '(TABLE|TRIGGER|INDEX)\\s+\\w*[åäöÅÄÖ]\\w*' crates/maya-core/org_migrations/*.sql\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'De tre grep ger inga träffar i steg 4. Inga nya filer att läsa.', after: '`rakenskapsar`, `foretagsform`, `handelse`, `stangt_at` och `list_rakenskapsar` i koden, och engelska tekniska termer. De tre grep ger inga träffar, och nya mått kommer från tokens.' },
+      { id: 'P6.4', reqs: ['Q7'], title: 'Slutproven körs som regressionstester', cmd: "cargo leptos build && node --test 'tests/browser/*.test.mjs'", before: 'Testerna från steg 4 går igenom. `rakenskapsar.test.mjs` finns inte.', after: 'Ett test per punkt i 2–10 och 12, och testerna från tidigare steg, går igenom. Ett test som får fel text faller. Jobbet i `ci.yml` kör filen utan ändring.' },
+      { id: 'P6.5', reqs: ['Q7'], title: 'Release-bygget har inte MAYA_TODAY', cmd: 'cargo leptos build --release\ngrep -c MAYA_TODAY target/release/maya\ngrep -c MAYA_TODAY target/debug/maya', before: '0 och 0. Körs före etapp 1.', after: '0 för release-bygget och minst 1 för debug-bygget: koden för dagens datum finns bara i debug-bygget.' },
+      { id: 'A1', reqs: ['A1', 'D20', 'D22'], title: 'En datakatalog från steg 4', cmd: "cargo run -q -- --data-dir $D/steg4 &\nls $D/steg4/kopior/org/\nsqlite3 $D/steg4/org/$ID.db 'SELECT MAX(version) FROM _sqlx_migrations'", before: 'Servern i steg 4 startar, `kopior/` finns inte, och versionen är 1. Körs före etapp 1.', after: 'Servern startar. `kopior/org/` har `<id>.schema1.<tid>.db`, och versionen är 2.' },
+      { id: 'A2', reqs: ['A2', 'W56', 'W58'], title: 'Företagets sida utan räkenskapsår', media: 'Skärmdump', cmd: '# capture.mjs med session: /foretag/$ID', before: 'Företagsuppgifter har inga rader för form och räkenskapsår, och sidan har inget kort "Räkenskapsår". Körs före etapp 1.', after: '"Inte angiven" och "Inget räkenskapsår än". Kortet "Räkenskapsår" har "Företaget har inget räkenskapsår i Maya än …" och knappen "Lägg till räkenskapsår".' },
+      { id: 'A3', reqs: ['A3', 'W61'], title: 'Ett tomt formulär', media: 'Film', cmd: '# capture.mjs med session: klicka "Lägg till räkenskapsår" på kortet, sedan "Lägg till räkenskapsår" i formuläret', before: NOT_BUILT, after: 'Sidan "Lägg till räkenskapsår" visar "Välj företagsform.", "Skriv startdatum." och "Skriv slutdatum." under fälten, och fokus står i Företagsform.' },
+      { id: 'A4', reqs: ['A4', 'E3', 'W60'], title: 'Handelsbolag', media: 'Skärmdump', cmd: '# capture.mjs: välj Handelsbolag', before: NOT_BUILT, after: 'Gruppen med frågan "Ska en fysisk person beskattas för hela eller en del av bolagets inkomst?", Ja och Nej, och hjälptexten under dem.' },
+      { id: 'A5', reqs: ['A5', 'Y4', 'W61'], title: 'Ett år som inte börjar den första', media: 'Skärmdump', cmd: '# capture.mjs: Aktiebolag, 2025-07-15 och 2026-06-30, skicka', before: NOT_BUILT, after: '"Ett räkenskapsår börjar den första dagen i en månad. Kryssa i rutan om företaget startade den här dagen." under Startdatum. Fälten har kvar Aktiebolag och de två datumen.' },
+      { id: 'A6', reqs: ['A6', 'W69', 'W57', 'Y13'], title: 'Företagets första räkenskapsår', media: 'Film', cmd: '# capture.mjs: kryssa i rutan och skicka igen', before: NOT_BUILT, after: 'Företagets sida med "Räkenskapsåret 2025-07-15 – 2026-06-30 är tillagt." och fokus på kortets rubrik. Året är Öppet med "Har tagit slut" och "Företagets första räkenskapsår". Företagsform Aktiebolag och Räkenskapsår "1 juli – 30 juni".' },
+      { id: 'A7', reqs: ['A7', 'W62', 'Y6', 'Y7'], title: 'Nästa år', media: 'Film', cmd: '# capture.mjs: klicka "Lägg till nästa år"', before: NOT_BUILT, after: 'Hjälptexten säger först "Nästa år blir 2026-07-01 – 2027-06-30." Efter klicket "Räkenskapsåret 2026-07-01 – 2027-06-30 är tillagt.", året står först, och hjälptexten säger "Nästa år blir 2027-07-01 – 2028-06-30."' },
+      { id: 'A8', reqs: ['A8', 'W63', 'W64', 'L1'], title: 'Ta bort och stäng', media: 'Film', cmd: '# capture.mjs: "Lägg till nästa år", "Ta bort" på det nya året och bekräfta, "Stäng året" på 2025-07-15 – 2026-06-30 och bekräfta', before: NOT_BUILT, after: '"Räkenskapsåret 2027-07-01 – 2028-06-30 är borttaget." och året är borta. Det första året visar Stängt med låset, "2026-12-22 av <namn>" och ingen knapp. 2026-07-01 – 2027-06-30 har "Pågår" och ingen "Stäng året".' },
+      { id: 'A9', reqs: ['A9', 'L2', 'H2'], title: 'Stängningen och händelserna går inte att ta bort', cmd: "sqlite3 $D/steg4/org/$ID.db \"UPDATE rakenskapsar SET stangt_at = NULL\"; echo $?\nsqlite3 $D/steg4/org/$ID.db \"DELETE FROM handelse\"; echo $?", before: 'Båda ger "no such table" och felkod 1. Körs före etapp 1.', after: 'Båda ger felkod 1 med meddelandet från triggern, och `handelse` har lika många rader som före.' },
+      { id: 'A10', reqs: ['A10', 'W66', 'W63', 'W65', 'S25', 'W60'], title: 'Ett andra och ett tredje företag, smalt och utan JavaScript', media: 'Film', cmd: '# capture.mjs --width 320: registrera ett andra företag med 2025-01-01 – 2025-12-31, öppna sidan och formuläret, stäng året med bara tangentbordet; sedan --no-js för ett tredje företag', before: NOT_BUILT, after: 'Ingen sida rullar i sidled, och raden med "Stäng året" och "Ta bort" har knapparna under perioden. Dialogen har fokus på "Avbryt", och Esc stänger den. Utan JavaScript syns frågan, formuläret sparar året, och företagets sida visar beskedet och "Att lägga till nästa år, stänga och ta bort kräver JavaScript."' },
+      { id: 'A11', reqs: ['A11', 'M15', 'M16'], title: 'Claude svarar med räkenskapsåren', cmd: "cargo test -p maya-server --test mcp acceptance_11\n# i $D/projekt enligt beslutet om Claude Code:\nclaude -p --allowedTools 'mcp__maya__*' 'Vilka räkenskapsår har Exempelbolaget?'", before: 'Toolet finns inte. Claude kan bara svara med företaget.', after: 'Testet anropar `list_organisations` och `list_rakenskapsar` och får två år, det ena stängt. Claude anropar båda och svarar med 2025-07-15 – 2026-06-30, stängt, och 2026-07-01 – 2027-06-30, öppet, och Mayas logg har anropen med användarens id.' },
+      { id: 'A12', reqs: ['A12', 'S24'], title: 'En annan användare', media: 'Skärmdump', cmd: '# capture.mjs i samma körning: /foretag/$ID/rakenskapsar/nytt för ett företag utan år med ägarens session, sedan med den andra användarens', before: 'Sidan för en okänd sökväg med 404 för båda, eftersom vägen inte finns. Körs före etapp 1.', after: 'Ägaren får 200 och formuläret. Den andra användaren får "Sidan finns inte" och 404, samma sida som för en okänd sökväg.' },
+      { id: 'A13', reqs: ['A13', 'D22'], title: 'Kopian går inte att skriva', cmd: "# kopian av $D/steg4 från före etapp 1, i $D/steg4b:\nmkdir $D/steg4b/kopior && chmod a-w $D/steg4b/kopior\ncargo run -q -- --data-dir $D/steg4b; echo $?\nsqlite3 $D/steg4b/org/$ID.db 'SELECT MAX(version) FROM _sqlx_migrations'", before: 'Servern i steg 4 startar, och versionen är 1. Körs före etapp 1.', after: 'Servern avslutas med felkod 1 och ett meddelande som namnger `org/<id>.db`. Versionen är 1.' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (A1, A2 ...) och risker i specen.
+const REQ_GROUPS = [
+  ['Företagsform', ['E1', 'E2', 'E3', 'E4', 'E5', 'E6']],
+  ['Räkenskapsår', ['Y1', 'Y2', 'Y3', 'Y4', 'Y5', 'Y6', 'Y7', 'Y8', 'Y9', 'Y10', 'Y11', 'Y12', 'Y13']],
+  ['Stängning', ['L1', 'L2', 'L3', 'L4']],
+  ['Händelser', ['H1', 'H2', 'H3']],
+  ['Databas', ['D20', 'D21', 'D22', 'D23', 'D24']],
+  ['Server', ['S23', 'S24', 'S25', 'S26', 'S27']],
+  ['Webb', ['W56', 'W57', 'W58', 'W59', 'W60', 'W61', 'W62', 'W63', 'W64', 'W65', 'W66', 'W67', 'W68', 'W69']],
+  ['MCP', ['M15', 'M16', 'M17', 'M18']],
+  ['Kvalitet', ['Q1', 'Q2', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8']],
+  ['Acceptanstest', ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'A13']],
+  ['Risker', ['R1', 'R2', 'R3', 'R4', 'R5', 'R6']],
+];
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  // Det som ändras när filen läses om blinkar till, så att ögat hittar ändringen.
+  // Första renderingen blinkar inte. Klassen tas bort efteråt, så att nästa ändring blinkar igen.
+  const marks = new WeakMap();
+  function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
+  function mark(node, value, first) {
+    const now = JSON.stringify(value ?? null);
+    if (!first && marks.has(node) && marks.get(node) !== now) flash(node);
+    marks.set(node, now);
+  }
+  document.addEventListener('animationend', e => { if (e.animationName === 'flash') e.target.classList.remove('flash'); });
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (stageDone(stage, no)) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    const box = el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill));
+    $('meters').append(box);
+    updaters.push(first => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; mark(box, n, first); });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(first => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    mark($('phase'), state.phase, first);
+    mark($('now-text'), now, first);
+  });
+
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      mark(box, r, first);
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip'), item = el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text)));
+      steps.append(item);
+      updaters.push(first => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); mark(item, v, first); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(first => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      mark(chip, st, first);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      mark(count, count.textContent, first);
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(first => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+        mark(b, st, first);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; flash(box); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg. Nya rader blinkar till. De står överst, eftersom den senaste visas först. */
+  let logged = state.log.length;
+  updaters.push(first => {
+    const rows = [...state.log].reverse().map(e => el('tr', null,
+      el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+      el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))));
+    $('log').replaceChildren(...rows);
+    if (!first) rows.slice(0, Math.max(0, state.log.length - logged)).forEach(flash);
+    logged = state.log.length;
+  });
+
+  /* Innehåll: trädet till vänster visar hela planen, var du läser och hur långt bygget har kommit. */
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(name, kind) {
+    const svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    setIcon(svg, name, kind);
+    return svg;
+  }
+  function setIcon(svg, name, kind) {
+    svg.firstChild.setAttribute('href', '#i-' + name);
+    svg.setAttribute('class', 'i' + (kind ? ' st-' + kind : ''));
+  }
+  // Status som en bricka: fylld och bockad när det är klart, halvfylld när bara förvillkoret är kört, streckad när inget är kört.
+  const BADGE_ICON = { ok: 'check', doing: 'loader-circle', fail: 'x', part: 'check', todo: 'check' };
+  function badge() { return el('span.badge', null, icon('check')); }
+  function setBadge(b, link, st) {
+    b.className = 'badge badge--' + st;
+    setIcon(b.firstChild, BADGE_ICON[st]);
+    link.dataset.st = st;
+  }
+  const PROOF_LABEL = { ok: 'stämmer', part: 'delvis kört', fail: 'avviker', todo: 'inte kört' };
+  const plain = text => text.replaceAll('`', '');
+  const narrow = matchMedia('(max-width: 799px)');
+
+  const nodes = [];       // i dokumentets ordning, så att den sista som passerat linjen är den du läser
+  const stageNodes = [], proofNodes = [];
+  function node(target, short, parent, lead, content) {
+    const link = el('a', { href: '#' + target.id, onclick: e => { e.preventDefault(); jump(target); } }, content);
+    const li = el('li', null, el('div.tree__row', null, lead || el('span.tree__spacer'), link));
+    const n = { target, short, parent, link, li };
+    nodes.push(n);
+    return n;
+  }
+
+  const tree = el('ul.tree');
+  const SECTIONS = [['fynd', 'Fynd'], ['beslut', 'Beslut'], ['etapper', 'Etapper'], ['tackning', 'Kravtäckning'], ['logg', 'Logg'], ['uppdatering', 'Så hålls planen aktuell']];
+  for (const [id, label] of SECTIONS) {
+    if (!$(id) || $(id).hidden) continue;
+    const top = node($(id), label, null, null, el('span.tree__label', null, label));
+    tree.append(top.li);
+    if (id !== 'etapper') continue;
+    const list = el('ul');
+    top.li.append(list);
+    STAGES.forEach((stage, i) => {
+      const no = i + 1, mark = badge(), count = el('span.tree__count'), sr = el('span.sr');
+      const twist = el('button.tree__twist', { type: 'button', 'aria-expanded': 'false', 'aria-label': `Visa bevisen i etapp ${no}`, onclick: () => { open.set(no, twist.getAttribute('aria-expanded') !== 'true'); expand(); } }, icon('chevron-right'));
+      const sn = node(cards[i], `Etapp ${no}`, top, twist, [mark, el('span.tree__label', null, `${no} ${stage.title}`, sr), count]);
+      Object.assign(sn, { no, stage, mark, count, sr, twist, list: el('ul') });
+      sn.li.append(sn.list);
+      stageNodes.push(sn);
+      list.append(sn.li);
+      for (const p of stage.proofs) {
+        const pmark = badge(), psr = el('span.sr');
+        const pn = node($(p.id), p.id, sn, null, [pmark, el('span.tree__label', null, el('span.tree__id', null, p.id), ' ', plain(p.title), psr)]);
+        Object.assign(pn, { proof: p, mark: pmark, sr: psr });
+        proofNodes.push(pn);
+        sn.list.append(pn.li);
+      }
+    });
+  }
+  $('tree').append(tree, el('div.legend', { 'aria-hidden': 'true' },
+    ...[['ok', 'Klar'], ['doing', 'Pågår'], ['part', 'Förvillkor kört'], ['todo', 'Inte kört']].map(([st, text]) => {
+      const b = badge(); b.className = 'badge badge--' + st; setIcon(b.firstChild, BADGE_ICON[st]);
+      return el('span', null, b, text);
+    })));
+
+  // En etapp i trädet är utfälld när du läser i den, eller när du själv har fällt ut den.
+  const open = new Map();
+  let reading = null;
+  function expand() {
+    for (const n of stageNodes) {
+      const on = open.has(n.no) ? open.get(n.no) : reading === n.no;
+      n.twist.setAttribute('aria-expanded', String(on));
+      n.list.hidden = !on;
+    }
+  }
+  expand();
+
+  updaters.push(() => {
+    for (const n of stageNodes) {
+      const st = stageStatus(n.stage, n.no);
+      setBadge(n.mark, n.link, st);
+      n.sr.textContent = st === 'doing' ? ', pågår, byggs nu' : ', ' + LABEL[st].toLowerCase();
+      n.count.textContent = `${n.stage.proofs.filter(p => proofStatus(p.id) === 'ok').length}/${n.stage.proofs.length}`;
+    }
+    for (const n of proofNodes) {
+      const st = proofStatus(n.proof.id);
+      setBadge(n.mark, n.link, st);
+      n.sr.textContent = ', ' + PROOF_LABEL[st];
+    }
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    $('go-now').hidden = state.phase !== 'building' || at === -1;
+    $('go-now').dataset.at = at;
+    if (at !== -1) $('go-now').textContent = `Gå till etapp ${at + 1}`;
+  });
+  $('go-now').addEventListener('click', e => jump(cards[e.currentTarget.dataset.at]));
+
+  function jump(target) {
+    if (target.matches('details')) target.open = true;
+    const card = target.closest('details');
+    if (card) card.open = true;
+    if (target.hidden) { setFilter('all'); refresh(); }
+    if (!target.matches('details, [tabindex]')) target.setAttribute('tabindex', '-1');
+    target.scrollIntoView({ block: 'start' });
+    (target.matches('details') ? target.querySelector('summary') : target).focus({ preventScroll: true });
+    history.replaceState(null, '', '#' + target.id);
+    if (narrow.matches) $('toc-fold').open = false;
+  }
+
+  // Raden du läser ska synas i trädet, också när trädet är högre än spalten.
+  function keepVisible(link) {
+    if (!link.getClientRects().length) return;
+    let box = link.parentElement;
+    while (box && box !== document.body) {
+      const oy = getComputedStyle(box).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && box.scrollHeight > box.clientHeight) break;
+      box = box.parentElement;
+    }
+    if (!box || box === document.body) return;
+    const r = link.getBoundingClientRect(), b = box.getBoundingClientRect(), margin = 48;
+    if (r.top < b.top + margin) box.scrollTop -= b.top + margin - r.top;
+    else if (r.bottom > b.bottom - margin) box.scrollTop += r.bottom - b.bottom + margin;
+  }
+
+  // Läsposition: det sista i dokumentet vars överkant har passerat en linje en bit ned i fönstret.
+  // Längst ned på sidan räknas det sista som syns, eftersom de sista delarna aldrig når linjen.
+  const line = () => (narrow.matches ? $('toc').getBoundingClientRect().bottom : 0) + 112;
+  let current;
+  function spy() {
+    const y = line(), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    let found = null;
+    for (const n of nodes) {
+      if (!n.target.getClientRects().length) continue; // dold, eller i en stängd etapp
+      const top = n.target.getBoundingClientRect().top;
+      if (top <= y || (end && top < innerHeight)) found = n;
+    }
+    if (found === current) return;
+    current = found;
+    for (const n of nodes) { n.link.removeAttribute('aria-current'); n.li.classList.remove('trail'); }
+    const stageNode = found && (found.no ? found : found.parent?.no ? found.parent : null);
+    const next = stageNode ? stageNode.no : null;
+    if (next !== reading) { open.delete(reading); open.delete(next); reading = next; expand(); }
+    const chain = [];
+    for (let n = found; n; n = n.parent) { chain.unshift(n.short); if (n !== found) n.li.classList.add('trail'); }
+    $('here').textContent = chain.length ? chain.join(' › ') : 'Början av planen';
+    if (found) { found.link.setAttribute('aria-current', 'location'); keepVisible(found.link); }
+  }
+
+  // Linjen är en remsa på en pixel. Observern säger till när något passerar den, och scrollend tar slutet av sidan.
+  let observer;
+  function watch() {
+    observer?.disconnect();
+    const y = Math.round(line());
+    observer = new IntersectionObserver(() => requestAnimationFrame(spy), { rootMargin: `-${y}px 0px -${Math.max(0, innerHeight - y - 1)}px 0px` });
+    nodes.forEach(n => observer.observe(n.target));
+  }
+  addEventListener('scrollend', () => spy());
+  addEventListener('resize', () => { watch(); spy(); });
+  cards.forEach(c => c.addEventListener('toggle', () => requestAnimationFrame(spy)));
+  const syncFold = () => { $('toc-fold').open = !narrow.matches; };
+  narrow.addEventListener('change', () => { syncFold(); watch(); current = undefined; spy(); });
+  $('toc-fold').addEventListener('toggle', () => { if ($('toc-fold').open && current) keepVisible(current.link); });
+  syncFold();
+
+  // Planens namn i remsan överst, när rubriken inte längre syns.
+  $('plan-bar-title').textContent = PLAN.title;
+  $('plan-bar-meta').textContent = `Plan ${PLAN.number}`;
+  new IntersectionObserver(([e]) => { $('plan-bar').classList.toggle('plan-bar--on', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('title'));
+  new ResizeObserver(() => document.documentElement.style.setProperty('--toc-h', $('toc').offsetHeight + 'px')).observe($('toc'));
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+  watch();
+  requestAnimationFrame(spy);
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
