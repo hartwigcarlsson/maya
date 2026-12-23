@@ -490,17 +490,17 @@ use crate::{auth::Clock, organisation::OrganisationId};
 
 /// Två användare och ett företag utan företagsform och räkenskapsår, som användare 1
 /// registrerade.
-struct Setup {
-    dir: TempDir,
-    db: Database,
-    id: OrganisationId,
+pub(crate) struct Setup {
+    pub(crate) dir: TempDir,
+    pub(crate) db: Database,
+    pub(crate) id: OrganisationId,
 }
 
-const ANNA: UserId = UserId(1);
-const BERTIL: UserId = UserId(2);
+pub(crate) const ANNA: UserId = UserId(1);
+pub(crate) const BERTIL: UserId = UserId(2);
 
 impl Setup {
-    async fn new() -> Self {
+    pub(crate) async fn new() -> Self {
         let dir = tempdir().unwrap();
         let db = Database::open(dir.path()).await.unwrap();
         for (user, name) in [(1, "Anna Andersson"), (2, "Bertil Berg")] {
@@ -527,7 +527,7 @@ impl Setup {
     }
 
     /// Med klockan på 2026-12-23 kl. 13.00 svensk tid.
-    fn kontoplan(&self) -> Kontoplan {
+    pub(crate) fn kontoplan(&self) -> Kontoplan {
         Kontoplan::new(
             &self.db,
             Clock::frozen_at("2026-12-23T12:00:00Z".parse().unwrap()),
@@ -535,17 +535,17 @@ impl Setup {
     }
 
     /// Med en kontoplan som Anna har skapat.
-    async fn created() -> Self {
+    pub(crate) async fn created() -> Self {
         let setup = Self::new().await;
         setup.kontoplan().create(ANNA, &setup.id).await.unwrap();
         setup
     }
 
-    fn path(&self) -> std::path::PathBuf {
+    pub(crate) fn path(&self) -> std::path::PathBuf {
         organisation::file_path(self.dir.path(), &self.id)
     }
 
-    async fn rows(&self, query: &str) -> Vec<String> {
+    pub(crate) async fn rows(&self, query: &str) -> Vec<String> {
         let mut conn = organisation::open_file(&self.path()).await.unwrap();
         let rows = sqlx::query_scalar(sqlx::AssertSqlSafe(query.to_owned()))
             .fetch_all(&mut conn)
@@ -555,7 +555,7 @@ impl Setup {
         rows
     }
 
-    async fn count(&self, table: &str) -> i64 {
+    pub(crate) async fn count(&self, table: &str) -> i64 {
         self.rows(&format!("SELECT CAST(count(*) AS TEXT) FROM {table}"))
             .await[0]
             .parse()
@@ -563,7 +563,7 @@ impl Setup {
     }
 
     /// Händelserna efter `after` som text, i ordning.
-    async fn events_after(&self, after: i64) -> Vec<String> {
+    pub(crate) async fn events_after(&self, after: i64) -> Vec<String> {
         self.rows(&format!(
             "SELECT typ || ' ' || coalesce(nummer, '-') || ' ' || coalesce(namn_fore, '-') || ' '
                     || coalesce(namn_efter, '-') || ' ' || coalesce(kontogrupp, '-') || ' '
@@ -575,14 +575,14 @@ impl Setup {
         .await
     }
 
-    async fn last_event(&self) -> i64 {
+    pub(crate) async fn last_event(&self) -> i64 {
         self.rows("SELECT CAST(coalesce(max(id), 0) AS TEXT) FROM kontohandelse")
             .await[0]
             .parse()
             .unwrap()
     }
 
-    async fn konton(&self, filter: &Filter) -> Vec<u16> {
+    pub(crate) async fn konton(&self, filter: &Filter) -> Vec<u16> {
         self.kontoplan()
             .read(ANNA, &self.id, filter)
             .await

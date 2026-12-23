@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 3 är klar och committad.",
-  "updated": "2026-12-23 22:21",
+  "now": "Etapp 4 är klar och committad.",
+  "updated": "2026-12-23 22:34",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -418,7 +418,12 @@
     "3.3": "done",
     "3.4": "done",
     "3.5": "done",
-    "3.6": "done"
+    "3.6": "done",
+    "4.1": "done",
+    "4.2": "done",
+    "4.3": "done",
+    "4.4": "done",
+    "4.5": "done"
   },
   "proofs": {
     "P8.1": {
@@ -953,6 +958,102 @@
         "at": "2026-12-23 22:21",
         "out": "$ cargo test -p maya-core kontoplan::tests::history\ntest kontoplan::tests::history ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.09s\n\nHändelserna före namnbytet i maya.db har \"Anna Andersson\", de efter \"Anna Svensson\". Kontoplanen byggd ur kontohandelse ensam före namnbytet och borttagningen har 131 konton med 1930 \"Företagskonto\" och 1940 \"Övriga bankkonton\", aktivt, grupp 19, från urvalet. Efter dem har den 130, 1930 \"Bank\" och inget 1940, lika med tabellen konto. Nekade försök (ta bort 1940 igen, lägga till 1930, ändra 1940, samma namn på 1930, skapa igen) ger inga händelser. Historiken för 1930 är namn_andrat och sedan fran_urvalet."
       }
+    },
+    "P4.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::create\ntest forslag::tests::create_invalid ... FAILED\ntest forslag::tests::create ... FAILED\nthread 'forslag::tests::create_invalid' (2233350) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\nthread 'forslag::tests::create' (2233349) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 173 filtered out; finished in 0.04s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::create\ntest forslag::tests::create ... ok\ntest forslag::tests::create_invalid ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 173 filtered out; finished in 0.15s\n\ncreate: förslaget sparas med id 1, motiveringen utan blanksteg runt om och med radbrytningen, status vantar, 2026-12-23T12:00:00Z, användare 1 \"Anna Andersson\", tillgång 7, klienten cHYwIVcBPm_MGL00w8hgr och \"Claude Code (maya)\". forslag_andring har lagg_till 6995 Molntjänster (trimmat), byt_namn 1930 Bankkonto, inaktivera 1940, aktivera 6992 och ta_bort 6991 i ordning, och namnet på ta_bort sparas inte. Kontoplanen är oförändrad, och den enda nya händelsen är forslag_skapat med förslagets id och inget nummer. Ett program utan namn sparas med NULL. 2 000 tecken med å, ä och ö och 100 ändringar godtas.\ncreate_invalid: 1930 lägg till ger FinnsRedan \"Företagskonto\" aktivt, 999 och 9000 och -1 Nummer, 6994 byt namn utan namn och med bara blanksteg Namn(Missing), 1940 två gånger FleraAndringar på båda, ett inaktivt konto lägg till FinnsRedan inaktivt, aktivera ett aktivt RedanAktivt, inaktivera ett inaktivt RedanInaktivt, ett nummer som inte finns FinnsInte, 201 tecken TooLong, en radbrytning Styrtecken och samma namn HeterRedan, var och en med ändringens plats. Tom motivering och bara blanksteg ger MotiveringSaknas, 2 001 tecken MotiveringForLang, en tom lista IngaAndringar (texten \"förslaget har inga ändringar\" skrivs i etapp 5) och 101 ändringar ForMangaAndringar. forslag, forslag_andring och kontohandelse har lika många rader som före, och kontona är oförändrade. Utan kontoplan NoKontoplan."
+      }
+    },
+    "P4.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::limit\ntest forslag::tests::limit ... FAILED\nthread 'forslag::tests::limit' (2233386) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::limit\ntest forslag::tests::limit ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.19s\n\nMed 20 förslag som väntar ger det 21:a TooMany och forslag har 20 rader. Efter att förslag 1 har avvisats sparas ett nytt (id 21), och nästa ger TooMany igen."
+      }
+    },
+    "P4.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::approve\ntest forslag::tests::approve ... FAILED\nthread 'forslag::tests::approve' (2233412) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::approve\ntest forslag::tests::approve ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.20s\n\nFörslaget med lägg till 6995, byt namn på 1930 och inaktivera 1940 ger status godkänt med 2026-12-23T12:00:00Z och \"Anna Andersson\", kontona \"6995 Molntjänster 1 69 0\", \"1930 Bankkonto 1 19 1\" och \"1940 Övriga bankkonton 0 19 1\", och händelserna tillagt, namn_andrat, inaktiverat och forslag_godkant, alla med förslagets id. Ett andra godkännande ger Changed. Med 1940 inaktiverat i webben efter att förslaget skapades ger godkänn Blocked med ordning 3, 1940 och RedanInaktivt, orsaken \"konto 1940 är redan inaktivt\". Då finns 6995 inte, 1930 heter Företagskonto, kontohandelse har lika många rader och förslaget väntar. Godkänn på det avvisade förslaget ger Changed, och ett id som inte finns Gone."
+      }
+    },
+    "P4.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::reject\ntest forslag::tests::reject ... FAILED\nthread 'forslag::tests::reject' (2233439) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.04s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::reject\ntest forslag::tests::reject ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.11s\n\nAvvisa ger status avvisat med tid och \"Anna Andersson\", kontona är oförändrade och den enda nya händelsen är \"forslag_avvisat - - - - - - 1\", med förslagets id och inget kontonummer. Avvisa igen och ångra ger Changed, ett id som inte finns Gone, och avvisa på ett godkänt förslag Changed."
+      }
+    },
+    "P4.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::undo\ntest forslag::tests::undo ... FAILED\nthread 'forslag::tests::undo' (2233463) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::undo\ntest forslag::tests::undo ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.34s\n\nEfter lägg till 6995, byt namn på 1930, inaktivera 1940, aktivera 6992 och ta bort 6991 (inaktivt) ger ångra samma konton som före förslaget: 6995 är borttaget, 1930 heter Företagskonto, 1940 är aktivt, 6992 inaktivt och 6991 tillbaka som inaktivt, i grupp 69 och från urvalet. Händelserna är de omvända i omvänd ordning, med förslagets id, och sedan forslag_angrat. Statusen är ångrat med beslutets tid och namn kvar. Ångra på ett förslag som väntar och ett ångrat ger Changed. Ett namnbyte på 1930 i webben, 6995 borttaget i webben, 6991 tillagt igen i webben och 1940 aktiverat genom ett annat godkänt förslag ger var för sig NotUndoable (och angrabart falskt i vyn), och kontona, händelserna och statusarna är oförändrade. Det senare förslaget om 1940 går att ångra."
+      }
+    },
+    "P4.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::events\ntest forslag::tests::events ... FAILED\nthread 'forslag::tests::events' (2233490) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::events\ntest forslag::tests::events ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.10s\n\nTvå förslag, det ena godkänt och ångrat, det andra avvisat, och ett namnbyte i webben ger i ordning forslag_skapat (1), forslag_skapat (2), tillagt 6995 (1), forslag_godkant (1), forslag_avvisat (2), borttaget 6995 (1), forslag_angrat (1) och namn_andrat 1930 utan förslag. Förslagens händelser har inget kontonummer. Kontots historik har förslagets id och \"Claude Code (maya)\" för ett namnbyte från ett förslag, och inget förslag för ändringen i webben."
+      }
+    },
+    "P4.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::views\ntest forslag::tests::views ... FAILED\nthread 'forslag::tests::views' (2233516) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::views\ntest forslag::tests::views ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.34s\n\nFem förslag väntar, det äldsta först. Lägg till 6995 har kontogruppen 69 \"Övriga externa kostnader\", byt namn på 1930 \"Företagskonto\" som namnet i dag, och förslaget går att godkänna. De andra har orsakerna \"konto 6960 finns redan (Programvaror)\", \"konto 6992 finns inte längre\", \"konto 6990 är redan inaktivt\" och \"konto 5410 är redan aktivt\" på rätt ändring, och går inte att godkänna. Mängden konton är 1930, 1940, 5410, 6570, 6960, 6990, 6991, 6992 och 6995. Efter beslut på tolv förslag kommer tio beslutade med det senaste beslutet först, och ett ångrat förslag kommer först med både beslutet och ångrandet och utan hinder. Ett godkänt förslag har angrabart sant tills kontot ändras i webben. Utan kontoplan är listorna tomma."
+      }
+    },
+    "P4.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 22:28",
+        "out": "$ cargo test -p maya-core forslag::tests::access\ntest forslag::tests::access ... FAILED\nthread 'forslag::tests::access' (2233541) panicked at crates/maya-core/src/forslag/mod.rs:332:9:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.03s\n\nTesterna faller på `todo!()` i skelettet för `Forslag`. Rad 332 i forslag/mod.rs är `create`, som varje test börjar med."
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 22:32",
+        "out": "$ cargo test -p maya-core forslag::tests::access\ntest forslag::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 0.10s\n\nAnvändare 2 får NotFound för användare 1:s företag och för ett okänt id i create, read, approve, reject och undo. forslag och kontohandelse har lika många rader och statusen är densamma. Efter varje anrop av användare 1 finns ingen -wal bredvid filen."
+      }
     }
   },
   "log": [
@@ -1033,6 +1134,30 @@
       "stage": 3,
       "kind": "Commit",
       "text": "Etapp 3: kontoplanen i maya-core skapas från urvalet, läses med klass, sökning och inaktiva, och konton läggs till, byter namn, inaktiveras, aktiveras och tas bort med en händelse för varje ändring. 314 tester i cargo test går igenom (1 ignorerad, som förut)."
+    },
+    {
+      "at": "2026-12-23 22:31",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "Specen och planen säger inte vad som gäller för ett namnbyte till det namn som kontot redan har, ett namn på en ändring utan namn, ett namn med styrtecken (J3 nekar det men M23 har ingen rad), en motivering med bara blanksteg, samma nummer i flera ändringar, fler än 100 ändringar och ordningen under \"Beslutade förslag\". Ett namnbyte till samma namn skulle ge ett godkännande som inte ändrar något, och ingen händelse att ångra. Löst: fyndet om texter som specen lämnar öppna är utökat med tolkningarna (bland dem \"konto \u003cnummer> heter redan \u003cnamn>\" i W77 och \"namnet har radbrytningar eller andra styrtecken\" i M23), koden följer dem och P4.1 prövar dem. Specen får dem i slutprovet enligt beslutet om specen."
+    },
+    {
+      "at": "2026-12-23 22:34",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Etapp 4 ändrade kod i kontoplan/mod.rs som P3.1–P3.8 vilar på: läsningen av alla konton är en egen funktion, och user_name, db_time, close, parse_time och kontogrupper är pub(crate). Testhjälpen Setup i kontoplan/tests.rs är pub(crate) för forslag/tests.rs. kontoplan::tests är omkörda, och 175 tester i maya-core går igenom."
+    },
+    {
+      "at": "2026-12-23 22:34",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "API i maya-core::forslag: Forslag::new(&db, clock) med create(user, id, &NyttForslag, &Avsandare), read(user, id) som ger ForslagVy med vantar (det äldsta först), beslutade (de tio senaste, det senaste beslutet först) och konton (numren i förslag som väntar), och approve, reject och undo med förslagets id. Varje funktion ger Forslaget. Felen är NotFound, NoKontoplan, TooMany, Invalid(Ogiltigt) med fel för hela förslaget och för varje ändring med dess plats, Gone för ett förslag som inte finns, Changed för fel status, Blocked med ändringarna som inte går, NotUndoable, File och Corrupt. Hinder::orsak ger orsaken i W77. Förslagen loggas med user_id, organisation_id, forslag_id, grant_id och typen, och kontoändringarna från ett förslag med forslag_id. Motiveringen och namnen loggas inte."
+    },
+    {
+      "at": "2026-12-23 22:34",
+      "stage": 4,
+      "kind": "Commit",
+      "text": "Etapp 4: förslagen i maya-core sparas med prövade ändringar, och godkänns helt eller inte alls, avvisas och ångras, med förslagets id i varje händelse. 323 tester i cargo test går igenom (1 ignorerad, som förut)."
     }
   ]
 }
@@ -1072,7 +1197,7 @@ const FINDINGS = [
   ['D26, J2', 'En STRICT-tabell gör om texten `\'1930\'` till heltalet 1930 i en kolumn med typen INTEGER, och `\'19a0\'` ger "datatype mismatch". Provat i sqlite3 3.54.1.', 'P2.3 prövar `\'19a0\'` och visar att `\'1930\'` sparas som heltal, i stället för att vänta att texten nekas.'],
   ['H6, G10', '`maya-core` har ingen `tracing-subscriber` bland sina dev-dependencies, och inget test där fångar loggen.', 'Loggningen prövas i servertesterna med `wait_for_log`, för konton (P6.2, P6.6), förslag (P5.7) och beslut (P7.1). Inget beroende läggs till.'],
   ['A9, R2', '`claude mcp logout` återkallar refresh token, och det avslutar tillgången med orsaken `client_logout` (`oauth/token.rs` rad 306). Efter logout finns ingen tillgång med `read` kvar, så början i W82 visas inte och den gamla tillgången upphör inte med `replaced`. Det säger emot reservvägen i R2.', 'Punkt 9 körs först med `claude mcp login maya --no-browser` utan logout. Behövs logout är det en avvikelse mot förväntat resultat i punkt 9 som kommer till dig som fråga. Servern för `$T/steg5` har samma adress och port i etapp 1 och 8, och passkeyn som bekräftade tillgången med `read` tas inte bort, eftersom tillgången då upphör med `passkey_removed`.'],
-  ['W71, W73, W74, W75, W76, S33, M22, M23, U16', 'Specen lämnar några texter och fall öppna: när raden över tabellen säger "Visar 12 av 130 konton" (W73) och när "Visar 130 konton" (punkt 4), artikeln i "<namn> är ett <företagsform>" för former som stiftelse och ekonomisk förening och vad som gäller utan företagsform (W71), en tom flik utan sökning (W74), vart "Avbryt" i W75 går när inget konto finns, beskedet på kontots sida när ett förslag vill lägga till numret (W76, punkt 11), ett ogiltigt `klass` (S33), en tom lista med ändringar (M23), ett okänt företag i `propose_kontoandringar` (M22) och varifrån "Hette <namn> i BAS 2026" läses (W74, W76, U16).', 'Planen bygger så här: "Visar <n> konton" när alla konton syns, annars "Visar <n> av <totalt> konton" med alla konton, även inaktiva, i totalen. "är ett" för handelsbolag och kommanditbolag och "är en" för övriga former, med formen i gemener, och inget besked utan företagsform. En tom flik utan sökning: "Inga konton i <flik>." "Avbryt" i W75 går till `…/kontoplan`. Beskedet "Ett förslag från <program> vill lägga till ett konto med det här numret." Ett ogiltigt `klass` räknas som Alla. Tom lista: "förslaget har inga ändringar". Ett okänt företag ger texten i M17 i spec 005 och inget sparas. Det ursprungliga namnet läses ur händelsen "konto från urvalet" i `kontohandelse`, inte ur listan i programmet. Se beslutet om specen.'],
+  ['W71, W73, W74, W75, W76, W77, W78, S33, M22, M23, G3, U16', 'Specen lämnar några texter och fall öppna: när raden över tabellen säger "Visar 12 av 130 konton" (W73) och när "Visar 130 konton" (punkt 4), artikeln i "<namn> är ett <företagsform>" för former som stiftelse och ekonomisk förening och vad som gäller utan företagsform (W71), en tom flik utan sökning (W74), vart "Avbryt" i W75 går när inget konto finns, beskedet på kontots sida när ett förslag vill lägga till numret (W76, punkt 11), ett ogiltigt `klass` (S33), en tom lista med ändringar (M23), ett okänt företag i `propose_kontoandringar` (M22) och varifrån "Hette <namn> i BAS 2026" läses (W74, W76, U16). Etapp 4 visade fler: ett namnbyte till det namn som kontot redan har, ett namn på en ändring som inte har namn, ett namn med styrtecken (J3 nekar det, men M23 har ingen rad för det), en motivering med bara blanksteg, samma nummer i flera ändringar, ett förslag med fler än 100 ändringar och ordningen under "Beslutade förslag" (W78).', 'Planen bygger så här: "Visar <n> konton" när alla konton syns, annars "Visar <n> av <totalt> konton" med alla konton, även inaktiva, i totalen. "är ett" för handelsbolag och kommanditbolag och "är en" för övriga former, med formen i gemener, och inget besked utan företagsform. En tom flik utan sökning: "Inga konton i <flik>." "Avbryt" i W75 går till `…/kontoplan`. Beskedet "Ett förslag från <program> vill lägga till ett konto med det här numret." Ett ogiltigt `klass` räknas som Alla. Tom lista: "förslaget har inga ändringar". Ett okänt företag ger texten i M17 i spec 005 och inget sparas. Det ursprungliga namnet läses ur händelsen "konto från urvalet" i `kontohandelse`, inte ur listan i programmet. Ett namnbyte till samma namn går inte, med orsaken "konto <nummer> heter redan <namn>" i W77 och raden "heter redan <namn>" i M23, eftersom ett godkännande annars inte ändrar något och J9 inte skriver någon händelse för det. Ett namn på inaktivera, aktivera eller ta bort används inte och sparas inte. Ett namn med styrtecken ger raden "namnet har radbrytningar eller andra styrtecken" i M23. Motiveringen sparas utan blanksteg runt om, och en med bara blanksteg saknas. Varje ändring med ett nummer som står flera gånger får raden "numret står i flera ändringar", och en ändring får bara det första felet i ordningen nummer, flera ändringar, namn och kontoplanen. Med fler än 100 ändringar prövas de inte en och en. "Beslutade förslag" har det senaste beslutet först, och ett ångrande räknas som ett beslut. Se beslutet om specen.'],
   ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0.', 'Ett eftervillkor med `cargo test` räknas bara när utdatan visar att filtret körde testerna. Antalet skrivs in med resultatet.'],
   ['Slutprovet', 'Chromium, ffmpeg, sqlite3 3.54.1, cargo-leptos och Node 26.13.1 finns. Claude Code användes mot Maya i plan 004 och 005 med `claude mcp add --scope local`, inloggning med `--no-browser` och `claude -p \'<prompt>\' --allowedTools \'mcp__maya__*\'`.', 'Punkt 9 och 11 görs på samma sätt i `$T/projekt`, se beslutet om Claude Code. Inget behöver installeras.'],
 ];

@@ -503,13 +503,17 @@ impl Kontoplan {
             .ok_or(Error::NotFound)
     }
 
-    /// Användarens namn just nu, som händelserna sparar (krav H4).
     async fn user_name(&self, user: UserId) -> Result<String, Error> {
-        sqlx::query_scalar!("SELECT name FROM user_account WHERE id = ?", user.0)
-            .fetch_optional(self.db.read())
-            .await?
-            .ok_or(Error::NotFound)
+        user_name(&self.db, user).await
     }
+}
+
+/// Användarens namn just nu, som händelserna sparar (krav H4).
+pub(crate) async fn user_name(db: &Database, user: UserId) -> Result<String, Error> {
+    sqlx::query_scalar!("SELECT name FROM user_account WHERE id = ?", user.0)
+        .fetch_optional(db.read())
+        .await?
+        .ok_or(Error::NotFound)
 }
 
 /// Loggar en ändring med användarens id, företagets id, typen och kontots nummer (krav H6).
@@ -524,7 +528,25 @@ fn log(user: UserId, id: &OrganisationId, typ: &str, nummer: u16) {
     );
 }
 
-fn aktiv_typ(aktiv: bool) -> &'static str {
+/// Som [`log`], för en ändring som ett förslag ger, med förslagets id (krav H6).
+pub(crate) fn log_forslag(
+    user: UserId,
+    id: &OrganisationId,
+    typ: &str,
+    nummer: u16,
+    forslag_id: i64,
+) {
+    info!(
+        user_id = user.0,
+        organisation_id = %id,
+        typ,
+        nummer,
+        forslag_id,
+        "kontot är ändrat"
+    );
+}
+
+pub(crate) fn aktiv_typ(aktiv: bool) -> &'static str {
     if aktiv { "aktiverat" } else { "inaktiverat" }
 }
 
@@ -559,6 +581,17 @@ impl Rad<'_> {
             aktiv: None,
         }
     }
+}
+
+/// Händelsen för ett förslag: skapat, godkänt, avvisat eller ångrat, med förslagets id i `utfor`
+/// och inget kontonummer (krav H4).
+pub(crate) async fn insert_forslag_event(
+    conn: &mut SqliteConnection,
+    typ: &'static str,
+    utfor: &Utfor<'_>,
+) -> Result<(), Error> {
+    debug_assert!(utfor.forslag_id.is_some());
+    insert_event(conn, &Rad::new(typ), utfor).await
 }
 
 async fn insert_event(
@@ -638,7 +671,7 @@ async fn kontogrupp(conn: &mut SqliteConnection, nummer: u8) -> Result<Kontogrup
     Ok(Kontogrupp { nummer, namn })
 }
 
-async fn kontogrupper(conn: &mut SqliteConnection) -> Result<Vec<Kontogrupp>, Error> {
+pub(crate) async fn kontogrupper(conn: &mut SqliteConnection) -> Result<Vec<Kontogrupp>, Error> {
     let rows: Vec<(i64, String)> =
         sqlx::query_as("SELECT nummer, namn FROM kontogrupp ORDER BY nummer")
             .fetch_all(conn)
@@ -768,6 +801,16 @@ pub(crate) async fn delete(
     insert_event(conn, &rad, utfor).await
 }
 
+/// Alla konton, sorterade på nummer.
+pub(crate) async fn konton(conn: &mut SqliteConnection) -> Result<Vec<Konto>, Error> {
+    let rows: Vec<KontoRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{KONTO_SELECT} ORDER BY k.nummer"
+    )))
+    .fetch_all(conn)
+    .await?;
+    rows.into_iter().map(konto_from_row).collect()
+}
+
 /// Källan, versionen, antalet, tiden och namnet i raden i `kontoplan`.
 type KontoplanRow = (String, i64, i64, String, String);
 
@@ -783,16 +826,8 @@ async fn read(conn: &mut SqliteConnection, filter: &Filter) -> Result<Option<Kon
         return Ok(None);
     };
     let kontogrupper = kontogrupper(&mut tx).await?;
-    let rows: Vec<KontoRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{KONTO_SELECT} ORDER BY k.nummer"
-    )))
-    .fetch_all(&mut *tx)
-    .await?;
+    let alla = konton(&mut tx).await?;
     tx.commit().await?;
-    let alla = rows
-        .into_iter()
-        .map(konto_from_row)
-        .collect::<Result<Vec<_>, _>>()?;
 
     let totalt = alla.len();
     let inaktiva = alla.iter().filter(|konto| !konto.aktiv).count();
@@ -874,20 +909,20 @@ async fn historik(conn: &mut SqliteConnection, nummer: u16) -> Result<Vec<Handel
         .collect()
 }
 
-fn parse_time(at: &str) -> Result<Timestamp, Error> {
+pub(crate) fn parse_time(at: &str) -> Result<Timestamp, Error> {
     at.parse()
         .map_err(|_| Error::Corrupt(format!("en ogiltig tid {at:?}")))
 }
 
 /// Stänger filen, så att `-wal` och `-shm` tas bort (krav D24 i spec 005). Ett fel här ändrar
 /// inte svaret, eftersom transaktionen redan är klar, men loggas.
-async fn close(conn: SqliteConnection) {
+pub(crate) async fn close(conn: SqliteConnection) {
     if let Err(error) = conn.close().await {
         error!("företagets fil gick inte att stänga: {error}");
     }
 }
 
 /// Som `2026-12-23T12:00:00Z`, samma form som i systemdatabasen (krav D21 i spec 005).
-fn db_time(time: Timestamp) -> String {
+pub(crate) fn db_time(time: Timestamp) -> String {
     time.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
