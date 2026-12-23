@@ -5,7 +5,8 @@
 //! Filen har en rad med rubrikerna och sedan en rad per kontogrupp, `kontogrupp`, nummer och
 //! namn, och en rad per konto, `konto`, nummer, namn och kontogrupp, åtskilda med tabb.
 //! Numren och namnen är ordagrant BAS 2026 v 1.1, med blanksteg och radbrytningar i följd som ett
-//! blanksteg, och gruppernas namn med stor första bokstav och resten gemener (U6).
+//! blanksteg, och gruppernas namn med stor första bokstav och resten gemener, utom egennamnet
+//! Sverige (U6).
 //!
 //! Ändras filen får urvalet ett nytt versionsnummer, en ny källa och ett nytt kontrollvärde, och
 //! bara kontoplaner som skapas därefter påverkas (U16). Testet nedan låser version 1.
@@ -39,7 +40,7 @@ pub const VERSION: i64 = 1;
 /// Källan som kontoplanen sparar (U11).
 pub const KALLA: &str = "Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1";
 /// SHA-256 av `aktiebolag.tsv` i version 1 (Q2).
-pub const SHA256: &str = "f01cd09982de65c1568c5fd5271bdca5927009872346b27ef9f3ca879903f463";
+pub const SHA256: &str = "3abc1cd25f10e59d28d8f237f52a089ed13482a63b6cd46eb6bd8b94b3f61199";
 
 const FILE: &str = include_str!("aktiebolag.tsv");
 const HEADER: &str = "typ\tnummer\tnamn\tkontogrupp";
@@ -151,6 +152,8 @@ mod tests {
             let first = chars.next().unwrap();
             let rest: String = chars.collect();
             assert!(first.is_uppercase(), "{grupp:?}");
+            // Egennamn behåller stor bokstav, beslutat 2026-12-23.
+            let rest = rest.replace("Sverige", "sverige");
             assert_eq!(rest, rest.to_lowercase(), "{grupp:?}");
         }
         let grupp = |nummer| {
@@ -163,6 +166,10 @@ mod tests {
         assert_eq!(grupp(30).namn, "Huvudintäkter");
         assert_eq!(grupp(59).namn, "Reklam och pr");
         assert_eq!(grupp(42).namn, "Sålda handelsvaror vmb");
+        assert_eq!(
+            grupp(43).namn,
+            "Inköp av råvaror och material i Sverige (råvaror och förnödenheter)"
+        );
     }
 
     /// Eget kapital är bara kontona för aktiebolag (U15).

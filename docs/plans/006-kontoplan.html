@@ -391,7 +391,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-23 20:31",
+  "updated": "2026-12-23 22:11",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -764,8 +764,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-23 20:25",
-        "out": "$ python3 -I $T/scripts/jamfor.py $T/bas/BAS_kontoplan_2026_v2.xlsx crates/maya-core/src/kontoplan/aktiebolag.tsv docs/specs/006-kontoplan.html\n130 konton och 70 grupper stämmer med BAS 2026 v 1.1 och med U14. Inget konto har markeringen #.\nfelkod 0\n\n# En kopia av filen där 1930 heter \"Bankkonto\":\n$ python3 -I $T/scripts/jamfor.py $T/bas/BAS_kontoplan_2026_v2.xlsx \u003ckopia> docs/specs/006-kontoplan.html\nkonto 1930: 'Bankkonto', i BAS 'Företagskonto'\nkonto 1930: 'Bankkonto' i 19, i U14 'Företagskonto' i 19\nfelkod 1\n\nBAS-filen: BAS_kontoplan_2026_v2.xlsx från https://www.bas.se/wp-content/uploads/2026/04/BAS_kontoplan_2026_v2.xlsx, hämtad 2026-12-23, SHA-256 a86b39937fab280d4e5db895c04c2af6e145695863d4845ff14eea5d0302328a, cell A2 \"v 1.1\"."
+        "at": "2026-12-23 22:10",
+        "out": "$ python3 -I $T/scripts/jamfor.py $T/bas/BAS_kontoplan_2026_v2.xlsx crates/maya-core/src/kontoplan/aktiebolag.tsv docs/specs/006-kontoplan.html\n130 konton och 70 grupper stämmer med BAS 2026 v 1.1 och med U14. Inget konto har markeringen #.\nfelkod 0\n\n# En kopia av filen där 1930 heter \"Bankkonto\":\nkonto 1930: 'Bankkonto', i BAS 'Företagskonto'\nkonto 1930: 'Bankkonto' i 19, i U14 'Företagskonto' i 19\nfelkod 1\n\n# Grupp 43 och 46 med \"i sverige\", som före beslutet om egennamn:\nkontogrupp 43: 'Inköp av råvaror och material i sverige (råvaror och förnödenheter)', i BAS 'INKÖP AV RÅVAROR OCH MATERIAL I SVERIGE (RÅVAROR OCH FÖRNÖDENHETER)', enligt U6 'Inköp av råvaror och material i Sverige (råvaror och förnödenheter)'\nkontogrupp 46: 'Inköp av tjänster, underentreprenader och legoarbeten i sverige (råvaror och förnödenheter)', i BAS 'INKÖP AV TJÄNSTER, UNDERENTREPRENADER OCH LEGOARBETEN I SVERIGE (RÅVAROR OCH FÖRNÖDENHETER)', enligt U6 'Inköp av tjänster, underentreprenader och legoarbeten i Sverige (råvaror och förnödenheter)'\nfelkod 1\n\njamfor.py följer U6 med undantaget för egennamnet Sverige (beslutat 2026-12-23). BAS-filen: SHA-256 a86b39937fab280d4e5db895c04c2af6e145695863d4845ff14eea5d0302328a, cell A2 \"v 1.1\"."
       }
     },
     "P2.1": {
@@ -776,8 +776,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-23 20:26",
-        "out": "$ cargo test -p maya-core kontoplan::urval\ntest kontoplan::urval::tests::eget_kapital_is_for_aktiebolag ... ok\ntest kontoplan::urval::tests::konton_from_u14 ... ok\ntest kontoplan::urval::tests::version_1_is_locked ... ok\ntest kontoplan::urval::tests::has_130_konton_and_70_kontogrupper ... ok\ntest kontoplan::urval::tests::konton_belong_to_their_kontogrupp ... ok\ntest kontoplan::urval::tests::names_follow_the_rules ... ok\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 152 filtered out; finished in 0.00s\n\n# Med 1930 \"Bankkonto\" i stället för \"Företagskonto\" i aktiebolag.tsv:\n$ cargo test -p maya-core kontoplan::urval::tests::version_1_is_locked\ntest kontoplan::urval::tests::version_1_is_locked ... FAILED\nthread 'kontoplan::urval::tests::version_1_is_locked' (2175281) panicked at crates/maya-core/src/kontoplan/urval.rs:201:9:\nassertion `left == right` failed: aktiebolag.tsv har ändrats\n  left: \"9e377893d03a8d9b512f7bcdf4e12ccac13e5dd8897ae21592f3bb81ebbdc09b\"\n right: \"f01cd09982de65c1568c5fd5271bdca5927009872346b27ef9f3ca879903f463\"\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nTesterna: 130 konton och 70 grupper, varje nummer en gång, konton 1000–8999 och grupper 10–89, sorterade. Varje konto i gruppen med högst nummer ≤ kontots två första siffror, 3105, 3106, 3108, 3305 och 3308 i 30, och 44 grupper med konton. Namnen 1–200 tecken utan blanksteg runt om, dubbla blanksteg och styrtecken. Gruppnamnen med stor första bokstav och resten gemener: 30 \"Huvudintäkter\", 59 \"Reklam och pr\", 42 \"Sålda handelsvaror vmb\". Kontona i 20xx är 2081, 2091, 2093, 2098 och 2099. SHA-256 av filen är f01cd099…f463, och ett ändrat namn ger ett annat värde och felet ovan. Filen återställdes efteråt, och alla sex testerna gick igenom igen."
+        "at": "2026-12-23 22:10",
+        "out": "$ cargo test -p maya-core kontoplan::urval\ntest kontoplan::urval::tests::konton_from_u14 ... ok\ntest kontoplan::urval::tests::eget_kapital_is_for_aktiebolag ... ok\ntest kontoplan::urval::tests::version_1_is_locked ... ok\ntest kontoplan::urval::tests::has_130_konton_and_70_kontogrupper ... ok\ntest kontoplan::urval::tests::konton_belong_to_their_kontogrupp ... ok\ntest kontoplan::urval::tests::names_follow_the_rules ... ok\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 152 filtered out; finished in 0.00s\n\n# Med 1930 \"Bankkonto\" i stället för \"Företagskonto\" i aktiebolag.tsv:\n$ cargo test -p maya-core kontoplan::urval::tests::version_1_is_locked\ntest kontoplan::urval::tests::version_1_is_locked ... FAILED\nthread 'kontoplan::urval::tests::version_1_is_locked' (2204991) panicked at crates/maya-core/src/kontoplan/urval.rs:219:9:\nassertion `left == right` failed: aktiebolag.tsv har ändrats\n  left: \"cc487d3df5dcf9bdda766c053a582f37192854231cb6c4816746f0327f819c04\"\n right: \"3abc1cd25f10e59d28d8f237f52a089ed13482a63b6cd46eb6bd8b94b3f61199\"\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\nTesterna: 130 konton och 70 grupper, varje nummer en gång, konton 1000–8999 och grupper 10–89, sorterade. Varje konto i gruppen med högst nummer ≤ kontots två första siffror, 3105, 3106, 3108, 3305 och 3308 i 30, och 44 grupper med konton. Namnen 1–200 tecken utan blanksteg runt om, dubbla blanksteg och styrtecken. Gruppnamnen med stor första bokstav och resten gemener utom egennamnet Sverige: 30 \"Huvudintäkter\", 59 \"Reklam och pr\", 42 \"Sålda handelsvaror vmb\" och 43 \"Inköp av råvaror och material i Sverige (råvaror och förnödenheter)\". Kontona i 20xx är 2081, 2091, 2093, 2098 och 2099. SHA-256 av filen är 3abc1cd2…1199, och ett ändrat namn ger ett annat värde och felet ovan. Filen återställdes efteråt, och alla sex testerna gick igenom igen."
       }
     },
     "P2.3": {
@@ -907,6 +907,18 @@
       "stage": 2,
       "kind": "Commit",
       "text": "Etapp 2: migration 0003 med sex STRICT-tabeller, triggers och CHECK, urvalet i aktiebolag.tsv låst med SHA-256 och kontrollerat mot BAS-filen, och en fil från steg 5 som får version 3. 306 tester i cargo test går igenom."
+    },
+    {
+      "at": "2026-12-23 22:10",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Beslut 2026-12-23: egennamn behåller stor bokstav i gruppernas namn, \"Sverige\" i grupp 43, 44 och 46. Förkortningar skrivs fortfarande med gemener. aktiebolag.tsv, kontrollvärdet i urval.rs (nu 3abc1cd2…1199), testet names_follow_the_rules och u6 i jamfor.py är ändrade, och P2.1 och P2.2 är omkörda. U6 i specen får undantaget i slutprovet, se beslutet i planen."
+    },
+    {
+      "at": "2026-12-23 22:11",
+      "stage": 2,
+      "kind": "Commit",
+      "text": "Etapp 2: Sverige med stort S i grupp 43, 44 och 46. 306 tester i cargo test går igenom."
     }
   ]
 }
@@ -963,6 +975,7 @@ const DECISIONS = [
   ['Får fyra tester som inte står i avsnitt 7 ändras?', 'Ja, ändra dem och skriv in dem i avsnitt 7', 'Beslutat 2026-12-23. `acceptance_2_mcp_without_token` får `scope="read propose"` i 401 (P1.3), A10 i `oauth.test.mjs` dialogtexten i W83 (P1.8), och `copy_matches_the_file` och `unwritable_copy_stops_the_migration` version 3 före testets egen migration (P2.7). Avsnitt 7 i specen får dem i slutprovet.'],
   ['Ska specen få planens tolkningar och tillägg i slutprovet?', 'Ja, rätta specen i slutprovet', 'Beslutat 2026-12-23. Specen får tolkningarna i fynden: U2, M22, M23, M24, S33, W71, W73–W76, R2–R5, A9, A11, A12 och avsnitt 2, 5 och 7.'],
   ['U6: skrivs förkortningar i gruppernas namn med gemener?', 'Ja, som U6 och U14 säger', 'Beslutat 2026-12-23. "Reklam och pr" och "Sålda handelsvaror vmb". Regeln i U6 gäller utan undantag.'],
+  ['U6: behåller egennamn stor bokstav i gruppernas namn?', 'Ja, "Sverige" med stort S', 'Beslutat 2026-12-23, när etapp 2 visade att regeln i U6 gav "i sverige" i grupp 43, 44 och 46. Egennamn undantas från regeln, så grupp 43 heter "Inköp av råvaror och material i Sverige (råvaror och förnödenheter)". Förkortningar skrivs fortfarande med gemener. U6 i specen får undantaget för egennamn i slutprovet.'],
 ];
 
 const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
