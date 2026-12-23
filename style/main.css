@@ -114,6 +114,21 @@
 .app-org-form__buttons { display: flex; flex-wrap: wrap; gap: var(--primitive-space-12); }
 .app-org-form__error { overflow-wrap: anywhere; }
 
+/* Kortet "Räkenskapsår" på företagets sida (krav W57, W58 och W62). */
+.app-years .app-card-foot { display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.app-years-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-section-gap); }
+.app-year-actions { display: inline-flex; flex-wrap: wrap; gap: var(--primitive-space-8); }
+.app-years-order { margin: 0; padding: var(--primitive-space-12) var(--card-padding); border-top: 1px solid var(--color-border-subtle); }
+.app-year-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); margin: 0; }
+.app-nowrap { white-space: nowrap; }
+
+/* Formuläret för det första räkenskapsåret (krav W59 och W60). */
+.app-year-question { display: flex; flex-direction: column; gap: var(--space-stack); min-width: 0; margin: 0; padding: 0; border: 0; }
+.app-year-question[hidden] { display: none; }
+.app-year-question legend { padding: 0; margin-bottom: var(--space-stack); }
+.app-year-questions { display: flex; flex-direction: column; gap: var(--primitive-space-4); margin: 0; padding-left: var(--primitive-space-20); }
+.app-year-radios { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-24); }
+
 .app-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 480px) {
   .m-page { padding: var(--primitive-space-16); }

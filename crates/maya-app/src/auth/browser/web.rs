@@ -130,6 +130,14 @@ pub fn focus(id: &str) {
     }
 }
 
+/// Om sidan har ett element med `id`.
+pub fn exists(id: &str) -> bool {
+    web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id(id))
+        .is_some()
+}
+
 /// Sätter `data-hydrated` på `<html>` när sidan har tagits över i webbläsaren.
 pub fn mark_hydrated() {
     if let Some(root) = web_sys::window()

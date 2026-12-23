@@ -5,14 +5,15 @@ use std::{net::SocketAddr, sync::Arc};
 use axum::http::request::Parts;
 use maya_core::{
     Database,
-    auth::Url,
+    auth::{Clock, Url},
     oauth::Access,
-    organisation::{Organisation, Organisations},
+    organisation::{Organisation, OrganisationId, Organisations},
+    rakenskapsar::{self, Rakenskapsar},
     system_status,
 };
 use rmcp::{
     Json, ServerHandler,
-    handler::server::{router::tool::ToolRouter, tool::Extension},
+    handler::server::{router::tool::ToolRouter, tool::Extension, wrapper::Parameters},
     model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
     transport::streamable_http_server::{
@@ -20,7 +21,7 @@ use rmcp::{
     },
 };
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 use tracing::{error, info};
@@ -61,6 +62,7 @@ impl OwnAddresses {
 /// stängs när `shutdown` avbryts.
 pub fn service(
     db: Database,
+    clock: Clock,
     own: &OwnAddresses,
     public_url: &Url,
     shutdown: &CancellationToken,
@@ -77,7 +79,7 @@ pub fn service(
     let sessions = Arc::new(LocalSessionManager::default());
     let issuer = public_url.as_str().trim_end_matches('/').to_owned();
     let service = StreamableHttpService::new(
-        move || Ok(MayaMcp::new(db.clone(), issuer.clone())),
+        move || Ok(MayaMcp::new(db.clone(), clock.clone(), issuer.clone())),
         sessions.clone(),
         config,
     );
@@ -101,6 +103,8 @@ fn own_hosts(address: SocketAddr) -> Vec<String> {
 #[derive(Clone)]
 pub struct MayaMcp {
     db: Database,
+    /// Dagens datum för räkenskapsåren, samma klocka som webben.
+    clock: Clock,
     /// Den offentliga adressen utan avslutande snedstreck, för länkar i svaren.
     issuer: String,
     tool_router: ToolRouter<Self>,
@@ -147,6 +151,37 @@ impl From<&Organisation> for OrganisationOutput {
     }
 }
 
+#[derive(Deserialize, JsonSchema)]
+struct RakenskapsarInput {
+    /// Företagets id i Maya, från list_organisations
+    organisation_id: String,
+}
+
+/// Företagets form och räkenskapsår (krav M16).
+#[derive(Serialize, JsonSchema)]
+struct RakenskapsarOutput {
+    /// Företagsformen, till exempel Aktiebolag, eller null om den inte är angiven
+    foretagsform: Option<String>,
+    /// Om räkenskapsåret måste vara kalenderår
+    kalenderar: bool,
+    /// Räkenskapsåren, det senaste först
+    rakenskapsar: Vec<RakenskapsarOutputYear>,
+}
+
+#[derive(Serialize, JsonSchema)]
+struct RakenskapsarOutputYear {
+    /// Första dagen, som 2026-01-01
+    start: String,
+    /// Sista dagen, som 2026-12-31
+    slut: String,
+    /// öppet eller stängt
+    status: &'static str,
+    /// Om året är företagets första räkenskapsår
+    forsta: bool,
+    /// När året stängdes, i UTC enligt RFC 3339
+    stangt_at: Option<String>,
+}
+
 /// Vilket program och vilken databas som körs.
 #[derive(Serialize, JsonSchema)]
 struct SystemStatusOutput {
@@ -164,15 +199,23 @@ struct SystemStatusOutput {
 // som ändrar något kräver en ny scope, se beslut B4.
 #[tool_router(router = tool_router)]
 impl MayaMcp {
-    fn new(db: Database, issuer: String) -> Self {
+    fn new(db: Database, clock: Clock, issuer: String) -> Self {
+        let mut tool_router = Self::tool_router();
+        // Beskrivningen har serverns offentliga adress (krav M15).
+        if let Some(route) = tool_router.map.get_mut("list_rakenskapsar")
+            && let Some(description) = &route.attr.description
+        {
+            route.attr.description = Some(description.replace("<issuer>", &issuer).into());
+        }
         Self {
             db,
+            clock,
             issuer,
-            tool_router: Self::tool_router(),
+            tool_router,
         }
     }
 
-    /// Visar användarens företag i Maya: id, organisationsnummer, namn och när företaget registrerades.
+    /// Visar användarens företag i Maya: id, organisationsnummer, namn och när företaget registrerades. Id:t används med list_rakenskapsar.
     #[tool(
         name = "list_organisations",
         title = "Företag",
@@ -215,6 +258,95 @@ impl MayaMcp {
         };
         let output = OrganisationsOutput {
             organisations: organisations.iter().map(OrganisationOutput::from).collect(),
+        };
+        let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
+        result.structured_content = Some(json!(output));
+        Ok(result)
+    }
+
+    /// Visar ett av användarens företags företagsform och räkenskapsår, med start, slut och om året är öppet eller stängt. Räkenskapsår läggs till, stängs och tas bort i webben på <issuer>/foretag/<id>, inte genom tools. organisation_id är id:t från list_organisations.
+    #[tool(
+        name = "list_rakenskapsar",
+        title = "Räkenskapsår",
+        annotations(title = "Räkenskapsår", read_only_hint = true, open_world_hint = false),
+        output_schema = rmcp::handler::server::tool::schema_for_output::<RakenskapsarOutput>()
+    )]
+    async fn list_rakenskapsar(
+        &self,
+        Extension(parts): Extension<Parts>,
+        Parameters(input): Parameters<RakenskapsarInput>,
+    ) -> Result<CallToolResult, String> {
+        let access = access(&parts, "list_rakenskapsar")?;
+        // Samma svar för ett okänt id, ett som inte är ett NanoID och en annan användares
+        // företag (krav M17).
+        const NOT_FOUND: &str =
+            "Företaget finns inte i Maya, eller så har du inte tillgång till det.";
+        let id = OrganisationId::parse(&input.organisation_id).ok_or(NOT_FOUND)?;
+        let oversikt = match Rakenskapsar::new(&self.db, self.clock.clone())
+            .oversikt(access.user, &id)
+            .await
+        {
+            Ok(oversikt) => oversikt,
+            Err(rakenskapsar::Error::NotFound) => return Err(NOT_FOUND.to_owned()),
+            Err(read_error) => {
+                // Orsaken hör hemma i loggen, inte hos klienten.
+                error!(organisation_id = %id, "{read_error}");
+                return Err(
+                    "Räkenskapsåren gick inte att läsa. Orsaken står i Mayas logg.".to_owned(),
+                );
+            }
+        };
+        let text = match oversikt.describe() {
+            None => format!(
+                "Företaget har inget räkenskapsår i Maya än. Lägg till det på {}/foretag/{id}.",
+                self.issuer
+            ),
+            Some(describe) => {
+                let form = oversikt
+                    .foretagsform
+                    .map_or("Företagsform inte angiven", |foretagsform| {
+                        foretagsform.form.label()
+                    });
+                let mut lines = vec![format!("{form}, räkenskapsår {describe}")];
+                for ar in &oversikt.ar {
+                    let mut line = match &ar.stangt {
+                        None => format!("{}, öppet", ar.period),
+                        Some(stangt) => format!(
+                            "{}, stängt {}",
+                            ar.period,
+                            maya_app::time::to_day(stangt.at)
+                        ),
+                    };
+                    if ar.forsta {
+                        line.push_str(", företagets första räkenskapsår");
+                    }
+                    lines.push(line);
+                }
+                lines.join("\n")
+            }
+        };
+        let output = RakenskapsarOutput {
+            foretagsform: oversikt
+                .foretagsform
+                .map(|foretagsform| foretagsform.form.label().to_owned()),
+            kalenderar: oversikt
+                .foretagsform
+                .is_some_and(|foretagsform| foretagsform.kalenderar()),
+            rakenskapsar: oversikt
+                .ar
+                .iter()
+                .map(|ar| RakenskapsarOutputYear {
+                    start: ar.period.start.to_string(),
+                    slut: ar.period.slut.to_string(),
+                    status: if ar.stangt.is_some() {
+                        "stängt"
+                    } else {
+                        "öppet"
+                    },
+                    forsta: ar.forsta,
+                    stangt_at: ar.stangt.as_ref().map(|stangt| stangt.at.to_string()),
+                })
+                .collect(),
         };
         let mut result = CallToolResult::success(vec![ContentBlock::text(text)]);
         result.structured_content = Some(json!(output));

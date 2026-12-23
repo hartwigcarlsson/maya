@@ -10,6 +10,7 @@ pub mod auth;
 pub mod oauth;
 pub mod organisation;
 mod pages;
+pub mod rakenskapsar;
 
 use leptos::prelude::*;
 use leptos_meta::{MetaTags, Stylesheet, Title, provide_meta_context};
@@ -20,8 +21,8 @@ use leptos_router::{
     path,
 };
 use pages::{
-    AccountPage, AuthorizePage, CreateAccountPage, LoginPage, NewOrganisationPage, NotFoundPage,
-    OrganisationPage, OrganisationsPage, StatusPage,
+    AccountPage, AuthorizePage, CreateAccountPage, LoginPage, NewOrganisationPage,
+    NewRakenskapsarPage, NotFoundPage, OrganisationPage, OrganisationsPage, StatusPage,
 };
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
@@ -75,6 +76,11 @@ pub fn App() -> impl IntoView {
                     <Route
                         path=path!("/foretag/:id")
                         view=OrganisationPage
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/rakenskapsar/nytt")
+                        view=NewRakenskapsarPage
                         ssr=SsrMode::Async
                     />
                 </Routes>

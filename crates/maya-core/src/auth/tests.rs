@@ -526,3 +526,23 @@ async fn confirm_expires_after_five_minutes() {
         );
     }
 }
+
+/// Klockan flyttas till en dag i svensk tid, oavsett tid på dygnet och sommartid (krav Y5, Y7
+/// och L1 i spec 005).
+#[test]
+fn clock_moved_to() {
+    let day = jiff::civil::date(2026, 12, 22);
+    for now in [
+        // 00.30 och 23.30 svensk tid, vintertid.
+        "2026-03-01T23:30:00Z",
+        "2026-03-01T22:30:00Z",
+        // 00.30 och 23.30 svensk tid, sommartid.
+        "2026-07-01T22:30:00Z",
+        "2026-07-02T21:30:00Z",
+    ] {
+        let clock = Clock::frozen_at(now.parse().unwrap()).moved_to(day);
+        assert_eq!(clock.today(), day, "{now}");
+    }
+    let clock = Clock::frozen_at("2026-12-23T10:00:00Z".parse().unwrap()).moved_to(day);
+    assert_eq!(clock.now(), "2026-12-22T10:00:00Z".parse().unwrap());
+}

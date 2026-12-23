@@ -95,6 +95,10 @@ Etiketten (`.m-label`, 14 / 500) står ovanför fältet med 8 px mellanrum och �
 
 Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `--color-foreground-secondary`. Inaktiv (*tillägg*): rutan får webbläsarens gråa utseende och texten `--color-foreground-muted`.
 
+**Lista** (*tillägg*): `<select>` med klassen `.m-input` och webbläsarens egen pil. Det första valet är tomt och säger vad som ska väljas, till exempel "Välj företagsform". Används i formuläret för det första räkenskapsåret.
+
+**Radiogrupp** (*tillägg*): `<fieldset>` utan ram och luft, med frågan som `<legend>` i `.m-label`, radioknapparna som `.m-check` på en rad med 24 px mellan, och hjälptexten under dem. Ett fel kopplas till gruppen med `aria-describedby` på `<fieldset>`, och fokus går till den första radioknappen. Exempel: frågan om kalenderår för handelsbolag på `/foretag/<id>/rakenskapsar/nytt`.
+
 ## Kort `.m-card`
 
 Vit yta, kant 1 px `--color-border-subtle`, hörn 12, skugga `--shadow-card`.
@@ -219,6 +223,21 @@ Variant `.m-table--stack` (*tillägg*), för listor som ska gå att läsa på sm
 - Kolumnrubrikerna i `<thead>` finns kvar för skärmläsare men syns inte.
 - Används på `/konto` för passkeys och AI-klienter, och på `/foretag` för företagen.
 - Är rubrikcellen en länk fyller länken cellens höjd, så att klickytan är minst 36 px.
+
+Variant `.m-table--actions-below` (*tillägg*), tillsammans med `.m-table--stack`, för rader med flera knappar som inte ryms bredvid rubrikcellen:
+
+- Under 560 px står den sista cellen utan `data-label` under radens övriga celler, vänsterställd, med 8 px luft ovanför. Knapparna står i den ordning de har på raden.
+- En sista cell utan knapp eller länk tar ingen plats.
+
+**Exempel: kortet "Räkenskapsår"** på `/foretag/<id>` (*tillägg*). `.m-card--flush` med rubriken i kortets huvud (`tabindex="-1"`, får fokus efter en ändring) och en tabell med `.m-table--stack .m-table--actions-below` och `aria-labelledby` mot rubriken.
+
+| Kolumn | Innehåll |
+|---|---|
+| Räkenskapsår | `<th scope="row">` med perioden som `.m-num`, `2026-07-01 – 2027-06-30`, och kommentarerna som `.m-table__note`: "Pågår", "Har tagit slut", "Har inte börjat", "Företagets första räkenskapsår" |
+| Status | "Öppet" som `.m-chip--success`, eller "Stängt" som neutralt `.m-chip` med ikonen `lock` på 12 px och "<dag> av <namn>" som `.m-table__note` under |
+| Åtgärd | "Stäng året" och "Ta bort", små sekundära knappar, "Stäng året" först. En inaktiv "Stäng året" kopplas med `aria-describedby` till texten "Räkenskapsår stängs i tur och ordning, det äldsta först." under tabellen |
+
+Kortets fot har "Lägg till nästa år" som liten sekundär knapp med ikonen `plus` och hjälptexten "Nästa år blir <period>." bredvid. Utan år har kortet ingen tabell, bara en text och knappen "Lägg till räkenskapsår" (`.m-button--md .m-button--primary`, `plus` 18 px). Stängning och borttagning bekräftas i en dialog enligt "Dialog", där perioden i rubriken bara bryts vid tankstrecket.
 
 ## Diagram
 

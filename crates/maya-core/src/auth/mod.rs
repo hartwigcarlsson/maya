@@ -24,7 +24,7 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use jiff::{SignedDuration, Timestamp};
+use jiff::{SignedDuration, Timestamp, civil::Date};
 use rand::{TryRng, rngs::SysRng};
 use sha2::{Digest, Sha256};
 use sqlx::{Sqlite, Transaction};
@@ -104,7 +104,39 @@ impl Clock {
         self.offset_seconds
             .fetch_add(duration.as_secs(), Ordering::Relaxed);
     }
+
+    /// Flyttar klockan så att dagen i svensk tid blir `day`, med samma tid på dygnet som nu.
+    /// För `MAYA_TODAY` i debug-bygget och för tester.
+    pub fn moved_to(self, day: Date) -> Self {
+        let now = self.now().in_tz(SWEDEN).expect("tidszonsdatan är inbyggd");
+        let moved = day
+            .to_datetime(now.time())
+            .in_tz(SWEDEN)
+            .expect("tidszonsdatan är inbyggd");
+        self.advance(moved.timestamp().duration_since(now.timestamp()));
+        self
+    }
+
+    /// Dagens datum i svensk tid.
+    pub fn today(&self) -> Date {
+        self.now()
+            .in_tz(SWEDEN)
+            .expect("tidszonsdatan är inbyggd")
+            .date()
+    }
+
+    /// En klocka som står still på `time`. Bara för tester.
+    #[cfg(test)]
+    pub(crate) fn frozen_at(time: Timestamp) -> Self {
+        Self {
+            offset_seconds: Arc::default(),
+            frozen_at: Some(time.as_second()),
+        }
+    }
 }
+
+/// Tidszonen för dagens datum (W7 i spec 001).
+const SWEDEN: &str = "Europe/Stockholm";
 
 /// Varför något i inloggningen inte gick.
 #[derive(Debug, thiserror::Error)]

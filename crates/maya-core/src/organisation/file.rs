@@ -21,6 +21,9 @@ use super::{OrganisationId, Organisationsnummer};
 
 /// Företagens filer ligger i den här katalogen i datakatalogen.
 pub(crate) const DIR: &str = "org";
+/// Kopiorna av företagens filer före en migration, i datakatalogen (krav D22 och D23). Utanför
+/// `org/`, så att kontrollen av filer utan rad i registret inte räknar dem.
+pub(crate) const COPY_DIR: &str = "kopior/org";
 /// Migrationerna för företagets fil, skilda från systemdatabasens (krav D11).
 pub(crate) static MIGRATOR: Migrator = sqlx::migrate!("./org_migrations");
 
@@ -43,6 +46,20 @@ pub enum FileError {
 /// `org/<id>.db` i `data_dir`.
 pub(crate) fn path(data_dir: &Path, id: &OrganisationId) -> PathBuf {
     data_dir.join(DIR).join(format!("{id}.db"))
+}
+
+/// `kopior/org/<id>.schema<N>.<tid>.db` i `data_dir`, där `N` är filens schemaversion före
+/// migrationen och tid är UTC som `20261222T120000Z` (krav D22).
+pub(crate) fn copy_path(
+    data_dir: &Path,
+    id: &OrganisationId,
+    version: i64,
+    time: jiff::Timestamp,
+) -> PathBuf {
+    data_dir.join(COPY_DIR).join(format!(
+        "{id}.schema{version}.{}.db",
+        time.strftime("%Y%m%dT%H%M%SZ")
+    ))
 }
 
 /// Samma inställningar som `maya.db` (D3 i spec 001), utan create: en fil som saknas skapas

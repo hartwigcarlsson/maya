@@ -18,9 +18,11 @@ use tracing::{info, warn};
 
 use crate::{Database, auth::UserId};
 
+#[cfg(test)]
+pub(crate) use file::COPY_DIR;
 pub use file::FileError;
 pub(crate) use file::{
-    DIR as FILE_DIR, MIGRATOR as FILE_MIGRATOR, open as open_file, path as file_path,
+    DIR as FILE_DIR, MIGRATOR as FILE_MIGRATOR, copy_path, open as open_file, path as file_path,
 };
 pub(crate) use id::Ids;
 pub use id::OrganisationId;
@@ -83,6 +85,18 @@ pub enum RegisterError {
     File(#[from] FileError),
     #[error("registret: {0}")]
     Database(#[from] sqlx::Error),
+}
+
+/// Företagets fil gick inte att öppna genom kopplingen.
+#[derive(Debug, thiserror::Error)]
+pub(crate) enum LinkedFileError {
+    #[error(transparent)]
+    Read(#[from] ReadError),
+    #[error("företagets fil {} går inte att öppna: {source}", path.display())]
+    Open {
+        path: std::path::PathBuf,
+        source: sqlx::Error,
+    },
 }
 
 /// Registret gick inte att läsa.
@@ -260,6 +274,24 @@ impl Organisations {
         .await?
         .map(Organisation::try_from)
         .transpose()
+    }
+
+    /// Företagets fil, öppnad genom användarens koppling till företaget. `None` om företaget
+    /// inte finns eller om användaren inte är kopplad till det (krav Y11 i spec 005 och F6).
+    /// Den som anropar stänger filen (krav D24).
+    pub(crate) async fn open_linked_file(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+    ) -> Result<Option<(Organisation, sqlx::SqliteConnection)>, LinkedFileError> {
+        let Some(organisation) = self.get(user, id).await? else {
+            return Ok(None);
+        };
+        let path = file::path(self.data_dir(), id);
+        let conn = file::open(&path)
+            .await
+            .map_err(|source| LinkedFileError::Open { path, source })?;
+        Ok(Some((organisation, conn)))
     }
 
     /// Felet för ett nummer som redan är registrerat. Namnet lämnas bara ut till en
