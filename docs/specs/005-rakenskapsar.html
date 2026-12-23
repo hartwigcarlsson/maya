@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 005: Räkenskapsår</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 005</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--warning">Utkast för granskning</span>
+      <span>Steg 5</span>
+      <span>2026-12-22</span>
+    </div>
+    <h1>Räkenskapsår</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 5 ger varje företag i Maya en företagsform och räkenskapsår. Användaren lägger till det räkenskapsår som bokföringen i Maya ska börja med, sedan nästa år i tur och ordning, och stänger ett år när det är avslutat. Ett företag kan ha flera öppna räkenskapsår samtidigt, och ett stängt år går inte att öppna igen. Kontoplan, verifikat och bokslut ingår inte. Steget finns för att varje verifikat i ett senare steg ska höra till ett räkenskapsår, och för att Maya ska veta vilka år som fortfarande tar emot bokföring.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li>Ett företag utan räkenskapsår visar kortet "Räkenskapsår" med knappen "Lägg till räkenskapsår". Formuläret tar företagsform, start och slut, och sparar året som öppet.</li>
+          <li>Företagsuppgifterna visar företagsformen och företagets räkenskapsår, till exempel "Kalenderår" eller "1 juli – 30 juni".</li>
+          <li>"Lägg till nästa år" lägger till de tolv månaderna efter det senaste året. Ett år som inte följer reglerna i BFL 3 kap. går inte att spara.</li>
+          <li>"Stäng året" stänger ett år som har tagit slut när alla tidigare år är stängda. Ett stängt år har ingen knapp för att öppna det igen.</li>
+          <li>Claude kan anropa <code>list_rakenskapsar</code> och får företagsformen och åren med status, bara för användarens egna företag.</li>
+          <li><code>cargo test</code> och webbläsartesterna går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>Kontoplan, verifikat, ingående balanser, bokslut, årsbokslut och årsredovisning. Kontoplanen kommer i nästa steg.</li>
+          <li>Omläggning av räkenskapsår. Nästa år har alltid tolv månader och slutar samma månad som året före. Se <a href="#framat">Framåt</a>.</li>
+          <li>Att ändra företagsformen efter att ett räkenskapsår finns, till exempel när ett handelsbolag får en delägare som är en fysisk person.</li>
+          <li>Att lägga till räkenskapsår före det första året i Maya.</li>
+          <li>Dispens från kalenderår enligt BFL 3 kap. 2 §. Ett företag som har Skatteverkets medgivande kan inte lägga in sitt brutna räkenskapsår än.</li>
+          <li>Kontroll av gemensamt räkenskapsår i en koncern (BFL 3 kap. 5 §). Maya vet inte vilka företag som hör till samma koncern.</li>
+          <li>Tools som ändrar något. Räkenskapsår skapas och stängs bara i webben.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Företagets fil <code>org/&lt;id&gt;.db</code> får sin andra migration, med företagsformen, räkenskapsåren och händelserna för dem. Logiken ligger i en ny modul <code>rakenskapsar</code> i <code>maya-core</code>, som slår upp företaget genom användarens koppling enligt regeln i avsnitt 2 i spec 003 och sedan öppnar företagets fil. Webben får ett kort på företagets sida och ett formulär för det första året, och MCP ett tool som läser. Systemdatabasen <code>maya.db</code> ändras inte.</p>
+
+    <div class="arch" role="img" aria-label="Webbläsaren når företagets sida, formuläret för det första räkenskapsåret och nya server functions över HTTP med cookie. AI-klienten når /mcp med en Bearer-token och det nya toolet list_rakenskapsar. Alla går genom maya-core, som läser kopplingen i maya.db och sedan räkenskapsåren i företagets fil org/id.db, som får en ny migration.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>inloggad med passkey</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>med token, scope read</span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP med cookie</div>
+        <div class="arch__wire">HTTP med Bearer-token</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum · sessionsgrinden från steg 2</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/foretag/&lt;id&gt;</code><span>Ändrad, kortet "Räkenskapsår" och företagsformen</span></div>
+          <div class="arch__route"><code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code><span>Ny, det första räkenskapsåret, och POST utan JavaScript</span></div>
+          <div class="arch__route"><code>/api/…</code><span>Nya server functions: nästa år, stäng, ta bort</span></div>
+          <div class="arch__route"><code>/mcp</code><span>Ändrad, toolet <code>list_rakenskapsar</code></span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · företagsform, räkenskapsår, stängning och händelser, genom användarens koppling</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL, kopplingen</div>
+        <div class="arch__wire">SQL, räkenskapsåren</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>oförändrad</span></div>
+        <div class="arch__node"><b>data/org/&lt;id&gt;.db</b><span>migration 0002, tre nya tabeller</span></div>
+      </div>
+    </div>
+
+    <h3>Regeln: räkenskapsåren är en obruten följd</h3>
+    <p>Ett företags räkenskapsår i Maya följer direkt på varandra, utan luckor och utan överlapp. Det första året sätts av användaren. Varje följande år börjar dagen efter att det förra slutade och har tolv kalendermånader, som BFL 3 kap. 1 § kräver av ett normalt räkenskapsår (<a href="https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/bokforingslag-19991078_sfs-1999-1078/">Bokföringslag (1999:1078)</a>, läst 2026-12-22). Ett års start och slut ändras aldrig. Följden gör att en dag hör till högst ett räkenskapsår, så att ett verifikat i ett senare steg alltid har ett entydigt år.</p>
+
+    <h3>Regeln: stängt är stängt</h3>
+    <p>Ett räkenskapsår är öppet eller stängt. Ett öppet år tar emot bokföring, när den finns. Ett år stängs när dess bokföring är avslutad, och stängda år är alltid de äldsta: ett år kan bara stängas när alla år före det är stängda och det självt har tagit slut. Ett stängt år går inte att öppna igen och inte att ta bort. Från steget med verifikat tar ett stängt år inte emot några bokföringsposter, och en rättelse av något i ett stängt år görs som en ny post i ett öppet år. Se beslut <a href="#b3">B3</a>.</p>
+
+    <h3>Regeln: företagets fil berättar själv</h3>
+    <p>Företagsformen, räkenskapsåren och vem som skapade, stängde eller tog bort ett år finns i företagets fil, inte i <code>maya.db</code>. Varje ändring sparas som en händelse med tidpunkt, användarens id och användarens namn vid tillfället. En kopierad eller arkiverad fil går då att läsa för sig, vilket Framåt i spec 003 kräver av det här steget med hänvisning till BFL 5 kap. 5, 9 och 11 §§ och 7 kap. 2 §.</p>
+
+    <h3>Nya tabeller i företagets fil</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>foretagsform</code></td><td>En rad: företagsformen och om räkenskapsåret måste vara kalenderår.</td><td>Aldrig. Raden går bara att ändra när företaget saknar räkenskapsår, se E6.</td></tr>
+          <tr><td class="nowrap"><code>rakenskapsar</code></td><td>Ett räkenskapsår: start, slut, om det är företagets första räkenskapsår och när det stängdes.</td><td>Bara det senaste året, när det är öppet, se Y10 och beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="nowrap"><code>handelse</code></td><td>Vad som hände med företagsformen eller ett räkenskapsår, när, och vem som gjorde det, med användarens namn.</td><td>Aldrig, se H2.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <p>Steget lägger inte till några nya crates. Datumen räknas med <code>jiff</code>, som redan finns.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>Datum</td><td><code>jiff::civil::Date</code> för start och slut, och dagens datum i <code>Europe/Stockholm</code></td><td class="nowrap">1.1.1, oförändrad</td><td>Start och slut är kalenderdagar utan tid och tidszon. Dagens datum räknas i svensk tid, som dagarna i W7 i spec 001, med den tidszonsdata som redan är inbyggd.</td></tr>
+          <tr><td>Datum i databasen</td><td>Text i formen <code>2026-12-31</code></td><td class="nowrap">–</td><td>Sorteras som datum och går att läsa i <code>sqlite3</code>. Triggers jämför med SQLites datumfunktioner, se risk <a href="#r2">R2</a>.</td></tr>
+          <tr><td>Datumfält</td><td>Textfält med <code>inputmode="numeric"</code>, inte <code>&lt;input type="date"&gt;</code></td><td class="nowrap">–</td><td>Datumfältet i Chromium följer webbläsarens språk och inte sidans. Se risk <a href="#r1">R1</a>.</td></tr>
+          <tr><td>Kopia före migration</td><td><code>VACUUM INTO</code> i SQLite</td><td class="nowrap">–</td><td>Se beslut <a href="#b6">B6</a> och risk <a href="#r4">R4</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">jiff 1.1.1 är den senaste versionen på crates.io 2026-12-22 och är den som står i <code>Cargo.toml</code>.</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester. Kraven från spec 001 till 004 gäller fortfarande, utom texten under kortet i W36 i spec 003, som W58 ersätter. Nummer som fortsätter en serie från en tidigare spec, som D20, är nya krav. <em>I dag</em> betyder dagens datum i svensk tid.</p>
+
+    <h3>Företagsform</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">E1</td><td>Ett företag har en av företagsformerna aktiebolag, handelsbolag, kommanditbolag, ekonomisk förening, bostadsrättsförening, ideell förening, stiftelse, samfällighetsförening eller annan juridisk person. Enskild firma finns inte, enligt beslut B1 i spec 003. Se beslut <a href="#b1">B1</a>.</td></tr>
+          <tr><td class="id">E2</td><td>Företagsformen anges i samma formulär som det första räkenskapsåret och sparas i samma transaktion, eftersom kravet på kalenderår beror på den (BFL 3 kap. 1 §).</td></tr>
+          <tr><td class="id">E3</td><td>För handelsbolag och kommanditbolag frågar Maya "Ska en fysisk person beskattas för hela eller en del av bolagets inkomst?" Ja betyder att räkenskapsåret måste vara kalenderår (BFL 3 kap. 1 § andra stycket). Ett handelsbolags inkomster beskattas hos delägarna (<a href="https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/inkomstskattelag-19991229_sfs-1999-1229/">inkomstskattelag (1999:1229)</a> 5 kap. 1 §, läst 2026-12-22), och ett kommanditbolag är ett handelsbolag (<a href="https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/lag-19801102-om-handelsbolag-och-enkla-bolag_sfs-1980-1102/">lag (1980:1102) om handelsbolag och enkla bolag</a> 1 kap. 2 §, läst 2026-12-22).</td></tr>
+          <tr><td class="id">E4</td><td>För samfällighetsförening och annan juridisk person frågar Maya "Fördelas intäkterna och kostnaderna på delägarna, i stället för att föreningen själv beskattas?" Ja betyder kalenderår. BFL 3 kap. 1 § andra stycket kräver kalenderår av de samfällighetsförvaltande juridiska personer som avses i inkomstskattelagen 6 kap. 6 § andra stycket, och det stycket gäller de som inte själva är skattskyldiga och vars intäkter och kostnader fördelas på delägarna. Se risk <a href="#r3">R3</a>.</td></tr>
+          <tr><td class="id">E5</td><td>Övriga företagsformer får välja brutet räkenskapsår (BFL 3 kap. 1 § tredje stycket), och frågan ställs inte. Svaret på frågan sparas bara för de former som har den.</td></tr>
+          <tr><td class="id">E6</td><td>Företagsformen och svaret ändras inte så länge företaget har ett räkenskapsår. En trigger stoppar UPDATE och DELETE av raden i <code>foretagsform</code> när <code>rakenskapsar</code> har en rad. Tas det enda året bort enligt Y10 ligger formen kvar och är förvald i formuläret, och när nästa år läggs till sparas formen och svaret på nytt och ersätter raden.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Räkenskapsår</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Y1</td><td>Ett räkenskapsår har ett startdatum och ett slutdatum, båda med, och är öppet eller stängt. Det visas som <code>2026-01-01 – 2026-12-31</code>.</td></tr>
+          <tr><td class="id">Y2</td><td>Ett normalt räkenskapsår börjar den första dagen i en månad och slutar den sista dagen i den tolfte kalendermånaden, till exempel <code>2026-07-01 – 2027-06-30</code> (BFL 3 kap. 1 § första stycket).</td></tr>
+          <tr><td class="id">Y3</td><td>Måste räkenskapsåret vara kalenderår enligt E3 eller E4 slutar varje år den 31 december, och ett normalt år är då <code>01-01 – 12-31</code>.</td></tr>
+          <tr><td class="id">Y4</td><td>Det första räkenskapsåret i Maya anges med start och slut. Är det företagets första räkenskapsår, vilket användaren kryssar i, får det börja vilken dag som helst och vara kortare än tolv månader eller högst arton månader, och det slutar den sista dagen i en månad (BFL 3 kap. 3 §). Arton månader betyder att slutet är högst dagen före samma datum arton månader efter starten. Annars ska året vara ett normalt år enligt Y2 och Y3.</td></tr>
+          <tr><td class="id">Y5</td><td>Det första året börjar tidigast <code>2000-01-01</code> och senast ett år efter i dag. Gränserna fångar felskrivna år som <code>0226</code>. Ett tidigare år behövs inte förrän äldre bokföring ska föras in, se <a href="#framat">Framåt</a>.</td></tr>
+          <tr><td class="id">Y6</td><td>"Lägg till nästa räkenskapsår" skapar året efter det senaste: det börjar dagen efter att det senaste slutade och slutar den sista dagen i den tolfte kalendermånaden, så att det har tolv månader och slutar samma månad som året före. Det gäller även efter ett förkortat eller förlängt första år. Användaren anger inga datum.</td></tr>
+          <tr><td class="id">Y7</td><td>Nästa år kan läggas till när det senaste året har börjat, det vill säga när dess start är i dag eller tidigare. Det finns alltså högst ett år som inte har börjat.</td></tr>
+          <tr><td class="id">Y8</td><td>Åren bildar en obruten följd enligt regeln i avsnitt 2. Triggers stoppar ett nytt år som inte börjar dagen efter att det senaste slutade, ett år vars slut är före dess start, och ett år med markeringen för företagets första räkenskapsår när tabellen redan har ett år. En CHECK stoppar ett år vars slut är senare än dagen före samma datum arton månader efter starten, eftersom gränsen i BFL 3 kap. 3 § gäller alla förkortade och förlängda år.</td></tr>
+          <tr><td class="id">Y9</td><td>Start, slut och markeringen för företagets första räkenskapsår ändras inte i det här steget. En trigger stoppar UPDATE av dem. INSERT OR REPLACE och REPLACE används inte mot tabellerna, som F7 i spec 003. Omläggning och ett förkortat sista år (BFL 3 kap. 3 och 6 §§) kommer att flytta slutet på det senaste öppna året, med en händelse, och triggern byts då i en migration.</td></tr>
+          <tr><td class="id">Y10</td><td>Det senaste räkenskapsåret kan tas bort när det är öppet. Ett stängt år, och ett år som inte är det senaste, kan inte tas bort, och en trigger stoppar det. Från steget med verifikat kan ett år med bokföringsposter inte tas bort. Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="id">Y11</td><td>De publika funktionerna i <code>maya-core</code> för företagsform och räkenskapsår tar emot den inloggade användarens id och företagets id, och slår upp företaget genom kopplingen enligt F6 i spec 003. Ett företag som användaren inte är kopplad till ger samma svar som ett som inte finns.</td></tr>
+          <tr><td class="id">Y12</td><td>En ändring görs i en skrivtransaktion i företagets fil som också skriver händelsen enligt H1. Två samtidiga försök att lägga till nästa år ger ett år: det andra försöket stoppas av Y8 och får beskedet i W62.</td></tr>
+          <tr><td class="id">Y13</td><td>Företagets räkenskapsår, som det visas i företagsuppgifterna, följer av slutet på det senaste året: "Kalenderår" när det slutar i december, annars till exempel "1 juli – 30 juni". Slutar det i februari står det "1 mars – sista februari". Se beslut <a href="#b2">B2</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Stängning</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">L1</td><td>Ett räkenskapsår kan stängas när det är öppet, dess slut är före i dag och alla tidigare år är stängda. Servern avvisar ett försök som inte uppfyller det. I webben visas knappen enligt W57 och W63.</td></tr>
+          <tr><td class="id">L2</td><td>Ett stängt år kan inte öppnas igen. Tidpunkten för stängningen sätts en gång, och en trigger stoppar att den ändras eller tas bort. Se beslut <a href="#b3">B3</a>.</td></tr>
+          <tr><td class="id">L3</td><td>Flera år kan vara öppna samtidigt, så att bokföringen i ett nytt år kan börja innan det förra är avslutat. BFL 5 kap. 3 § kräver bokslutstransaktioner när den löpande bokföringen avslutas, och de bokförs i det år de gäller.</td></tr>
+          <tr><td class="id">L4</td><td>Stängningen sparas med tidpunkten i UTC och som en händelse enligt H1.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Händelser</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">H1</td><td>Varje ändring sparas som en rad i <code>handelse</code> i samma transaktion som ändringen: företagsformen angiven, räkenskapsår skapat, stängt eller borttaget. Raden har typen, företagsformen med svaret på frågan i E3 eller E4, eller årets start, slut och markeringen för företagets första räkenskapsår, tidpunkten i UTC, användarens id och användarens namn vid tillfället.</td></tr>
+          <tr><td class="id">H2</td><td>Triggers stoppar UPDATE och DELETE i <code>handelse</code>. Ett borttaget år finns därför kvar som två händelser, skapat och borttaget.</td></tr>
+          <tr><td class="id">H3</td><td>Varje ändring loggas också med användarens id, företagets id och årets start och slut.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Databas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">D20</td><td>Migrationen <code>org_migrations/0002_rakenskapsar.sql</code> skapar <code>foretagsform</code>, <code>rakenskapsar</code> och <code>handelse</code> i företagets fil. Alla är STRICT, och filens schemaversion blir 2. Den körs för nya företag när filen skapas och för befintliga företag när servern startar, enligt D11 i spec 003.</td></tr>
+          <tr><td class="id">D21</td><td>Datumen sparas som text <code>ÅÅÅÅ-MM-DD</code>, och en CHECK kräver att värdet är ett giltigt datum i den formen. Tidpunkter sparas i UTC enligt RFC 3339, som i systemdatabasen.</td></tr>
+          <tr><td class="id">D22</td><td>Innan servern kör nya migrationer mot ett företags fil gör den en kopia med <code>VACUUM INTO</code> till <code>data/kopior/org/&lt;id&gt;.schema&lt;N&gt;.&lt;tid&gt;.db</code>, där N är filens schemaversion före migrationen och tid är UTC som <code>20261222T120000Z</code>. Maya tar aldrig bort en kopia. Går kopian inte att göra körs ingen migration, och servern avslutas med en felkod och ett meddelande som namnger filen, som D11 i spec 003. Har filen inga nya migrationer görs ingen kopia. Se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">D23</td><td>Kopiorna ligger utanför <code>data/org/</code>, så att kontrollen i D14 i spec 003 inte räknar dem som filer utan rad i registret.</td></tr>
+          <tr><td class="id">D24</td><td>Varje anrop öppnar företagets fil och stänger den efteråt, som D10 i spec 003. Ingen connection pool hålls öppen mot företagens filer i det här steget.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S23</td><td>Listan över öppna vägar i sessionsgrinden är oförändrad. <code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code> och de nya server functions kräver inloggning, och kontrollen av Origin i S12 i spec 002 gäller dem.</td></tr>
+          <tr><td class="id">S24</td><td><code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code> för ett företag som inte finns eller som användaren inte är kopplad till svarar 404 med samma sida som S17 i spec 003. Har företaget redan ett räkenskapsår svarar sidan 303 till <code>/foretag/&lt;id&gt;</code>.</td></tr>
+          <tr><td class="id">S25</td><td>Formuläret för det första året fungerar utan JavaScript som ett vanligt POST till sidans adress, som formuläret i R1 i spec 003, och svarar 303 till företagets sida eller renderar sidan på nytt med felen och värdena kvar.</td></tr>
+          <tr><td class="id">S26</td><td>Server functions för att lägga till nästa år, stänga och ta bort ett år avgör själva vilket år som berörs och kontrollerar reglerna i Y7, Y10 och L1 på nytt. Webbläsaren skickar företagets id och årets start, aldrig datumen för ett nytt år.</td></tr>
+          <tr><td class="id">S27</td><td><code>/foretag/&lt;id&gt;/rakenskapsar</code> svarar 303 till <code>/foretag/&lt;id&gt;</code>, med samma kontroll som S24.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Webb</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W56</td><td>Kortet "Företagsuppgifter" på <code>/foretag/&lt;id&gt;</code> får raderna Företagsform och Räkenskapsår efter Namn. Räkenskapsår visas enligt Y13, och "Inget räkenskapsår än" när företaget saknar år. Företagsform visar den sparade formen även när företaget saknar år. "Inte angiven" står bara när ingen form är sparad.</td></tr>
+          <tr><td class="id">W57</td><td>Under "Företagsuppgifter" står kortet "Räkenskapsår", <code>.m-card--flush</code> med rubriken i kortets huvud och en tabell enligt "Tabell" i <code>komponenter.md</code>, med <code>.m-table--stack</code> och <code>aria-labelledby</code> som pekar på kortets rubrik. Kolumnerna är Räkenskapsår (perioden enligt Y1, <code>&lt;th scope="row"&gt;</code>, <code>.m-num</code>), Status och en sista kolumn för handlingarna. "Öppet" är <code>.m-chip--success</code>, och "Stängt" ett neutralt <code>.m-chip</code> med ikonen <code>lock</code> på 12 px med <code>aria-hidden="true"</code>. Under "Stängt" står "&lt;dag&gt; av &lt;namn&gt;" som <code>.m-table__note</code>, och namnet får brytas. Varje öppet år har under perioden kommentaren "Pågår", "Har tagit slut" eller "Har inte börjat", och företagets första räkenskapsår dessutom "Företagets första räkenskapsår". Det senaste året står först. Ett år som har tagit slut men inte är det äldsta öppna har "Stäng året" inaktiv, och under tabellen står "Räkenskapsår stängs i tur och ordning, det äldsta först.", kopplad till knappen med <code>aria-describedby</code>, som W22 i spec 002.</td></tr>
+          <tr><td class="id">W58</td><td>Saknar företaget räkenskapsår har kortet ingen tabell, utan texten "Företaget har inget räkenskapsår i Maya än. Lägg till det år som bokföringen ska börja med." och knappen "Lägg till räkenskapsår" (<code>a.m-button--md .m-button--primary</code>, ikonen plus på 18 px) till <code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code>. Texten under korten i W36 i spec 003 blir "Kontoplan och bokföring kommer i senare versioner av Maya."</td></tr>
+          <tr><td class="id">W59</td><td><code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code> följer "Formulär på egen sida" och alternativ A i skissfilen, se beslut <a href="#b7">B7</a>. Rubriken är "Lägg till räkenskapsår" med ingressen "Välj det räkenskapsår som bokföringen i Maya ska börja med. Åren efter det lägger du till ett i taget." Över rubriken står länken "&lt;företagets namn&gt;" med ikonen arrow-left tillbaka till företagets sida. Under ingressen står företagets namn och organisationsnummer med texten "Kontrollera att organisationsnumret stämmer. Det går inte att ändra.", som Framåt i spec 003 kräver innan det första räkenskapsåret skapas. Fälten står i den här ordningen: Företagsform (<code>&lt;select&gt;</code> som <code>.m-input</code>, med formerna i E1 och det tomma valet "Välj företagsform"), frågan i E3 eller E4, kryssrutan "Det här är företagets första räkenskapsår" med hjälptexten "Kryssa i om företaget startade eller blev bokföringsskyldigt under året. Då får året vara kortare än tolv månader eller upp till arton.", och Startdatum och Slutdatum. Datumfälten är textfält (<code>.m-input</code>, <code>.m-num</code>) med <code>inputmode="numeric"</code>, <code>autocomplete="off"</code> och <code>spellcheck="false"</code>. Datum skrivs som <code>2026-01-01</code>, och <code>20260101</code> godtas. Hjälptexten under Startdatum är "Första dagen i en månad, till exempel 2026-01-01.", och med kryssrutan i "Dagen då företaget startade, till exempel 2025-07-15." Under Slutdatum står "Sista dagen i månaden tolv månader senare.", och med kryssrutan i "Sista dagen i en månad, högst arton månader efter startdatum." Över knapparna står, som <code>.m-field__hint</code>, "Kontrollera uppgifterna. Datumen och företagsformen går inte att ändra efteråt. Blir något fel tar du bort året och lägger till det på nytt." Knapparna är "Lägg till räkenskapsår" och "Avbryt". En sparad form är förvald enligt E6.</td></tr>
+          <tr><td class="id">W60</td><td>Frågan i E3 och E4 är ett <code>&lt;fieldset&gt;</code> med frågan som <code>&lt;legend&gt;</code>, radioknapparna Ja och Nej (<code>.m-check</code>) och under dem hjälptexten "Svarar du ja måste räkenskapsåret vara kalenderår." Den visas bara för de former som har den, och dess text följer formen. Utan JavaScript visas den alltid, med rubriken "Bara för handelsbolag, kommanditbolag, samfällighetsföreningar och andra juridiska personer", och servern bortser från svaret för andra former. När kalenderår krävs blir hjälptexten under Slutdatum "Räkenskapsåret måste vara kalenderår och sluta den 31 december."</td></tr>
+          <tr><td class="id">W61</td><td>Felen står under fälten: "Välj företagsform.", "Välj Ja eller Nej." (kopplat till gruppen med <code>aria-describedby</code>, och fokus går till den första radioknappen), "Skriv startdatum.", "Skriv slutdatum.", "Skriv datumet som ÅÅÅÅ-MM-DD, till exempel 2026-01-01.", "Ett räkenskapsår börjar den första dagen i en månad. Kryssa i rutan om företaget startade den här dagen.", "Ett räkenskapsår slutar den sista dagen i en månad.", "Räkenskapsåret ska vara tolv månader. Kryssa i rutan om det är företagets första räkenskapsår.", "Företagets första räkenskapsår får vara högst arton månader.", "Räkenskapsåret måste sluta den 31 december.", "Slutdatum ska vara efter startdatum." och "Startdatum ska vara mellan 2000-01-01 och &lt;dag ett år efter i dag&gt;." Fel om årets längd och om kalenderår står under Slutdatum. Alla fält kontrolleras på en gång och fokus flyttas till det första fältet med fel, som W31 i spec 003.</td></tr>
+          <tr><td class="id">W62</td><td>I kortets fot står "Lägg till nästa år" som liten sekundär knapp med ikonen plus och <code>aria-label="Lägg till räkenskapsåret &lt;period&gt;"</code>, och bredvid den "Nästa år blir &lt;period&gt;." som <code>.m-field__hint</code>, när Y7 tillåter det. Annars står bara "Nästa räkenskapsår går att lägga till från &lt;start&gt;, när det senaste året har börjat." Efteråt visas året i tabellen och beskedet "Räkenskapsåret &lt;period&gt; är tillagt." direkt ovanför kortet. Fanns året redan står "Räkenskapsåret fanns redan. Sidan är uppdaterad."</td></tr>
+          <tr><td class="id">W63</td><td>Ett år som får stängas enligt L1 har knappen "Stäng året", liten och sekundär, med <code>aria-label="Stäng räkenskapsåret &lt;period&gt;"</code>. Den öppnar en dialog enligt "Dialog" i <code>komponenter.md</code> med rubriken "Stäng räkenskapsåret &lt;period&gt;?", där perioden får brytas vid tankstrecket, texten "Stängningen går inte att ångra. Året går inte att öppna igen och inte att ta bort, och när bokföringen finns i Maya går det inte att bokföra något mer i det. Stäng året först när bokslutet är klart." och knapparna "Avbryt" (sekundär, fokus när dialogen öppnas) och "Stäng räkenskapsår" (primär), båda <code>.m-button--md</code>, som W48 i spec 004. Efteråt visar raden Stängt och beskedet "Räkenskapsåret &lt;period&gt; är stängt."</td></tr>
+          <tr><td class="id">W64</td><td>Det senaste året har, när det är öppet, knappen "Ta bort", liten och sekundär, med <code>aria-label="Ta bort räkenskapsåret &lt;period&gt;"</code>. Har raden båda knapparna står "Stäng året" först. Dialogen har rubriken "Ta bort räkenskapsåret &lt;period&gt;?", texten "Året försvinner ur listan. Att det fanns och togs bort sparas i företagets historik." och knapparna "Avbryt" (sekundär, fokus) och "Ta bort räkenskapsår" (primär). Är det företagets enda år står också "Företagsformen är förvald när du lägger till ett år igen." Efteråt står beskedet "Räkenskapsåret &lt;period&gt; är borttaget."</td></tr>
+          <tr><td class="id">W65</td><td>Knapparna i W62 till W64 är inaktiva tills sidan är hydrerad, som W14 i spec 002. Utan JavaScript står i kortets fot "Att lägga till nästa år, stänga och ta bort kräver JavaScript." Medan servern svarar är dialogens primärknapp inaktiv med texten "Stänger …" eller "Tar bort …", och "Lägg till nästa år" har texten "Lägger till …". Efteråt stängs dialogen, beskedet står som <code>.m-notice</code> direkt ovanför kortet "Räkenskapsår", fokus går till kortets rubrik (<code>tabindex="-1"</code>), och raderna Företagsform och Räkenskapsår i "Företagsuppgifter" följer med utan att sidan laddas om. Avvisar servern för att något har ändrats sedan sidan öppnades står <code>.m-notice--danger</code> "Räkenskapsåret gick inte att stänga, eftersom något har ändrats sedan sidan öppnades. Sidan är uppdaterad.", och motsvarande för ta bort och lägga till, och sidans data hämtas på nytt. Går det inte att nå servern står "Det gick inte att nå servern. Kontrollera att Maya är igång och försök igen." Andra fel ger "Räkenskapsåret gick inte att stänga. Försök igen.", "… ta bort …" respektive "… lägga till …". Vid fel stängs dialogen och fokus går tillbaka till radens knapp.</td></tr>
+          <tr><td class="id">W66</td><td>Sidan har titeln "Lägg till räkenskapsår – Maya". Företagets sida och formuläret fungerar ner till 320 px bredd utan att sidan rullar i sidled. Under 560 px visas tabellen som rader under varandra enligt <code>.m-table--stack</code>, och radens knappar står under radens övriga celler, vänsterställda. <code>.m-table--stack</code> får en variant för det.</td></tr>
+          <tr><td class="id">W67</td><td><code>komponenter.md</code> får kortet "Räkenskapsår" som exempel under "Tabell", med varianten av <code>.m-table--stack</code> där knapparna står under raden, och "Fält" får <code>&lt;select&gt;</code> som <code>.m-input</code> med webbläsarens egen pil och radiogruppen med <code>&lt;fieldset&gt;</code>, <code>&lt;legend&gt;</code> och <code>.m-check</code>. Tabellen "Ikoner i bruk" i <code>README.md</code> får <code>lock</code>, 12 px, för chipet "Stängt". Ikonen finns bakom featuren <code>security</code> i <code>lucide-leptos</code> 3.63.0, som redan är påslagen (<code>src/lib.rs</code> i lucide-leptos 3.63.0).</td></tr>
+          <tr><td class="id">W68</td><td>Med JavaScript fyller Maya i Slutdatum med den sista dagen i den tolfte månaden när Startdatum är den första i en månad, kryssrutan inte är ikryssad och användaren inte själv har ändrat Slutdatum. Fältet går att ändra.</td></tr>
+          <tr><td class="id">W69</td><td>Efter att det första året har lagts till visar företagets sida <code>.m-notice</code> "Räkenskapsåret &lt;period&gt; är tillagt." direkt ovanför kortet "Räkenskapsår", en gång och även utan JavaScript, buret av en cookie som beskedet i W35 i spec 003. Fokus flyttas till kortets rubrik.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M15</td><td>Nytt tool <code>list_rakenskapsar</code> med parametern <code>organisation_id</code>. Det är märkt som read-only, kräver scope read enligt M12 i spec 004 och anropar samma funktion i <code>maya-core</code> som företagets sida, med användaren ur token enligt M11 i spec 004. Titeln är "Räkenskapsår", och beskrivningen, på svenska, säger att räkenskapsår läggs till, stängs och tas bort i webben på <code>&lt;issuer&gt;/foretag/&lt;id&gt;</code>, inte genom tools. Se beslut <a href="#b5">B5</a>.</td></tr>
+          <tr><td class="id">M16</td><td>Svaret har företagsformen, om kalenderår krävs, och åren med start, slut, status, om det är företagets första räkenskapsår och när det stängdes, som structured content och som text. Textsvaret börjar med raden "&lt;företagsform&gt;, räkenskapsår &lt;enligt Y13&gt;" och har sedan en rad per år: <code>2026-01-01 – 2026-12-31, öppet</code> eller <code>2025-01-01 – 2025-12-31, stängt 2026-05-20</code>, med dagen i svensk tid. Företagets första år har tillägget ", företagets första räkenskapsår". Går åren inte att läsa svarar toolet "Räkenskapsåren gick inte att läsa. Orsaken står i Mayas logg."</td></tr>
+          <tr><td class="id">M17</td><td>Ett företag som inte finns eller som användaren inte är kopplad till ger texten "Företaget finns inte i Maya, eller så har du inte tillgång till det." Svaret är detsamma i båda fallen. Saknar företaget räkenskapsår säger texten "Företaget har inget räkenskapsår i Maya än. Lägg till det på &lt;issuer&gt;/foretag/&lt;id&gt;."</td></tr>
+          <tr><td class="id">M18</td><td>Beskrivningen av <code>list_organisations</code> säger att id:t används med <code>list_rakenskapsar</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av reglerna för datum i <code>maya-core</code>: normala år enligt Y2, kalenderår enligt Y3, företagets första år med en dag, med arton månader och med en dag för mycket, slutet en annan dag än månadens sista, gränserna i Y5, nästa år efter ett förkortat och ett förlängt första år, skottår och ett år som slutar i februari.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av räkenskapsår och stängning: följden i Y8, att nästa år kräver att det senaste har börjat (Y7), stängning i ordning och bara efter årets slut (L1), att ett stängt år inte kan öppnas igen, tas bort eller ändras (L2, Y9, Y10), att bara det senaste öppna året kan tas bort, och att en annan användare inte når företagets år (Y11). Triggers och CHECK prövas med SQL direkt mot filen, utan <code>maya-core</code>, även ett år längre än arton månader och ett andra år med markeringen för företagets första räkenskapsår (Y8). Varje ändring ger en händelse med användarens namn, och <code>handelse</code> går inte att ändra eller radera (H1, H2). De nya tabellerna är STRICT.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av migrationen: en fil med schemaversion 1 och en rad i <code>organisation</code> får version 2 när servern startar, raden är oförändrad och en kopia finns enligt D22. En fil utan nya migrationer ger ingen kopia. Går kopian inte att skriva avslutas servern med felkod utan att filen migreras.</td></tr>
+          <tr><td class="id">Q5</td><td>Test av servern i <code>crates/maya-server/tests/rakenskapsar.rs</code>: formuläret utan session ger 303 till <code>/logga-in</code>, för en annan användares företag 404 (S24), och ett POST utan JavaScript sparar året eller visar felen med värdena kvar (S25). Server functions avvisar år som reglerna inte tillåter (S26).</td></tr>
+          <tr><td class="id">Q6</td><td>Test av <code>list_rakenskapsar</code> i <code>crates/maya-server/tests/mcp.rs</code>: två användare får var sitt företags år, en annan användares företag och ett okänt id ger samma text (M17).</td></tr>
+          <tr><td class="id">Q7</td><td>Webbläsartest i Chromium för acceptanstestets punkter 2 till 10 och 12 i <code>tests/browser/rakenskapsar.test.mjs</code>. Punkterna 1, 11 och 13 är tester i Rust.</td></tr>
+          <tr><td class="id">Q8</td><td>Verksamhetstermer skrivs på svenska och tekniska termer på engelska, enligt Q5 i spec 001. Räkenskapsår, företagsform och händelse är verksamhetstermer, till exempel tabellen <code>rakenskapsar</code> och toolet <code>list_rakenskapsar</code>, utan å, ä och ö i namn i koden.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── docs/
+│   ├── design-system/
+│   │   ├── komponenter.md         <span class="c">kortet "Räkenskapsår", select och radiogrupp (W67)</span>
+│   │   ├── components.css         <span class="c">.m-table--stack med knapparna under raden (W66)</span>
+│   │   └── README.md              <span class="c">lock i "Ikoner i bruk"</span>
+│   └── specs/
+│       └── 005-skisser.html       <span class="c">skisserna från UX-granskningen, se B7</span>
+├── style/main.css                 <span class="c">kortet och formuläret</span>
+├── tests/browser/
+│   └── rakenskapsar.test.mjs      <span class="c">Q7</span>
+└── crates/
+    ├── maya-core/
+    │   ├── org_migrations/
+    │   │   └── 0002_rakenskapsar.sql  <span class="c">foretagsform, rakenskapsar, handelse</span>
+    │   └── src/
+    │       ├── lib.rs             <span class="c">exporterar rakenskapsar</span>
+    │       ├── db.rs              <span class="c">kopia före migration av företagets fil (D22)</span>
+    │       ├── organisation/      <span class="c">mod.rs, file.rs: öppna företagets fil genom användarens koppling</span>
+    │       └── rakenskapsar/      <span class="c">mod.rs, period.rs med reglerna för datum, foretagsform.rs, tests.rs</span>
+    ├── maya-app/
+    │   └── src/
+    │       ├── lib.rs             <span class="c">routes /foretag/:id/rakenskapsar/nytt och /foretag/:id/rakenskapsar (S27)</span>
+    │       ├── rakenskapsar/      <span class="c">server functions och formulärets POST</span>
+    │       └── pages/             <span class="c">organisation.rs med kortet, new_rakenskapsar.rs</span>
+    └── maya-server/
+        ├── src/
+        │   ├── rakenskapsar_form.rs   <span class="c">POST utan JavaScript (S25)</span>
+        │   ├── http.rs            <span class="c">vägen för POST</span>
+        │   └── mcp.rs             <span class="c">list_rakenskapsar</span>
+        └── tests/
+            ├── rakenskapsar.rs    <span class="c">Q4 och Q5</span>
+            └── mcp.rs             <span class="c">Q6</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <p>Steget lägger inte till någon konfiguration. Kopiorna i D22 hamnar i datakatalogen, under <code>kopior/org/</code>.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># Utveckling, som förut. Öppna http://localhost:3000</span>
+cargo leptos watch
+
+<span class="c"># Titta på räkenskapsåren i ett företags fil</span>
+sqlite3 data/org/&lt;id&gt;.db 'SELECT * FROM rakenskapsar; SELECT * FROM handelse'
+
+<span class="c"># Tester</span>
+cargo test
+cargo leptos build &amp;&amp; node --test 'tests/browser/*.test.mjs'</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium och med Claude Code. Andra webbläsare behöver inte provas. Punkterna 2 till 10 och 12 täcks också av webbläsartest, och punkterna 1, 11 och 13 av tester i Rust, se Q7. Punkt 11 använder en klient i testet i stället för Claude Code. Datumen nedan förutsätter att i dag är 2026-12-22. Testerna sätter dagens datum själva.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Starta servern med en datakatalog från steg 4 med Exempelbolaget AB, 556677-8899.</td><td>Servern startar. <code>data/kopior/org/</code> har en kopia av företagets fil med <code>schema1</code> i namnet, och <code>sqlite3 data/org/&lt;id&gt;.db 'SELECT MAX(version) FROM _sqlx_migrations'</code> ger 2.</td></tr>
+          <tr><td class="id">2</td><td>Öppna företagets sida.</td><td>Företagsuppgifterna visar "Inte angiven" och "Inget räkenskapsår än". Kortet "Räkenskapsår" har texten "Företaget har inget räkenskapsår i Maya än …" och knappen "Lägg till räkenskapsår".</td></tr>
+          <tr><td class="id">3</td><td>Klicka knappen och sedan "Lägg till räkenskapsår" utan att fylla i något.</td><td>Sidan "Lägg till räkenskapsår" visar felen för företagsform, startdatum och slutdatum. Fokus står i Företagsform.</td></tr>
+          <tr><td class="id">4</td><td>Välj Handelsbolag.</td><td>Frågan om en fysisk person ska beskattas för bolagets inkomst visas som en grupp med Ja och Nej.</td></tr>
+          <tr><td class="id">5</td><td>Välj Aktiebolag, skriv start 2025-07-15 och slut 2026-06-30 och skicka.</td><td>"Ett räkenskapsår börjar den första dagen i en månad. Kryssa i rutan om företaget startade den här dagen." Värdena står kvar.</td></tr>
+          <tr><td class="id">6</td><td>Kryssa i "Det här är företagets första räkenskapsår" och skicka igen.</td><td>Företagets sida visar "Räkenskapsåret 2025-07-15 – 2026-06-30 är tillagt." med fokus på kortets rubrik, och året som Öppet med kommentarerna "Har tagit slut" och "Företagets första räkenskapsår", Företagsform Aktiebolag och Räkenskapsår "1 juli – 30 juni".</td></tr>
+          <tr><td class="id">7</td><td>Klicka "Lägg till nästa år", där hjälptexten säger "Nästa år blir 2026-07-01 – 2027-06-30."</td><td>"Räkenskapsåret 2026-07-01 – 2027-06-30 är tillagt." Året står först i tabellen. Eftersom det har börjat säger hjälptexten nu "Nästa år blir 2027-07-01 – 2028-06-30."</td></tr>
+          <tr><td class="id">8</td><td>Klicka "Lägg till nästa år", sedan "Ta bort" på det nya året och bekräfta. Klicka sedan "Stäng året" på 2025-07-15 – 2026-06-30 och bekräfta.</td><td>"Räkenskapsåret 2027-07-01 – 2028-06-30 är borttaget." och året är borta. Det första året visar Stängt med låset, dag och namn och har ingen knapp. 2026-07-01 – 2027-06-30 har kommentaren "Pågår" och ingen "Stäng året".</td></tr>
+          <tr><td class="id">9</td><td>Kör <code>sqlite3 data/org/&lt;id&gt;.db "UPDATE rakenskapsar SET stangt_at = NULL"</code> och <code>"DELETE FROM handelse"</code>.</td><td>Båda misslyckas med fel från triggers. Kolumnnamnet bestäms i implementationen, punkten prövar att stängningen inte går att ta bort.</td></tr>
+          <tr><td class="id">10</td><td>Registrera ett andra företag och lägg till räkenskapsåret 2025-01-01 – 2025-12-31 för det. Öppna dess sida och formuläret med fönsterbredden 320 px, och gå igenom stängningen med bara tangentbordet. Stäng av JavaScript och lägg till det första året för ett tredje företag.</td><td>Ingen sida rullar i sidled, och raden med både "Stäng året" och "Ta bort" har knapparna under perioden. Dialogen har fokus på "Avbryt" och Esc stänger den. Formuläret fungerar utan JavaScript, med frågan synlig, och företagets sida visar beskedet och texten om att handlingarna kräver JavaScript.</td></tr>
+          <tr><td class="id">11</td><td>Fråga Claude "Vilka räkenskapsår har Exempelbolaget?".</td><td>Claude anropar <code>list_organisations</code> och <code>list_rakenskapsar</code> och svarar med två år, det ena stängt.</td></tr>
+          <tr><td class="id">12</td><td>Logga in som en annan användare och öppna <code>/foretag/&lt;id&gt;/rakenskapsar/nytt</code> för Exempelbolaget.</td><td>Sidan för en okänd sökväg, 404.</td></tr>
+          <tr><td class="id">13</td><td>Gör <code>data/kopior/</code> skrivskyddad, lägg till en ny migration i en testbyggnad och starta servern.</td><td>Servern avslutas med en felkod och ett meddelande som namnger filen. Filens schemaversion är oförändrad.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Regressionstester som ändras</h3>
+    <p>Övriga tester ska gå igenom oförändrade.</p>
+    <ul>
+      <li><code>file_is_created</code> i <code>crates/maya-core/src/organisation/tests.rs</code>: filens schemaversion blir 2 enligt D20, och listan över STRICT-tabeller får <code>foretagsform</code>, <code>rakenskapsar</code> och <code>handelse</code>.</li>
+      <li><code>start_runs_new_org_migrations</code> i <code>crates/maya-core/src/db.rs</code>: registreringen kör nu två migrationer, så testet kopierar båda och lägger sin egen som 0003. Versionen blir 3, och testet kontrollerar också kopian i D22.</li>
+      <li><code>organisation_page_html</code> i <code>crates/maya-server/tests/organisation.rs</code>: texten under korten blir den i W58.</li>
+      <li><code>only_list_organisations_and_system_status_are_exposed</code> i <code>crates/maya-server/tests/mcp.rs</code>: listan får <code>list_rakenskapsar</code> enligt M15, och testet byter namn efter det.</li>
+    </ul>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Alla sju beslut fattades 2026-12-23. De gäller val som specen bygger på och som är dyra att ändra i efterhand.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>Företagsformen anges med det första räkenskapsåret</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Användaren väljer företagsform i formuläret för det första året, och för handelsbolag, kommanditbolag, samfällighetsföreningar och andra juridiska personer svarar hen på frågan som avgör om kalenderår krävs. Se E1 till E6.</dd>
+        <dt>Bortvalt</dt><dd>Ingen företagsform, bara frågan "Måste räkenskapsåret vara kalenderår?" med en förklaring av BFL 3 kap. 1 §.</dd>
+        <dt>Varför</dt><dd>Det går utöver det som efterfrågades. Men frågan om kalenderår är svår att svara på utan att veta vad lagen säger om just den formen, och formen behövs ändå senare: BFL 6 kap. 1 § avgör efter den om bokföringen avslutas med årsredovisning eller årsbokslut, och kontoplanen i nästa steg skiljer sig mellan aktiebolag och föreningar. Framåt i spec 003 lade formen före räkenskapsåren.</dd>
+        <dt>Kostnad</dt><dd>Ett fält och en fråga till i formuläret, och en lista över former som Maya måste hålla rätt. Formen går inte att ändra när det finns ett år, så ett felval rättas bara genom att ta bort året enligt Y10.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>Varje räkenskapsår är en egen rad, och företagets räkenskapsår följer av dem</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Maya sparar åren med start och slut. Att företaget har till exempel räkenskapsåret 1 juli – 30 juni är inget eget värde utan läses av det senaste året (Y13). Nästa år läggs till med en knapp.</dd>
+        <dt>Bortvalt</dt><dd>En inställning för räkenskapsåret, till exempel slutmånaden, där Maya skapar åren av sig själv.</dd>
+        <dt>Varför</dt><dd>Ett förkortat eller förlängt första år passar inte i en inställning. En senare omläggning ändrar slutet på det senaste öppna året och ger inga nya begrepp. Ett år finns för att någon har lagt till det, och händelsen visar vem. Inget skapas i bakgrunden när servern startar.</dd>
+        <dt>Kostnad</dt><dd>Användaren måste själv lägga till nästa år varje år, och glömmer hen det finns inget år att bokföra i. Steget med verifikat kan behöva erbjuda det när ett verifikat har ett datum efter det senaste året.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>Ett stängt räkenskapsår går inte att öppna igen</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Stängningen är slutgiltig. Den görs efter en dialog som säger det, och triggers stoppar att den tas bort. Se L1, L2 och regeln i avsnitt 2.</dd>
+        <dt>Bortvalt</dt><dd>Ett stängt år kan öppnas igen, och öppnandet sparas som en händelse.</dd>
+        <dt>Varför</dt><dd>När bokföringen för ett år är avslutad och bokslutet upprättat ska posterna i det stå fast. En rättelse ska visa när den gjordes och av vem (BFL 5 kap. 5 §), och den görs då bäst som en ny post i ett öppet år. Ett år som kan öppnas igen gör att ett bokslut inte längre säkert stämmer med bokföringen.</dd>
+        <dt>Kostnad</dt><dd>Den som stänger ett år för tidigt kan inte bokföra något mer i det. I det här steget, utan verifikat, märks det inte, men senare måste en saknad post i ett stängt år bokföras i ett öppet år. Ändras det här senare kan inte redan stängda år ha varit stängda på samma sätt. Ett år som stängs innan bokföringen finns i Maya är tomt och låst, och bokslutsposter ska bokföras i det år de gäller (BFL 5 kap. 3 §). Steget med verifikat avgör därför om ett stängt år utan bokföringsposter får öppnas igen, med en händelse.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>Det senaste räkenskapsåret går att ta bort när det är öppet</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>"Ta bort" finns för det senaste året så länge det är öppet, och från steget med verifikat bara när det saknar bokföringsposter. Borttagningen sparas som en händelse. Se Y10 och H2.</dd>
+        <dt>Bortvalt</dt><dd>Ett räkenskapsår går aldrig att ta bort, och triggers stoppar varje DELETE.</dd>
+        <dt>Varför</dt><dd>Start och slut går inte att ändra (Y9), och ett felskrivet första år skulle annars ligga kvar för alltid och styra alla år efter det. Att bara det senaste året kan tas bort håller följden i Y8 obruten.</dd>
+        <dt>Kostnad</dt><dd>En DELETE som triggers måste släppa igenom under villkor, i stället för att alltid stoppa. Steget med verifikat måste lägga till villkoret att året saknar poster, och ett test för det.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>Ett tool som listar räkenskapsåren ingår</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd><code>list_rakenskapsar</code> enligt M15 till M18, read-only och med samma funktion i <code>maya-core</code> som webben.</dd>
+        <dt>Bortvalt</dt><dd>Inget nytt tool, räkenskapsåren syns bara i webben.</dd>
+        <dt>Varför</dt><dd>Det går utöver det som efterfrågades. Framåt i spec 004 säger att tools som läser räkenskapsår kan läggas till med scope read, och en AI som ska föreslå verifikat behöver veta vilka år som är öppna. Toolet ändrar inget.</dd>
+        <dt>Kostnad</dt><dd>Ett tool till att testa och hålla i takt med webben. Företagsformen och räkenskapsåren går ut till AI-tjänsten, vilket sidan "Ge tillgång" redan säger att läsbara uppgifter gör.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>Företagets fil kopieras före varje migration</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Innan servern kör nya migrationer mot ett företags fil gör den en kopia under <code>data/kopior/org/</code> enligt D22, och Maya tar aldrig bort kopiorna.</dd>
+        <dt>Bortvalt</dt><dd>Ingen kopia förrän steget med verifikat.</dd>
+        <dt>Varför</dt><dd>Det går utöver det som efterfrågades, men Framåt i spec 003 kräver det från det här steget, med hänvisning till BFL 7 kap. 6 §: en överföring får inte innebära risk för att räkenskapsinformationen förändras eller försvinner. Från det här steget har filerna räkenskapsår och händelser, och nästa migration, för kontoplanen, körs mot dem. Mönstret prövas medan filerna är små.</dd>
+        <dt>Kostnad</dt><dd>Varje migration lägger en kopia per företag i datakatalogen, och den som kör servern måste själv ta bort gamla kopior. Starten tar längre tid med många eller stora filer, se risk <a href="#r4">R4</a>.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b7">
+      <span class="id">B7</span><div class="decision__head"><h3>Tabell i ett kort och ett formulär med två datum (skiss A)</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Alternativ A i <a href="005-skisser.html">skissfilen</a>: kortet "Räkenskapsår" på företagets sida är en tabell med handlingarna på raden de gäller, och det första året läggs till på en egen sida med två datum som användaren skriver. Från E tar A förklaringen av varför ett år inte går att stänga. Se W57 till W69.</dd>
+        <dt>Bortvalt</dt><dd>B · slutmånad där Maya räknar ut datumen, C · guide i tre steg, D · ett kort per år med formuläret på sidan, E · gränsen "Stängt till och med".</dd>
+        <dt>Varför</dt><dd>A använder bara mönster som redan finns: kort med tabell från <code>/konto</code>, formulär på egen sida och dialog. Det fungerar utan JavaScript och klarar kalenderår, brutet år och ett förkortat eller förlängt första år i samma formulär.</dd>
+        <dt>Kostnad</dt><dd>Användaren skriver två datum och kan skriva fel. Det tar elva felmeddelanden att förklara reglerna, där B hade tagit bort fyra av dem men krävt JavaScript för att visa perioden. På smal skärm behöver tabellen en ny variant där knapparna står under raden.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>Datumfältet i Chromium.</strong> Avgjort 2026-12-22 i UX-granskningen, med Chromium 159 headless och en sida med <code>lang="sv"</code>: med systemspråket en_US visar <code>&lt;input type="date"&gt;</code> <code>12/31/2026</code> och <code>mm/dd/yyyy</code>, med sv_SE <code>2026-12-31</code>. Fältet följer webbläsarens språk och inte sidans, så reservvägen gäller: datumen är textfält enligt W59, och Maya tolkar dem själv.</td></tr>
+          <tr id="r2"><td class="id">R2</td><td><strong>Triggers med datum.</strong> Delvis avgjort 2026-12-22. <code>sqlx</code> bygger SQLite 3.54.1 in (<code>sqlite3.h</code> i <code>libsqlite3-sys</code> 0.40.0). SQLites datumfunktioner ger NULL för ett felaktigt värde och kan flytta ett datum med <code>+1 day</code> och till månadens slut med <code>end of month</code>, som finns från 3.54.0 (<a href="https://www.sqlite.org/lang_datefunc.html">SQLite, "Date And Time Functions"</a>, läst 2026-12-22). Prövat med <code>sqlite3</code> 3.54.1: <code>date('2026-02-31')</code> ger <code>2026-03-03</code> och inte NULL, så CHECK i D21 ska kräva att <code>date(värdet)</code> är lika med värdet. Det som återstår prövas med testerna i Q3, som går direkt mot filen. Går en regel inte att uttrycka i en trigger görs kontrollen i Rust i samma skrivtransaktion, och triggern kräver bara att starten är dagen efter det förra årets slut.</td></tr>
+          <tr id="r3"><td class="id">R3</td><td><strong>Frågan om kalenderår.</strong> Frågorna i E3 och E4 är skrivna efter lagtexten och inte prövade mot Skatteverkets vägledning eller mot användare. Särskilt E4 för annan juridisk person kan vara svår att svara på. Det prövas genom att läsa Skatteverkets och Bokföringsnämndens vägledning om räkenskapsår innan steget byggs. Från 2027-01-01 ansvarar Myndigheten för redovisning och revision för god redovisningssed i stället för Bokföringsnämnden (BFL 8 kap. 1 § i lydelsen som träder i kraft 2027-01-01). Är frågan för svår får hjälptexten exempel, eller så krävs kalenderår som standard och brutet år blir ett aktivt val.</td></tr>
+          <tr id="r4"><td class="id">R4</td><td><strong>Kopian före migration.</strong> <code>VACUUM INTO</code> ger en ny fil med samma logiska innehåll som en konsekvent ögonblicksbild av originalet, lämnar originalet oförändrat, misslyckas om målfilen redan finns och inte är tom, och synkar kopian till disk när <code>synchronous</code> är NORMAL eller FULL (<a href="https://www.sqlite.org/lang_vacuum.html">SQLite, "VACUUM"</a>, avsnitt 2.1, läst 2026-12-22). Företagens filer har FULL enligt D3 i spec 001. Ett avbrott under kopieringen kan lämna en ofullständig kopia, och därför körs migrationen först när kopian är klar. Hur lång tid det tar med många eller stora filer är inte mätt. Det prövas med ett test som jämför innehållet i kopian med filen. Blir starten för långsam görs kopian bara för filer som har bokföringsposter, vilket kommer tillbaka som beslut.</td></tr>
+          <tr id="r5"><td class="id">R5</td><td><strong>Arton månader.</strong> BFL 3 kap. 3 § säger "högst arton månader" utan att säga hur en period som börjar mitt i en månad räknas. Y4 räknar från startdagen. Det prövas mot Skatteverkets och Bokföringsnämndens vägledning i samma genomgång som R3. Räknas det i hela kalendermånader i stället ändras gränsen i Y4 och testerna i Q2.</td></tr>
+          <tr id="r6"><td class="id">R6</td><td><strong>Gränsen 2000-01-01.</strong> Y5 är en spärr mot felskrivning, inte en regel i lagen. Har ett företag bokföring från tidigare år som ska in i Maya stoppar gränsen det. Det märks först när någon försöker, och då flyttas gränsen.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="6">
+      <li><strong>Kontoplan.</strong> En kontoplan enligt BAS i företagets fil, vald efter företagsformen. Migrationen körs med kopian i D22.</li>
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, som Framåt i spec 004 beskriver. Ett verifikat hör till det öppna räkenskapsår som dess datum ligger i, och ett stängt år tar inte emot några poster. Y10 får villkoret att ett år med bokföringsposter, verifikat, förslag eller underlag inte kan tas bort, och L1 villkoret att året inte har förslag som väntar. Att ett stängt år inte tar emot poster skyddas av en trigger i företagets fil. Verifikationsnummer löper per räkenskapsår. Ett år som stängdes innan bokföringen fanns i Maya är tomt och låst, och steget avgör om ett stängt år utan bokföringsposter får öppnas igen, med en händelse, så att ingen behöver bokföra ett års poster i ett annat år (5 kap. 3 §). Ett första år i Maya som inte är företagets första behöver ingående balanser (4 kap. 3 §). Systemdokumentationen beskriver räkenskapsår, stängning och <code>handelse</code> (5 kap. 11 §).</li>
+    </ol>
+    <p>Utan bestämd plats i ordningen:</p>
+    <ul>
+      <li>Omläggning av räkenskapsår. Tillstånd behövs inte för omläggning från brutet år till kalenderår, eller till gemensamt räkenskapsår för flera verksamheter eller i en koncern. Annars krävs Skatteverkets tillstånd (BFL 3 kap. 6 §). Året vid omläggningen får vara kortare eller högst arton månader (3 kap. 3 §). Det behövs när företag bokför i Maya över flera år.</li>
+      <li>Dispens från kalenderår enligt BFL 3 kap. 2 §.</li>
+      <li>Kopiorna i <code>data/kopior/org/</code> blir räkenskapsinformation när filerna har bokföring och ska då med i säkerhetskopieringen. Bevarandetiden räknas från årets slut, inte från stängningen i Maya (7 kap. 2 §).</li>
+      <li>Ändra företagsformen, och vad det betyder för kravet på kalenderår, till exempel när ett handelsbolag får en delägare som är en fysisk person.</li>
+      <li>Räkenskapsår före det första året i Maya, när äldre bokföring ska föras in. Gränsen i Y5 prövas då.</li>
+      <li>Ett sista, förkortat räkenskapsår när bokföringsskyldigheten upphör (3 kap. 3 § andra stycket).</li>
+      <li>Visa historiken i <code>handelse</code> i webben, så att "Stängt &lt;dag&gt; av &lt;namn&gt;" går att följa.</li>
+      <li>En undermeny per företag och bolagsväljaren i toppmenyn när kontoplan och verifikat kommer. Räkenskapsåren kan då få en egen sida.</li>
+      <li>Stängningen blir sista steget i ett bokslutsflöde som visar vad som återstår, till exempel förslag som väntar och bokslut som saknas. Bekräftelse med passkey, som "Ge tillgång" i spec 004, prövas då.</li>
+      <li>Tools som föreslår "lägg till nästa år" och "stäng året" går genom godkännandet i webben. AI:n stänger aldrig ett år själv.</li>
+      <li>En påminnelse när dagens datum ligger efter det senaste året, och när ett år har tagit slut och kan stängas.</li>
+      <li>Val av räkenskapsår i rapporter och listor, med periodstegaren.</li>
+      <li>Att stänga ett år kräver senare att bokslutet är gjort och att årsbokslut eller årsredovisning finns, beroende på företagsformen (6 kap. 1 och 3 §§).</li>
+      <li>Övriga punkter i Framåt i spec 003 och 004 står kvar.</li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>
