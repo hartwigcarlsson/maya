@@ -18,9 +18,11 @@ use tracing::{info, warn};
 
 use crate::{Database, auth::UserId};
 
+#[cfg(test)]
+pub(crate) use file::COPY_DIR;
 pub use file::FileError;
 pub(crate) use file::{
-    DIR as FILE_DIR, MIGRATOR as FILE_MIGRATOR, open as open_file, path as file_path,
+    DIR as FILE_DIR, MIGRATOR as FILE_MIGRATOR, copy_path, open as open_file, path as file_path,
 };
 pub(crate) use id::Ids;
 pub use id::OrganisationId;

@@ -623,3 +623,98 @@ pub async fn oauth_token(server: &Server) -> String {
     session(server).await;
     oauth_grant_for(server, 1, "read").await.access
 }
+
+/// Ett företag i en datakatalog som i steg 4.
+pub struct Step4 {
+    pub data_dir: TempDir,
+    pub id: String,
+    /// Cookien för användaren med id 1, som registrerade företaget.
+    pub token: String,
+}
+
+/// En datakatalog som i steg 4: ett konto med en session och Exempelbolaget AB, 556677-8899,
+/// vars fil bara har migrationen 0001 (krav Q4).
+pub async fn step_4_data_dir() -> Step4 {
+    let server = Server::start();
+    let token = session(&server).await;
+    let response = client_with(Some(&token))
+        .post(server.url("/foretag/nytt"))
+        .header(reqwest::header::ORIGIN, server.url(""))
+        .header(
+            reqwest::header::CONTENT_TYPE,
+            "application/x-www-form-urlencoded",
+        )
+        .body("organisationsnummer=556677-8899&namn=Exempelbolaget+AB")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 303);
+    let id = response.headers()[reqwest::header::LOCATION]
+        .to_str()
+        .unwrap()
+        .trim_start_matches("/foretag/")
+        .to_owned();
+    let data_dir = server.into_data_dir();
+
+    // Filen görs om med bara 0001, som programmet i steg 4 gjorde den.
+    let path = data_dir.path().join("org").join(format!("{id}.db"));
+    std::fs::remove_file(&path).unwrap();
+    let migrations = tempfile::tempdir().unwrap();
+    std::fs::copy(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../maya-core/org_migrations/0001_organisation.sql"
+        ),
+        migrations.path().join("0001_organisation.sql"),
+    )
+    .unwrap();
+    let migrator = sqlx::migrate::Migrator::new(migrations.path())
+        .await
+        .unwrap();
+    let mut conn = SqliteConnection::connect(&format!("sqlite://{}?mode=rwc", path.display()))
+        .await
+        .unwrap();
+    sqlx::raw_sql("PRAGMA journal_mode = WAL")
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    migrator.run_direct(None, &mut conn, false).await.unwrap();
+    sqlx::query("INSERT INTO organisation (id, organisationsnummer, name) VALUES (?, ?, ?)")
+        .bind(&id)
+        .bind("5566778899")
+        .bind("Exempelbolaget AB")
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    Step4 {
+        data_dir,
+        id,
+        token,
+    }
+}
+
+/// Schemaversionen i en SQLite-fil.
+pub async fn schema_version(path: &Path) -> i64 {
+    let mut conn = SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .unwrap();
+    let version = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    version
+}
+
+/// Filerna i `dir`, sorterade efter namn. Tom om katalogen saknas.
+pub fn file_names(dir: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}

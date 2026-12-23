@@ -391,7 +391,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-23 13:03",
+  "updated": "2026-12-23 13:20",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -399,7 +399,12 @@
     "1.4": "done",
     "1.5": "done",
     "1.6": "done",
-    "1.7": "done"
+    "1.7": "done",
+    "2.1": "done",
+    "2.2": "done",
+    "2.3": "done",
+    "2.4": "done",
+    "2.5": "done"
   },
   "proofs": {
     "A1": {
@@ -593,6 +598,78 @@
         "at": "2026-12-23 13:02",
         "out": "$ cargo leptos build --release --precompress\n       Cargo finished cargo build --package=maya-server --bin=maya --no-default-features --release\n$ grep -ac MAYA_TODAY target/release/maya\n0\n$ grep -ac MAYA_TODAY target/debug/maya\n0"
       }
+    },
+    "P2.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:05",
+        "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file\ntest db::tests::copy_matches_the_file ... FAILED\ntest db::tests::start_runs_new_org_migrations ... FAILED\nthread 'db::tests::copy_matches_the_file' (1824082) panicked at crates/maya-core/src/db.rs:669:33:\nthread 'db::tests::start_runs_new_org_migrations' (1824083) panicked at crates/maya-core/src/db.rs:646:9:\n  left: 0\n right: 1\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.03s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:18",
+        "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file\ntest db::tests::start_runs_new_org_migrations ... ok\ntest db::tests::copy_matches_the_file ... ok\n2 tester körs och går igenom."
+      }
+    },
+    "P2.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:05",
+        "out": "$ cargo test -p maya-core db::tests::copy_only_for_new_migrations\ntest db::tests::copy_only_for_new_migrations ... FAILED\nthread 'db::tests::copy_only_for_new_migrations' (1824115) panicked at crates/maya-core/src/db.rs:697:9:\n  left: 0\n right: 1\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.02s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:18",
+        "out": "$ cargo test -p maya-core db::tests::copy_only_for_new_migrations\ntest db::tests::copy_only_for_new_migrations ... ok"
+      }
+    },
+    "P2.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:17",
+        "out": "$ cargo test -p maya-core db::tests::unwritable_copy_stops_the_migration\ntest db::tests::unwritable_copy_stops_the_migration ... FAILED\nthread 'db::tests::unwritable_copy_stops_the_migration' (1824142) panicked at crates/maya-core/src/db.rs:720:18:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.02s\n$ cargo test -p maya-server --test rakenskapsar unwritable_copy_stops_the_server\nthread 'unwritable_copy_stops_the_server' (1829685) panicked at crates/maya-server/tests/rakenskapsar.rs:67:5:\nassertion `left == right` failed: 2026-12-23T12:17:03.914912Z  INFO maya 0.1.0 nås på http://localhost:34393/ med databasen /tmp/.tmpWNZgDx/maya.db, och MCP på http://localhost:34393/mcp\n--\n  left: None\n right: Some(1)"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:18",
+        "out": "$ cargo test -p maya-core db::tests::unwritable_copy_stops_the_migration\ntest db::tests::unwritable_copy_stops_the_migration ... ok\n$ cargo test -p maya-server --test rakenskapsar unwritable_copy_stops_the_server\ntest unwritable_copy_stops_the_server ... ok\n\nSamma sak för hand med en kopia av $D/steg4b:\n$ maya --data-dir $D/p23   # kopior/ skrivskyddad\nmaya avbröts: företagets fil p23/org/4kcwhfgJ5PfBOuhdbCaAr.db går inte att kopiera till p23/kopior/org/4kcwhfgJ5PfBOuhdbCaAr.schema1.20261223T121759Z.db före migrationen, och den är inte migrerad: Permission denied (os error 13)\nfelkod 1\n$ sqlite3 $D/p23/org/$ID.db 'SELECT MAX(version) FROM _sqlx_migrations'\n1"
+      }
+    },
+    "P2.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:17",
+        "out": "$ cargo test -p maya-server --test rakenskapsar copies_are_not_orphans\nthread 'copies_are_not_orphans' (1829683) panicked at crates/maya-server/tests/rakenskapsar.rs:82:5:\nassertion `left == right` failed\n  left: 0\n right: 1\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:18",
+        "out": "$ cargo test -p maya-server --test rakenskapsar copies_are_not_orphans\ntest copies_are_not_orphans ... ok"
+      }
+    },
+    "P2.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:17",
+        "out": "$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\nthread 'step_4_file_is_migrated' (1829684) panicked at crates/maya-server/tests/rakenskapsar.rs:26:5:\nassertion `left == right` failed: []\n  left: 0\n right: 1"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:18",
+        "out": "$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ntest step_4_file_is_migrated ... ok"
+      }
+    },
+    "P2.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-23 13:17",
+        "out": "$ timeout 300 cargo test -p maya-server --test rakenskapsar -- --ignored start_time_with_many_files --nocapture\nen fil är 1048 kB\n\nthread 'start_time_with_many_files' (1829967) panicked at crates/maya-server/tests/rakenskapsar.rs:164:5:\nassertion `left == right` failed\n  left: 0\n right: 200\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest start_time_with_many_files ... FAILED\n\n--\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.84s"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-23 13:19",
+        "out": "$ cargo test -p maya-server --test rakenskapsar --release -- --ignored start_time_with_many_files --nocapture\nen fil är 1048 kB\n200 filer: 644.793929ms med nya migrationer, 140.824186ms utan\ntest start_time_with_many_files ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1.01s"
+      }
     }
   },
   "log": [
@@ -631,6 +708,24 @@
       "stage": 1,
       "kind": "Commit",
       "text": "Etapp 1 i plan 005: datumreglerna och migrationen 0002"
+    },
+    {
+      "at": "2026-12-23 13:19",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "R4 mätt: 200 filer på 1 MB från steg 4 startar på 0,64 s med nya migrationer och kopior och på 0,14 s utan, i release-bygget. Långt under 10 s, så R4 står kvar bara för filer med bokföring."
+    },
+    {
+      "at": "2026-12-23 13:19",
+      "stage": 2,
+      "kind": "Avvikelse",
+      "text": "main.rs behövde ingen ändring: felet för kopian är en ny variant av OrganisationFileError, som main.rs redan skriver ut som \"maya avbröts: …\" med felkod 1. Testet unwritable_copy_stops_the_server väntar högst 15 s på att programmet avslutas, så att det faller i stället för att hänga när servern startar."
+    },
+    {
+      "at": "2026-12-23 13:20",
+      "stage": 2,
+      "kind": "Commit",
+      "text": "Etapp 2 i plan 005: kopia före migration"
     }
   ]
 }

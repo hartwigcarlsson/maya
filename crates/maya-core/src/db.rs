@@ -13,7 +13,7 @@ use sqlx::{
     migrate::{MigrateError, Migrator},
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous},
 };
-use tracing::warn;
+use tracing::{info, warn};
 
 use crate::organisation::{self, OrganisationId, Organisationsnummer};
 
@@ -50,6 +50,17 @@ pub enum OrganisationFileError {
     Migrate { path: PathBuf, source: MigrateError },
     #[error("företagets fil {} hör inte till företaget: {reason}", path.display())]
     Mismatch { path: PathBuf, reason: String },
+    /// Kopian före migrationen gick inte att göra, och filen är inte migrerad (krav D22).
+    #[error(
+        "företagets fil {} går inte att kopiera till {} före migrationen, och den är inte migrerad: {source}",
+        path.display(),
+        copy.display()
+    )]
+    Copy {
+        path: PathBuf,
+        copy: PathBuf,
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
 }
 
 /// En öppen databas med en pool för skrivning och en read-only för läsning.
@@ -122,7 +133,7 @@ impl Database {
         let mut registered_files = HashSet::new();
         for (id, number) in organisation::registered(self).await? {
             let path = organisation::file_path(data_dir, &id);
-            check_organisation_file(&path, &id, &number, migrator).await?;
+            check_organisation_file(data_dir, &path, &id, &number, migrator).await?;
             registered_files.insert(path);
         }
 
@@ -168,9 +179,11 @@ impl Database {
     }
 }
 
-/// Öppnar ett registrerat företags fil utan create, kör nya migrationer och kontrollerar att
-/// raden i filen har företagets id och organisationsnummer (krav D11 och D15).
+/// Öppnar ett registrerat företags fil utan create, kopierar den om den har nya migrationer,
+/// kör dem och kontrollerar att raden i filen har företagets id och organisationsnummer (krav
+/// D11, D15 och D22).
 async fn check_organisation_file(
+    data_dir: &Path,
     path: &Path,
     id: &OrganisationId,
     number: &Organisationsnummer,
@@ -184,6 +197,26 @@ async fn check_organisation_file(
         source,
     };
     let mut conn = organisation::open_file(path).await.map_err(open_error)?;
+    if let Some(version) = pending_from(&mut conn, migrator)
+        .await
+        .map_err(open_error)?
+    {
+        let copy = organisation::copy_path(data_dir, id, version, jiff::Timestamp::now());
+        if let Err(source) = copy_file(&mut conn, &copy).await {
+            let _ = conn.close().await;
+            return Err(OrganisationFileError::Copy {
+                path: path.to_owned(),
+                copy,
+                source,
+            });
+        }
+        info!(
+            organisation_id = %id,
+            "{} är kopierad till {} före migrationen",
+            path.display(),
+            copy.display()
+        );
+    }
     // `run_direct` av samma skäl som när filen skapas, se organisation/file.rs.
     if let Err(error) = migrator.run_direct(None, &mut conn, false).await {
         return Err(match error {
@@ -222,6 +255,48 @@ async fn check_organisation_file(
     })
 }
 
+/// Filens schemaversion om migratorn har migrationer som inte är körda mot den, annars `None`.
+/// En fil utan tabellen för migrationer har version 0.
+async fn pending_from(
+    conn: &mut sqlx::SqliteConnection,
+    migrator: &Migrator,
+) -> sqlx::Result<Option<i64>> {
+    let has_table: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = '_sqlx_migrations')",
+    )
+    .fetch_one(&mut *conn)
+    .await?;
+    let applied: Vec<i64> = if has_table {
+        sqlx::query_scalar("SELECT version FROM _sqlx_migrations WHERE success")
+            .fetch_all(&mut *conn)
+            .await?
+    } else {
+        Vec::new()
+    };
+    let pending = migrator
+        .iter()
+        .filter(|migration| !migration.migration_type.is_down_migration())
+        .any(|migration| !applied.contains(&migration.version));
+    Ok(pending.then(|| applied.iter().copied().max().unwrap_or(0)))
+}
+
+/// Kopierar filen med `VACUUM INTO`, utanför transaktion. Kopian är en konsekvent ögonblicksbild
+/// av filen och synkas till disk innan migrationen körs (risk R4).
+async fn copy_file(
+    conn: &mut sqlx::SqliteConnection,
+    copy: &Path,
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    fs::create_dir_all(copy.parent().expect("kopian ligger i kopior/org"))?;
+    let target = copy
+        .to_str()
+        .ok_or_else(|| format!("sökvägen {} är inte UTF-8", copy.display()))?;
+    sqlx::query("VACUUM INTO ?")
+        .bind(target)
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Skapar katalogen om den saknas och prövar att det går att skapa filer i den.
 /// SQLite säger bara "unable to open database file" när det inte går.
 fn ensure_writable(dir: &Path) -> io::Result<()> {
@@ -237,7 +312,7 @@ mod tests {
     use tempfile::tempdir;
 
     use super::*;
-    use crate::system_status;
+    use crate::{organisation::OrganisationId, system_status};
 
     #[tokio::test]
     async fn creates_database_in_empty_dir() {
@@ -442,54 +517,232 @@ mod tests {
         assert!(error.to_string().contains("migration 1 "), "{error}");
     }
 
-    /// En ny migration i `org_migrations` körs mot varje registrerat företags fil (krav D11).
-    #[tokio::test]
-    async fn start_runs_new_org_migrations() {
-        let dir = tempdir().unwrap();
-        let db = Database::open(dir.path()).await.unwrap();
-        let mut tx = db.begin_write().await.unwrap();
-        sqlx::query(
-            "INSERT INTO user_account (id, user_handle, email, name, created_at)
-             VALUES (1, '00000000-0000-4000-8000-000000000001', 'a@example.se', 'A',
-                     '2026-12-20T12:00:00Z')",
-        )
-        .execute(&mut *tx)
-        .await
-        .unwrap();
-        tx.commit().await.unwrap();
-        let registered = crate::organisation::Organisations::new(&db)
-            .register(crate::auth::UserId(1), "556677-8899", "Exempel AB")
+    /// Ett registrerat företag med ett år och en händelse i filen, och en migrator med en
+    /// migration till, 0003.
+    struct Org {
+        dir: tempfile::TempDir,
+        db: Database,
+        id: OrganisationId,
+        migrator: Migrator,
+    }
+
+    impl Org {
+        async fn new() -> Self {
+            let dir = tempdir().unwrap();
+            let db = Database::open(dir.path()).await.unwrap();
+            let mut tx = db.begin_write().await.unwrap();
+            sqlx::query(
+                "INSERT INTO user_account (id, user_handle, email, name, created_at)
+                 VALUES (1, '00000000-0000-4000-8000-000000000001', 'a@example.se', 'A',
+                         '2026-12-20T12:00:00Z')",
+            )
+            .execute(&mut *tx)
             .await
             .unwrap();
-        let migrations = dir.path().join("migrations");
-        fs::create_dir(&migrations).unwrap();
-        for name in ["0001_organisation.sql", "0002_rakenskapsar.sql"] {
-            fs::copy(
-                Path::new(env!("CARGO_MANIFEST_DIR"))
-                    .join("org_migrations")
-                    .join(name),
-                migrations.join(name),
+            tx.commit().await.unwrap();
+            let registered = crate::organisation::Organisations::new(&db)
+                .register(crate::auth::UserId(1), "556677-8899", "Exempel AB")
+                .await
+                .unwrap();
+            let migrations = dir.path().join("migrations");
+            fs::create_dir(&migrations).unwrap();
+            for name in ["0001_organisation.sql", "0002_rakenskapsar.sql"] {
+                fs::copy(
+                    Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join("org_migrations")
+                        .join(name),
+                    migrations.join(name),
+                )
+                .unwrap();
+            }
+            fs::write(
+                migrations.join("0003_test.sql"),
+                "CREATE TABLE test (value INTEGER NOT NULL) STRICT;",
             )
             .unwrap();
-        }
-        fs::write(
-            migrations.join("0003_test.sql"),
-            "CREATE TABLE test (value INTEGER NOT NULL) STRICT;",
-        )
-        .unwrap();
-        let migrator = Migrator::new(migrations.as_path()).await.unwrap();
-
-        db.check_organisation_files_with(&migrator).await.unwrap();
-
-        let path = dir.path().join(format!("org/{}.db", registered.id));
-        let mut conn = SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+            let migrator = Migrator::new(migrations.as_path()).await.unwrap();
+            let org = Self {
+                dir,
+                db,
+                id: registered.id,
+                migrator,
+            };
+            let mut conn = org.conn(&org.path()).await;
+            sqlx::raw_sql(
+                "INSERT INTO foretagsform (id, form, svar, kalenderar) VALUES (1, 'aktiebolag', NULL, 0);
+                 INSERT INTO rakenskapsar (start, slut, forsta) VALUES ('2025-07-15', '2026-06-30', 1);
+                 INSERT INTO handelse (kind, start, slut, forsta, at, user_id, user_name)
+                 VALUES ('skapat', '2025-07-15', '2026-06-30', 1, '2026-12-22T13:00:00Z', 1, 'A');",
+            )
+            .execute(&mut conn)
             .await
             .unwrap();
-        let version: i64 = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+            conn.close().await.unwrap();
+            org
+        }
+
+        fn path(&self) -> PathBuf {
+            organisation::file_path(self.dir.path(), &self.id)
+        }
+
+        fn copies_dir(&self) -> PathBuf {
+            self.dir.path().join(organisation::COPY_DIR)
+        }
+
+        fn copies(&self) -> Vec<PathBuf> {
+            let Ok(entries) = fs::read_dir(self.copies_dir()) else {
+                return Vec::new();
+            };
+            let mut copies: Vec<PathBuf> = entries.map(|entry| entry.unwrap().path()).collect();
+            copies.sort();
+            copies
+        }
+
+        async fn conn(&self, path: &Path) -> SqliteConnection {
+            SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+                .await
+                .unwrap()
+        }
+
+        async fn version(&self, path: &Path) -> i64 {
+            let mut conn = self.conn(path).await;
+            let version = sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+                .fetch_one(&mut conn)
+                .await
+                .unwrap();
+            conn.close().await.unwrap();
+            version
+        }
+
+        /// Raderna i organisation, rakenskapsar och handelse som text.
+        async fn rows(&self, path: &Path) -> Vec<String> {
+            let mut conn = self.conn(path).await;
+            let rows = sqlx::query_scalar(
+                "SELECT 'organisation ' || id || ' ' || organisationsnummer || ' ' || name FROM organisation
+                 UNION ALL SELECT 'rakenskapsar ' || start || ' ' || slut || ' ' || forsta FROM rakenskapsar
+                 UNION ALL SELECT 'handelse ' || kind || ' ' || start || ' ' || at || ' ' || user_name FROM handelse",
+            )
+            .fetch_all(&mut conn)
+            .await
+            .unwrap();
+            conn.close().await.unwrap();
+            rows
+        }
+    }
+
+    /// En ny migration i `org_migrations` körs mot varje registrerat företags fil (krav D11),
+    /// och filen kopieras först (krav D22).
+    #[tokio::test]
+    async fn start_runs_new_org_migrations() {
+        let org = Org::new().await;
+        let before = jiff::Timestamp::now().as_second();
+
+        org.db
+            .check_organisation_files_with(&org.migrator)
+            .await
+            .unwrap();
+
+        let after = jiff::Timestamp::now().as_second();
+        assert_eq!(org.version(&org.path()).await, 3);
+        let copies = org.copies();
+        assert_eq!(copies.len(), 1, "{copies:?}");
+        let name = copies[0].file_name().unwrap().to_str().unwrap().to_owned();
+        let prefix = format!("{}.schema2.", org.id);
+        let time = name
+            .strip_prefix(&prefix)
+            .and_then(|rest| rest.strip_suffix(".db"))
+            .unwrap_or_else(|| panic!("{name}"));
+        assert_eq!(time.len(), 16, "{name}");
+        let time = jiff::tz::TimeZone::UTC
+            .to_timestamp(jiff::civil::DateTime::strptime("%Y%m%dT%H%M%SZ", time).unwrap())
+            .unwrap();
+        assert!((before..=after).contains(&time.as_second()), "{name}");
+    }
+
+    /// Kopian har filens innehåll från före migrationen (krav D22, risk R4).
+    #[tokio::test]
+    async fn copy_matches_the_file() {
+        let org = Org::new().await;
+        let rows = org.rows(&org.path()).await;
+        assert_eq!(rows.len(), 3, "{rows:?}");
+
+        org.db
+            .check_organisation_files_with(&org.migrator)
+            .await
+            .unwrap();
+
+        let copy = &org.copies()[0];
+        assert_eq!(org.version(copy).await, 2);
+        assert_eq!(org.rows(copy).await, rows);
+        let mut conn = org.conn(copy).await;
+        let check: String = sqlx::query_scalar("PRAGMA integrity_check")
             .fetch_one(&mut conn)
             .await
             .unwrap();
-        assert_eq!(version, 3);
+        assert_eq!(check, "ok");
+        let tables: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM sqlite_schema WHERE type = 'table' AND name = 'test'",
+        )
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+        assert_eq!(tables, 0, "kopian är gjord före migrationen");
+    }
+
+    /// Ingen kopia utan nya migrationer (krav D22).
+    #[tokio::test]
+    async fn copy_only_for_new_migrations() {
+        let org = Org::new().await;
+        // Registreringen och en kontroll med de vanliga migrationerna ger ingen kopia.
+        assert!(!org.dir.path().join("kopior").exists());
+        org.db.check_organisation_files().await.unwrap();
+        assert!(!org.dir.path().join("kopior").exists());
+
+        org.db
+            .check_organisation_files_with(&org.migrator)
+            .await
+            .unwrap();
+        assert_eq!(org.copies().len(), 1);
+
+        for _ in 0..2 {
+            org.db
+                .check_organisation_files_with(&org.migrator)
+                .await
+                .unwrap();
+        }
+        assert_eq!(org.copies().len(), 1);
+    }
+
+    /// En kopia som inte går att göra stoppar migrationen (krav D22).
+    #[tokio::test]
+    async fn unwritable_copy_stops_the_migration() {
+        use std::os::unix::fs::PermissionsExt;
+
+        for dir in ["kopior", "kopior/org"] {
+            let org = Org::new().await;
+            let dir = org.dir.path().join(dir);
+            fs::create_dir_all(&dir).unwrap();
+            fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
+
+            let error = org
+                .db
+                .check_organisation_files_with(&org.migrator)
+                .await
+                .unwrap_err();
+
+            fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(
+                matches!(error, OrganisationFileError::Copy { .. }),
+                "{error}"
+            );
+            let message = error.to_string();
+            assert!(
+                message.contains(&org.path().display().to_string()),
+                "{message}"
+            );
+            assert_eq!(org.version(&org.path()).await, 2, "{}", dir.display());
+            assert!(org.copies().is_empty());
+        }
     }
 
     #[tokio::test]
