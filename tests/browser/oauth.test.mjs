@@ -33,11 +33,19 @@ before(async () => {
   deviceBo = await other.authenticator();
 });
 
+// Varje steg i städningen får högst tio sekunder, så att servern alltid stoppas och körningen
+// inte hänger tills CI avbryter den, även om något steg inte blir klart.
+async function within(what, step) {
+  let timer;
+  const limit = new Promise(r => { timer = setTimeout(() => r(console.error(`${what} blev inte klart på 10 s.`)), 10000); });
+  try { await Promise.race([step().catch(e => console.error(`${what}: ${e.message}`)), limit]); } finally { clearTimeout(timer); }
+}
+
 after(async () => {
-  for (const client of clients) await client.close();
-  await other?.close();
-  await browser?.close();
-  await maya?.stop();
+  for (const client of clients) await within('En klient stängdes', () => client.close());
+  await within('Det andra fönstret stängdes', async () => other?.close());
+  await within('Webbläsaren stängdes', async () => browser?.close());
+  await within('Maya stoppades', async () => maya?.stop());
 });
 
 // Med FILM_DIR satt spelar varje acceptanstest in en film, eller tar en skärmdump, av fönstret
