@@ -1,24 +1,35 @@
 use leptos::{
     html::{Form, H1},
     prelude::*,
+    task::spawn_local,
 };
 use leptos_meta::Title;
 use leptos_router::hooks::{use_location, use_navigate, use_params_map};
-use lucide_leptos::{ArrowLeft, Plus};
+use lucide_leptos::{ArrowLeft, Check, CircleAlert, Plus};
 
 use super::{
     NotFoundPage,
-    common::{NoticeView, redirect},
+    common::{NoticeView, hydrated, redirect},
 };
 use crate::{
-    auth::{browser, messages::Notice},
+    auth::{
+        Problem, browser,
+        messages::{Notice, UNREACHABLE},
+    },
     kontoplan::{
-        KontoRad, Konton, KontoplanPage, KontoplanView, Tal, Tomt, read_kontoplan_page, tal,
+        AndringRad, BeslutStatus, BeslutatKort, Beslutssvar, ForslagKort, Handling, KontoRad,
+        Konton, KontoplanPage, KontoplanView, Tal, Tomt, andringar_ord, approve_forslag,
+        read_kontoplan_page, reject_forslag, tal, undo_forslag,
     },
 };
 
 /// Kontoplanen gick inte att hämta vid sidbyte.
 const NOT_LOADED: &str = "Kontoplanen gick inte att hämta. Ladda om sidan för att försöka igen.";
+/// Kortet visar de tio första ändringarna och resten i ett `<details>` (krav W77).
+const ANDRINGAR_I_KORTET: usize = 10;
+/// Beskedet efter ett beslut, och felet när kortet eller förslaget inte finns kvar.
+const BESKED_ID: &str = "forslag-besked";
+const FEL_ID: &str = "forslag-fel";
 
 /// `/foretag/<id>/kontoplan` (krav W72–W74). Filtret står i queryn och hämtas från servern
 /// (krav S33). Utan kontoplan leder sidan till "Skapa kontoplan", och ett företag som inte
@@ -52,6 +63,69 @@ pub fn KontoplanSida() -> impl IntoView {
     }
 }
 
+/// Beskedet efter "Godkänn", "Avvisa" eller "Ångra" (krav W79 och W80).
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Besked {
+    /// Står där kortet stod, med "Ångra" efter ett godkännande som går att ångra.
+    Klart { text: String, angra: Option<i64> },
+    /// Står i förslagets kort, eller där kortet stod när förslaget inte finns kvar på sidan.
+    Fel { forslag_id: i64, text: String },
+}
+
+/// Det som förslagens knappar behöver: läget och vad ett klick gör.
+#[derive(Clone, Copy)]
+struct Beslut {
+    ready: RwSignal<bool>,
+    busy: RwSignal<Option<(i64, Handling)>>,
+    besked: RwSignal<Option<Besked>>,
+    run: Callback<(i64, Handling, String)>,
+}
+
+impl Beslut {
+    /// Knappens text, som "Godkänner …" medan servern svarar.
+    fn label(
+        self,
+        forslag_id: i64,
+        handling: Handling,
+        text: &'static str,
+    ) -> impl Fn() -> &'static str {
+        move || {
+            if self.busy.get() == Some((forslag_id, handling)) {
+                handling.busy()
+            } else {
+                text
+            }
+        }
+    }
+
+    /// Knapparna är inaktiva före hydreringen och medan servern svarar (krav W80).
+    fn disabled(self) -> impl Fn() -> bool {
+        move || !self.ready.get() || self.busy.get().is_some()
+    }
+
+    /// Felet i förslagets kort (krav W80).
+    fn fel(self, forslag_id: i64) -> impl IntoView {
+        move || match self.besked.get() {
+            Some(Besked::Fel {
+                forslag_id: fel,
+                text,
+            }) if fel == forslag_id => Some(view! { <FelView text /> }),
+            _ => None,
+        }
+    }
+}
+
+/// `.m-notice--danger` som kan få fokus.
+#[component]
+fn FelView(text: String) -> impl IntoView {
+    view! {
+        <div class="m-notice m-notice--danger" role="alert" id=FEL_ID tabindex="-1">
+            <CircleAlert size=18 attr:aria-hidden="true" />
+            <span>{text}</span>
+        </div>
+    }
+}
+
 #[component]
 fn Kontoplan(view: KontoplanView) -> impl IntoView {
     let base = format!("/foretag/{}/kontoplan", view.id);
@@ -66,6 +140,385 @@ fn Kontoplan(view: KontoplanView) -> impl IntoView {
             }
         });
     }
+    let id = StoredValue::new(view.id.clone());
+    let name = view.name.clone();
+    let skapad = view.skapad.clone();
+    let cookie_besked = view.besked.clone();
+    // Sidans data, som hämtas på nytt efter ett beslut (krav W80).
+    let data = RwSignal::new(view);
+    let location = use_location();
+    let reload = move || async move {
+        let query = location.search.get_untracked();
+        if let Ok(KontoplanPage::View(fresh)) = read_kontoplan_page(id.get_value(), query).await {
+            data.set(*fresh);
+        }
+    };
+
+    let besked = RwSignal::new(None::<Besked>);
+    let busy = RwSignal::new(None::<(i64, Handling)>);
+    // Godkänner, avvisar eller ångrar och visar svaret. `back` är knappen som får fokus vid fel.
+    let run = Callback::new(
+        move |(forslag_id, handling, back): (i64, Handling, String)| {
+            if busy.get_untracked().is_some() {
+                return;
+            }
+            busy.set(Some((forslag_id, handling)));
+            besked.set(None);
+            spawn_local(async move {
+                let id = id.get_value();
+                let result = match handling {
+                    Handling::Godkann => approve_forslag(id, forslag_id).await,
+                    Handling::Avvisa => reject_forslag(id, forslag_id).await,
+                    Handling::Angra => undo_forslag(id, forslag_id).await,
+                };
+                let focus = match result {
+                    Ok(Beslutssvar::Done { text, angra }) => {
+                        reload().await;
+                        besked.set(Some(Besked::Klart { text, angra }));
+                        BESKED_ID.to_owned()
+                    }
+                    Ok(Beslutssvar::Changed) => {
+                        reload().await;
+                        besked.set(Some(Besked::Fel {
+                            forslag_id,
+                            text: handling.changed(),
+                        }));
+                        back
+                    }
+                    Err(error) if Problem::of(&error) == Problem::Unreachable => {
+                        besked.set(Some(Besked::Fel {
+                            forslag_id,
+                            text: UNREACHABLE.to_owned(),
+                        }));
+                        back
+                    }
+                    Err(_) => {
+                        besked.set(Some(Besked::Fel {
+                            forslag_id,
+                            text: handling.failed(),
+                        }));
+                        back
+                    }
+                };
+                busy.set(None);
+                // Knappen kan vara borta eller inaktiv efter att sidan har uppdaterats. Då får felet
+                // fokus i stället.
+                request_animation_frame(move || browser::focus_first(&[&focus, FEL_ID]));
+            });
+        },
+    );
+    let beslut = Beslut {
+        ready: hydrated(),
+        busy,
+        besked,
+        run,
+    };
+
+    // Beskedet efter ett beslut, och ett fel för ett förslag som inte finns kvar på sidan.
+    let overst = move || {
+        let besked = besked.get()?;
+        Some(match besked {
+            Besked::Klart { text, angra } => view! {
+                <div class="m-notice app-forslag-besked" role="status" id=BESKED_ID tabindex="-1">
+                    <span>{text}</span>
+                    {angra
+                        .map(|forslag_id| {
+                            view! {
+                                " "
+                                <button
+                                    class="m-button m-button--ghost"
+                                    id="forslag-besked-angra"
+                                    type="button"
+                                    disabled=beslut.disabled()
+                                    on:click=move |_| {
+                                        beslut
+                                            .run
+                                            .run((forslag_id, Handling::Angra, "forslag-besked-angra".to_owned()))
+                                    }
+                                >
+                                    {beslut.label(forslag_id, Handling::Angra, "Ångra")}
+                                </button>
+                            }
+                        })}
+                </div>
+            }
+            .into_any(),
+            Besked::Fel { forslag_id, text } => {
+                let pa_sidan = data.with(|view| {
+                    view.forslag.iter().any(|forslag| forslag.id == forslag_id)
+                        || view.beslutade.iter().any(|forslag| forslag.id == forslag_id)
+                });
+                if pa_sidan {
+                    return None;
+                }
+                view! { <FelView text /> }.into_any()
+            }
+        })
+    };
+
+    view! {
+        <Title text=title />
+        <a class="app-back app-break" href=format!("/foretag/{}", id.get_value())>
+            <ArrowLeft size=16 attr:aria-hidden="true" />
+            {name}
+        </a>
+        <div class="app-page-head">
+            <h1 class="m-heading-page" id="page-heading" tabindex="-1" node_ref=heading>
+                "Kontoplan"
+            </h1>
+            <a class="m-button m-button--md m-button--primary" href=format!("{base}/nytt-konto")>
+                <Plus size=18 attr:aria-hidden="true" />
+                "Lägg till konto"
+            </a>
+        </div>
+        <p class="page-text app-kontoplan-meta">{skapad}</p>
+        <div class="m-rule-double" aria-hidden="true"></div>
+        {cookie_besked.map(|text| view! { <NoticeView notice=Notice::neutral(text) /> })}
+        {overst}
+        {move || {
+            let forslag = data.with(|view| view.forslag.clone());
+            (!forslag.is_empty()).then(|| view! { <ForslagSektion forslag beslut /> })
+        }}
+        {move || view! { <KontoKort view=data.get() base=base.clone() /> }}
+        {move || {
+            let (beslutade, vantar) = data.with(|view| (view.beslutade.clone(), !view.forslag.is_empty()));
+            // Utan förslag som väntar står texten om JavaScript här, när ett förslag kan ångras.
+            let js_text = !vantar
+                && beslutade.iter().any(|forslag| forslag.status == BeslutStatus::Godkant);
+            (!beslutade.is_empty()).then(|| view! { <Beslutade beslutade beslut js_text /> })
+        }}
+    }
+}
+
+/// Förslagen som väntar (krav W77).
+#[component]
+fn ForslagSektion(forslag: Vec<ForslagKort>, beslut: Beslut) -> impl IntoView {
+    let antal = forslag.len();
+    view! {
+        <section class="app-forslag" id="forslag" aria-labelledby="forslag-heading">
+            <h2 class="m-heading-section" id="forslag-heading">
+                <Tal n=antal />
+                " förslag väntar på ditt godkännande"
+            </h2>
+            <p class="page-text">
+                "Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt."
+            </p>
+            {forslag
+                .into_iter()
+                .map(|forslag| view! { <ForslagCard forslag beslut /> })
+                .collect_view()}
+            // Utan JavaScript går förslagen inte att besluta om (krav W80).
+            <Show when=move || !beslut.ready.get()>
+                <p class="m-field__hint">
+                    "Att godkänna, avvisa och ångra förslag kräver JavaScript."
+                </p>
+            </Show>
+        </section>
+    }
+}
+
+/// Ett förslag som väntar, med motiveringen, ändringarna och knapparna (krav W77 och G10).
+#[component]
+fn ForslagCard(forslag: ForslagKort, beslut: Beslut) -> impl IntoView {
+    let id = forslag.id;
+    let rubrik_id = format!("forslag-{id}-rubrik");
+    let hinder_id = format!("forslag-{id}-hinder");
+    let godkann_id = format!("forslag-{id}-godkann");
+    let avvisa_id = format!("forslag-{id}-avvisa");
+    let blockerat = forslag.hinder.is_some();
+    let mut forsta = forslag.andringar;
+    let resten = forsta.split_off(forsta.len().min(ANDRINGAR_I_KORTET));
+    let disabled = beslut.disabled();
+    view! {
+        <article class="m-card app-forslag-card" id=format!("forslag-{id}") aria-labelledby=rubrik_id.clone()>
+            <h3 class="m-heading-card app-break" id=rubrik_id.clone()>
+                {format!("Förslag från {}", forslag.program)}
+            </h3>
+            <p class="app-forslag__meta">
+                {forslag.tid} " · " <Tal n=forslag.antal /> " " {andringar_ord(forslag.antal)} " · "
+                {forslag.genom}
+            </p>
+            <div class="app-forslag__motivering">
+                <p class="app-forslag__label">"Programmets motivering"</p>
+                <blockquote class="app-forslag__quote">{forslag.motivering}</blockquote>
+            </div>
+            <AndringTable rader=forsta labelledby=rubrik_id.clone() />
+            {(!resten.is_empty())
+                .then(|| {
+                    view! {
+                        <details class="app-forslag__more">
+                            <summary>
+                                "Visa alla " <Tal n=forslag.antal /> " ändringar"
+                            </summary>
+                            <AndringTable rader=resten labelledby=rubrik_id.clone() />
+                        </details>
+                    }
+                })}
+            {forslag
+                .hinder
+                .map(|text| {
+                    view! {
+                        <div class="m-notice" role="status" id=hinder_id.clone()>
+                            <span>{text}</span>
+                        </div>
+                    }
+                })}
+            {beslut.fel(id)}
+            <div class="app-forslag__buttons">
+                <button
+                    class="m-button m-button--md m-button--secondary"
+                    id=avvisa_id.clone()
+                    type="button"
+                    disabled=beslut.disabled()
+                    on:click=move |_| beslut.run.run((id, Handling::Avvisa, avvisa_id.clone()))
+                >
+                    {beslut.label(id, Handling::Avvisa, "Avvisa")}
+                </button>
+                <button
+                    class="m-button m-button--md m-button--primary"
+                    id=godkann_id.clone()
+                    type="button"
+                    disabled=move || blockerat || disabled()
+                    aria-describedby=blockerat.then_some(hinder_id)
+                    on:click=move |_| beslut.run.run((id, Handling::Godkann, godkann_id.clone()))
+                >
+                    {beslut.label(id, Handling::Godkann, "Godkänn")}
+                </button>
+            </div>
+        </article>
+    }
+}
+
+/// Ändringarna i ett förslag: Ändring, Konto och Namn (krav W77).
+#[component]
+fn AndringTable(rader: Vec<AndringRad>, labelledby: String) -> impl IntoView {
+    view! {
+        <div class="m-table-scroll">
+            <table class="m-table m-table--stack app-andring-table" aria-labelledby=labelledby>
+                <thead>
+                    <tr>
+                        <th scope="col" style="width: 22%">"Ändring"</th>
+                        <th scope="col" style="width: 16%">"Konto"</th>
+                        <th scope="col" style="width: 62%">"Namn"</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {rader
+                        .into_iter()
+                        .map(|rad| {
+                            view! {
+                                <tr>
+                                    <th scope="row">{rad.typ}</th>
+                                    <td class="m-num" data-label="Konto">{rad.nummer}</td>
+                                    <td class="m-table__wrap app-break" data-label="Namn">
+                                        {rad.namn}
+                                        {rad.note.map(|note| view! { <span class="m-table__note">{note}</span> })}
+                                        {rad
+                                            .hinder
+                                            .map(|text| {
+                                                view! { <span class="m-table__note app-forslag__hinder">{text}</span> }
+                                            })}
+                                    </td>
+                                </tr>
+                            }
+                        })
+                        .collect_view()}
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+/// "Beslutade förslag", sist på sidan (krav W78 och W79).
+#[component]
+fn Beslutade(beslutade: Vec<BeslutatKort>, beslut: Beslut, js_text: bool) -> impl IntoView {
+    view! {
+        <section class="m-card m-card--flush app-beslutade" id="beslutade" aria-labelledby="beslutade-heading">
+            <div class="app-card-head">
+                <h2 class="m-heading-card" id="beslutade-heading">
+                    "Beslutade förslag"
+                </h2>
+            </div>
+            <ul class="app-beslutade__list">
+                {beslutade
+                    .into_iter()
+                    .map(|forslag| view! { <BeslutatItem forslag beslut /> })
+                    .collect_view()}
+            </ul>
+            <Show when=move || js_text && !beslut.ready.get()>
+                <p class="m-field__hint app-card-foot">
+                    "Att godkänna, avvisa och ångra förslag kräver JavaScript."
+                </p>
+            </Show>
+        </section>
+    }
+}
+
+#[component]
+fn BeslutatItem(forslag: BeslutatKort, beslut: Beslut) -> impl IntoView {
+    let id = forslag.id;
+    let rubrik_id = format!("beslutat-{id}-rubrik");
+    let angra_id = format!("beslutat-{id}-angra");
+    let hint_id = format!("beslutat-{id}-angra-hint");
+    let chip = match forslag.status {
+        BeslutStatus::Godkant => view! {
+            <span class="m-chip m-chip--success">
+                <Check size=12 attr:aria-hidden="true" />
+                "Godkänt"
+            </span>
+        }
+        .into_any(),
+        BeslutStatus::Avvisat => view! { <span class="m-chip">"Avvisat"</span> }.into_any(),
+        BeslutStatus::Angrat => view! { <span class="m-chip">"Ångrat"</span> }.into_any(),
+    };
+    let angra = (forslag.status == BeslutStatus::Godkant).then(|| {
+        let angrabart = forslag.angrabart;
+        let disabled = beslut.disabled();
+        view! {
+            <div class="app-beslutat__angra">
+                <button
+                    class="m-button m-button--ghost"
+                    id=angra_id.clone()
+                    type="button"
+                    disabled=move || !angrabart || disabled()
+                    aria-describedby=(!angrabart).then(|| hint_id.clone())
+                    on:click=move |_| beslut.run.run((id, Handling::Angra, angra_id.clone()))
+                >
+                    {beslut.label(id, Handling::Angra, "Ångra")}
+                </button>
+                {(!angrabart)
+                    .then(|| {
+                        view! {
+                            <p class="m-field__hint" id=hint_id.clone()>
+                                "Går inte att ångra, eftersom kontona har ändrats efter godkännandet."
+                            </p>
+                        }
+                    })}
+            </div>
+        }
+    });
+    view! {
+        <li class="app-beslutat" id=format!("beslutat-{id}")>
+            <div class="app-beslutat__head">
+                <h3 class="app-beslutat__program app-break" id=rubrik_id.clone()>
+                    {forslag.program}
+                </h3>
+                {chip}
+            </div>
+            <p class="app-forslag__meta">{forslag.tid} " · " {forslag.av}</p>
+            <details class="app-forslag__more">
+                <summary>"Visa ändringarna"</summary>
+                <AndringTable rader=forslag.andringar labelledby=rubrik_id />
+            </details>
+            {beslut.fel(id)}
+            {angra}
+        </li>
+    }
+}
+
+/// Kortet "Konton" med filtret och tabellen (krav W73 och W74).
+#[component]
+fn KontoKort(view: KontoplanView, base: String) -> impl IntoView {
     let form = NodeRef::<Form>::new();
     let navigate = use_navigate();
     let klass = view.klass.clone();
@@ -117,23 +570,6 @@ fn Kontoplan(view: KontoplanView) -> impl IntoView {
     };
 
     view! {
-        <Title text=title />
-        <a class="app-back app-break" href=format!("/foretag/{}", view.id)>
-            <ArrowLeft size=16 attr:aria-hidden="true" />
-            {view.name.clone()}
-        </a>
-        <div class="app-page-head">
-            <h1 class="m-heading-page" id="page-heading" tabindex="-1" node_ref=heading>
-                "Kontoplan"
-            </h1>
-            <a class="m-button m-button--md m-button--primary" href=format!("{base}/nytt-konto")>
-                <Plus size=18 attr:aria-hidden="true" />
-                "Lägg till konto"
-            </a>
-        </div>
-        <p class="page-text app-kontoplan-meta">{view.skapad.clone()}</p>
-        <div class="m-rule-double" aria-hidden="true"></div>
-        {view.besked.clone().map(|text| view! { <NoticeView notice=Notice::neutral(text) /> })}
         <section class="m-card m-card--flush app-konton" aria-labelledby="konton-heading">
             <div class="app-card-head">
                 <h2 class="m-heading-card" id="konton-heading">
@@ -303,6 +739,9 @@ fn KontoRow(konto: KontoRad, base: String) -> impl IntoView {
             <td class="m-table__wrap app-break">
                 <span class="app-konto-name">{konto.namn.clone()}</span>
                 {konto.note.map(|note| view! { <span class="m-table__note">{note}</span> })}
+                {konto
+                    .i_forslag
+                    .then(|| view! { <span class="m-table__note">"I ett förslag som väntar"</span> })}
             </td>
             <td class="app-konto-status-cell">
                 {(!konto.aktiv).then(|| view! { <span class="m-chip">"Inaktivt"</span> })}

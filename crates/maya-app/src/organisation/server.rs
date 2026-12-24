@@ -7,6 +7,7 @@ use leptos_axum::ResponseOptions;
 use maya_core::{
     Database,
     auth::{Auth, Url, UserId},
+    forslag::Forslag,
     kontoplan::{Filter, Kontoplan},
     organisation::{
         self as core, FieldErrors, NumberProblem, OrganisationId, Organisations, RegisterError,
@@ -162,18 +163,26 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
     else {
         return Ok(None);
     };
-    let kontoplan = Kontoplan::new(
-        &expect_context::<Database>(),
-        expect_context::<Auth>().clock().clone(),
-    )
-    .read(user, &id, &Filter::default())
-    .await
-    .map_err(failed)?
-    .kontoplan
-    .map(|kontoplan| KontoplanKort {
-        konton: kontoplan.totalt,
-        inaktiva: kontoplan.inaktiva,
-    });
+    let db = expect_context::<Database>();
+    let clock = expect_context::<Auth>().clock().clone();
+    let kontoplan = match Kontoplan::new(&db, clock.clone())
+        .read(user, &id, &Filter::default())
+        .await
+        .map_err(failed)?
+        .kontoplan
+    {
+        Some(kontoplan) => Some(KontoplanKort {
+            konton: kontoplan.totalt,
+            inaktiva: kontoplan.inaktiva,
+            forslag: Forslag::new(&db, clock)
+                .read(user, &id)
+                .await
+                .map_err(failed)?
+                .vantar
+                .len(),
+        }),
+        None => None,
+    };
     let just_registered = notice_id().as_deref() == Some(id.as_str());
     if just_registered {
         set_cookie(&notice_cookie(None, secure()));

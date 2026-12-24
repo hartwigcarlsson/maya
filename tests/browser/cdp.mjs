@@ -380,6 +380,14 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
     revoke: token => formPost('/oauth/revoke', { token, token_type_hint: 'refresh_token', client_id: id }),
     /** Anropar `list_organisations` över `/mcp` och svarar med statuskoden och texten. */
     async listOrganisations(access) {
+      const { status, text } = await client.callTool(access, 'list_organisations', {});
+      return { status, text };
+    },
+    /**
+     * Anropar ett tool över `/mcp`, som en AI-klient gör, och svarar med statuskoden, texten och
+     * structured content.
+     */
+    async callTool(access, name, args) {
       const headers = {
         authorization: `Bearer ${access}`, 'content-type': 'application/json',
         accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18',
@@ -393,12 +401,17 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
       const session = initialized.headers.get('mcp-session-id');
       await initialized.text();
       await (await call({ jsonrpc: '2.0', method: 'notifications/initialized' }, session)).text();
-      const response = await call({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_organisations', arguments: {} } }, session);
+      const response = await call({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }, session);
       const text = await response.text();
       if (response.status !== 200) return { status: response.status, text: null };
       const message = text.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trim())
         .filter(Boolean).map(data => JSON.parse(data)).find(m => m.id === 2) ?? JSON.parse(text);
-      return { status: 200, text: message.result.content.map(c => c.text).join('\n') };
+      return {
+        status: 200,
+        text: message.result.content.map(c => c.text).join('\n'),
+        structured: message.result.structuredContent ?? null,
+        isError: message.result.isError ?? false,
+      };
     },
     close: () => new Promise(ok => server.close(ok)),
   };

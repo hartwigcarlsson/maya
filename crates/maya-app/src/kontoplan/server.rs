@@ -7,6 +7,7 @@ use leptos_axum::ResponseOptions;
 use maya_core::{
     Database,
     auth::{Auth, Url, UserId},
+    forslag::{self, AndringTyp, Forslag, ForslagVy, Forslaget, Status},
     kontoplan::{
         Andrat, Error, Filter, HandelseTyp, Klass, Konto, Kontoplan, NamnError, NummerError,
         NyttKonto, urval,
@@ -17,9 +18,10 @@ use maya_core::{
 use tracing::error;
 
 use super::{
-    Borttagning, FLIKAR, FlikView, GruppView, HistorikRad, KontoPage, KontoRad, KontoView,
-    KontoplanPage, KontoplanView, NamnFel, NewKontoPage, NewKontoView, NewKontoplanPage,
-    NewKontoplanView, NummerFel, NyttKontoFel, Tomt, konton,
+    AndringRad, BeslutStatus, BeslutatKort, Beslutssvar, Borttagning, FLIKAR, FlikView,
+    ForslagKort, GruppView, Handling, HistorikRad, KontoPage, KontoRad, KontoView, KontoplanPage,
+    KontoplanView, NamnFel, NewKontoPage, NewKontoView, NewKontoplanPage, NewKontoplanView,
+    NummerFel, NyttKontoFel, Tomt, andringar_gjorda, genom, konton,
 };
 use crate::{
     auth::{Problem, current_session},
@@ -83,6 +85,13 @@ fn service(db: &Database, auth: &Auth) -> Kontoplan {
 
 fn service_in_context() -> Kontoplan {
     service(&expect_context::<Database>(), &expect_context::<Auth>())
+}
+
+fn forslag_in_context() -> Forslag {
+    Forslag::new(
+        &expect_context::<Database>(),
+        expect_context::<Auth>().clock().clone(),
+    )
 }
 
 fn path(id: &OrganisationId, rest: &str) -> String {
@@ -445,6 +454,29 @@ pub async fn kontoplan_page(id: String, query: String) -> Result<KontoplanPage, 
     let Some(kontoplan) = vy.kontoplan else {
         return Ok(KontoplanPage::NoKontoplan { id: id.to_string() });
     };
+    let forslag = forslag_in_context().read(user, &id).await.map_err(failed)?;
+    // Kontonas namn i dag, för ändringar utan namn i förslaget.
+    let namn = if forslag.vantar.is_empty() && forslag.beslutade.is_empty() {
+        Default::default()
+    } else {
+        let alla = Filter {
+            inaktiva: true,
+            ..Filter::default()
+        };
+        match service_in_context().read(user, &id, &alla).await {
+            Ok(vy) => vy
+                .kontoplan
+                .map(|kontoplan| {
+                    kontoplan
+                        .konton
+                        .into_iter()
+                        .map(|konto| (konto.nummer, konto.namn))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            Err(other) => return Err(failed(other)),
+        }
+    };
     let notice = read_notice(&id);
     if notice.is_some() {
         set_cookie(&notice_cookie(None, secure()));
@@ -488,6 +520,7 @@ pub async fn kontoplan_page(id: String, query: String) -> Result<KontoplanPage, 
             namn: konto.namn.clone(),
             aktiv: konto.aktiv,
             note: note(konto),
+            i_forslag: forslag.konton.contains(&konto.nummer),
         };
         match grupper.last_mut() {
             Some(last) if last.rubrik == rubrik => last.konton.push(rad),
@@ -542,7 +575,183 @@ pub async fn kontoplan_page(id: String, query: String) -> Result<KontoplanPage, 
         tomt,
         besked,
         skapad_nu,
+        forslag: forslag
+            .vantar
+            .iter()
+            .map(|forslaget| forslag_kort(user, forslaget, &namn))
+            .collect(),
+        beslutade: forslag
+            .beslutade
+            .iter()
+            .filter_map(|forslaget| beslutat_kort(forslaget, &namn))
+            .collect(),
     })))
+}
+
+/// Programmets namn i rubriken och beskeden (krav W77).
+fn program(forslaget: &Forslaget) -> String {
+    forslaget
+        .program
+        .clone()
+        .unwrap_or_else(|| "ett namnlöst program".to_owned())
+}
+
+fn typ_text(typ: AndringTyp) -> &'static str {
+    match typ {
+        AndringTyp::LaggTill => "Lägg till",
+        AndringTyp::BytNamn => "Byt namn",
+        AndringTyp::Inaktivera => "Inaktivera",
+        AndringTyp::Aktivera => "Aktivera",
+        AndringTyp::TaBort => "Ta bort",
+    }
+}
+
+/// "a", "a och b", "a, b och c".
+fn lista(delar: &[String]) -> String {
+    match delar {
+        [] => String::new(),
+        [ensam] => ensam.clone(),
+        [forsta @ .., sista] => format!("{} och {sista}", forsta.join(", ")),
+    }
+}
+
+/// Ändringarna i ett förslag. Namnet är det i förslaget, och för en ändring utan namn kontots
+/// namn i dag, om kontot finns (krav W77).
+fn andring_rader(
+    forslaget: &Forslaget,
+    namn: &std::collections::BTreeMap<u16, String>,
+) -> Vec<AndringRad> {
+    forslaget
+        .andringar
+        .iter()
+        .map(|andring| AndringRad {
+            typ: typ_text(andring.typ).to_owned(),
+            nummer: andring.nummer,
+            namn: andring
+                .namn
+                .clone()
+                .or_else(|| namn.get(&andring.nummer).cloned())
+                .unwrap_or_default(),
+            note: match andring.typ {
+                AndringTyp::LaggTill => andring
+                    .kontogrupp
+                    .as_ref()
+                    .map(|grupp| format!("Kontogrupp {} {}", grupp.nummer, grupp.namn)),
+                AndringTyp::BytNamn => andring
+                    .namn_i_dag
+                    .as_ref()
+                    .map(|namn| format!("Heter i dag {namn}")),
+                _ => None,
+            },
+            hinder: andring
+                .hinder
+                .as_ref()
+                .map(|hinder| format!("Går inte: {}.", hinder.orsak(andring.nummer))),
+        })
+        .collect()
+}
+
+/// Kortet för ett förslag som väntar (krav W77 och G6).
+fn forslag_kort(
+    user: UserId,
+    forslaget: &Forslaget,
+    namn: &std::collections::BTreeMap<u16, String>,
+) -> ForslagKort {
+    let orsaker: Vec<String> = forslaget
+        .hinder()
+        .filter_map(|andring| Some(andring.hinder.as_ref()?.orsak(andring.nummer)))
+        .collect();
+    ForslagKort {
+        id: forslaget.id,
+        program: program(forslaget),
+        tid: time::to_minute(forslaget.at),
+        antal: forslaget.andringar.len(),
+        genom: genom(forslaget.user_id == user, &forslaget.user_name),
+        motivering: forslaget.motivering.clone(),
+        andringar: andring_rader(forslaget, namn),
+        hinder: (!orsaker.is_empty()).then(|| {
+            format!(
+                "Förslaget går inte att godkänna: {}. Avvisa det och be programmet föreslå på nytt.",
+                lista(&orsaker)
+            )
+        }),
+    }
+}
+
+/// Ett förslag under "Beslutade förslag" (krav W78). Ett ångrat förslag visar ångrandet.
+fn beslutat_kort(
+    forslaget: &Forslaget,
+    namn: &std::collections::BTreeMap<u16, String>,
+) -> Option<BeslutatKort> {
+    let (status, beslut) = match forslaget.status {
+        Status::Vantar => return None,
+        Status::Godkant => (BeslutStatus::Godkant, forslaget.beslut.as_ref()?),
+        Status::Avvisat => (BeslutStatus::Avvisat, forslaget.beslut.as_ref()?),
+        Status::Angrat => (BeslutStatus::Angrat, forslaget.angrat.as_ref()?),
+    };
+    Some(BeslutatKort {
+        id: forslaget.id,
+        program: program(forslaget),
+        tid: time::to_minute(beslut.at),
+        av: beslut.user_name.clone(),
+        status,
+        andringar: andring_rader(forslaget, namn),
+        angrabart: forslaget.angrabart,
+    })
+}
+
+/// Godkänner, avvisar eller ångrar förslaget. Reglerna prövas i `maya-core` med kontoplanen som
+/// den är nu, och webbläsaren skickar bara företagets id och förslagets id (krav S32, G6–G9).
+pub async fn beslut(
+    id: String,
+    forslag_id: i64,
+    handling: Handling,
+) -> Result<Beslutssvar, ServerFnError> {
+    let user = user()?;
+    let Some(id) = OrganisationId::parse(&id) else {
+        return Err(Problem::Failed.into_error());
+    };
+    let service = forslag_in_context();
+    let result = match handling {
+        Handling::Godkann => service.approve(user, &id, forslag_id).await,
+        Handling::Avvisa => service.reject(user, &id, forslag_id).await,
+        Handling::Angra => service.undo(user, &id, forslag_id).await,
+    };
+    match result {
+        Ok(forslaget) => {
+            let program = program(&forslaget);
+            let (text, angra) = match handling {
+                Handling::Godkann => (
+                    format!(
+                        "Förslaget från {program} är godkänt. {}.",
+                        andringar_gjorda(forslaget.andringar.len())
+                    ),
+                    forslaget.angrabart.then_some(forslaget.id),
+                ),
+                Handling::Avvisa => (
+                    format!("Förslaget från {program} är avvisat. Inget har ändrats."),
+                    None,
+                ),
+                Handling::Angra => (
+                    format!("Förslaget från {program} är ångrat. Kontona är som före förslaget."),
+                    None,
+                ),
+            };
+            Ok(Beslutssvar::Done { text, angra })
+        }
+        // Förslaget har beslutats, eller kontona har ändrats, sedan sidan hämtades (krav S32).
+        Err(forslag::Error::Changed | forslag::Error::Blocked(_) | forslag::Error::NotUndoable) => {
+            Ok(Beslutssvar::Changed)
+        }
+        // Samma svar för ett okänt företag och för en annan användares (krav S32).
+        Err(forslag::Error::NotFound | forslag::Error::NoKontoplan | forslag::Error::Gone) => {
+            Err(Problem::Failed.into_error())
+        }
+        Err(other) => {
+            error!(user_id = user.0, organisation_id = %id, forslag_id, "förslaget gick inte att {}: {other}", handling.verb());
+            Err(Problem::Failed.into_error())
+        }
+    }
 }
 
 /// Kommentaren under namnet (krav W74).
@@ -655,6 +864,32 @@ pub async fn konto_page(id: String, nummer: u16) -> Result<KontoPage, ServerFnEr
         Err(other) => return Err(failed(other)),
     };
     let konto = vy.konto;
+    let ForslagVy { vantar, .. } = forslag_in_context().read(user, &id).await.map_err(failed)?;
+    let forslag = vantar
+        .iter()
+        .filter_map(|forslaget| {
+            let andring = forslaget
+                .andringar
+                .iter()
+                .find(|andring| andring.nummer == nummer)?;
+            let program = program(forslaget);
+            let text = match andring.typ {
+                AndringTyp::LaggTill => format!(
+                    "Ett förslag från {program} vill lägga till ett konto med det här numret."
+                ),
+                typ => format!(
+                    "Ett förslag från {program} vill {} kontot.",
+                    match typ {
+                        AndringTyp::BytNamn => "byta namn på",
+                        AndringTyp::Inaktivera => "inaktivera",
+                        AndringTyp::Aktivera => "aktivera",
+                        _ => "ta bort",
+                    }
+                ),
+            };
+            Some((forslaget.id, text))
+        })
+        .collect();
     let ursprung = match (&konto.bas_namn, konto.fran_urvalet) {
         (_, false) => "Eget konto".to_owned(),
         (Some(namn), true) => format!("Från BAS 2026, hette {namn}"),
@@ -697,6 +932,7 @@ pub async fn konto_page(id: String, nummer: u16) -> Result<KontoPage, ServerFnEr
         ursprung,
         fran_urvalet: konto.fran_urvalet,
         historik,
+        forslag,
     }))
 }
 

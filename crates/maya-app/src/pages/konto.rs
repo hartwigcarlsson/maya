@@ -140,6 +140,21 @@ fn Konto(view: KontoView, posted: Option<PostedKonto>) -> impl IntoView {
         </a>
         <h1 class="m-heading-page">{format!("Konto {}", view.nummer)}</h1>
         <div class="m-rule-double" aria-hidden="true"></div>
+        // Förslag som väntar och gäller kontot (krav W76).
+        {view
+            .forslag
+            .iter()
+            .map(|(forslag_id, text)| {
+                view! {
+                    <div class="m-notice app-break" role="status">
+                        <span>
+                            {text.clone()} " "
+                            <a href=format!("{base}#forslag-{forslag_id}")>"Visa förslaget"</a>
+                        </span>
+                    </div>
+                }
+            })
+            .collect_view()}
         <section class="m-card app-org-card" aria-label="Kontot">
             <form
                 class="app-org-form"

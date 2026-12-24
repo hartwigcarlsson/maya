@@ -1,4 +1,4 @@
-// Acceptanstesten 2–8 i spec 006, kontoplan, som regressionstester.
+// Acceptanstesten 2–8, 10 och 11 i spec 006, kontoplan, som regressionstester.
 //
 //   cargo leptos build && node --test 'tests/browser/*.test.mjs'
 //
@@ -10,9 +10,11 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test as nodeTest } from 'node:test';
 
-import { startBrowser, startMaya, until } from './cdp.mjs';
+import { oauthClient, startBrowser, startMaya, until } from './cdp.mjs';
 
 let maya, first;
+// Klienten i testet, som AI-klienten i punkt 9–11, och dess access token.
+let claude, access;
 // Exempelbolaget AB.
 let exempelId;
 
@@ -25,6 +27,7 @@ before(async () => {
 });
 
 after(async () => {
+  await claude?.close();
   await first?.close();
   await maya?.stop();
 });
@@ -262,4 +265,86 @@ test('A8: ta bort konto', async () => {
   } finally {
     file.close();
   }
+});
+
+/** Ger klienten i testet tillgång med passkeyn och sparar ett förslag. Svarar med förslagets id. */
+async function propose(motivering, andringar) {
+  if (!access) {
+    claude = await oauthClient(maya, { name: 'Claude Code (maya)' });
+    assert.equal(claude.scope, 'read propose');
+    await first.goto(claude.start());
+    await first.click('.app-grant__buttons .m-button--primary');
+    const answer = await claude.answer();
+    access = (await claude.exchange(answer.code)).access_token;
+  }
+  const saved = await claude.callTool(access, 'propose_kontoandringar', { organisation_id: exempelId, motivering, andringar });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.isError, false, saved.text);
+  assert.equal(saved.structured.status, 'vantar');
+  return saved.structured.id;
+}
+
+const besked = page => page.eval('document.querySelector("#forslag-besked")?.textContent.replace(/\\s+/g, " ").trim() ?? null');
+/** Raderna i ett förslags tabell: ändring, konto, namn och kommentaren under namnet. */
+const andringar = (page, selector) => page.eval(`[...document.querySelectorAll(${JSON.stringify(selector)} + " tbody tr")].map(tr => [...tr.children].map(c => c.textContent.trim()))`);
+/** Det senaste beslutade förslaget: rubriken och statusen. */
+const senaste = page => page.eval(`(() => { const li = document.querySelector("#beslutade li"); return li && { id: li.id, rubrik: li.querySelector("h3").textContent, status: li.querySelector(".m-chip").textContent.trim(), check: !!li.querySelector(".m-chip svg") }; })()`);
+const fil = query => {
+  const file = new DatabaseSync(join(maya.dataDir, 'org', `${exempelId}.db`));
+  try { return file.prepare(query).all(); } finally { file.close(); }
+};
+
+test('A10: godkänn och ångra ett förslag', async () => {
+  const motivering = 'Företaget betalar för molntjänster varje månad.';
+  const id = await propose(motivering, [{ typ: 'lagg_till', nummer: 6995, namn: 'Molntjänster' }]);
+  await first.goto(`${maya.url}${kontoplan()}`);
+  assert.equal(await first.text('#forslag h2'), '1 förslag väntar på ditt godkännande');
+  assert.equal(await first.text('#forslag > p'), 'Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt.');
+  assert.equal(await first.text(`#forslag-${id} h3`), 'Förslag från Claude Code (maya)');
+  assert.match(await first.text(`#forslag-${id} .app-forslag__meta`), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} · 1 ändring · genom din tillgång$/);
+  assert.equal(await first.text(`#forslag-${id} blockquote`), motivering);
+  assert.deepEqual(await andringar(first, `#forslag-${id}`), [['Lägg till', '6995', 'MolntjänsterKontogrupp 69 Övriga externa kostnader']]);
+
+  await first.click(`#forslag-${id}-godkann`);
+  await until('beskedet visas inte', async () => (await besked(first)) === 'Förslaget från Claude Code (maya) är godkänt. 1 ändring är gjord. Ångra');
+  await until('fokus står inte på beskedet', async () => (await first.focused()) === 'forslag-besked');
+  // Beskedet står där kortet stod, ovanför kontona.
+  assert.equal(await first.eval('document.querySelector("#forslag-besked").compareDocumentPosition(document.querySelector(".app-konton")) & Node.DOCUMENT_POSITION_FOLLOWING'), 4);
+  assert.equal(await first.eval('document.querySelector("#forslag")'), null);
+  assert.deepEqual((await rows(first)).find(r => r.nummer === '6995'), { nummer: '6995', namn: 'Molntjänster', note: 'Eget konto', status: null });
+  assert.deepEqual(await senaste(first), { id: `beslutat-${id}`, rubrik: 'Claude Code (maya)', status: 'Godkänt', check: true });
+
+  await first.click('#forslag-besked-angra');
+  await until('beskedet visas inte', async () => (await besked(first)) === 'Förslaget från Claude Code (maya) är ångrat. Kontona är som före förslaget.');
+  assert.equal((await rows(first)).find(r => r.nummer === '6995'), undefined);
+  assert.deepEqual(await senaste(first), { id: `beslutat-${id}`, rubrik: 'Claude Code (maya)', status: 'Ångrat', check: false });
+  assert.deepEqual(fil('SELECT typ, forslag_id FROM kontohandelse WHERE nummer = 6995 ORDER BY id').map(r => [r.typ, r.forslag_id]), [['tillagt', id], ['borttaget', id]]);
+});
+
+test('A11: ett förslag som inte går att godkänna', async () => {
+  const id = await propose('Programvarorna behöver ett eget konto.', [{ typ: 'lagg_till', nummer: 6960, namn: 'Programvaror' }]);
+  // 6960 läggs till i webben innan förslaget öppnas.
+  await first.goto(`${maya.url}${kontoplan('/nytt-konto')}`);
+  await first.fill('#nummer', '6960');
+  await first.fill('#namn', 'Programvaror');
+  await first.click(SUBMIT);
+  await first.waitForPath(kontoplan('?klass=6'));
+
+  const hinder = 'Förslaget går inte att godkänna: konto 6960 finns redan (Programvaror). Avvisa det och be programmet föreslå på nytt.';
+  assert.equal(await first.text(`#forslag-${id}-hinder`), hinder);
+  assert.deepEqual(await andringar(first, `#forslag-${id}`), [['Lägg till', '6960', 'ProgramvarorKontogrupp 69 Övriga externa kostnaderGår inte: konto 6960 finns redan (Programvaror).']]);
+  const knapp = await first.eval(`(() => { const b = document.querySelector("#forslag-${id}-godkann"); return [b.disabled, b.getAttribute("aria-describedby")]; })()`);
+  assert.deepEqual(knapp, [true, `forslag-${id}-hinder`]);
+  const notes = await first.eval('[...document.querySelectorAll("#konto-6960 .m-table__note")].map(n => n.textContent)');
+  assert.deepEqual(notes, ['Eget konto', 'I ett förslag som väntar']);
+
+  await first.goto(`${maya.url}${kontoplan('/konto/6960')}`);
+  assert.equal(await noticeText(first), 'Ett förslag från Claude Code (maya) vill lägga till ett konto med det här numret. Visa förslaget');
+  assert.equal(await first.eval('document.querySelector(".m-notice a").getAttribute("href")'), kontoplan(`#forslag-${id}`));
+
+  await first.goto(`${maya.url}${kontoplan()}`);
+  await first.click(`#forslag-${id}-avvisa`);
+  await until('beskedet visas inte', async () => (await besked(first)) === 'Förslaget från Claude Code (maya) är avvisat. Inget har ändrats.');
+  assert.deepEqual(await senaste(first), { id: `beslutat-${id}`, rubrik: 'Claude Code (maya)', status: 'Avvisat', check: false });
+  assert.deepEqual(fil('SELECT namn FROM konto WHERE nummer = 6960').map(r => r.namn), ['Programvaror']);
 });

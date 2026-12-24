@@ -224,6 +224,129 @@ pub struct KontoRad {
     pub aktiv: bool,
     /// "Eget konto" eller "Hette <namn> i BAS 2026".
     pub note: Option<String>,
+    /// Ett förslag som väntar ändrar kontot: "I ett förslag som väntar".
+    pub i_forslag: bool,
+}
+
+/// En ändring i ett förslag (krav W77 och W78).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AndringRad {
+    /// "Lägg till", "Byt namn", "Inaktivera", "Aktivera" eller "Ta bort".
+    pub typ: String,
+    pub nummer: u16,
+    /// Namnet i förslaget, eller kontots namn när ändringen inte har något namn.
+    pub namn: String,
+    /// "Kontogrupp 69 Övriga externa kostnader" eller "Heter i dag <namn>".
+    pub note: Option<String>,
+    /// "Går inte: <orsak>.", bara för ett förslag som väntar.
+    pub hinder: Option<String>,
+}
+
+/// Ett förslag som väntar (krav W77).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForslagKort {
+    pub id: i64,
+    /// Programmets namn, eller "ett namnlöst program".
+    pub program: String,
+    /// När förslaget kom, i svensk tid.
+    pub tid: String,
+    pub antal: usize,
+    /// "genom din tillgång" eller "genom <namn>s tillgång".
+    pub genom: String,
+    pub motivering: String,
+    pub andringar: Vec<AndringRad>,
+    /// "Förslaget går inte att godkänna: <orsak>. …", när en ändring inte går (krav G6).
+    pub hinder: Option<String>,
+}
+
+/// Ett beslutat förslag har status godkänt, avvisat eller ångrat (krav W78).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BeslutStatus {
+    Godkant,
+    Avvisat,
+    Angrat,
+}
+
+/// Ett förslag under "Beslutade förslag" (krav W78 och W79).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BeslutatKort {
+    pub id: i64,
+    pub program: String,
+    /// När beslutet togs, eller när förslaget ångrades, i svensk tid.
+    pub tid: String,
+    /// Vem som beslutade eller ångrade.
+    pub av: String,
+    pub status: BeslutStatus,
+    pub andringar: Vec<AndringRad>,
+    /// Ett godkänt förslag som går att ångra (krav G8).
+    pub angrabart: bool,
+}
+
+/// Svaret på "Godkänn", "Avvisa" och "Ångra" (krav S32 och W80).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Beslutssvar {
+    /// Beskedet, och för ett godkänt förslag som går att ångra dess id för "Ångra".
+    Done { text: String, angra: Option<i64> },
+    /// Förslaget eller kontona har ändrats sedan sidan hämtades, och inget har ändrats.
+    Changed,
+}
+
+/// Vad användaren gör med ett förslag.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Handling {
+    Godkann,
+    Avvisa,
+    Angra,
+}
+
+impl Handling {
+    /// Verbet i felen: "godkänna", "avvisa" och "ångra".
+    pub fn verb(self) -> &'static str {
+        match self {
+            Self::Godkann => "godkänna",
+            Self::Avvisa => "avvisa",
+            Self::Angra => "ångra",
+        }
+    }
+
+    /// Knappens text medan servern svarar (krav W80).
+    pub fn busy(self) -> &'static str {
+        match self {
+            Self::Godkann => "Godkänner …",
+            Self::Avvisa => "Avvisar …",
+            Self::Angra => "Ångrar …",
+        }
+    }
+
+    /// Servern avvisade för att något har ändrats (krav W80).
+    pub fn changed(self) -> String {
+        format!(
+            "Förslaget gick inte att {}, eftersom kontoplanen har ändrats sedan sidan öppnades. Sidan är uppdaterad.",
+            self.verb()
+        )
+    }
+
+    /// Andra fel (krav W80).
+    pub fn failed(self) -> String {
+        format!("Förslaget gick inte att {}. Försök igen.", self.verb())
+    }
+}
+
+/// "genom din tillgång" eller "genom <namn>s tillgång", där ett namn som slutar på s, x eller
+/// z inte får något s (krav W77).
+pub fn genom(egen: bool, namn: &str) -> String {
+    if egen {
+        "genom din tillgång".to_owned()
+    } else if namn.ends_with(['s', 'x', 'z', 'S', 'X', 'Z']) {
+        format!("genom {namn} tillgång")
+    } else {
+        format!("genom {namn}s tillgång")
+    }
+}
+
+/// "1 ändring" eller "12 ändringar".
+pub fn andringar_ord(n: usize) -> &'static str {
+    if n == 1 { "ändring" } else { "ändringar" }
 }
 
 /// En kontogrupp med sina konton i tabellen, som `19 Kassa och bank`.
@@ -271,6 +394,10 @@ pub struct KontoplanView {
     pub besked: Option<String>,
     /// Kontoplanen skapades just, och rubriken får fokus (krav W72).
     pub skapad_nu: bool,
+    /// Förslagen som väntar, det äldsta först (krav W77).
+    pub forslag: Vec<ForslagKort>,
+    /// De tio senast beslutade förslagen, det senaste beslutet först (krav W78).
+    pub beslutade: Vec<BeslutatKort>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -337,6 +464,8 @@ pub struct KontoView {
     pub ursprung: String,
     pub fran_urvalet: bool,
     pub historik: Vec<HistorikRad>,
+    /// Förslag som väntar och gäller kontot: förslagets id och beskedet (krav W76).
+    pub forslag: Vec<(i64, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -393,6 +522,24 @@ pub async fn remove_konto(id: String, nummer: u16) -> Result<Borttagning, Server
     server::remove(id, nummer).await
 }
 
+/// Godkänner förslaget. Webbläsaren skickar bara företagets id och förslagets id (krav S32).
+#[server(prefix = "/api", endpoint = "approve_forslag", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn approve_forslag(id: String, forslag_id: i64) -> Result<Beslutssvar, ServerFnError> {
+    server::beslut(id, forslag_id, Handling::Godkann).await
+}
+
+/// Avvisar förslaget (krav S32).
+#[server(prefix = "/api", endpoint = "reject_forslag", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn reject_forslag(id: String, forslag_id: i64) -> Result<Beslutssvar, ServerFnError> {
+    server::beslut(id, forslag_id, Handling::Avvisa).await
+}
+
+/// Ångrar ett godkänt förslag (krav S32 och G8).
+#[server(prefix = "/api", endpoint = "undo_forslag", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn undo_forslag(id: String, forslag_id: i64) -> Result<Beslutssvar, ServerFnError> {
+    server::beslut(id, forslag_id, Handling::Angra).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -415,6 +562,21 @@ mod tests {
         assert_eq!(andringar_gjorda(2), "2 ändringar är gjorda");
         assert_eq!(forslag_vantar(1), "1 förslag väntar på ditt godkännande");
         assert_eq!(forslag_vantar(2), "2 förslag väntar på ditt godkännande");
+        assert_eq!(genom(true, "Anna Andersson"), "genom din tillgång");
+        assert_eq!(
+            genom(false, "Anna Andersson"),
+            "genom Anna Anderssons tillgång"
+        );
+        assert_eq!(genom(false, "Klas"), "genom Klas tillgång");
+        assert_eq!(genom(false, "Max"), "genom Max tillgång");
+        assert_eq!(
+            Handling::Godkann.changed(),
+            "Förslaget gick inte att godkänna, eftersom kontoplanen har ändrats sedan sidan öppnades. Sidan är uppdaterad."
+        );
+        assert_eq!(
+            Handling::Angra.failed(),
+            "Förslaget gick inte att ångra. Försök igen."
+        );
     }
 
     /// Krav W85: talet står i `.m-num`. Att rendera HTML kräver feature `ssr`.

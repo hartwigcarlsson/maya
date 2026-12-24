@@ -143,6 +143,8 @@ pub struct OrganisationView {
 pub struct KontoplanKort {
     pub konton: usize,
     pub inaktiva: usize,
+    /// Förslagen som väntar på godkännande.
+    pub forslag: usize,
 }
 
 /// Svaret på en registrering med JavaScript.

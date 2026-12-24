@@ -165,6 +165,18 @@ fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView 
             >
                 "Visa kontoplan"
             </a>
+            // Förslag som väntar (krav W70).
+            {(kontoplan.forslag > 0)
+                .then(|| {
+                    view! {
+                        <p class="page-text">
+                            <a href=format!("/foretag/{id}/kontoplan#forslag")>
+                                <span class="m-num">{crate::kontoplan::tal(kontoplan.forslag)}</span>
+                                " förslag väntar på ditt godkännande."
+                            </a>
+                        </p>
+                    }
+                })}
         }
         .into_any(),
     };

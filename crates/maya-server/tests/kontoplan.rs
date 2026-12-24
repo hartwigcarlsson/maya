@@ -1087,3 +1087,352 @@ async fn changes_are_logged() {
     assert!(!log.contains("Avgifter"), "{log}");
     assert!(!log.contains("Anna Andersson"), "{log}");
 }
+
+// Förslagen i webben (krav S32, G6–G10, W77–W80 och Q5).
+
+/// Förslagen i företagets fil, med `maya-core` på serverns datakatalog medan servern körs.
+async fn forslag_core(server: &Server) -> maya_core::forslag::Forslag {
+    let db = maya_core::Database::open(server.data_dir.path())
+        .await
+        .unwrap();
+    maya_core::forslag::Forslag::new(&db, maya_core::auth::Clock::default())
+}
+
+/// Sparar ett förslag genom tillgången för `user`, från programmet `program`, och svarar med
+/// dess id.
+async fn propose(
+    setup: &Setup,
+    user: i64,
+    program: Option<&str>,
+    andringar: &[(maya_core::forslag::AndringTyp, i64, Option<&str>)],
+) -> i64 {
+    use maya_core::forslag::{Avsandare, NyAndring, NyttForslag};
+
+    forslag_core(&setup.server)
+        .await
+        .create(
+            maya_core::auth::UserId(user),
+            &maya_core::organisation::OrganisationId::parse(&setup.id).unwrap(),
+            &NyttForslag {
+                motivering: "Kontot behövs för molntjänster.".to_owned(),
+                andringar: andringar
+                    .iter()
+                    .map(|(typ, nummer, namn)| NyAndring {
+                        typ: *typ,
+                        nummer: *nummer,
+                        namn: namn.map(str::to_owned),
+                    })
+                    .collect(),
+            },
+            &Avsandare {
+                grant_id: user,
+                client_id: "klienten-i-testet".to_owned(),
+                client_name: program.map(str::to_owned),
+            },
+        )
+        .await
+        .unwrap()
+        .id
+}
+
+/// Kontoplanens sida som JSON från server function, med förslagen.
+async fn page_json(setup: &Setup, browser: &mut Browser) -> serde_json::Value {
+    let page = browser
+        .call(
+            "/api/kontoplan_page",
+            json!({ "id": setup.id, "query": "" }),
+        )
+        .await
+        .unwrap();
+    page["View"].clone()
+}
+
+/// Krav S32, G6–G9 och H6: godkänn, avvisa och ångra tar bara företagets id och förslagets id,
+/// prövar reglerna på nytt och loggas.
+#[tokio::test]
+async fn forslag_server_functions() {
+    use maya_core::forslag::AndringTyp::{BytNamn, LaggTill};
+
+    let mut setup = Setup::created().await;
+    let mut browser = setup.browser(&setup.token);
+    let program = Some("Claude Code (maya)");
+
+    // Godkänn, med extra fält för ändringar som servern inte använder.
+    let first = propose(
+        &setup,
+        1,
+        program,
+        &[(LaggTill, 6995, Some("Molntjänster"))],
+    )
+    .await;
+    let page = page_json(&setup, &mut browser).await;
+    assert_eq!(page["forslag"][0]["id"], json!(first));
+    assert_eq!(page["forslag"][0]["program"], json!("Claude Code (maya)"));
+    assert_eq!(page["forslag"][0]["genom"], json!("genom din tillgång"));
+    assert_eq!(
+        page["forslag"][0]["andringar"][0],
+        json!({
+            "typ": "Lägg till",
+            "nummer": 6995,
+            "namn": "Molntjänster",
+            "note": "Kontogrupp 69 Övriga externa kostnader",
+            "hinder": null,
+        })
+    );
+    let result = browser
+        .call(
+            "/api/approve_forslag",
+            json!({
+                "id": setup.id,
+                "forslag_id": first,
+                "andringar": [{ "typ": "lagg_till", "nummer": 1000, "namn": "Påhittat" }],
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result,
+        json!({ "Done": {
+            "text": "Förslaget från Claude Code (maya) är godkänt. 1 ändring är gjord.",
+            "angra": first,
+        } })
+    );
+    assert_eq!(
+        setup
+            .rows("SELECT namn FROM konto WHERE nummer IN (1000, 6995)")
+            .await,
+        ["Molntjänster"]
+    );
+    let page = page_json(&setup, &mut browser).await;
+    assert_eq!(page["forslag"], json!([]));
+    assert_eq!(page["beslutade"][0]["status"], json!("Godkant"));
+    assert_eq!(page["beslutade"][0]["av"], json!("Anna Andersson"));
+    assert_eq!(page["beslutade"][0]["angrabart"], json!(true));
+
+    // Ångra.
+    let result = browser
+        .call(
+            "/api/undo_forslag",
+            json!({ "id": setup.id, "forslag_id": first }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result,
+        json!({ "Done": {
+            "text": "Förslaget från Claude Code (maya) är ångrat. Kontona är som före förslaget.",
+            "angra": null,
+        } })
+    );
+    assert_eq!(
+        setup
+            .rows(
+                "SELECT typ || ' ' || forslag_id FROM kontohandelse WHERE nummer = 6995 ORDER BY id"
+            )
+            .await,
+        [format!("tillagt {first}"), format!("borttaget {first}")]
+    );
+
+    // Avvisa, och sedan godkänn på det avvisade: något har ändrats, och inget ändras.
+    let second = propose(&setup, 1, program, &[(LaggTill, 6996, Some("Prov"))]).await;
+    let result = browser
+        .call(
+            "/api/reject_forslag",
+            json!({ "id": setup.id, "forslag_id": second }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result,
+        json!({ "Done": {
+            "text": "Förslaget från Claude Code (maya) är avvisat. Inget har ändrats.",
+            "angra": null,
+        } })
+    );
+    let events = setup.events().await;
+    for endpoint in ["approve_forslag", "reject_forslag", "undo_forslag"] {
+        let result = browser
+            .call(
+                &format!("/api/{endpoint}"),
+                json!({ "id": setup.id, "forslag_id": second }),
+            )
+            .await;
+        assert_eq!(result, Ok(json!("Changed")), "{endpoint}");
+    }
+    assert_eq!(setup.events().await, events);
+    assert!(
+        setup
+            .rows("SELECT namn FROM konto WHERE nummer = 6996")
+            .await
+            .is_empty()
+    );
+
+    // Ångra efter en ändring av kontot i webben: något har ändrats, och namnet står kvar.
+    let third = propose(&setup, 1, program, &[(BytNamn, 1930, Some("Bank"))]).await;
+    browser
+        .call(
+            "/api/approve_forslag",
+            json!({ "id": setup.id, "forslag_id": third }),
+        )
+        .await
+        .unwrap();
+    setup
+        .post(
+            Some(&setup.token),
+            "/kontoplan/konto/1930",
+            &[("namn", "Huvudkonto"), ("aktiv", "1")],
+        )
+        .await;
+    let page = page_json(&setup, &mut browser).await;
+    assert_eq!(page["beslutade"][0]["id"], json!(third));
+    assert_eq!(page["beslutade"][0]["angrabart"], json!(false));
+    let events = setup.events().await;
+    let result = browser
+        .call(
+            "/api/undo_forslag",
+            json!({ "id": setup.id, "forslag_id": third }),
+        )
+        .await;
+    assert_eq!(result, Ok(json!("Changed")));
+    assert_eq!(setup.events().await, events);
+    assert_eq!(
+        setup
+            .rows("SELECT namn FROM konto WHERE nummer = 1930")
+            .await,
+        ["Huvudkonto"]
+    );
+
+    // Loggen har godkänt, avvisat och ångrat med förslagets id, användaren och företaget.
+    for (text, forslag_id) in [
+        ("förslaget är godkänt", first),
+        ("förslaget är ångrat", first),
+        ("förslaget är avvisat", second),
+    ] {
+        let line = setup.server.wait_for_log(text);
+        let line = if line.contains(&format!("forslag_id={forslag_id}")) {
+            line
+        } else {
+            setup
+                .server
+                .log()
+                .lines()
+                .find(|line| {
+                    line.contains(text) && line.contains(&format!("forslag_id={forslag_id}"))
+                })
+                .unwrap_or_else(|| panic!("{text} {forslag_id}"))
+                .to_owned()
+        };
+        assert!(line.contains("user_id=1"), "{line}");
+        assert!(
+            line.contains(&format!("organisation_id={}", setup.id)),
+            "{line}"
+        );
+    }
+
+    // En annan användares tillgång, och ett program utan namn.
+    session_for(&setup.server, 2).await;
+    link_user(&setup, 2).await;
+    let fourth = propose(&setup, 2, None, &[(LaggTill, 6997, Some("Prov"))]).await;
+    let page = page_json(&setup, &mut browser).await;
+    assert_eq!(page["forslag"][0]["id"], json!(fourth));
+    assert_eq!(page["forslag"][0]["program"], json!("ett namnlöst program"));
+    assert_eq!(
+        page["forslag"][0]["genom"],
+        json!("genom Användare 2s tillgång")
+    );
+    let result = browser
+        .call(
+            "/api/reject_forslag",
+            json!({ "id": setup.id, "forslag_id": fourth }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result,
+        json!({ "Done": {
+            "text": "Förslaget från ett namnlöst program är avvisat. Inget har ändrats.",
+            "angra": null,
+        } })
+    );
+
+    // En annan användares företag ger samma fel som ett okänt, och inget ändras.
+    let fifth = propose(&setup, 1, program, &[(LaggTill, 6998, Some("Prov"))]).await;
+    // Kortet på företagets sida har raden om förslaget (krav W70).
+    let html = setup.get("", None).await.text().await.unwrap();
+    let link = tag(
+        &html,
+        &format!("href=\"{}\"", setup.path("/kontoplan#forslag")),
+    );
+    assert!(link.starts_with("<a "), "{link}");
+    assert!(
+        plain(&html).contains("1 förslag väntar på ditt godkännande."),
+        "{html}"
+    );
+    let events = setup.events().await;
+    let other = session_for(&setup.server, 3).await;
+    let mut other = setup.browser(&other);
+    for endpoint in ["approve_forslag", "reject_forslag", "undo_forslag"] {
+        let path = format!("/api/{endpoint}");
+        let theirs = other
+            .call(&path, json!({ "id": setup.id, "forslag_id": fifth }))
+            .await;
+        let unknown = other
+            .call(
+                &path,
+                json!({ "id": "V1StGXR8_Z5jdHi6B-myT", "forslag_id": fifth }),
+            )
+            .await;
+        assert!(theirs.is_err(), "{endpoint}: {theirs:?}");
+        assert_eq!(theirs, unknown, "{endpoint}");
+
+        // Utan session 401, från en annan webbplats 403 och med en Bearer-token 401.
+        let body = json!({ "id": setup.id, "forslag_id": fifth });
+        let mut anonymous = Browser::new(&setup.server);
+        let result = anonymous.call(&path, body.clone()).await;
+        assert_eq!(result.unwrap_err().status, 401, "{endpoint}");
+        let mut foreign = Browser::at(&setup.server.url(""), "https://example.com");
+        foreign.cookie = Some(setup.token.clone());
+        let result = foreign.call(&path, body.clone()).await;
+        assert_eq!(result.unwrap_err().status, 403, "{endpoint}");
+        let response = Browser::new(&setup.server)
+            .request(reqwest::Method::POST, &path)
+            .bearer_auth(&setup.token)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED, "{endpoint}");
+    }
+    assert_eq!(setup.events().await, events);
+    assert_eq!(
+        setup
+            .rows(&format!("SELECT status FROM forslag WHERE id = {fifth}"))
+            .await,
+        ["vantar"]
+    );
+}
+
+/// Kopplar användaren till företaget med SQL, som `tests/mcp.rs` gör.
+async fn link_user(setup: &Setup, user: i64) {
+    maya_sql(
+        setup,
+        &format!(
+            "INSERT INTO organisation_user (organisation_id, user_id, created_at)
+             VALUES ('{}', {user}, '2026-12-20T12:00:00Z')",
+            setup.id
+        ),
+    )
+    .await;
+}
+
+async fn maya_sql(setup: &Setup, statement: &str) {
+    let path = setup.server.data_dir.path().join("maya.db");
+    let mut conn = SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .unwrap();
+    sqlx::query(sqlx::AssertSqlSafe(statement.to_owned()))
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+}
