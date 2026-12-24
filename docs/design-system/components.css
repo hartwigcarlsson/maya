@@ -159,6 +159,10 @@
 .m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
 .m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
 .m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+/* Variant: flikar som länkar, när filtret står i adressen. Den valda har aria-current="true". */
+.m-root a.m-tab,
+.m-root a.m-tab:hover { color: var(--color-foreground-secondary); white-space: nowrap; }
+.m-root a.m-tab[aria-current="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
 .m-segmented__item:disabled,
 .m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
 .m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
@@ -176,6 +180,9 @@
 .m-table .m-table__wrap { white-space: normal; }
 .m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
 .m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+/* Grupprader: en <tbody> per grupp, som börjar med <th scope="rowgroup" colspan="…">. */
+.m-table th[scope="rowgroup"] { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); background: var(--table-head-bg); white-space: normal; }
+.m-table tbody + tbody th[scope="rowgroup"] { border-top: 1px solid var(--table-row-border); }
 
 /* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
    under med sin kolumnrubrik från data-label, och en sista cell utan data-label (åtgärden) till höger.
@@ -194,6 +201,9 @@
      med flera knappar som inte ryms bredvid rubrikcellen. */
   .m-table--stack.m-table--actions-below td:last-child:not([data-label]) { grid-column: 1; grid-row: auto; align-self: start; margin-top: var(--primitive-space-8); text-align: left; }
   .m-table--stack.m-table--actions-below td:last-child:not([data-label]):not(:has(a, button)) { display: none; }
+  /* Grupprader står över hela bredden. */
+  .m-table--stack tr:has(> th[scope="rowgroup"]) { display: block; padding: 0; }
+  .m-table--stack th[scope="rowgroup"] { display: block; padding: var(--primitive-space-8) var(--primitive-space-16); }
 }
 
 /* === Diagram === */
@@ -215,7 +225,7 @@
 .m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
 
 /* === Dialog === */
-.m-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: safe center; justify-content: center; overflow-y: auto; padding: var(--primitive-space-24); background: var(--color-overlay); }
 
 /* === Sidlayout === */
 .m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }

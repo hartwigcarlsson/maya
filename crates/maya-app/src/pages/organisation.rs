@@ -16,7 +16,8 @@ use crate::{
         Problem, browser,
         messages::{Notice, UNREACHABLE},
     },
-    organisation::{OrganisationView, organisation},
+    kontoplan::Konton,
+    organisation::{KontoplanKort, OrganisationView, organisation},
     rakenskapsar::{
         ArView, Change, CloseButton, NastaAr, RakenskapsarView, add_next_rakenskapsar,
         close_rakenskapsar, rakenskapsar, remove_rakenskapsar,
@@ -124,8 +125,68 @@ fn Details(view: OrganisationView, years: RakenskapsarView) -> impl IntoView {
                 </div>
             </dl>
         </section>
-        <Years id=view.id years />
-        <p class="page-text">"Kontoplan och bokföring kommer i senare versioner av Maya."</p>
+        <Years id=view.id.clone() years />
+        <KontoplanCard id=view.id kontoplan=view.kontoplan />
+        <p class="page-text">"Bokföring kommer i en senare version av Maya."</p>
+    }
+}
+
+/// Kortet "Kontoplan" under "Räkenskapsår" (krav W70).
+#[component]
+fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView {
+    let body = match kontoplan {
+        None => view! {
+            <p class="page-text">"Företaget har ingen kontoplan i Maya än."</p>
+            <a
+                class="m-button m-button--md m-button--primary"
+                href=format!("/foretag/{id}/kontoplan/ny")
+            >
+                <Plus size=18 attr:aria-hidden="true" />
+                "Skapa kontoplan"
+            </a>
+        }
+        .into_any(),
+        Some(kontoplan) => view! {
+            <p class="page-text">
+                "BAS 2026, urval för aktiebolag · "
+                <Konton n=kontoplan.konton />
+                {(kontoplan.inaktiva > 0)
+                    .then(|| {
+                        view! {
+                            ", varav "
+                            <span class="m-num">{crate::kontoplan::tal(kontoplan.inaktiva)}</span>
+                            " inaktiva"
+                        }
+                    })}
+            </p>
+            <a
+                class="m-button m-button--md m-button--secondary"
+                href=format!("/foretag/{id}/kontoplan")
+            >
+                "Visa kontoplan"
+            </a>
+            // Förslag som väntar (krav W70).
+            {(kontoplan.forslag > 0)
+                .then(|| {
+                    view! {
+                        <p class="page-text">
+                            <a href=format!("/foretag/{id}/kontoplan#forslag")>
+                                <span class="m-num">{crate::kontoplan::tal(kontoplan.forslag)}</span>
+                                " förslag väntar på ditt godkännande."
+                            </a>
+                        </p>
+                    }
+                })}
+        }
+        .into_any(),
+    };
+    view! {
+        <section class="m-card app-kontoplan-card" aria-labelledby="kontoplan-heading">
+            <h2 class="m-heading-card" id="kontoplan-heading">
+                "Kontoplan"
+            </h2>
+            {body}
+        </section>
     }
 }
 

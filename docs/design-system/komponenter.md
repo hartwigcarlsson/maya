@@ -151,6 +151,13 @@ Filtrerar en lista. Varje flik visar sitt antal.
 | Vald | Bakgrund och kant `--color-selected`, vit text, `aria-pressed="true"` |
 | Inaktiv (*tillägg*) | 35 % opacitet, `disabled`. Används när filtret inte har några träffar |
 
+Variant som länk (*tillägg*), när filtret står i adressen och ska fungera utan JavaScript och gå att länka till:
+
+- Flikarna är `<a class="m-tab">` i en `<nav>` med `aria-label`, till exempel `<nav aria-label="Kontoklass">`. Varje länk går till samma sida med fliken i queryn och behåller sökningen.
+- Den valda fliken har `aria-current="true"` i stället för `aria-pressed`, och samma utseende som vald. Bara en flik är vald.
+- Antalet står som `.m-tab__count` efter texten och följer sökningen.
+- Används på `/foretag/<id>/kontoplan` för kontoklasserna. Där rullar flikraden i sidled inom sig själv under 480 px i stället för att radbrytas.
+
 ## Periodstegare `.m-stepper`
 
 Två ikonknappar med periodens namn emellan: ‹ december 2026 ›. Pilarna är `chevron-left` och `chevron-right`.
@@ -229,6 +236,23 @@ Variant `.m-table--actions-below` (*tillägg*), tillsammans med `.m-table--stack
 - Under 560 px står den sista cellen utan `data-label` under radens övriga celler, vänsterställd, med 8 px luft ovanför. Knapparna står i den ordning de har på raden.
 - En sista cell utan knapp eller länk tar ingen plats.
 
+Grupprader (*tillägg*), för en lista som är indelad i grupper:
+
+- Varje grupp är en egen `<tbody>`, som börjar med en rad med `<th scope="rowgroup" colspan="…">` över hela bredden, till exempel "19 Kassa och bank".
+- Gruppraden har 13 / 600 i `--color-foreground-secondary` på `--table-head-bg`. Mellan grupperna står en linje i `--table-row-border`.
+- Under 560 px, med `.m-table--stack`, står gruppraden som ett eget block över gruppens rader.
+
+**Exempel: kontotabellen** på `/foretag/<id>/kontoplan` (*tillägg*). `.m-card--flush` med rubriken "Konton", flikarna som länkar och sökningen, och en tabell med `.m-table--stack`, grupprader per kontogrupp och `aria-labelledby` mot rubriken.
+
+| Kolumn | Innehåll |
+|---|---|
+| Konto, 12 % | `<th scope="row">` med numret som `.m-num` |
+| Namn, 58 % | Namnet, som bryts (`.m-table__wrap`), och under det "Eget konto" eller "Hette <namn> i BAS 2026" som `.m-table__note` |
+| Status, 14 % | Tom för ett aktivt konto, det neutrala `.m-chip` "Inaktivt" för ett inaktivt |
+| Åtgärd, 16 % | "Ändra", liten sekundär länk med `aria-label="Ändra konto <nummer> <namn>"` |
+
+Varje rad har `id="konto-<nummer>"`, så att en adress med `#konto-<nummer>` visar raden. Under 560 px står numret och namnet på samma rad, statusen under namnet utan etikett, och en tom statuscell tar ingen plats.
+
 **Exempel: kortet "Räkenskapsår"** på `/foretag/<id>` (*tillägg*). `.m-card--flush` med rubriken i kortets huvud (`tabindex="-1"`, får fokus efter en ändring) och en tabell med `.m-table--stack .m-table--actions-below` och `aria-labelledby` mot rubriken.
 
 | Kolumn | Innehåll |
@@ -280,9 +304,28 @@ Mönstret som bär hela produkten: Maya föreslår, användaren godkänner.
 
 Regler:
 
-- Ett godkännande går alltid att ångra direkt.
+- Ett godkännande går alltid att ångra direkt. Undantaget är förslag till kontoplanen, se nedan.
+- "Ångra" tar bara tillbaka det som inte är bokfört. Ett godkänt verifikat är bokfört och rättas med ett nytt verifikat, inte genom att det gamla ändras eller tas bort (BFL 5 kap. 5 §).
 - Räknaren i toppmenyn och antalen i filterflikarna följer med när något godkänns.
 - Förslag som saknar underlag eller har låg säkerhet säger det i klartext.
+
+**Exempel: förslag till kontoplanen** på `/foretag/<id>/kontoplan` (*tillägg*). Förslagen kommer från AI-klienter genom MCP och står mellan sidans rubrik och kortet "Konton".
+
+| Del | Utseende |
+|---|---|
+| Sektion | `id="forslag"`, rubriken "<n> förslag väntar på ditt godkännande" (`<h2>`, `.m-heading-section`) och meningen "Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt." Utan förslag som väntar finns ingen sektion |
+| Kort | Ett `.m-card` per förslag med `id="forslag-<id>"` och rubriken "Förslag från <programmets namn>" (`<h3>`, `.m-heading-card`). Ett program utan namn heter "ett namnlöst program". Långa namn bryts |
+| Meta | "<tidpunkt> · <n> ändringar · genom din tillgång" i 13 px, `--color-foreground-muted`, eller "genom <namn>s tillgång" när en annan användare gav tillgången |
+| Motivering | Etiketten "Programmets motivering" i 12 / 600 och texten i en `<blockquote>` med en vänsterkant på 4 px i `--color-border-strong`, med radbrytningarna kvar. Den står aldrig i ett `.m-notice`, så att programmets text inte kan tas för Mayas egen. Programmets text visas alltid som text, aldrig som HTML |
+| Ändringar | Tabell med `.m-table--stack` och kolumnerna Ändring ("Lägg till", "Byt namn", "Inaktivera", "Aktivera", "Ta bort"), Konto och Namn. Under namnet står "Kontogrupp 69 Övriga externa kostnader" eller "Heter i dag <namn>" som `.m-table__note`. De tio första står i kortet och resten i ett `<details>` med texten "Visa alla <n> ändringar" |
+| Hinder | Går förslaget inte att godkänna står det neutrala `.m-notice` "Förslaget går inte att godkänna: <orsak>. Avvisa det och be programmet föreslå på nytt." i kortet, och raden har "Går inte: <orsak>." under namnet. "Godkänn" är inaktiv och kopplad till beskedet med `aria-describedby` |
+| Knappar | "Avvisa" (sekundär) och "Godkänn" (primär), `.m-button--md`, till höger. Inaktiva tills sidan är hydrerad. Medan servern svarar säger de "Avvisar …" och "Godkänner …" |
+
+Efter ett beslut står ett `.m-notice` där kortet stod och får fokus: "Förslaget från <program> är godkänt. <n> ändringar är gjorda." med textknappen "Ångra" (`.m-button--ghost`), eller "… är avvisat. Inget har ändrats." Ett fel står som `.m-notice--danger` i kortet, och fokus går tillbaka till knappen.
+
+"Beslutade förslag" står sist, efter kontona, i ett `.m-card--flush` med de tio senaste: programmets namn, tidpunkten och vem som beslutade, och statusen som `.m-chip--success` "Godkänt" med ikonen `check` på 12 px, eller det neutrala "Avvisat" eller "Ångrat". Ändringarna står i ett `<details>` med texten "Visa ändringarna".
+
+Villkoret för "Ångra" på ett förslag till kontoplanen: det går så länge inget av förslagets konton har ändrats efter godkännandet, i webben eller av ett annat förslag. Annars är "Ångra" inaktiv, med texten "Går inte att ångra, eftersom kontona har ändrats efter godkännandet." kopplad med `aria-describedby`. Det är en avvikelse från regeln att ett godkännande alltid går att ångra, eftersom ångrandet annars skulle skriva över en senare ändring.
 
 ## Välkomstläge
 
@@ -353,7 +396,7 @@ Sidan `/oauth/authorize`, där användaren ger en AI-klient tillgång till Maya.
 | Del | Utseende |
 |---|---|
 | Rubrik | `.m-heading-page` "Ge <namn> tillgång till Maya?" med dubbellinjen. Har namnet fler än 40 tecken, eller saknas det, är rubriken "Ge ett program tillgång till Maya?", och hela namnet står bara under Program |
-| Ingress | Vad programmet får läsa, att det inte kan ändra något och att det som läses kan skickas till programmets AI-tjänst, i 15 px |
+| Ingress | Vad programmet får läsa, att det inte kan ändra något och att det som läses kan skickas till programmets AI-tjänst, i 15 px. Ber programmet om scope `propose` säger ingressen också att det kan föreslå ändringar, som användaren godkänner eller avvisar i Maya, och att det inte själv kan ändra något. Har användaren redan gett samma program tillgång att bara läsa börjar ingressen med "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar." |
 | Uppgifter | `<dl>` som i steget "Ny passkey" på `/skapa-konto`: Inloggad som (namn och e-postadress, med textknappen "Byt konto", `.m-button--ghost`), Program (namnet med hjälptexten "Namnet anges av programmet självt.", eller "Programmet har inte uppgett något namn.") och Svaret skickas till |
 | Besked om adressen | `.m-notice` ovanför knapparna. Loopback-adress: "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya." Annars: "Programmet tar emot svaret på <värd>. Ge bara tillgång om du känner igen adressen och själv just bad programmet ansluta till Maya." Värden skrivs i ASCII-form (punycode) |
 | Huvudknapp | Stor primärknapp i full bredd, "Ge tillgång med passkey" med ikonen `fingerprint-pattern`, 20 px |
@@ -374,4 +417,4 @@ Felsidan för en okänd klient eller adress har samma kort med rubriken "Anslutn
 
 ## Dialog `.m-overlay`
 
-Toning i `--color-overlay` över hela sidan med innehållet centrerat. Dialogen har `role="dialog"`, `aria-modal="true"` och en rubrik kopplad med `aria-labelledby`. Fokus flyttas in när den öppnas och tillbaka till knappen som öppnade den när den stängs. Esc stänger.
+Toning i `--color-overlay` över hela sidan med innehållet centrerat. Är dialogen högre än fönstret, till exempel med ett långt namn i rubriken på en smal skärm, börjar den överst och rullar inom toningen. Dialogen har `role="dialog"`, `aria-modal="true"` och en rubrik kopplad med `aria-labelledby`. Fokus flyttas in när den öppnas och tillbaka till knappen som öppnade den när den stängs. Esc stänger.

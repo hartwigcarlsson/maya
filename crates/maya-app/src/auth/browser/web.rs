@@ -130,6 +130,23 @@ pub fn focus(id: &str) {
     }
 }
 
+/// Ger fokus åt det första elementet i `ids` som kan ta emot det. En inaktiv knapp eller ett
+/// element som inte finns hoppas över.
+pub fn focus_first(ids: &[&str]) {
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    for id in ids {
+        focus(id);
+        if document
+            .active_element()
+            .is_some_and(|element| element.id() == *id)
+        {
+            return;
+        }
+    }
+}
+
 /// Om sidan har ett element med `id`.
 pub fn exists(id: &str) -> bool {
     web_sys::window()

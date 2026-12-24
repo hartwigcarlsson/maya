@@ -426,9 +426,7 @@ fn AiClients(clients: RwSignal<AiClientsView>, ready: RwSignal<bool>) -> impl In
                                 <h2 class="m-heading-section app-break" id="disconnect-heading">
                                     {heading}
                                 </h2>
-                                <p class="app-dialog__text">
-                                    "Programmet kan inte längre läsa något i Maya. Vill du använda det igen loggar du in från programmet på nytt."
-                                </p>
+                                <p class="app-dialog__text">{grant.disconnect_text()}</p>
                                 <div class="app-dialog__buttons">
                                     <button
                                         class="m-button m-button--md m-button--secondary"
@@ -464,10 +462,7 @@ fn ClientRow(
     let name = grant.name();
     let label = format!("Koppla från {name}");
     let id = format!("disconnect-{}", grant.id);
-    let note = match &grant.passkey_name {
-        Some(passkey) => format!("Kan läsa, inte ändra. Fick tillgång med passkeyn {passkey}."),
-        None => "Kan läsa, inte ändra.".to_owned(),
-    };
+    let note = grant.note();
     let opened = grant.clone();
     view! {
         <tr>

@@ -1,6 +1,6 @@
 {
   "db_name": "SQLite",
-  "query": "SELECT g.id AS \"id!\", c.name AS client_name, g.created_at, g.last_used_at,\n                      p.name AS \"passkey_name?\"\n               FROM oauth_grant g\n               JOIN oauth_client c ON c.id = g.client_id\n               LEFT JOIN passkey p ON p.id = g.passkey_id\n               WHERE g.user_id = ? AND g.ended_at IS NULL\n               ORDER BY g.created_at DESC, g.id DESC",
+  "query": "SELECT g.id AS \"id!\", c.name AS client_name, g.created_at, g.last_used_at,\n                      p.name AS \"passkey_name?\", g.scope\n               FROM oauth_grant g\n               JOIN oauth_client c ON c.id = g.client_id\n               LEFT JOIN passkey p ON p.id = g.passkey_id\n               WHERE g.user_id = ? AND g.ended_at IS NULL\n               ORDER BY g.created_at DESC, g.id DESC",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,17 @@
             "name": "name"
           }
         }
+      },
+      {
+        "name": "scope",
+        "ordinal": 5,
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "oauth_grant",
+            "name": "scope"
+          }
+        }
       }
     ],
     "parameters": {
@@ -67,8 +78,9 @@
       true,
       false,
       true,
-      true
+      true,
+      false
     ]
   },
-  "hash": "921416b398d235508ba8bcc2532187bd0546531205ec9e830cdf3ca775c3ead4"
+  "hash": "76dc5b543a849bf2c510f3dd26f841001c66161d648b56b87d952d5e54e341bb"
 }

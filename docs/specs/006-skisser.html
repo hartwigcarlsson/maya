@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – skisser till spec 006: Kontoplan</title>
+<style>
+/* Typsnitten läses från datorn eller från repot om de finns. Annars används systemets typsnitt. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: local("Inter"), url("../../public/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: local("Space Grotesk"), url("../../public/fonts/space-grotesk-latin.woff2") format("woff2"); }
+
+/* === Kopia av docs/design-system/tokens.css === */
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-white: #FFFFFF;
+  --primitive-color-slate-50: #F7F9FA;
+  --primitive-color-slate-100: #F4F6F7;
+  --primitive-color-slate-150: #EDF0F2;
+  --primitive-color-slate-200: #E4E9EC;
+  --primitive-color-slate-300: #D5DDE1;
+  --primitive-color-slate-400: #B9C4CA;
+  --primitive-color-slate-450: #7C8B94;
+  --primitive-color-slate-500: #5F6E77;
+  --primitive-color-slate-600: #51616B;
+  --primitive-color-slate-700: #33454F;
+  --primitive-color-slate-900: #12222E;
+  --primitive-color-green-100: #E3F1EC;
+  --primitive-color-green-600: #1F6F5F;
+  --primitive-color-green-700: #134A3F;
+  --primitive-color-amber-100: #FBEBD9;
+  --primitive-color-amber-800: #7A3F0C;
+  --primitive-color-red-100: #F9DDE0;
+  --primitive-color-red-600: #B91C3C;
+  --primitive-color-red-800: #86132B;
+  --primitive-color-data-teal: #0B8F78;
+  --primitive-color-data-orange: #C96A1B;
+  --primitive-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --primitive-font-body: Inter, system-ui, sans-serif;
+  --primitive-fontSize-11: 11px;
+  --primitive-fontSize-12: 12px;
+  --primitive-fontSize-13: 13px;
+  --primitive-fontSize-14: 14px;
+  --primitive-fontSize-15: 15px;
+  --primitive-fontSize-16: 16px;
+  --primitive-fontSize-18: 18px;
+  --primitive-fontSize-24: 24px;
+  --primitive-fontSize-26: 26px;
+  --primitive-fontSize-28: 28px;
+  --primitive-fontSize-32: 32px;
+  --primitive-fontWeight-regular: 400;
+  --primitive-fontWeight-medium: 500;
+  --primitive-fontWeight-semibold: 600;
+  --primitive-fontWeight-bold: 700;
+  --primitive-lineHeight-tight: 1.1;
+  --primitive-lineHeight-snug: 1.2;
+  --primitive-lineHeight-normal: 1.45;
+  --primitive-lineHeight-relaxed: 1.5;
+  --primitive-letterSpacing-display: -0.02em;
+  --primitive-space-2: 2px;
+  --primitive-space-4: 4px;
+  --primitive-space-6: 6px;
+  --primitive-space-8: 8px;
+  --primitive-space-10: 10px;
+  --primitive-space-12: 12px;
+  --primitive-space-14: 14px;
+  --primitive-space-16: 16px;
+  --primitive-space-20: 20px;
+  --primitive-space-24: 24px;
+  --primitive-space-28: 28px;
+  --primitive-space-32: 32px;
+  --primitive-space-40: 40px;
+  --primitive-radius-3: 3px;
+  --primitive-radius-4: 4px;
+  --primitive-radius-6: 6px;
+  --primitive-radius-8: 8px;
+  --primitive-radius-12: 12px;
+  --primitive-radius-full: 999px;
+  --primitive-size-30: 30px;
+  --primitive-size-36: 36px;
+  --primitive-size-38: 38px;
+  --primitive-size-46: 46px;
+  --primitive-size-48: 48px;
+  --primitive-size-52: 52px;
+  --primitive-size-420: 420px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7F9FA;
+  --color-foreground: #12222E;
+  --color-foreground-secondary: #33454F;
+  --color-foreground-muted: #51616B;
+  --color-placeholder: #5F6E77;
+  --color-border: #D5DDE1;
+  --color-border-subtle: #E4E9EC;
+  --color-border-strong: #B9C4CA;
+  --color-border-field: #7C8B94;
+  --color-border-emphasis: #12222E;
+  --color-primary: #1F6F5F;
+  --color-primary-hover: #134A3F;
+  --color-primary-foreground: #FFFFFF;
+  --color-link: #1F6F5F;
+  --color-link-hover: #134A3F;
+  --color-ring: #1F6F5F;
+  --color-selected: #12222E;
+  --color-selected-foreground: #FFFFFF;
+  --color-success-bg: #E3F1EC;
+  --color-success-fg: #134A3F;
+  --color-warning-bg: #FBEBD9;
+  --color-warning-fg: #7A3F0C;
+  --color-danger: #B91C3C;
+  --color-danger-bg: #F9DDE0;
+  --color-danger-fg: #86132B;
+  --color-neutral-bg: #EDF0F2;
+  --color-neutral-fg: #33454F;
+  --color-overlay: rgba(18, 34, 46, 0.55);
+  --color-chart-income: #0B8F78;
+  --color-chart-cost: #C96A1B;
+  --color-chart-grid: #E4E9EC;
+  --color-chart-axis: #B9C4CA;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-figure: 'Space Grotesk', system-ui, sans-serif;
+  --font-text: Inter, system-ui, sans-serif;
+  --text-caption: 11px;
+  --text-label: 12px;
+  --text-meta: 13px;
+  --text-body: 14px;
+  --text-form: 15px;
+  --text-heading-card: 18px;
+  --text-heading-section: 26px;
+  --text-heading-page: 32px;
+  --text-figure: 28px;
+  --text-wordmark: 24px;
+  --space-page-x: 32px;
+  --space-page-top: 28px;
+  --space-page-bottom: 40px;
+  --space-section-gap: 16px;
+  --space-stack: 8px;
+  --space-inline: 8px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-bar: 4px;
+  --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --opacity-disabled: 0.35;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-radius: 8px;
+  --button-font-weight: 600;
+  --button-height-sm: 36px;
+  --button-height-md: 46px;
+  --button-height-lg: 52px;
+  --button-font-size-sm: 13px;
+  --button-font-size-md: 14px;
+  --button-font-size-lg: 16px;
+  --button-padding-x-sm: 12px;
+  --button-padding-x-md: 18px;
+  --button-primary-bg: #1F6F5F;
+  --button-primary-bg-hover: #134A3F;
+  --button-primary-fg: #FFFFFF;
+  --button-primary-shadow: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --button-secondary-bg: #FFFFFF;
+  --button-secondary-bg-hover: #F7F9FA;
+  --button-secondary-fg: #12222E;
+  --button-secondary-border: #B9C4CA;
+  --button-secondary-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --button-emphasis-border: #12222E;
+  --button-ghost-fg: #1F6F5F;
+  --button-ghost-bg-hover: #E3F1EC;
+  --input-height: 46px;
+  --input-height-compact: 38px;
+  --input-padding-x: 14px;
+  --input-radius: 8px;
+  --input-bg: #FFFFFF;
+  --input-bg-compact: #F7F9FA;
+  --input-border: #7C8B94;
+  --input-border-error: #B91C3C;
+  --input-bg-disabled: #EDF0F2;
+  --input-border-disabled: #D5DDE1;
+  --input-fg-disabled: #51616B;
+  --input-fg: #12222E;
+  --input-placeholder: #5F6E77;
+  --input-font-size: 15px;
+  --card-bg: #FFFFFF;
+  --card-border: #E4E9EC;
+  --card-shadow: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --card-radius: 12px;
+  --card-padding: 24px;
+  --card-padding-compact: 20px;
+  --card-padding-form: 40px;
+  --card-width-form: 420px;
+  --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --nav-bg: #FFFFFF;
+  --nav-border: #D5DDE1;
+  --nav-shadow: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --nav-padding-x: 32px;
+  --nav-link-padding: 20px 10px;
+  --nav-link-fg: #33454F;
+  --nav-link-fg-active: #12222E;
+  --nav-link-indicator: inset 0 -2px 0 #1F6F5F;
+  --nav-badge-bg: #1F6F5F;
+  --nav-badge-fg: #FFFFFF;
+  --table-cell-padding: 12px 16px;
+  --table-font-size: 14px;
+  --table-head-font-size: 12px;
+  --table-head-fg: #51616B;
+  --table-head-bg: #F7F9FA;
+  --table-row-border: #E4E9EC;
+  --table-row-bg-hover: #F7F9FA;
+  --chip-padding: 3px 10px;
+  --chip-radius: 999px;
+  --chip-font-size: 12px;
+  --chip-font-weight: 600;
+  --segmented-padding: 3px;
+  --segmented-gap: 2px;
+  --segmented-radius: 8px;
+  --segmented-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --segmented-item-height: 30px;
+  --segmented-item-radius: 6px;
+  --segmented-item-padding-x: 14px;
+  --segmented-item-fg: #33454F;
+  --segmented-item-bg-selected: #12222E;
+  --segmented-item-fg-selected: #FFFFFF;
+  --chart-plot-height: 240px;
+  --chart-bar-radius: 4px 4px 0 0;
+  --chart-bar-gap: 2px;
+  --chart-line-width: 2px;
+  --chart-label-font-size: 12px;
+  --chart-label-fg: #51616B;
+}
+
+/* === Kopia av docs/design-system/components.css === */
+/* Maya – Nordisk ljus. Referens-CSS för komponenterna.
+   Kräver tokens.css. Alla värden kommer från tokens, inga hårdkodade färger. */
+
+/* === Bas === */
+.m-root {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: var(--primitive-lineHeight-normal);
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.m-root a { color: var(--color-link); text-decoration: none; }
+.m-root a:hover { color: var(--color-link-hover); }
+.m-root :is(a, button, input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.m-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* === Rubriker och siffror === */
+.m-heading-page,
+.m-heading-section,
+.m-heading-card,
+.m-figure {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--primitive-fontWeight-semibold);
+}
+.m-heading-page { font-size: var(--text-heading-page); line-height: var(--primitive-lineHeight-tight); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-section { font-size: var(--text-heading-section); line-height: var(--primitive-lineHeight-snug); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-card { font-size: var(--text-heading-card); }
+.m-figure { font-size: var(--text-figure); letter-spacing: var(--primitive-letterSpacing-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-wordmark { font-family: var(--font-heading); font-weight: var(--primitive-fontWeight-bold); font-size: var(--text-wordmark); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-rule-double { height: 3px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+
+/* === Knappar === */
+.m-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--primitive-space-8);
+  height: var(--button-height-sm);
+  padding: 0 var(--button-padding-x-sm);
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  font: inherit;
+  font-size: var(--button-font-size-sm);
+  font-weight: var(--button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Ikonen behåller sin storlek när knappen är smal (tillägg). */
+.m-button svg { flex: none; }
+.m-button--md { min-height: var(--button-height-md); height: auto; padding: var(--primitive-space-8) var(--button-padding-x-md); font-size: var(--button-font-size-md); }
+.m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
+.m-button--block { display: flex; width: 100%; }
+
+.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
+.m-button--primary:hover:where(:not(:disabled)) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
+
+.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--secondary:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--emphasis:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
+.m-button--ghost:hover:where(:not(:disabled)) { background: var(--button-ghost-bg-hover); }
+
+.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* En knapp som leder till en annan sida är en länk. Den behåller knappens färger i stället för
+   länkfärgen, också vid hover. box-sizing ovan ger den samma höjd som en button, som
+   webbläsaren redan ger border-box. */
+.m-root a.m-button--primary,
+.m-root a.m-button--primary:hover { color: var(--button-primary-fg); }
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon),
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon):hover { color: var(--button-secondary-fg); }
+.m-root a.m-button--ghost,
+.m-root a.m-button--ghost:hover { color: var(--button-ghost-fg); }
+
+/* === Formulär === */
+.m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-label { font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); }
+.m-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 var(--input-padding-x);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font: inherit;
+  font-size: var(--input-font-size);
+}
+.m-input::placeholder { color: var(--input-placeholder); }
+.m-input[aria-invalid="true"] { border-color: var(--input-border-error); }
+.m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
+.m-field__error svg { flex: none; margin-top: 1px; }
+.m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+.m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
+.m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
+.m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
+
+/* Inaktivt fält: värdet ska gå att läsa, därför egna färger i stället för opacitet. */
+.m-input:disabled { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-fg-disabled); -webkit-text-fill-color: var(--input-fg-disabled); opacity: 1; cursor: default; }
+.m-input:disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.m-field:has(.m-input:disabled) .m-label,
+.m-check:has(input:disabled) { color: var(--color-foreground-muted); }
+
+/* === Kort === */
+.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
+.m-card--compact { padding: var(--card-padding-compact); }
+.m-card--form { max-width: var(--card-width-form); padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
+.m-card--flush { padding: 0; overflow: hidden; }
+
+/* === Nyckeltal === */
+.m-kpi { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-kpi__label { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.m-kpi__row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-16); }
+.m-kpi__spark { display: flex; flex-direction: column; align-items: flex-end; gap: var(--primitive-space-2); font-size: var(--text-caption); color: var(--color-foreground-muted); }
+.m-kpi__note { font-size: var(--text-meta); color: var(--color-foreground-secondary); }
+
+/* === Toppmeny === */
+.m-nav { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); box-shadow: var(--nav-shadow); }
+.m-nav__links { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-4); flex-grow: 1; }
+.m-root .m-nav__link { display: flex; align-items: center; gap: var(--primitive-space-8); padding: var(--nav-link-padding); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); color: var(--nav-link-fg); }
+.m-root .m-nav__link:hover { color: var(--nav-link-fg-active); }
+.m-root .m-nav__link[aria-current="page"] { font-weight: var(--primitive-fontWeight-semibold); color: var(--nav-link-fg-active); box-shadow: var(--nav-link-indicator); }
+.m-nav__badge { padding: 1px var(--primitive-space-8); border-radius: var(--radius-pill); background: var(--nav-badge-bg); color: var(--nav-badge-fg); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); }
+.m-avatar { width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--color-selected); color: var(--color-selected-foreground); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+
+/* === Chips och status === */
+.m-chip { display: inline-flex; align-items: center; gap: var(--primitive-space-6); padding: var(--chip-padding); border-radius: var(--chip-radius); font-size: var(--chip-font-size); font-weight: var(--chip-font-weight); background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.m-chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.m-chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-chip--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-count { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); font-size: var(--text-form); font-weight: var(--primitive-fontWeight-semibold); }
+.m-count--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-count--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-text-danger { color: var(--color-danger-fg); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence { display: inline-flex; align-items: center; gap: var(--primitive-space-8); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence__dots { font-size: 9px; letter-spacing: 2px; color: var(--color-primary); }
+.m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
+.m-notice svg { flex: none; margin-top: 1px; }
+.m-notice--danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-fg); }
+
+/* === Segmentväljare och filterflikar === */
+.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
+.m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-segmented__item:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
+.m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+.m-segmented__item:disabled,
+.m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
+.m-stepper__label { min-width: 132px; text-align: center; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
+
+/* === Tabell === */
+.m-table-scroll { overflow-x: auto; }
+.m-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-variant-numeric: tabular-nums; }
+.m-table th,
+.m-table td { padding: var(--table-cell-padding); text-align: left; font-size: var(--table-font-size); font-weight: var(--primitive-fontWeight-regular); border-bottom: 1px solid var(--table-row-border); white-space: nowrap; vertical-align: middle; }
+.m-table thead th { font-size: var(--table-head-font-size); font-weight: var(--primitive-fontWeight-semibold); color: var(--table-head-fg); background: var(--table-head-bg); }
+.m-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.m-table tbody tr:hover :is(th, td) { background: var(--table-row-bg-hover); }
+.m-table .m-table__amount { text-align: right; }
+.m-table .m-table__wrap { white-space: normal; }
+.m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
+.m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+
+/* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
+   under med sin kolumnrubrik från data-label, och en sista cell utan data-label (åtgärden) till höger.
+   Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+@media (max-width: 560px) {
+  .m-table--stack,
+  .m-table--stack tbody { display: block; }
+  .m-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .m-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .m-table--stack tbody tr:last-child { border-bottom: 0; }
+  .m-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .m-table--stack td:last-child:not([data-label]) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  /* Variant --actions-below: åtgärden står under radens övriga celler, vänsterställd, för rader
+     med flera knappar som inte ryms bredvid rubrikcellen. */
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]) { grid-column: 1; grid-row: auto; align-self: start; margin-top: var(--primitive-space-8); text-align: left; }
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]):not(:has(a, button)) { display: none; }
+}
+
+/* === Diagram === */
+.m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }
+.m-legend__item { display: flex; align-items: center; gap: var(--primitive-space-8); }
+.m-legend__item strong { color: var(--color-foreground); font-weight: var(--primitive-fontWeight-semibold); }
+.m-legend__swatch { width: 10px; height: 10px; border-radius: var(--primitive-radius-3); }
+.m-legend__swatch--income, .m-bar--income { background: var(--color-chart-income); }
+.m-legend__swatch--cost, .m-bar--cost { background: var(--color-chart-cost); }
+.m-chart { display: flex; gap: var(--primitive-space-12); }
+.m-chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--chart-plot-height) + 16px); margin-top: -8px; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); text-align: right; font-variant-numeric: tabular-nums; }
+.m-chart__body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.m-chart__plot { height: var(--chart-plot-height); display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 1px solid var(--color-chart-axis); background-image: repeating-linear-gradient(to bottom, var(--color-chart-grid) 0, var(--color-chart-grid) 1px, transparent 1px, transparent calc(var(--chart-plot-height) / 3)); }
+.m-chart__group { display: flex; align-items: flex-end; gap: var(--chart-bar-gap); }
+.m-bar { width: 14px; border-radius: var(--chart-bar-radius); }
+.m-chart__labels { display: flex; justify-content: space-around; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); }
+.m-chart__labels span { width: 44px; text-align: center; }
+.m-spark__line { fill: none; stroke: var(--color-chart-income); stroke-width: var(--chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+.m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
+
+/* === Dialog === */
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+
+/* === Sidlayout === */
+.m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }
+.m-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-section-gap); }
+.m-ledger-lines { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--color-border-subtle) 39px, var(--color-border-subtle) 40px); }
+
+
+/* === Bara för skissfilen: dokumentet runt skisserna === */
+.sk-doc { box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: var(--primitive-space-40) var(--space-page-x) var(--primitive-space-40); display: flex; flex-direction: column; gap: var(--primitive-space-40); }
+.sk-intro { display: flex; flex-direction: column; gap: var(--primitive-space-14); max-width: 760px; }
+.sk-intro p, .sk-alt__lead { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); }
+.sk-meta { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-alt { display: flex; flex-direction: column; gap: var(--primitive-space-16); padding-top: var(--primitive-space-32); border-top: 1px solid var(--color-border); }
+.sk-alt__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-alt__lead { max-width: 760px; }
+.sk-pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-pros h3 { margin: 0 0 var(--primitive-space-8); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-pros ul { margin: 0; padding-left: var(--primitive-space-20); display: flex; flex-direction: column; gap: var(--primitive-space-6); color: var(--color-foreground-secondary); }
+.sk-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: var(--space-section-gap); align-items: start; }
+.sk-frame { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); overflow: hidden; background: var(--color-background); }
+.sk-frame--wide { grid-column: 1 / -1; }
+.sk-frame--phone { max-width: 360px; }
+.sk-frame__cap { padding: var(--primitive-space-8) var(--primitive-space-16); border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-toc { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.sk-stack { display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.9em; background: var(--color-neutral-bg); padding: 1px var(--primitive-space-4); border-radius: var(--primitive-radius-4); overflow-wrap: anywhere; }
+
+/* === Bara för skissfilen: sidornas egen layout, det som i appen hamnar i style/main.css === */
+.sk-frame .m-page { flex-grow: 1; }
+.sk-nav--full { padding-block: 0; }
+.sk-nav__account { display: flex; align-items: center; gap: var(--primitive-space-12); margin-left: auto; padding: var(--primitive-space-10) 0; }
+.sk-avatar { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+.sk-text { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); max-width: 68ch; }
+.sk-back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--primitive-space-6); min-height: var(--button-height-sm); }
+.sk-stack16 { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.sk-values { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-section-gap); margin: 0; }
+.sk-values dt { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.sk-values dd { margin: var(--primitive-space-4) 0 0; font-size: var(--text-form); overflow-wrap: anywhere; }
+.sk-ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sk-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sk-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); }
+.sk-meta-line { margin: 0; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+.sk-meta-line .m-num { white-space: nowrap; }
+.sk-section-head { display: flex; flex-direction: column; gap: var(--primitive-space-6); margin-top: var(--primitive-space-12); }
+.sk-section-head p { margin: 0; color: var(--color-foreground-secondary); }
+
+/* Filterflikar som länkar: valt läge med aria-current i stället för aria-pressed. */
+.m-root a.m-tab, .m-root a.m-tab:hover { color: var(--color-foreground-secondary); }
+.m-root a.m-tab[aria-current="true"], .m-root a.m-tab[aria-current="true"]:hover { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-tab { white-space: nowrap; }
+
+/* Kort med tabell */
+.sk-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); padding: var(--card-padding); }
+.sk-card-body { padding: 0 var(--card-padding) var(--card-padding); }
+.sk-card-foot { margin: 0; padding: var(--primitive-space-12) var(--card-padding); border-top: 1px solid var(--color-border-subtle); display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-toolbar { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: 0 var(--card-padding) var(--primitive-space-16); }
+.sk-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--primitive-space-12) var(--primitive-space-16); }
+.sk-filter .m-field { flex: 1 1 200px; max-width: 320px; }
+.sk-filter .m-check { min-height: var(--input-height-compact); }
+.sk-filter .m-button { height: var(--input-height-compact); }
+.sk-table { min-width: 560px; }
+.sk-table .m-table__note { white-space: normal; }
+.m-table .sk-action { text-align: right; }
+.sk-table--topline thead th { border-top: 1px solid var(--color-border-subtle); }
+.sk-group th { background: var(--color-surface-subtle); font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); }
+.m-table tbody tr.sk-group:hover th { background: var(--color-surface-subtle); }
+.m-table tbody + tbody tr.sk-group th { border-top: 1px solid var(--table-row-border); }
+.sk-more td { color: var(--color-foreground-muted); font-size: var(--text-meta); font-style: italic; }
+.sk-muted :is(th, td) { color: var(--color-foreground-muted); }
+.sk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-actions--end { justify-content: flex-end; }
+.sk-row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--primitive-space-8); }
+
+/* Förslagskortet */
+.sk-prop { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.sk-prop__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--primitive-space-4) var(--primitive-space-16); }
+.sk-label { margin: 0 0 var(--primitive-space-6); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-quote { margin: 0; padding-left: var(--primitive-space-12); border-left: 3px solid var(--color-border-strong); font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); max-width: 72ch; overflow-wrap: anywhere; }
+.sk-inset { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); overflow: hidden; }
+.sk-notice-row { flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.sk-notice-row > span { flex: 1 1 240px; }
+.sk-details summary { cursor: pointer; color: var(--color-link); font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); min-height: var(--button-height-sm); display: inline-flex; align-items: center; }
+
+/* Formulär */
+.sk-formcard { width: 100%; max-width: var(--card-width-form); }
+.sk-form { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.sk-check-hint { padding-left: var(--primitive-space-28); }
+select.m-input { appearance: auto; }
+.sk-file { box-sizing: border-box; width: 100%; font: inherit; font-size: var(--text-form); color: var(--color-foreground-secondary); }
+.sk-file::file-selector-button { box-sizing: border-box; height: var(--button-height-md); margin-right: var(--primitive-space-12); padding: 0 var(--button-padding-x-md); border: 1px solid var(--button-secondary-border); border-radius: var(--button-radius); background: var(--button-secondary-bg); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); font: inherit; font-size: var(--button-font-size-md); font-weight: var(--button-font-weight); cursor: pointer; }
+.sk-ext { display: inline-flex; align-items: center; gap: var(--primitive-space-6); min-height: var(--button-height-sm); text-decoration: underline; }
+
+/* B: lista med detaljpanel */
+.sk-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-section-gap); align-items: start; }
+.sk-list { list-style: none; margin: 0; padding: 0; }
+.sk-list__group { padding: var(--primitive-space-8) var(--primitive-space-16); background: var(--color-surface-subtle); border-bottom: 1px solid var(--table-row-border); font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); }
+.m-root .sk-list a { box-sizing: border-box; display: flex; align-items: baseline; gap: var(--primitive-space-12); min-height: var(--button-height-sm); padding: var(--primitive-space-8) var(--primitive-space-16); border-bottom: 1px solid var(--table-row-border); color: var(--color-foreground); }
+.m-root .sk-list a:hover { background: var(--color-surface-subtle); }
+.m-root .sk-list a[aria-current="true"] { background: var(--color-success-bg); box-shadow: inset 3px 0 0 var(--color-primary); font-weight: var(--primitive-fontWeight-semibold); }
+.sk-list .m-chip { margin-left: auto; }
+.sk-panel { display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-topline { border-top: 1px solid var(--color-border-subtle); padding-top: var(--primitive-space-16); }
+.sk-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--primitive-space-10); }
+.sk-history li { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-12); font-size: var(--text-body); }
+.sk-history .m-num { color: var(--color-foreground-muted); }
+
+/* D: kontoklasser och kontogrupper som fälls ut */
+.sk-tree details { border-top: 1px solid var(--color-border-subtle); }
+.sk-tree summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-4) var(--primitive-space-10); min-height: var(--button-height-md); padding: var(--primitive-space-6) var(--card-padding); cursor: pointer; font-weight: var(--primitive-fontWeight-semibold); list-style: none; }
+.sk-tree summary::-webkit-details-marker { display: none; }
+.sk-tree summary:hover { background: var(--color-surface-subtle); }
+.sk-tree details[open] > summary .sk-chev { transform: rotate(90deg); }
+.sk-tree .sk-count { margin-left: auto; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-regular); color: var(--color-foreground-muted); }
+.sk-tree details details summary { padding-left: calc(var(--card-padding) + var(--primitive-space-24)); min-height: var(--button-height-sm); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); }
+.sk-tree details details[open] > summary { background: var(--color-surface-subtle); }
+.sk-tree .sk-table th[scope="row"] { padding-left: calc(var(--card-padding) + var(--primitive-space-24) + var(--primitive-space-24)); }
+.sk-tree .sk-group-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); padding: var(--primitive-space-12) var(--card-padding) var(--primitive-space-16) calc(var(--card-padding) + var(--primitive-space-24) + var(--primitive-space-24)); border-top: 1px solid var(--table-row-border); }
+
+/* E: förslaget i tabellen */
+.sk-strike { text-decoration: line-through; color: var(--color-foreground-muted); }
+.m-table tr.sk-proposed th[scope="row"] { box-shadow: inset 3px 0 0 var(--color-warning-fg); }
+
+/* Smal skärm. Ramarna är containers, så att en smal ram visar sidan som på en telefon. */
+@container (max-width: 700px) {
+  .sk-split { grid-template-columns: 1fr; }
+}
+@container (max-width: 560px) {
+  .sk-table--stack { min-width: 0; }
+  .sk-table--stack, .sk-table--stack tbody { display: block; }
+  .sk-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sk-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .sk-table--stack tbody:last-child tr:last-child { border-bottom: 0; }
+  .sk-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .sk-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .sk-table--stack td[data-label]:empty { display: none; }
+  .sk-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .sk-table--stack td:last-child:not([data-label]) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  /* Kontotabellen: nummer och namn på samma rad, statusen under namnet, handlingen till höger. */
+  .sk-konton tr { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .sk-konton td.sk-name, .sk-konton td[data-label] { grid-column: 2; }
+  .sk-konton td:last-child:not([data-label]) { grid-column: 3; grid-row: 1 / span 2; }
+  .sk-konton td[data-label="Status"]::before { content: none; }
+  .sk-konton tr.sk-group, .sk-table--stack tr.sk-group, .sk-table--stack tr.sk-more { display: block; }
+  .sk-table--stack tr.sk-group { background: var(--color-surface-subtle); padding-block: var(--primitive-space-8); }
+  .m-table tbody + tbody tr.sk-group th { border-top: 0; }
+  .sk-konton--below td:last-child:not([data-label]) { grid-column: 1 / -1; grid-row: auto; padding-top: var(--primitive-space-8); }
+  .sk-konton--below .sk-row-actions { justify-content: flex-start; }
+  .sk-tree .sk-table th[scope="row"] { padding-left: 0; }
+  .sk-tree details details summary { padding-left: var(--primitive-space-24); }
+  .sk-tree .sk-group-foot { padding-left: var(--primitive-space-16); }
+  .m-table tr.sk-proposed th[scope="row"] { box-shadow: none; }
+  .sk-table--stack tr.sk-proposed { box-shadow: inset 3px 0 0 var(--color-warning-fg); }
+}
+@container (max-width: 480px) {
+  .m-nav { padding-inline: var(--primitive-space-16); column-gap: var(--primitive-space-12); }
+  .m-page { padding: var(--primitive-space-16); }
+  .sk-card-head { padding: var(--primitive-space-16); }
+  .sk-card-body { padding: 0 var(--primitive-space-16) var(--primitive-space-16); }
+  .sk-card-foot { padding-inline: var(--primitive-space-16); }
+  .sk-toolbar { padding-inline: var(--primitive-space-16); }
+  .sk-frame .m-card:not(.m-card--flush) { padding: var(--primitive-space-16); }
+  .sk-tree summary { padding-inline: var(--primitive-space-16); }
+  /* Flikarna rullar i sin egen rad i stället för att ta åtta rader. */
+  .sk-tabs-scroll { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--primitive-space-16)); padding: var(--primitive-space-2) var(--primitive-space-16) var(--primitive-space-6); }
+}
+@media (max-width: 480px) {
+  .sk-doc { padding-inline: var(--primitive-space-16); }
+}
+</style>
+</head>
+<body class="m-root">
+
+<!-- Ikoner från Lucide: arrow-left, plus, check, circle-alert, chevron-left, chevron-right, external-link. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+</svg>
+
+<main class="sk-doc">
+
+  <div class="sk-intro" id="top">
+    <span class="sk-meta">Skisser till spec 006 · 2026-12-23</span>
+    <h1 class="m-heading-page">Kontoplan</h1>
+    <div class="m-rule-double" aria-hidden="true"></div>
+    <p>Spec 006 inför två saker som inte är skissade förut: kontoplanens sida, med över tusen konton som ska gå att hitta i och ändra, och det första förslaget från en AI-klient som användaren godkänner, avvisar eller ångrar. Här är fem sätt att lägga upp dem.</p>
+    <p>Skisserna använder granskningens förslag till texter. I dag är 2026-12-23. Företaget, namnen, de egna kontona och antalen per kontoklass är påhittade. Kontonamnen är några få exempel och är inte kontrollerade mot BAS-filen.</p>
+    <nav class="sk-toc" aria-label="Alternativ">
+      <a class="m-tab" href="#a">A · Allt på en sida</a>
+      <a class="m-tab" href="#b">B · Lista med detaljpanel</a>
+      <a class="m-tab" href="#c">C · Förslagen på egen sida</a>
+      <a class="m-tab" href="#d">D · Grupper som fälls ut</a>
+      <a class="m-tab" href="#e">E · Förslaget i tabellen</a>
+    </nav>
+  </div>
+
+  <section class="m-card sk-stack" aria-labelledby="rek">
+    <h2 class="m-heading-card" id="rek">Rekommendation: A · Allt på kontoplanens sida, kontot på en egen sida</h2>
+    <p class="sk-text">A är specens upplägg och det enda som bara använder det som redan finns i designsystemet. Sidan går att läsa, filtrera och länka till utan JavaScript, och förslaget står bredvid det som det ändrar. Det är också samma mönster som räkenskapsåren fick i steg 5.</p>
+    <p class="sk-text">Mot specen har A de här ändringarna: ”Lägg till konto” står vid rubriken, flikarna är länkar med antal och rullar i sin egen rad på smal skärm, ett nytt konto i ett förslag visar sin kontogrupp, beskedet efter ”Godkänn” har ”Ångra” i sig, ett förslag som inte går att godkänna säger vad man gör, konton i ett förslag som väntar är märkta i tabellen, beslutade förslag står sist på sidan och felet om fel fil nämner filens namn.</p>
+    <p class="sk-text">Från C bör A låna länken rakt till förslaget, som ett ankare på kontoplanens sida. C är rätt väg när den gemensamma förslagskön byggs. D är alternativet om det viktigaste är att kunna rensa bland 1 278 konton för hand i webben. B och E kostar mest och ger minst i ett steg där kontoplanen ändras sällan.</p>
+  </section>
+
+  <!-- ================= A ================= -->
+  <section class="sk-alt" id="a" aria-labelledby="a-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="a-h">A · Allt på kontoplanens sida, kontot på en egen sida</h2><span class="m-chip m-chip--success"><svg class="sk-ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Rekommenderas</span></div><p class="sk-alt__lead">Specens upplägg med granskningens ändringar. Kontoplanens sida har förslagen som väntar överst och kontona under dem i en tabell, med kontoklasserna som filterflikar och kontogrupperna som rubrikrader. Ett konto ändras på en egen sida med formulär och historik. Mot specen står ”Lägg till konto” vid rubriken, flikarna visar antal, ett nytt konto i ett förslag visar sin kontogrupp, beskedet efter ”Godkänn” har ”Ångra” i sig, ett förslag som inte går att godkänna säger vad man gör, och beslutade förslag står sist.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Byggs av det som finns: tabell, filterflik, formulär på egen sida, meddelande och dialog.</li><li>Att läsa, filtrera, ladda upp och fylla i formulären fungerar utan JavaScript.</li><li>Förslaget och kontoplanen står på samma sida, så det som ett godkännande ändrar syns direkt.</li><li>Samma mönster som räkenskapsåren: lista, handling på raden och formulär på egen sida.</li></ul></div><div><h3>Talar emot</h3><ul><li>Varje ändring av ett konto är ett sidbyte. Att inaktivera många konton för hand går långsamt, och görs bättre som ett förslag från AI-klienten.</li><li>Många eller långa förslag trycker ner kontona, också när bara de tio första ändringarna visas.</li><li>Förslagets ändringar står i en egen tabell, skild från kontona runt om.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · /foretag/&lt;id&gt;/kontoplan – ett förslag väntar, fliken 1 Tillgångar med inaktiva</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 6"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="sk-section-head"><div class="m-heading-section">1 förslag väntar på ditt godkännande</div><p>Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt.</p></div><div class="m-card sk-prop"><div class="sk-prop__head"><div class="m-heading-card">Förslag från Claude Code (maya)</div><p class="sk-meta-line"><span class="m-num">2026-12-23 14:32</span> · 4 ändringar · genom din tillgång</p></div><div><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Bolaget köper molntjänster för omkring 3 000 kr i månaden och har inget eget konto för dem, så de hamnar i dag på 6540 tillsammans med konsulttimmar. Bankcertifikat och koncernkonto används inte i ett bolag utan koncern.</blockquote></div><div class="sk-inset"><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack" aria-label="Ändringar i förslaget, skiss 1"><thead><tr><th scope="col" style="width: 22%">Ändring</th><th scope="col" style="width: 14%">Konto</th><th scope="col" style="width: 64%">Namn</th></tr></thead><tbody><tr><th scope="row">Lägg till</th><td data-label="Konto"><span class="m-num">6994</span></td><td data-label="Namn" class="m-table__wrap">Molntjänster<span class="m-table__note">Kontogrupp 69 Övriga externa kostnader</span></td></tr><tr><th scope="row">Byt namn</th><td data-label="Konto"><span class="m-num">6540</span></td><td data-label="Namn" class="m-table__wrap">IT-tjänster och drift<span class="m-table__note">Heter i dag IT-tjänster</span></td></tr><tr><th scope="row">Inaktivera</th><td data-label="Konto"><span class="m-num">1950</span></td><td data-label="Namn" class="m-table__wrap">Bankcertifikat</td></tr><tr><th scope="row">Inaktivera</th><td data-label="Konto"><span class="m-num">1960</span></td><td data-label="Namn" class="m-table__wrap">Koncernkonto moderföretag</td></tr></tbody></table></div></div><div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button">Godkänn</button></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><nav class="m-tabs sk-tabs-scroll" aria-label="Kontoklass, skiss 2"><a class="m-tab" href="#top">Alla<span class="m-tab__count m-num">1 281</span></a><a class="m-tab" href="#top" aria-current="true">1 Tillgångar<span class="m-tab__count m-num">268</span></a><a class="m-tab" href="#top">2 Eget kapital och skulder<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">3 Intäkter<span class="m-tab__count m-num">131</span></a><a class="m-tab" href="#top">4 Varor och material<span class="m-tab__count m-num">94</span></a><a class="m-tab" href="#top">5–6 Övriga externa kostnader<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">7 Personal och avskrivningar<span class="m-tab__count m-num">198</span></a><a class="m-tab" href="#top">8 Finansiella poster och resultat<span class="m-tab__count m-num">132</span></a></nav><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f3">Sök konto</label><input class="m-input m-input--compact" id="f3" type="search" placeholder="Nummer eller namn" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-meta-line" role="status">Visar <span class="m-num">268</span> av <span class="m-num">1 281</span> konton</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline sk-konton " aria-label="Konton, skiss t4"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 58%">Namn</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 16%"><span class="sk-vh">Ändra</span></th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">10</span> Immateriella anläggningstillgångar</th></tr><tr><th scope="row"><span class="m-num">1010</span></th><td class="m-table__wrap sk-name">Utvecklingsutgifter<span class="m-table__note">Ej för K2</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1010 Utvecklingsutgifter">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1020</span></th><td class="m-table__wrap sk-name">Koncessioner m.m.</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1020 Koncessioner m.m.">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1030</span></th><td class="m-table__wrap sk-name">Patent</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1030 Patent">Ändra</a></td></tr></tbody><tbody><tr class="sk-more"><td colspan="4">… kontogrupperna 11 till 18 är utelämnade i skissen …</td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr><th scope="row"><span class="m-num">1910</span></th><td class="m-table__wrap sk-name">Kassa</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1910 Kassa">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1920</span></th><td class="m-table__wrap sk-name">PlusGiro</td><td data-label="Status"><span class="m-chip">Inaktivt</span></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1920 PlusGiro">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1930</span></th><td class="m-table__wrap sk-name">Företagskonto</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1930 Företagskonto">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1931</span></th><td class="m-table__wrap sk-name">Sparkonto Handelsbanken<span class="m-table__note">Eget konto</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1931 Sparkonto Handelsbanken">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1940</span></th><td class="m-table__wrap sk-name">Övriga bankkonton</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1940 Övriga bankkonton">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1950</span></th><td class="m-table__wrap sk-name">Bankcertifikat<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1950 Bankcertifikat">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1960</span></th><td class="m-table__wrap sk-name">Koncernkonto moderföretag<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1960 Koncernkonto moderföretag">Ändra</a></td></tr></tbody></table></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Beslutade förslag</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Beslutade förslag, skiss 5"><thead><tr><th scope="col" style="width: 40%">Förslag</th><th scope="col" style="width: 30%">Beslut</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 16%"><span class="sk-vh">Ångra</span></th></tr></thead><tbody><tr><th scope="row" class="m-table__wrap"><span class="m-table__title">Claude Code (maya)</span><span class="m-table__note">3 ändringar · <a href="#top">Visa ändringarna</a></span></th><td data-label="Beslut" class="m-table__wrap"><span class="m-num">2026-12-22 16:05</span> av Anna Andersson</td><td data-label="Status"><span class="m-chip m-chip--success"><svg class="sk-ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Godkänt</span></td><td class="sk-action"><button class="m-button m-button--ghost" type="button" aria-label="Ångra förslaget från Claude Code (maya), 2026-12-22">Ångra</button></td></tr><tr><th scope="row" class="m-table__wrap"><span class="m-table__title">Claude Code (maya)</span><span class="m-table__note">1 ändring · <a href="#top">Visa ändringen</a></span></th><td data-label="Beslut" class="m-table__wrap"><span class="m-num">2026-12-21 09:12</span> av Anna Andersson</td><td data-label="Status"><span class="m-chip">Avvisat</span></td><td class="sk-action"></td></tr></tbody></table></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">2 · Samma sida, 360 px</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 12"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="sk-section-head"><div class="m-heading-section">1 förslag väntar på ditt godkännande</div><p>Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt.</p></div><div class="m-card sk-prop"><div class="sk-prop__head"><div class="m-heading-card">Förslag från Claude Code (maya)</div><p class="sk-meta-line"><span class="m-num">2026-12-23 14:32</span> · 4 ändringar · genom din tillgång</p></div><div><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Bolaget köper molntjänster för omkring 3 000 kr i månaden och har inget eget konto för dem, så de hamnar i dag på 6540 tillsammans med konsulttimmar. Bankcertifikat och koncernkonto används inte i ett bolag utan koncern.</blockquote></div><div class="sk-inset"><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack" aria-label="Ändringar i förslaget, skiss 7"><thead><tr><th scope="col" style="width: 22%">Ändring</th><th scope="col" style="width: 14%">Konto</th><th scope="col" style="width: 64%">Namn</th></tr></thead><tbody><tr><th scope="row">Lägg till</th><td data-label="Konto"><span class="m-num">6994</span></td><td data-label="Namn" class="m-table__wrap">Molntjänster<span class="m-table__note">Kontogrupp 69 Övriga externa kostnader</span></td></tr><tr><th scope="row">Byt namn</th><td data-label="Konto"><span class="m-num">6540</span></td><td data-label="Namn" class="m-table__wrap">IT-tjänster och drift<span class="m-table__note">Heter i dag IT-tjänster</span></td></tr><tr><th scope="row">Inaktivera</th><td data-label="Konto"><span class="m-num">1950</span></td><td data-label="Namn" class="m-table__wrap">Bankcertifikat</td></tr><tr><th scope="row">Inaktivera</th><td data-label="Konto"><span class="m-num">1960</span></td><td data-label="Namn" class="m-table__wrap">Koncernkonto moderföretag</td></tr></tbody></table></div></div><div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button">Godkänn</button></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><nav class="m-tabs sk-tabs-scroll" aria-label="Kontoklass, skiss 8"><a class="m-tab" href="#top">Alla<span class="m-tab__count m-num">1 281</span></a><a class="m-tab" href="#top" aria-current="true">1 Tillgångar<span class="m-tab__count m-num">268</span></a><a class="m-tab" href="#top">2 Eget kapital och skulder<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">3 Intäkter<span class="m-tab__count m-num">131</span></a><a class="m-tab" href="#top">4 Varor och material<span class="m-tab__count m-num">94</span></a><a class="m-tab" href="#top">5–6 Övriga externa kostnader<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">7 Personal och avskrivningar<span class="m-tab__count m-num">198</span></a><a class="m-tab" href="#top">8 Finansiella poster och resultat<span class="m-tab__count m-num">132</span></a></nav><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f9">Sök konto</label><input class="m-input m-input--compact" id="f9" type="search" placeholder="Nummer eller namn" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-meta-line" role="status">Visar <span class="m-num">268</span> av <span class="m-num">1 281</span> konton</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline sk-konton " aria-label="Konton, skiss t10"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 58%">Namn</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 16%"><span class="sk-vh">Ändra</span></th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr><th scope="row"><span class="m-num">1910</span></th><td class="m-table__wrap sk-name">Kassa</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1910 Kassa">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1920</span></th><td class="m-table__wrap sk-name">PlusGiro</td><td data-label="Status"><span class="m-chip">Inaktivt</span></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1920 PlusGiro">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1930</span></th><td class="m-table__wrap sk-name">Företagskonto</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1930 Företagskonto">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1931</span></th><td class="m-table__wrap sk-name">Sparkonto Handelsbanken<span class="m-table__note">Eget konto</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1931 Sparkonto Handelsbanken">Ändra</a></td></tr></tbody></table></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Beslutade förslag</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Beslutade förslag, skiss 11"><thead><tr><th scope="col" style="width: 40%">Förslag</th><th scope="col" style="width: 30%">Beslut</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 16%"><span class="sk-vh">Ångra</span></th></tr></thead><tbody><tr><th scope="row" class="m-table__wrap"><span class="m-table__title">Claude Code (maya)</span><span class="m-table__note">3 ändringar · <a href="#top">Visa ändringarna</a></span></th><td data-label="Beslut" class="m-table__wrap"><span class="m-num">2026-12-22 16:05</span> av Anna Andersson</td><td data-label="Status"><span class="m-chip m-chip--success"><svg class="sk-ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Godkänt</span></td><td class="sk-action"><button class="m-button m-button--ghost" type="button" aria-label="Ångra förslaget från Claude Code (maya), 2026-12-22">Ångra</button></td></tr><tr><th scope="row" class="m-table__wrap"><span class="m-table__title">Claude Code (maya)</span><span class="m-table__note">1 ändring · <a href="#top">Visa ändringen</a></span></th><td data-label="Beslut" class="m-table__wrap"><span class="m-num">2026-12-21 09:12</span> av Anna Andersson</td><td data-label="Status"><span class="m-chip">Avvisat</span></td><td class="sk-action"></td></tr></tbody></table></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">3 · Efter Godkänn, och ett förslag som inte längre går att godkänna</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 14"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="sk-section-head"><div class="m-heading-section">1 förslag väntar på ditt godkännande</div><p>Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt.</p></div><div class="m-notice sk-notice-row" role="status"><span>Förslaget från Claude Code (maya) är godkänt. 4 ändringar är gjorda.</span><button class="m-button m-button--ghost" type="button">Ångra</button></div><div class="m-card sk-prop"><div class="sk-prop__head"><div class="m-heading-card">Förslag från Claude Code (maya)</div><p class="sk-meta-line"><span class="m-num">2026-12-23 15:10</span> · 1 ändring · genom din tillgång</p></div><div><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Programvaror bör ha ett eget konto, skilt från molntjänsterna.</blockquote></div><div class="sk-inset"><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack" aria-label="Ändringar i förslaget, skiss 13"><thead><tr><th scope="col" style="width: 22%">Ändring</th><th scope="col" style="width: 14%">Konto</th><th scope="col" style="width: 64%">Namn</th></tr></thead><tbody><tr><th scope="row">Lägg till</th><td data-label="Konto"><span class="m-num">6995</span></td><td data-label="Namn" class="m-table__wrap">Programvaror<span class="m-table__note">Kontogrupp 69 Övriga externa kostnader</span><span class="m-table__note m-text-danger">Går inte: konto 6995 finns redan (Programvaror).</span></td></tr></tbody></table></div></div><div class="m-notice"><span>Förslaget går inte att godkänna: konto 6995 finns redan. Avvisa det och be programmet föreslå på nytt.</span></div><div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button" disabled>Godkänn</button></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">4 · …/kontoplan/konto/6541 – ändra, historik och ta bort</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 17"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Kontoplan</a><div class="m-heading-page">Konto <span class="m-num">6541</span></div><div class="m-rule-double" aria-hidden="true"></div><dl class="sk-values"><div><dt>Kontogrupp</dt><dd><span class="m-num">65</span> Övriga externa tjänster</dd></div><div><dt>Ursprung</dt><dd>Eget konto</dd></div><div><dt>K2</dt><dd>Får användas i K2</dd></div></dl><div class="m-card sk-formcard"><div class="sk-form"><div class="m-field"><label class="m-label" for="f15">Namn</label><input class="m-input" id="f15" type="text" value="Programvarulicenser"></div><div class="m-field"><label class="m-check"><input type="checkbox" checked>Kontot är aktivt</label><p class="m-field__hint sk-check-hint">Ett inaktivt konto visas bara när du väljer Visa inaktiva. När bokföringen finns i Maya går det inte att bokföra på det.</p></div><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Spara</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Historik</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Historik, skiss 16"><thead><tr><th scope="col" style="width: 24%">När</th><th scope="col" style="width: 46%">Händelse</th><th scope="col" style="width: 30%">Av</th></tr></thead><tbody><tr><th scope="row"><span class="m-num">2026-12-23 14:05</span></th><td data-label="Händelse" class="m-table__wrap">Aktiverat</td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr><tr><th scope="row"><span class="m-num">2026-12-23 13:58</span></th><td data-label="Händelse" class="m-table__wrap">Inaktiverat</td><td data-label="Av" class="m-table__wrap">Anna Andersson, från förslag av Claude Code (maya)</td></tr><tr><th scope="row"><span class="m-num">2026-12-23 11:40</span></th><td data-label="Händelse" class="m-table__wrap">Namnet ändrat från ”Licenser” till ”Programvarulicenser”</td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr><tr><th scope="row"><span class="m-num">2026-12-23 11:32</span></th><td data-label="Händelse" class="m-table__wrap">Tillagt</td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr></tbody></table></div></div><div class="sk-actions"><button class="m-button m-button--md m-button--secondary" type="button">Ta bort konto</button></div></div></div><div class="sk-frame "><div class="sk-frame__cap">5 · …/kontoplan/ny – fel fil vald, fältet är tomt igen</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 19"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="m-heading-page">Lägg till kontoplan</div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-text">Maya läser in kontoplanen från BAS-kontoplanen som Excelfil. Ladda ner den gratis från bas.se, under ”Gratis kontoplaner för 2026”, och välj filen här.</p><a class="sk-ext" href="#top">BAS-kontoplaner på bas.se (öppnas i ny flik)<svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-external-link"/></svg></a><div class="m-card sk-formcard"><div class="sk-form"><div class="m-field"><label class="m-label" for="f18">BAS-kontoplanen (.xlsx)</label><input class="sk-file" id="f18" type="file" accept=".xlsx" aria-invalid="true"><p class="m-field__hint">Filen heter till exempel BAS_kontoplan_2026_v2.xlsx.</p><p class="m-field__error"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Kontoplan-2026.pdf är inte en Excelfil. Välj filen som slutar på .xlsx.</span></p></div><p class="m-field__hint">Alla konton läggs in som aktiva. Sedan kan du lägga till konton, byta namn, inaktivera och ta bort dem. Själva kontoplanen går inte att ta bort eller byta ut i den här versionen av Maya.</p><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Lägg till kontoplan</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">6 · …/kontoplan/nytt-konto – numret finns redan, gruppen visas</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 22"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Kontoplan</a><div class="m-heading-page">Lägg till konto</div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card sk-formcard"><div class="sk-form"><div class="m-field"><label class="m-label" for="f20">Kontonummer</label><input class="m-input m-num" id="f20" type="text" inputmode="numeric" value="6990" aria-invalid="true"><p class="m-field__hint">Fyra siffror, 1000–8999. Välj ett nummer i den kontogrupp som kontot hör till.</p><p class="m-field__hint">Kontogrupp <strong><span class="m-num">69</span> Övriga externa kostnader</strong></p><p class="m-field__error"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Konto 6990 finns redan: Övriga externa kostnader.</span></p></div><div class="m-field"><label class="m-label" for="f21">Namn</label><input class="m-input" id="f21" type="text" value="Molntjänster"></div><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Lägg till konto</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div></div></section>
+
+  <!-- ================= B ================= -->
+  <section class="sk-alt" id="b" aria-labelledby="b-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="b-h">B · Lista med detaljpanel</h2></div><p class="sk-alt__lead">Kontona står i en smal lista till vänster och det valda kontot i en panel till höger, med namn, status, historik och ”Ta bort konto”. Att gå från konto till konto kräver inget sidbyte, och listan står kvar där den var. Förslagen öppnas i samma panel. På smal skärm blir panelen en egen sida, som i A.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Snabbt att gå igenom och ändra många konton efter varandra.</li><li>Filtret och platsen i listan står kvar efter en ändring.</li><li>Varje konto har ändå en egen adress, så sidan fungerar utan JavaScript om den laddas om.</li></ul></div><div><h3>Talar emot</h3><ul><li>En ny layout som designsystemet saknar: två kolumner med var sin rullning, och fokus som ska hållas rätt mellan lista och panel.</li><li>Listan får inte hela bredden. När kontoplanen senare ska visa saldon räcker inte den smala kolumnen.</li><li>Ett förslag med många ändringar blir trångt i panelen.</li><li>Samma innehåll ska byggas och provas två gånger, som panel och som egen sida.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · …/kontoplan/konto/6540 – listan till vänster, det valda kontot till höger</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 26"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-notice sk-notice-row"><span><strong>1 förslag väntar på ditt godkännande.</strong> Inget i kontoplanen ändras förrän du har godkänt.</span><a class="m-button m-button--secondary" href="#top">Visa förslaget</a></div><div class="sk-split"><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><div class="sk-filter"><div class="m-field"><label class="m-label" for="f23">Kontoklass</label><select class="m-input m-input--compact" id="f23"><option>Alla</option><option selected>5–6 Övriga externa kostnader (229)</option></select></div><div class="m-field"><label class="m-label" for="f24">Sök konto</label><input class="m-input m-input--compact" id="f24" type="search" placeholder="Nummer eller namn"></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label></div></div><ul class="sk-list sk-topline" style="padding-top: 0"><li class="sk-list__group"><span class="m-num">65</span> Övriga externa tjänster</li><li><a href="#top"><span class="m-num">6510</span><span>Mätningskostnader</span></a></li><li><a href="#top"><span class="m-num">6520</span><span>Ritnings- och kopieringskostnader</span></a></li><li><a href="#top"><span class="m-num">6530</span><span>Redovisningstjänster</span></a></li><li><a href="#top" aria-current="true"><span class="m-num">6540</span><span>IT-tjänster</span></a></li><li><a href="#top"><span class="m-num">6541</span><span>Programvarulicenser</span></a></li><li><a href="#top"><span class="m-num">6550</span><span>Konsultarvoden</span></a></li><li><a href="#top"><span class="m-num">6560</span><span>Serviceavgifter till branschorganisationer</span><span class="m-chip">Inaktivt</span></a></li><li><a href="#top"><span class="m-num">6570</span><span>Bankkostnader</span></a></li><li class="sk-list__group"><span class="m-num">69</span> Övriga externa kostnader</li><li><a href="#top"><span class="m-num">6910</span><span>Licensavgifter och royalties</span></a></li><li><a href="#top"><span class="m-num">6950</span><span>Tillsynsavgifter myndigheter</span></a></li><li><a href="#top"><span class="m-num">6970</span><span>Tidningar, tidskrifter och facklitteratur</span></a></li></ul></div><div class="m-card sk-panel"><div><div class="m-heading-card">Konto <span class="m-num">6540</span> IT-tjänster</div><p class="sk-meta-line">Kontogrupp <span class="m-num">65</span> Övriga externa tjänster · Från BAS 2026</p></div><div class="m-notice sk-notice-row"><span>Ett förslag från Claude Code (maya) vill byta namn på kontot till ”IT-tjänster och drift”.</span><a class="m-button m-button--secondary" href="#top">Visa förslaget</a></div><div class="sk-form"><div class="m-field"><label class="m-label" for="f25">Namn</label><input class="m-input" id="f25" type="text" value="IT-tjänster"></div><div class="m-field"><label class="m-check"><input type="checkbox" checked>Kontot är aktivt</label></div><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Spara</button><button class="m-button m-button--md m-button--ghost" type="button">Ta bort konto</button></div></div><div class="sk-topline"><p class="sk-label">Historik</p><ul class="sk-history"><li><span class="m-num">2026-12-23 10:02</span><span>Inläst från BAS 2026 · Anna Andersson</span></li></ul></div></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">2 · 360 px – bara listan, kontot öppnas som en egen sida</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 29"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-notice sk-notice-row"><span><strong>1 förslag väntar på ditt godkännande.</strong> Inget i kontoplanen ändras förrän du har godkänt.</span><a class="m-button m-button--secondary" href="#top">Visa förslaget</a></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><div class="sk-filter"><div class="m-field"><label class="m-label" for="f27">Kontoklass</label><select class="m-input m-input--compact" id="f27"><option>Alla</option><option selected>5–6 Övriga externa kostnader (229)</option></select></div><div class="m-field"><label class="m-label" for="f28">Sök konto</label><input class="m-input m-input--compact" id="f28" type="search" placeholder="Nummer eller namn"></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label></div></div><ul class="sk-list sk-topline" style="padding-top: 0"><li class="sk-list__group"><span class="m-num">65</span> Övriga externa tjänster</li><li><a href="#top"><span class="m-num">6530</span><span>Redovisningstjänster</span></a></li><li><a href="#top" aria-current="true"><span class="m-num">6540</span><span>IT-tjänster</span></a></li><li><a href="#top"><span class="m-num">6541</span><span>Programvarulicenser</span></a></li><li><a href="#top"><span class="m-num">6550</span><span>Konsultarvoden</span></a></li><li class="sk-list__group"><span class="m-num">69</span> Övriga externa kostnader</li><li><a href="#top"><span class="m-num">6910</span><span>Licensavgifter och royalties</span></a></li></ul></div></div></div></div></section>
+
+  <!-- ================= C ================= -->
+  <section class="sk-alt" id="c" aria-labelledby="c-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="c-h">C · Förslagen granskas på en egen sida</h2></div><p class="sk-alt__lead">Kontoplanens sida visar bara en rad om att förslag väntar, och kontona börjar direkt under. Förslagen granskas ett i taget på en egen sida, där ändringarna står per kontogrupp med grannkontona runt om. Svaret till AI-klienten länkar rakt till förslaget.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Kontona är alltid nära, hur många förslag som än väntar.</li><li>Granskningen får hela bredden och visar före och efter i sitt sammanhang.</li><li>Länken i toolets svar går till just det förslag som skapades.</li><li>Sidan blir grunden för den gemensamma förslagskön i Framåt.</li></ul></div><div><h3>Talar emot</h3><ul><li>En sida och en vy till att bygga, prova och beskriva i designsystemet.</li><li>Det som godkännandet ändrade syns först när man går tillbaka till kontoplanen.</li><li>Också ett förslag med en enda ändring kräver ett sidbyte.</li><li>Beslutade förslag och ”Ångra” hamnar på en annan sida än kontona de gäller.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · …/kontoplan – en rad om förslagen, kontona direkt under</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 33"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-notice sk-notice-row"><span><strong>2 förslag väntar på ditt godkännande.</strong> Inget i kontoplanen ändras förrän du har godkänt.</span><a class="m-button m-button--primary" href="#top">Granska förslagen</a></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><nav class="m-tabs sk-tabs-scroll" aria-label="Kontoklass, skiss 30"><a class="m-tab" href="#top">Alla<span class="m-tab__count m-num">1 281</span></a><a class="m-tab" href="#top" aria-current="true">1 Tillgångar<span class="m-tab__count m-num">268</span></a><a class="m-tab" href="#top">2 Eget kapital och skulder<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">3 Intäkter<span class="m-tab__count m-num">131</span></a><a class="m-tab" href="#top">4 Varor och material<span class="m-tab__count m-num">94</span></a><a class="m-tab" href="#top">5–6 Övriga externa kostnader<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">7 Personal och avskrivningar<span class="m-tab__count m-num">198</span></a><a class="m-tab" href="#top">8 Finansiella poster och resultat<span class="m-tab__count m-num">132</span></a></nav><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f31">Sök konto</label><input class="m-input m-input--compact" id="f31" type="search" placeholder="Nummer eller namn" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-meta-line" role="status">Visar <span class="m-num">268</span> av <span class="m-num">1 281</span> konton</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline sk-konton " aria-label="Konton, skiss t32"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 58%">Namn</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 16%"><span class="sk-vh">Ändra</span></th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr><th scope="row"><span class="m-num">1910</span></th><td class="m-table__wrap sk-name">Kassa</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1910 Kassa">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1920</span></th><td class="m-table__wrap sk-name">PlusGiro</td><td data-label="Status"><span class="m-chip">Inaktivt</span></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1920 PlusGiro">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1930</span></th><td class="m-table__wrap sk-name">Företagskonto</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1930 Företagskonto">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1931</span></th><td class="m-table__wrap sk-name">Sparkonto Handelsbanken<span class="m-table__note">Eget konto</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1931 Sparkonto Handelsbanken">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1940</span></th><td class="m-table__wrap sk-name">Övriga bankkonton</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1940 Övriga bankkonton">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1950</span></th><td class="m-table__wrap sk-name">Bankcertifikat<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1950 Bankcertifikat">Ändra</a></td></tr><tr><th scope="row"><span class="m-num">1960</span></th><td class="m-table__wrap sk-name">Koncernkonto moderföretag<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1960 Koncernkonto moderföretag">Ändra</a></td></tr></tbody></table></div></div></div></div><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">2 · …/kontoplan/forslag/&lt;id&gt; – ett förslag i taget, med grannkontona</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 35"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Kontoplan</a><div class="sk-page-head"><div class="m-heading-page">Förslag från Claude Code (maya)</div><div class="m-stepper"><button class="m-button m-button--icon" type="button" aria-label="Föregående förslag" disabled><svg class="sk-ic " width="14" height="14" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><span class="m-stepper__label">Förslag 1 av 2</span><button class="m-button m-button--icon" type="button" aria-label="Nästa förslag"><svg class="sk-ic " width="14" height="14" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line"><span class="m-num">2026-12-23 14:32</span> · genom din tillgång · Inget i kontoplanen ändras förrän du har godkänt.</p><div class="m-card"><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Bolaget köper molntjänster för omkring 3 000 kr i månaden och har inget eget konto för dem, så de hamnar i dag på 6540 tillsammans med konsulttimmar. Bankcertifikat och koncernkonto används inte i ett bolag utan koncern.</blockquote></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">4 ändringar i tre kontogrupper</div><p class="sk-meta-line">Grannkontona står i grått, så att du ser var ändringarna hamnar.</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Ändringar i förslaget, skiss 34"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 34%">I dag</th><th scope="col" style="width: 38%">Efter godkännandet</th><th scope="col" style="width: 16%">Ändring</th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr class="sk-muted"><th scope="row"><span class="m-num">1940</span></th><td data-label="I dag" class="m-table__wrap">Övriga bankkonton</td><td data-label="Efter godkännandet" class="m-table__wrap">Övriga bankkonton</td><td data-label="Ändring"></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1950</span></th><td data-label="I dag" class="m-table__wrap">Bankcertifikat</td><td data-label="Efter godkännandet" class="m-table__wrap">Bankcertifikat <span class="m-chip">Inaktivt</span></td><td data-label="Ändring"><span class="m-chip m-chip--warning">Inaktiveras</span></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1960</span></th><td data-label="I dag" class="m-table__wrap">Koncernkonto moderföretag</td><td data-label="Efter godkännandet" class="m-table__wrap">Koncernkonto moderföretag <span class="m-chip">Inaktivt</span></td><td data-label="Ändring"><span class="m-chip m-chip--warning">Inaktiveras</span></td></tr><tr class="sk-muted"><th scope="row"><span class="m-num">1970</span></th><td data-label="I dag" class="m-table__wrap">Särskilda bankkonton</td><td data-label="Efter godkännandet" class="m-table__wrap">Särskilda bankkonton</td><td data-label="Ändring"></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">65</span> Övriga externa tjänster</th></tr><tr class="sk-muted"><th scope="row"><span class="m-num">6530</span></th><td data-label="I dag" class="m-table__wrap">Redovisningstjänster</td><td data-label="Efter godkännandet" class="m-table__wrap">Redovisningstjänster</td><td data-label="Ändring"></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6540</span></th><td data-label="I dag" class="m-table__wrap">IT-tjänster</td><td data-label="Efter godkännandet" class="m-table__wrap"><strong>IT-tjänster och drift</strong></td><td data-label="Ändring"><span class="m-chip m-chip--warning">Byter namn</span></td></tr><tr class="sk-muted"><th scope="row"><span class="m-num">6550</span></th><td data-label="I dag" class="m-table__wrap">Konsultarvoden</td><td data-label="Efter godkännandet" class="m-table__wrap">Konsultarvoden</td><td data-label="Ändring"></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">69</span> Övriga externa kostnader</th></tr><tr class="sk-muted"><th scope="row"><span class="m-num">6992</span></th><td data-label="I dag" class="m-table__wrap">Övriga externa kostnader, ej avdragsgilla</td><td data-label="Efter godkännandet" class="m-table__wrap">Övriga externa kostnader, ej avdragsgilla</td><td data-label="Ändring"></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6994</span></th><td data-label="I dag" class="m-table__wrap">Finns inte</td><td data-label="Efter godkännandet" class="m-table__wrap"><strong>Molntjänster</strong></td><td data-label="Ändring"><span class="m-chip m-chip--warning">Läggs till</span></td></tr></tbody></table></div><div class="sk-card-foot" style="justify-content: flex-end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button">Godkänn 4 ändringar</button></div></div></div></div></div></section>
+
+  <!-- ================= D ================= -->
+  <section class="sk-alt" id="d" aria-labelledby="d-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="d-h">D · Kontoklasser och kontogrupper som fälls ut</h2></div><p class="sk-alt__lead">Sidan börjar som en översikt: kontoklasserna och kontogrupperna med antal konton. En grupp fälls ut och visar sina konton, med ”Inaktivera” eller ”Aktivera” direkt på raden och ”Lägg till konto” i gruppens fot, där gruppen redan är vald. En sökning fäller ut de grupper som har träffar.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>En översikt i stället för 1 281 rader. Sidan är kort, vilket också löser risk R5.</li><li>Att rensa bland kontona går fort: en knapp per konto och inget sidbyte.</li><li>Ett nytt konto läggs till i rätt kontogrupp, och Maya kan visa nästa lediga nummer.</li></ul></div><div><h3>Talar emot</h3><ul><li>Ett klick till för att se ett konto, om man inte söker.</li><li>Knapparna på raden kräver JavaScript, och det blir två knappar per konto att stega förbi med tangentbordet.</li><li>Utfällbara grupper, gruppens fot och radknapparna är nya mönster i designsystemet.</li><li>Att byta namn och se historik kräver ändå kontots sida, och ett utfällt läge går inte att länka till utan mer arbete.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · …/kontoplan – klass 1 och gruppen 19 är utfällda</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 38"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-notice sk-notice-row"><span><strong>1 förslag väntar på ditt godkännande.</strong> Inget i kontoplanen ändras förrän du har godkänt.</span><a class="m-button m-button--secondary" href="#top">Visa förslaget</a></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f37">Sök konto</label><input class="m-input m-input--compact" id="f37" type="search" placeholder="Nummer eller namn"></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div></div><div class="sk-tree"><details open><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>1 Tillgångar<span class="sk-count">268 konton, 13 inaktiva</span></summary><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">10</span> Immateriella anläggningstillgångar<span class="sk-count">22 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">11</span> Byggnader och mark<span class="sk-count">31 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">12</span> Maskiner och inventarier<span class="sk-count">20 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">18</span> Kortfristiga placeringar<span class="sk-count">12 konton, 12 inaktiva</span></summary></details><details open><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">19</span> Kassa och bank<span class="sk-count">7 konton, 1 inaktivt</span></summary><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-konton sk-konton--below" aria-label="Konton i 19 Kassa och bank, skiss 36"><thead class="sk-vh"><tr><th scope="col">Konto</th><th scope="col">Namn</th><th scope="col">Status</th><th scope="col">Handling</th></tr></thead><tbody><tr><th scope="row"><span class="m-num">1910</span></th><td class="m-table__wrap sk-name">Kassa</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1910 Kassa">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1910 Kassa">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1920</span></th><td class="m-table__wrap sk-name">PlusGiro</td><td data-label="Status"><span class="m-chip">Inaktivt</span></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Aktivera konto 1920 PlusGiro">Aktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1920 PlusGiro">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1930</span></th><td class="m-table__wrap sk-name">Företagskonto</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1930 Företagskonto">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1930 Företagskonto">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1931</span></th><td class="m-table__wrap sk-name">Sparkonto Handelsbanken<span class="m-table__note">Eget konto</span></td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1931 Sparkonto Handelsbanken">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1931 Sparkonto Handelsbanken">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1940</span></th><td class="m-table__wrap sk-name">Övriga bankkonton</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1940 Övriga bankkonton">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1940 Övriga bankkonton">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1950</span></th><td class="m-table__wrap sk-name">Bankcertifikat<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1950 Bankcertifikat">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1950 Bankcertifikat">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1960</span></th><td class="m-table__wrap sk-name">Koncernkonto moderföretag<span class="m-table__note">I ett förslag som väntar</span></td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1960 Koncernkonto moderföretag">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1960 Koncernkonto moderföretag">Ändra</a></span></td></tr></tbody></table></div><div class="sk-group-foot"><a class="m-button m-button--secondary" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto i 19 Kassa och bank</a><span class="m-field__hint">Nästa lediga nummer är <span class="m-num">1932</span>.</span></div></details></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>2 Eget kapital och skulder<span class="sk-count">229 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>3 Intäkter<span class="sk-count">131 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>4 Varor och material<span class="sk-count">94 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>5–6 Övriga externa kostnader<span class="sk-count">229 konton, 1 inaktivt</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>7 Personal och avskrivningar<span class="sk-count">198 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>8 Finansiella poster och resultat<span class="sk-count">132 konton</span></summary></details></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">2 · Samma sida, 360 px</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 41"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-notice sk-notice-row"><span><strong>1 förslag väntar på ditt godkännande.</strong> Inget i kontoplanen ändras förrän du har godkänt.</span><a class="m-button m-button--secondary" href="#top">Visa förslaget</a></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f40">Sök konto</label><input class="m-input m-input--compact" id="f40" type="search" placeholder="Nummer eller namn"></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div></div><div class="sk-tree"><details open><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>1 Tillgångar<span class="sk-count">268 konton, 13 inaktiva</span></summary><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">10</span> Immateriella anläggningstillgångar<span class="sk-count">22 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">18</span> Kortfristiga placeringar<span class="sk-count">12 konton, 12 inaktiva</span></summary></details><details open><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg><span class="m-num">19</span> Kassa och bank<span class="sk-count">5 konton, 1 inaktivt</span></summary><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-konton sk-konton--below" aria-label="Konton i 19 Kassa och bank, skiss 39"><thead class="sk-vh"><tr><th scope="col">Konto</th><th scope="col">Namn</th><th scope="col">Status</th><th scope="col">Handling</th></tr></thead><tbody><tr><th scope="row"><span class="m-num">1910</span></th><td class="m-table__wrap sk-name">Kassa</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1910 Kassa">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1910 Kassa">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1920</span></th><td class="m-table__wrap sk-name">PlusGiro</td><td data-label="Status"><span class="m-chip">Inaktivt</span></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Aktivera konto 1920 PlusGiro">Aktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1920 PlusGiro">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1930</span></th><td class="m-table__wrap sk-name">Företagskonto</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1930 Företagskonto">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1930 Företagskonto">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1931</span></th><td class="m-table__wrap sk-name">Sparkonto Handelsbanken<span class="m-table__note">Eget konto</span></td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1931 Sparkonto Handelsbanken">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1931 Sparkonto Handelsbanken">Ändra</a></span></td></tr><tr><th scope="row"><span class="m-num">1940</span></th><td class="m-table__wrap sk-name">Övriga bankkonton</td><td data-label="Status"></td><td class="sk-action"><span class="sk-row-actions"><button class="m-button m-button--secondary" type="button" aria-label="Inaktivera konto 1940 Övriga bankkonton">Inaktivera</button><a class="m-button m-button--ghost" href="#top" aria-label="Ändra konto 1940 Övriga bankkonton">Ändra</a></span></td></tr></tbody></table></div><div class="sk-group-foot"><a class="m-button m-button--secondary" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto i 19 Kassa och bank</a><span class="m-field__hint">Nästa lediga nummer är <span class="m-num">1932</span>.</span></div></details></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>2 Eget kapital och skulder<span class="sk-count">229 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>3 Intäkter<span class="sk-count">131 konton</span></summary></details><details><summary><svg class="sk-ic sk-chev" width="16" height="16" aria-hidden="true"><use href="#i-chevron-right"/></svg>4 till 8 …<span class="sk-count"></span></summary></details></div></div></div></div></div></section>
+
+  <!-- ================= E ================= -->
+  <section class="sk-alt" id="e" aria-labelledby="e-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="e-h">E · Förslaget visas i tabellen där det hamnar</h2></div><p class="sk-alt__lead">Ett förslag som väntar visas inne i kontotabellen. Ett nytt konto står på sin plats bland grannarna, ett namnbyte visar det gamla och det nya namnet på raden, och ett konto som ska inaktiveras är märkt. Överst står programmet, motiveringen och knapparna. Fliken ”Förslaget” visar bara de kontogrupper som förslaget ändrar.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Användaren ser precis vad som ändras och var, till exempel om 6994 passar efter 6992.</li><li>Ingen separat tabell att jämföra med kontoplanen.</li><li>Ligger nära principen att ett förslag visar sitt underlag.</li></ul></div><div><h3>Talar emot</h3><ul><li>Fungerar för ett förslag i taget. Väntar flera måste användaren välja vilket som visas.</li><li>Mest att bygga: tabellen får rader som inte är konton än, och de ska hållas i takt med förslaget.</li><li>Ett föreslaget konto som ser ut som en rad i kontoplanen kan tas för ett konto som redan finns, särskilt i en skärmläsare.</li><li>Förslagets ändringar syns bara samlade i fliken ”Förslaget”.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · …/kontoplan – fliken Förslaget visar ändringarna bland sina grannar</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 45"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-card sk-prop"><div class="sk-prop__head"><div class="m-heading-card">Förslag från Claude Code (maya)</div><p class="sk-meta-line"><span class="m-num">2026-12-23 14:32</span> · 4 ändringar · genom din tillgång</p></div><div><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Bolaget köper molntjänster för omkring 3 000 kr i månaden och har inget eget konto för dem, så de hamnar i dag på 6540 tillsammans med konsulttimmar. Bankcertifikat och koncernkonto används inte i ett bolag utan koncern.</blockquote></div><p class="sk-meta-line">Ändringarna är märkta i tabellen nedanför. Inget i kontoplanen ändras förrän du har godkänt.</p><div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button">Godkänn 4 ändringar</button></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><nav class="m-tabs sk-tabs-scroll" aria-label="Kontoklass, skiss 42"><a class="m-tab" href="#top" aria-current="true">Förslaget<span class="m-tab__count m-num">4</span></a><a class="m-tab" href="#top">Alla<span class="m-tab__count m-num">1 281</span></a><a class="m-tab" href="#top">1 Tillgångar<span class="m-tab__count m-num">268</span></a><a class="m-tab" href="#top">2 Eget kapital och skulder<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">3 Intäkter<span class="m-tab__count m-num">131</span></a><a class="m-tab" href="#top">4 Varor och material<span class="m-tab__count m-num">94</span></a><a class="m-tab" href="#top">5–6 Övriga externa kostnader<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">7 Personal och avskrivningar<span class="m-tab__count m-num">198</span></a><a class="m-tab" href="#top">8 Finansiella poster och resultat<span class="m-tab__count m-num">132</span></a></nav><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f43">Sök konto</label><input class="m-input m-input--compact" id="f43" type="search" placeholder="Nummer eller namn" value=""></div><label class="m-check"><input type="checkbox">Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-meta-line" role="status">Visar de tre kontogrupper som förslaget ändrar</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline sk-konton " aria-label="Konton, skiss t44"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 58%">Namn</th><th scope="col" style="width: 14%">Förslag</th><th scope="col" style="width: 16%"><span class="sk-vh">Ändra</span></th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr><th scope="row"><span class="m-num">1940</span></th><td class="m-table__wrap sk-name">Övriga bankkonton</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1940 Övriga bankkonton">Ändra</a></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1950</span></th><td class="m-table__wrap sk-name">Bankcertifikat</td><td data-label="Förslag"><span class="m-chip m-chip--warning">Inaktiveras</span></td><td class="sk-action"></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1960</span></th><td class="m-table__wrap sk-name">Koncernkonto moderföretag</td><td data-label="Förslag"><span class="m-chip m-chip--warning">Inaktiveras</span></td><td class="sk-action"></td></tr><tr><th scope="row"><span class="m-num">1970</span></th><td class="m-table__wrap sk-name">Särskilda bankkonton</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 1970 Särskilda bankkonton">Ändra</a></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">65</span> Övriga externa tjänster</th></tr><tr><th scope="row"><span class="m-num">6530</span></th><td class="m-table__wrap sk-name">Redovisningstjänster</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 6530 Redovisningstjänster">Ändra</a></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6540</span></th><td class="m-table__wrap sk-name"><span class="sk-strike">IT-tjänster</span> <strong>IT-tjänster och drift</strong></td><td data-label="Förslag"><span class="m-chip m-chip--warning">Byter namn</span></td><td class="sk-action"></td></tr><tr><th scope="row"><span class="m-num">6550</span></th><td class="m-table__wrap sk-name">Konsultarvoden</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 6550 Konsultarvoden">Ändra</a></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">69</span> Övriga externa kostnader</th></tr><tr><th scope="row"><span class="m-num">6992</span></th><td class="m-table__wrap sk-name">Övriga externa kostnader, ej avdragsgilla</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 6992 Övriga externa kostnader, ej avdragsgilla">Ändra</a></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6994</span></th><td class="m-table__wrap sk-name"><strong>Molntjänster</strong><span class="m-table__note">Finns inte i kontoplanen än</span></td><td data-label="Förslag"><span class="m-chip m-chip--warning">Läggs till</span></td><td class="sk-action"></td></tr></tbody></table></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">2 · Samma sida, 360 px</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 49"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Kontoplan</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Lägg till konto</a></div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">BAS 2026 v 1.1 · tillagd <span class="m-num">2026-12-23</span> av Anna Andersson · <span class="m-num">1 281</span> konton, varav <span class="m-num">14</span> inaktiva</p><div class="m-card sk-prop"><div class="sk-prop__head"><div class="m-heading-card">Förslag från Claude Code (maya)</div><p class="sk-meta-line"><span class="m-num">2026-12-23 14:32</span> · 4 ändringar · genom din tillgång</p></div><div><p class="sk-label">Programmets motivering</p><blockquote class="sk-quote">Bolaget köper molntjänster för omkring 3 000 kr i månaden och har inget eget konto för dem, så de hamnar i dag på 6540 tillsammans med konsulttimmar. Bankcertifikat och koncernkonto används inte i ett bolag utan koncern.</blockquote></div><p class="sk-meta-line">Ändringarna är märkta i tabellen nedanför. Inget i kontoplanen ändras förrän du har godkänt.</p><div class="sk-actions sk-actions--end"><button class="m-button m-button--md m-button--secondary" type="button">Avvisa</button><button class="m-button m-button--md m-button--primary" type="button">Godkänn 4 ändringar</button></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Konton</div></div><div class="sk-toolbar"><nav class="m-tabs sk-tabs-scroll" aria-label="Kontoklass, skiss 46"><a class="m-tab" href="#top" aria-current="true">Förslaget<span class="m-tab__count m-num">4</span></a><a class="m-tab" href="#top">Alla<span class="m-tab__count m-num">1 281</span></a><a class="m-tab" href="#top">1 Tillgångar<span class="m-tab__count m-num">268</span></a><a class="m-tab" href="#top">2 Eget kapital och skulder<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">3 Intäkter<span class="m-tab__count m-num">131</span></a><a class="m-tab" href="#top">4 Varor och material<span class="m-tab__count m-num">94</span></a><a class="m-tab" href="#top">5–6 Övriga externa kostnader<span class="m-tab__count m-num">229</span></a><a class="m-tab" href="#top">7 Personal och avskrivningar<span class="m-tab__count m-num">198</span></a><a class="m-tab" href="#top">8 Finansiella poster och resultat<span class="m-tab__count m-num">132</span></a></nav><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f47">Sök konto</label><input class="m-input m-input--compact" id="f47" type="search" placeholder="Nummer eller namn" value=""></div><label class="m-check"><input type="checkbox">Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-meta-line" role="status">Visar de tre kontogrupper som förslaget ändrar</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline sk-konton " aria-label="Konton, skiss t48"><thead><tr><th scope="col" style="width: 12%">Konto</th><th scope="col" style="width: 58%">Namn</th><th scope="col" style="width: 14%">Förslag</th><th scope="col" style="width: 16%"><span class="sk-vh">Ändra</span></th></tr></thead><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">19</span> Kassa och bank</th></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1950</span></th><td class="m-table__wrap sk-name">Bankcertifikat</td><td data-label="Förslag"><span class="m-chip m-chip--warning">Inaktiveras</span></td><td class="sk-action"></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">1960</span></th><td class="m-table__wrap sk-name">Koncernkonto moderföretag</td><td data-label="Förslag"><span class="m-chip m-chip--warning">Inaktiveras</span></td><td class="sk-action"></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">65</span> Övriga externa tjänster</th></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6540</span></th><td class="m-table__wrap sk-name"><span class="sk-strike">IT-tjänster</span> <strong>IT-tjänster och drift</strong></td><td data-label="Förslag"><span class="m-chip m-chip--warning">Byter namn</span></td><td class="sk-action"></td></tr></tbody><tbody><tr class="sk-group"><th colspan="4" scope="rowgroup"><span class="m-num">69</span> Övriga externa kostnader</th></tr><tr><th scope="row"><span class="m-num">6992</span></th><td class="m-table__wrap sk-name">Övriga externa kostnader, ej avdragsgilla</td><td data-label="Status"></td><td class="sk-action"><a class="m-button m-button--secondary" href="#top" aria-label="Ändra konto 6992 Övriga externa kostnader, ej avdragsgilla">Ändra</a></td></tr><tr class="sk-proposed"><th scope="row"><span class="m-num">6994</span></th><td class="m-table__wrap sk-name"><strong>Molntjänster</strong><span class="m-table__note">Finns inte i kontoplanen än</span></td><td data-label="Förslag"><span class="m-chip m-chip--warning">Läggs till</span></td><td class="sk-action"></td></tr></tbody></table></div></div></div></div></div></section>
+
+</main>
+</body>
+</html>

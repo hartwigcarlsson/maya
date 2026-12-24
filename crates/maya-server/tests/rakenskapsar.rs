@@ -15,8 +15,8 @@ use common::{
 use reqwest::{StatusCode, header};
 use serde_json::{Value, json};
 
-/// En fil från steg 4 får schemaversion 2 när servern startar, och en kopia görs först
-/// (krav D20, D22 och acceptanstestets punkt 1).
+/// En fil från steg 4 får schemaversion 3 när servern startar, eftersom 0003 också körs, och en
+/// kopia görs först (krav D20, D22 och D25 i spec 006, och acceptanstestets punkt 1).
 #[tokio::test]
 async fn step_4_file_is_migrated() {
     let step4 = step_4_data_dir().await;
@@ -26,7 +26,7 @@ async fn step_4_file_is_migrated() {
     let server = Server::start_in(step4.data_dir, &[]);
 
     let data_dir = server.data_dir.path();
-    assert_eq!(schema_version(&path).await, 2);
+    assert_eq!(schema_version(&path).await, 3);
     let copies = file_names(&data_dir.join("kopior/org"));
     assert_eq!(copies.len(), 1, "{copies:?}");
     assert!(

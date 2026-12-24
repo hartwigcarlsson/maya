@@ -3,7 +3,10 @@
 use leptos::prelude::*;
 use maya_core::{
     auth::Url,
-    oauth::{AuthorizeParams, GrantError, GrantId, OAuth, OAuthError, RequestError, is_loopback},
+    oauth::{
+        AuthorizeParams, GrantError, GrantId, OAuth, OAuthError, RequestError, SCOPE_PROPOSE,
+        has_scope, is_loopback,
+    },
 };
 use tracing::{error, info};
 use webauthn_rs_proto::PublicKeyCredential;
@@ -48,6 +51,7 @@ pub async fn ai_clients() -> Result<AiClientsView, ServerFnError> {
                 created_at: time::to_minute(grant.created_at),
                 last_used_at: grant.last_used_at.map(time::to_minute),
                 passkey_name: grant.passkey_name,
+                propose: has_scope(&grant.scope, SCOPE_PROPOSE),
             })
             .collect(),
         mcp_url: oauth.resource().to_owned(),
@@ -77,7 +81,8 @@ pub async fn disconnect(id: i64) -> Result<Option<String>, ServerFnError> {
 pub async fn authorize_request(query: String) -> Result<AuthorizeView, ServerFnError> {
     let session = session()?;
     let params = AuthorizeParams::from_query(&query);
-    let request = match oauth().check_request(&params).await {
+    let oauth = oauth();
+    let request = match oauth.check_request(&params).await {
         Ok(request) => request,
         Err(RequestError::Page) => return Ok(AuthorizeView::Invalid),
         Err(RequestError::Redirect(location)) => return Ok(AuthorizeView::Redirect(location)),
@@ -90,6 +95,15 @@ pub async fn authorize_request(query: String) -> Result<AuthorizeView, ServerFnE
         .and_then(Url::host_str)
         .unwrap_or_default()
         .to_owned();
+    let propose = has_scope(&request.scope, SCOPE_PROPOSE);
+    let reads_already = propose
+        && oauth
+            .reads_only(session.user.id, &request.client.id)
+            .await
+            .map_err(|failed| {
+                error!("tillgången med read gick inte att läsa: {failed}");
+                Problem::Failed.into_error()
+            })?;
     Ok(AuthorizeView::Ready(GrantView {
         user: user_view(&session.user),
         client_name: request.client.name.clone(),
@@ -101,6 +115,8 @@ pub async fn authorize_request(query: String) -> Result<AuthorizeView, ServerFnE
             .filter_map(|(key, value)| Some((key.to_owned(), value?.to_owned())))
             .collect(),
         next: format!("/oauth/authorize?{}", params.to_query()),
+        propose,
+        reads_already,
     }))
 }
 

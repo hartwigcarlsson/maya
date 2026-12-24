@@ -220,6 +220,8 @@ Ikoner i bruk:
 | `fingerprint-pattern` | Knapparna för passkeys: "Logga in med passkey", "Skapa konto med passkey", "Lägg till passkey" och "Ge tillgång med passkey" |
 | `plus` | Knappen som skapar något nytt: "Registrera företag" och "Lägg till räkenskapsår", 18 px, och "Lägg till nästa år", 16 px |
 | `lock` | Chipet "Stängt" för ett stängt räkenskapsår, 12 px |
+| `check` | Chipet "Godkänt" för ett godkänt förslag under "Beslutade förslag", 12 px |
+| `external-link` | Länken "BAS-kontoplanen på bas.se (öppnas i ny flik)" på "Skapa kontoplan", 16 px |
 
 I `preview.html` ligger ikonerna som inbäddad SVG, kopierad från Lucide. I applikationskod hämtas de ur Lucides paket och importeras en och en, inte som ikontypsnitt. Lucide har licensen ISC.
 

@@ -27,7 +27,9 @@ use tower_http::{
 };
 use tracing::{Level, error, info_span};
 
-use crate::{assets, bearer, gate, mcp, oauth, organisation_form, rakenskapsar_form};
+use crate::{
+    assets, bearer, gate, kontoplan_form, mcp, oauth, organisation_form, rakenskapsar_form,
+};
 
 #[derive(Clone, FromRef)]
 struct AppState {
@@ -84,8 +86,7 @@ pub fn router(
 ) -> Router {
     let auth = oauth.auth().clone();
     let own = mcp::OwnAddresses::new(address, public_url);
-    let (mcp, sessions) =
-        mcp::service(db.clone(), auth.clock().clone(), &own, public_url, shutdown);
+    let (mcp, sessions) = mcp::service(db.clone(), oauth.clone(), &own, public_url, shutdown);
     let bearer = bearer::Bearer::new(oauth.clone(), &own, sessions);
     // Krav M7–M12: token och scope före tjänsten, och Origin och Host före token.
     let mcp = any_service(mcp).layer(middleware::from_fn_with_state(bearer, bearer::check));
@@ -120,6 +121,15 @@ pub fn router(
             post(rakenskapsar_form::post),
         )
         .route("/foretag/{id}/rakenskapsar", get(rakenskapsar_form::redirect))
+        .route("/foretag/{id}/kontoplan/ny", post(kontoplan_form::create_post))
+        .route(
+            "/foretag/{id}/kontoplan/nytt-konto",
+            post(kontoplan_form::add_post),
+        )
+        .route(
+            "/foretag/{id}/kontoplan/konto/{nummer}",
+            post(kontoplan_form::change_post),
+        )
         // "Avbryt" på sidan "Ge tillgång" (O19). Leptos svarar på GET för samma väg.
         .route("/oauth/authorize", post(oauth::cancel))
         .leptos_routes_with_context(

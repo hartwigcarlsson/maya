@@ -354,6 +354,106 @@ async fn request_defaults_and_case() {
     assert_eq!(f.oauth.resource(), RESOURCE);
 }
 
+// ---------- O21: scope är en mängd av read och propose ----------
+
+#[tokio::test]
+async fn scope_is_a_set() {
+    let f = Fixture::new().await;
+    let (anna, _) = f.user("Anna Andersson", "anna@example.se").await;
+    let client = f.client(&[CALLBACK]).await;
+    let cases: [(Option<&str>, &str); 8] = [
+        (Some("read propose"), "read propose"),
+        (Some("propose read"), "read propose"),
+        (Some("propose"), "read propose"),
+        (Some(" propose  read "), "read propose"),
+        (Some("read"), "read"),
+        (Some("read read"), "read"),
+        (Some(""), "read"),
+        (None, "read"),
+    ];
+    for (scope, expected) in cases {
+        let mut params = Fixture::params(&client);
+        params.scope = scope.map(str::to_owned);
+        let request = f.oauth.check_request(&params).await.unwrap();
+        assert_eq!(request.scope, expected, "{scope:?}");
+        let granted = f
+            .oauth
+            .grant(anna.user.id, anna.passkey_id, &request)
+            .await
+            .unwrap();
+        let saved: String = sqlx::query_scalar("SELECT scope FROM oauth_grant WHERE id = ?")
+            .bind(granted.grant.0)
+            .fetch_one(f.setup.auth.database().read())
+            .await
+            .unwrap();
+        assert_eq!(saved, expected, "{scope:?}");
+    }
+}
+
+#[tokio::test]
+async fn scope_errors() {
+    let f = Fixture::new().await;
+    let client = f.client(&[CALLBACK]).await;
+    for scope in ["write", "read write", "propose write", "PROPOSE"] {
+        let mut params = Fixture::params(&client);
+        params.scope = Some(scope.to_owned());
+        let Err(RequestError::Redirect(location)) = f.oauth.check_request(&params).await else {
+            panic!("{scope}: inget fel till klienten");
+        };
+        assert_eq!(
+            query(&location)[0],
+            ("error".to_owned(), "invalid_scope".to_owned()),
+            "{scope}"
+        );
+    }
+}
+
+// ---------- O23: ett nytt godkännande ger propose, en refresh token inte ----------
+
+#[tokio::test]
+async fn propose_replaces_read() {
+    let f = Fixture::new().await;
+    let (anna, _) = f.user("Anna Andersson", "anna@example.se").await;
+    let client = f.client(&[CALLBACK]).await;
+    let (first, tokens) = f.tokens(&anna, &client).await;
+    assert_eq!(tokens.scope, "read");
+
+    // En refresh token kan inte vidga scope (O16 i spec 004).
+    let broader = f
+        .oauth
+        .refresh(&tokens.refresh_token, &client.id, Some("read propose"))
+        .await
+        .unwrap_err();
+    assert_eq!(broader.code(), "invalid_scope");
+    assert_eq!(f.end_reason(first).await, None);
+
+    let mut params = Fixture::params(&client);
+    params.scope = Some("propose".to_owned());
+    let request = f.oauth.check_request(&params).await.unwrap();
+    let granted = f
+        .oauth
+        .grant(anna.user.id, anna.passkey_id, &request)
+        .await
+        .unwrap();
+    assert_eq!(f.end_reason(first).await.as_deref(), Some("replaced"));
+    assert_eq!(f.end_reason(granted.grant).await, None);
+
+    let tokens = f
+        .oauth
+        .exchange_code(&code_in(&granted.location), &client.id, VERIFIER, None)
+        .await
+        .unwrap();
+    assert_eq!(tokens.scope, "read propose");
+    let access = f.oauth.access(&tokens.access_token).await.unwrap().unwrap();
+    assert_eq!(access.scope, "read propose");
+    let refreshed = f
+        .oauth
+        .refresh(&tokens.refresh_token, &client.id, None)
+        .await
+        .unwrap();
+    assert_eq!(refreshed.scope, "read propose");
+}
+
 // ---------- O12–O14: koder ----------
 
 #[tokio::test]

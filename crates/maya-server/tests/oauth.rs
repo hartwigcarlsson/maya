@@ -60,7 +60,7 @@ async fn metadata() {
     let expected = json!({
         "resource": format!("{base}/mcp"),
         "authorization_servers": [base],
-        "scopes_supported": ["read"],
+        "scopes_supported": ["read", "propose"],
         "bearer_methods_supported": ["header"],
         "resource_name": "Maya",
     });
@@ -93,7 +93,7 @@ async fn metadata() {
             "code_challenge_methods_supported": ["S256"],
             "token_endpoint_auth_methods_supported": ["none"],
             "revocation_endpoint_auth_methods_supported": ["none"],
-            "scopes_supported": ["read"],
+            "scopes_supported": ["read", "propose"],
             "authorization_response_iss_parameter_supported": true,
         })
     );
@@ -145,6 +145,38 @@ async fn metadata_with_public_url() {
                 .unwrap()
                 .starts_with("https://maya.example.se/oauth/"),
             "{field}"
+        );
+    }
+}
+
+/// Båda scopes i båda dokumenten, också med `--public-url` (krav O20).
+#[tokio::test]
+async fn scopes_supported_with_public_url() {
+    let address = format!("127.0.0.1:{}", free_port());
+    let _server = Server::start_in(
+        tempfile::tempdir().unwrap(),
+        &[
+            "--listen",
+            &address,
+            "--public-url",
+            "https://maya.example.se/",
+        ],
+    );
+    for path in [
+        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-authorization-server",
+    ] {
+        let response = client()
+            .get(format!("http://{address}{path}"))
+            .header(header::HOST, "maya.example.se")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        assert_eq!(
+            json_of(response).await["scopes_supported"],
+            json!(["read", "propose"]),
+            "{path}"
         );
     }
 }
@@ -1173,6 +1205,94 @@ async fn code_for_tokens() {
     assert_eq!(body["scope"], "read");
 }
 
+/// Byter en refresh token, med `scope` om det finns.
+async fn refresh_request(
+    server: &Server,
+    client: &str,
+    refresh: &str,
+    scope: Option<&str>,
+) -> reqwest::Response {
+    let mut form = vec![
+        ("grant_type", "refresh_token"),
+        ("refresh_token", refresh),
+        ("client_id", client),
+    ];
+    if let Some(scope) = scope {
+        form.push(("scope", scope));
+    }
+    token_request(server, &form).await
+}
+
+/// `scope=propose` ger `read propose` hela vägen, och ersätter tillgången med `read` (O21, O23).
+#[tokio::test]
+async fn authorize_with_propose() {
+    let server = Server::start();
+    let (mut browser, mut device) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let client = client_id(&server, &[CALLBACK]).await;
+    let location = browser
+        .grant(&mut device, &authorize_query(&server, &client, &[]))
+        .await
+        .unwrap();
+    let code = param(&location, "code").unwrap();
+    assert_eq!(
+        json_of(exchange(&server, &client, &code, VERIFIER).await).await["scope"],
+        "read"
+    );
+    let first = grant_row_id(&server).await;
+
+    let query = authorize_query(&server, &client, &[("scope", Some("propose"))]);
+    let location = browser.grant(&mut device, &query).await.unwrap();
+    let code = param(&location, "code").unwrap();
+    let response = exchange(&server, &client, &code, VERIFIER).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = json_of(response).await;
+    assert_eq!(body["scope"], "read propose");
+    assert_eq!(grant_row(&server).await.1, "read propose");
+    assert_eq!(
+        end_reason(&server, first).await.as_deref(),
+        Some("replaced")
+    );
+
+    let response = refresh_request(
+        &server,
+        &client,
+        body["refresh_token"].as_str().unwrap(),
+        None,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(json_of(response).await["scope"], "read propose");
+}
+
+/// En refresh token från en tillgång med `read` ger inte `propose` (O23 och O16 i spec 004).
+#[tokio::test]
+async fn refresh_cannot_add_propose() {
+    let server = Server::start();
+    session(&server).await;
+    let tokens = oauth_grant_for(&server, 1, "read").await;
+    for scope in ["read propose", "propose"] {
+        let response =
+            refresh_request(&server, &tokens.client_id, &tokens.refresh, Some(scope)).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{scope}");
+        assert_eq!(json_of(response).await["error"], "invalid_scope", "{scope}");
+    }
+    assert_eq!(end_reason(&server, tokens.grant_id).await, None);
+}
+
+async fn grant_row_id(server: &Server) -> i64 {
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+    let id = sqlx::query_scalar("SELECT max(id) FROM oauth_grant")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    id
+}
+
 #[tokio::test]
 async fn code_reuse() {
     let server = Server::start();
@@ -1520,6 +1640,108 @@ async fn authorize_page_html() {
     assert!(!html.contains("Namnet anges av programmet självt."));
 }
 
+const LEAD_PROPOSE: &str = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
+const ALREADY_READS: &str =
+    "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar.";
+
+/// Ingressen på sidan "Ge tillgång" för `client` med `scope`.
+async fn lead_for(server: &Server, browser: &Browser, client: &str, scope: &str) -> String {
+    let query = authorize_query(server, client, &[("scope", Some(scope))]);
+    let response = get_page(browser, &format!("/oauth/authorize?{query}")).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = response.text().await.unwrap();
+    let marker = "class=\"app-auth__lead\">";
+    let start = position(&html, marker) + marker.len();
+    let end = start + html[start..].find("</p>").unwrap();
+    html[start..end].to_owned()
+}
+
+/// Ett godkännande för `user` och `client` med `scope` direkt i databasen, upphört om `ended`.
+async fn grant_in_db(server: &Server, user: i64, client: &str, scope: &str, ended: bool) {
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+    let ended_at = ended.then_some("2026-12-22T09:30:00Z");
+    sqlx::query(
+        "INSERT INTO oauth_grant (user_id, client_id, scope, resource, passkey_id, created_at,
+                                  ended_at, end_reason)
+         VALUES (?, ?, ?, ?, (SELECT id FROM passkey WHERE user_id = ? LIMIT 1),
+                 '2026-12-22T09:00:00Z', ?, CASE WHEN ? IS NULL THEN NULL ELSE 'revoked' END)",
+    )
+    .bind(user)
+    .bind(client)
+    .bind(scope)
+    .bind(server.url("/mcp"))
+    .bind(user)
+    .bind(ended_at)
+    .bind(ended_at)
+    .execute(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+}
+
+/// Ingressen följer begärans scope och en tidigare tillgång med bara `read` (krav W82).
+#[tokio::test]
+async fn authorize_page_propose() {
+    let server = Server::start();
+    let (anna, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let (_bo, _) = account(&server, "Bo Berg", "bo@example.se").await;
+    let already = format!("{ALREADY_READS} {LEAD_PROPOSE}");
+
+    let client = client_id(&server, &[CALLBACK]).await;
+    assert_eq!(lead_for(&server, &anna, &client, "read").await, LEAD);
+    assert_eq!(
+        lead_for(&server, &anna, &client, "read propose").await,
+        LEAD_PROPOSE
+    );
+    assert_eq!(
+        lead_for(&server, &anna, &client, "propose").await,
+        LEAD_PROPOSE
+    );
+
+    // En tillgång med bara read för samma klient.
+    grant_in_db(&server, 1, &client, "read", false).await;
+    assert_eq!(
+        lead_for(&server, &anna, &client, "read propose").await,
+        already
+    );
+    assert_eq!(lead_for(&server, &anna, &client, "read").await, LEAD);
+
+    // En tillgång för en annan klient.
+    let other = client_id(&server, &[CALLBACK]).await;
+    assert_eq!(
+        lead_for(&server, &anna, &other, "read propose").await,
+        LEAD_PROPOSE
+    );
+
+    // En tillgång med read som har upphört.
+    let ended = client_id(&server, &[CALLBACK]).await;
+    grant_in_db(&server, 1, &ended, "read", true).await;
+    assert_eq!(
+        lead_for(&server, &anna, &ended, "read propose").await,
+        LEAD_PROPOSE
+    );
+
+    // En annan användares tillgång för samma klient.
+    let bos = client_id(&server, &[CALLBACK]).await;
+    grant_in_db(&server, 2, &bos, "read", false).await;
+    assert_eq!(
+        lead_for(&server, &anna, &bos, "read propose").await,
+        LEAD_PROPOSE
+    );
+
+    // En tillgång som redan har propose.
+    let proposing = client_id(&server, &[CALLBACK]).await;
+    grant_in_db(&server, 1, &proposing, "read propose", false).await;
+    assert_eq!(
+        lead_for(&server, &anna, &proposing, "read propose").await,
+        LEAD_PROPOSE
+    );
+}
+
 const LOOPBACK_NOTICE: &str = "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya.";
 
 #[tokio::test]
@@ -1695,6 +1917,18 @@ async fn insert_grant(
     passkey: Option<i64>,
     times: (&str, Option<&str>, Option<&str>),
 ) -> i64 {
+    insert_grant_with_scope(server, user, name, passkey, times, "read").await
+}
+
+/// Som `insert_grant`, med godkännandets scope.
+async fn insert_grant_with_scope(
+    server: &Server,
+    user: i64,
+    name: Option<&str>,
+    passkey: Option<i64>,
+    times: (&str, Option<&str>, Option<&str>),
+    scope: &str,
+) -> i64 {
     use std::sync::atomic::{AtomicU32, Ordering};
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let client = format!("kortklient{:011}", NEXT.fetch_add(1, Ordering::Relaxed));
@@ -1725,11 +1959,12 @@ async fn insert_grant(
         "INSERT INTO oauth_grant
              (user_id, client_id, scope, resource, passkey_id, created_at, last_used_at,
               ended_at, end_reason)
-         VALUES (?, ?, 'read', ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE 'revoked' END)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE 'revoked' END)
          RETURNING id",
     )
     .bind(user)
     .bind(&client)
+    .bind(scope)
     .bind(server.url("/mcp"))
     .bind(passkey)
     .bind(created)
@@ -1920,6 +2155,78 @@ async fn ai_clients_card() {
     assert_eq!(name, Value::Null);
 }
 
+/// Kommentaren i kortet "AI-klienter" för en tillgång med `propose` (krav W83). Dialogen
+/// "Koppla från" renderas i webbläsaren och prövas i A10 i `tests/browser/oauth.test.mjs`.
+#[tokio::test]
+async fn ai_clients_card_propose() {
+    let server = Server::start();
+    let (anna, _) = account(&server, "Anna Andersson", "anna@example.se").await;
+    let passkey_name: String = {
+        let url = format!(
+            "sqlite://{}",
+            server.data_dir.path().join("maya.db").display()
+        );
+        let mut conn = sqlx::SqliteConnection::connect(&url).await.unwrap();
+        let name = sqlx::query_scalar("SELECT name FROM passkey WHERE user_id = 1")
+            .fetch_one(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+        name
+    };
+    insert_grant_with_scope(
+        &server,
+        1,
+        Some("Claude Code"),
+        None,
+        ("2026-12-21T13:32:00Z", None, None),
+        "read propose",
+    )
+    .await;
+    insert_grant_with_scope(
+        &server,
+        1,
+        Some("Assistenten"),
+        Some(999),
+        ("2026-12-20T07:00:00Z", None, None),
+        "read propose",
+    )
+    .await;
+    insert_grant(
+        &server,
+        1,
+        Some("Läsaren"),
+        None,
+        ("2026-12-19T07:00:00Z", None, None),
+    )
+    .await;
+
+    let html = get_page(&anna, "/konto").await.text().await.unwrap();
+    let html = &html[position(&html, "id=\"ai-clients-heading\"")..];
+    let claude = position(html, ">Claude Code<");
+    let assistant = position(html, ">Assistenten<");
+    let reader = position(html, ">Läsaren<");
+    assert!(claude < assistant && assistant < reader, "{html}");
+    assert!(
+        html[claude..assistant].contains(&format!(
+            "Kan läsa och föreslå ändringar. Fick tillgång med passkeyn {passkey_name}."
+        )),
+        "{html}"
+    );
+    let removed = &html[assistant..reader];
+    assert!(
+        removed.contains("Kan läsa och föreslå ändringar.<"),
+        "utan passkeyns namn: {removed}"
+    );
+    assert!(!removed.contains("Fick tillgång med passkeyn"), "{removed}");
+    assert!(
+        html[reader..].contains(&format!(
+            "Kan läsa, inte ändra. Fick tillgång med passkeyn {passkey_name}."
+        )),
+        "{html}"
+    );
+}
+
 // Acceptanstesten 1, 2, 3, 5 och 14 i spec 004 som regressionstester (krav Q5). De andra
 // finns i tests/browser/oauth.test.mjs.
 
@@ -1960,7 +2267,7 @@ async fn acceptance_2_mcp_without_token() {
     assert_eq!(
         response.headers()[header::WWW_AUTHENTICATE],
         format!(
-            "Bearer resource_metadata=\"{}\", scope=\"read\"",
+            "Bearer resource_metadata=\"{}\", scope=\"read propose\"",
             server.url("/.well-known/oauth-protected-resource/mcp")
         )
     );

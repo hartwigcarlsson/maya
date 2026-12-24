@@ -133,3 +133,64 @@
 @media (max-width: 480px) {
   .m-page { padding: var(--primitive-space-16); }
 }
+
+/* === Kontoplanen (krav W70–W76 och W81) === */
+.app-kontoplan-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-section-gap); }
+.app-kontoplan-meta { margin-top: calc(-1 * var(--primitive-space-8)); }
+.app-kontoplan-urval { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.app-kontoplan-urval summary { cursor: pointer; color: var(--color-link); font-weight: var(--primitive-fontWeight-semibold); }
+.app-kontoplan-urval[open] summary { margin-bottom: var(--space-section-gap); }
+.app-kontoplan-urval p { margin-top: var(--space-section-gap); }
+.app-external { display: inline-flex; align-items: center; gap: var(--primitive-space-6); }
+.app-konto-filter { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.app-konto-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--primitive-space-12) var(--primitive-space-16); margin: 0; }
+.app-konto-search__field { flex: 1 1 220px; min-width: 0; }
+.app-konto-search .m-check { min-height: var(--input-height-compact); }
+.app-konto-status { margin: 0; color: var(--color-foreground-secondary); }
+.app-konto-status a { text-decoration: underline; }
+.app-konto-empty { display: flex; flex-direction: column; gap: var(--primitive-space-8); border-top: 1px solid var(--color-border-subtle); padding-top: var(--card-padding); }
+.app-konto-empty a { text-decoration: underline; }
+.app-konto-grupp { min-height: 1.5em; }
+.app-konto-remove { display: flex; flex-direction: column; align-items: flex-start; gap: var(--primitive-space-8); }
+.app-check-hint { padding-left: var(--primitive-space-28); }
+/* Under 480 px rullar flikraden i sidled inom sig själv (krav W73). */
+@media (max-width: 480px) {
+  .app-konto-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--primitive-space-4); }
+  .app-konto-tabs .m-tab { flex: 0 0 auto; }
+}
+/* Under 560 px står numret och namnet på samma rad, statusen under namnet utan etikett och
+   "Ändra" till höger. En tom statuscell tar ingen plats (krav W74 och W81). */
+@media (max-width: 560px) {
+  .app-konto-table tr:not(:has(> th[scope="rowgroup"])) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .app-konto-table th[scope="row"] { grid-column: 1; grid-row: 1; }
+  .app-konto-table td.m-table__wrap { grid-column: 2; grid-row: 1; }
+  .app-konto-table td.app-konto-status-cell { grid-column: 2; grid-row: 2; }
+  .app-konto-table td.app-konto-status-cell:empty { display: none; }
+  .app-konto-table.m-table--stack td.app-row-action { grid-column: 3; grid-row: 1 / span 2; }
+  .app-urval-table tr { grid-template-columns: auto minmax(0, 1fr); }
+  .app-urval-table th[scope="row"] { grid-column: 1; grid-row: 1; }
+  .app-urval-table td { grid-column: 2; }
+}
+
+/* === Förslagen på kontoplanens sida (krav W77–W80) === */
+.app-forslag { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.app-forslag-card { display: flex; flex-direction: column; gap: var(--space-section-gap); min-width: 0; }
+.app-forslag__meta { margin: 0; font-size: var(--text-meta); color: var(--color-foreground-muted); overflow-wrap: anywhere; }
+.app-forslag__motivering { display: flex; flex-direction: column; gap: var(--space-stack); }
+.app-forslag__label { margin: 0; font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+/* Motiveringen är programmets text: en vänsterkant och radbrytningarna kvar, aldrig .m-notice
+   (krav W77 och G10). */
+.app-forslag__quote { margin: 0; padding: var(--primitive-space-4) 0 var(--primitive-space-4) var(--primitive-space-16); border-left: var(--primitive-space-4) solid var(--color-border-strong); color: var(--color-foreground-secondary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-forslag__more summary { cursor: pointer; color: var(--color-link); font-weight: var(--primitive-fontWeight-semibold); }
+.app-forslag__more[open] summary { margin-bottom: var(--space-stack); }
+.app-forslag__hinder { color: var(--color-foreground-secondary); }
+.app-forslag__buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--primitive-space-12); }
+.app-forslag-besked { align-items: center; flex-wrap: wrap; }
+.app-forslag-besked .m-button { margin-block: calc(-1 * var(--primitive-space-8)); }
+.m-notice[tabindex="-1"]:focus { outline: none; }
+.app-beslutade__list { margin: 0; padding: 0; list-style: none; }
+.app-beslutat { display: flex; flex-direction: column; gap: var(--space-stack); padding: var(--primitive-space-16) var(--card-padding); border-top: 1px solid var(--color-border-subtle); }
+.app-beslutat__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.app-beslutat__program { margin: 0; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
+.app-beslutat__angra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-4) var(--primitive-space-12); }
+.app-beslutat__angra .m-button { margin-left: calc(-1 * var(--button-padding-x-sm)); }

@@ -6,14 +6,19 @@ use leptos::prelude::*;
 use leptos_axum::ResponseOptions;
 use maya_core::{
     Database,
-    auth::{Url, UserId},
+    auth::{Auth, Url, UserId},
+    forslag::Forslag,
+    kontoplan::{Filter, Kontoplan},
     organisation::{
         self as core, FieldErrors, NumberProblem, OrganisationId, Organisations, RegisterError,
     },
 };
 use tracing::error;
 
-use super::{FormErrors, NameError, NumberError, OrganisationRow, OrganisationView, Registration};
+use super::{
+    FormErrors, KontoplanKort, NameError, NumberError, OrganisationRow, OrganisationView,
+    Registration,
+};
 use crate::{
     auth::{Problem, current_session},
     time,
@@ -158,6 +163,26 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
     else {
         return Ok(None);
     };
+    let db = expect_context::<Database>();
+    let clock = expect_context::<Auth>().clock().clone();
+    let kontoplan = match Kontoplan::new(&db, clock.clone())
+        .read(user, &id, &Filter::default())
+        .await
+        .map_err(failed)?
+        .kontoplan
+    {
+        Some(kontoplan) => Some(KontoplanKort {
+            konton: kontoplan.totalt,
+            inaktiva: kontoplan.inaktiva,
+            forslag: Forslag::new(&db, clock)
+                .read(user, &id)
+                .await
+                .map_err(failed)?
+                .vantar
+                .len(),
+        }),
+        None => None,
+    };
     let just_registered = notice_id().as_deref() == Some(id.as_str());
     if just_registered {
         set_cookie(&notice_cookie(None, secure()));
@@ -169,6 +194,7 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         registered_at: time::to_minute(organisation.registered_at),
         registered_by: organisation.registered_by_name,
         just_registered,
+        kontoplan,
     }))
 }
 

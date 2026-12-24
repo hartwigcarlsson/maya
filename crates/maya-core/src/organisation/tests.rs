@@ -329,7 +329,7 @@ async fn file_is_created() {
         .fetch_one(&mut conn)
         .await
         .unwrap();
-    assert_eq!(version, 2);
+    assert_eq!(version, 3);
     let loose: Vec<String> = sqlx::query_scalar(
         "SELECT name FROM pragma_table_list
          WHERE schema = 'main' AND type = 'table' AND strict = 0 AND name NOT LIKE 'sqlite!_%' ESCAPE '!'",
@@ -347,7 +347,18 @@ async fn file_is_created() {
     .unwrap();
     assert_eq!(
         strict,
-        ["foretagsform", "handelse", "organisation", "rakenskapsar"]
+        [
+            "foretagsform",
+            "forslag",
+            "forslag_andring",
+            "handelse",
+            "konto",
+            "kontogrupp",
+            "kontohandelse",
+            "kontoplan",
+            "organisation",
+            "rakenskapsar",
+        ]
     );
     let journal: String = sqlx::query_scalar("PRAGMA journal_mode")
         .fetch_one(&mut conn)

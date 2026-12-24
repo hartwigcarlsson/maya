@@ -658,16 +658,29 @@ pub async fn step_4_data_dir() -> Step4 {
 
     // Filen görs om med bara 0001, som programmet i steg 4 gjorde den.
     let path = data_dir.path().join("org").join(format!("{id}.db"));
-    std::fs::remove_file(&path).unwrap();
+    let conn = older_file(&path, &id, &["0001_organisation.sql"]).await;
+    conn.close().await.unwrap();
+    Step4 {
+        data_dir,
+        id,
+        token,
+    }
+}
+
+/// Gör om företagets fil med bara migrationerna `names` ur `org_migrations` och raden i
+/// `organisation`, som ett äldre program gjorde den. Svarar med en öppen connection.
+async fn older_file(path: &Path, id: &str, names: &[&str]) -> SqliteConnection {
+    std::fs::remove_file(path).unwrap();
     let migrations = tempfile::tempdir().unwrap();
-    std::fs::copy(
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../maya-core/org_migrations/0001_organisation.sql"
-        ),
-        migrations.path().join("0001_organisation.sql"),
-    )
-    .unwrap();
+    for name in names {
+        std::fs::copy(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../maya-core/org_migrations")
+                .join(name),
+            migrations.path().join(name),
+        )
+        .unwrap();
+    }
     let migrator = sqlx::migrate::Migrator::new(migrations.path())
         .await
         .unwrap();
@@ -680,18 +693,45 @@ pub async fn step_4_data_dir() -> Step4 {
         .unwrap();
     migrator.run_direct(None, &mut conn, false).await.unwrap();
     sqlx::query("INSERT INTO organisation (id, organisationsnummer, name) VALUES (?, ?, ?)")
-        .bind(&id)
+        .bind(id)
         .bind("5566778899")
         .bind("Exempelbolaget AB")
         .execute(&mut conn)
         .await
         .unwrap();
+    conn
+}
+
+/// En datakatalog som i steg 5: ett konto med en session och Exempelbolaget AB, 556677-8899,
+/// vars fil har migrationerna 0001 och 0002, företagsformen aktiebolag, räkenskapsåret
+/// 2026-01-01 – 2026-12-31 och händelserna för dem (krav Q5 i spec 006).
+pub async fn step_5_data_dir() -> Step4 {
+    let step4 = step_4_data_dir().await;
+    let path = step4
+        .data_dir
+        .path()
+        .join("org")
+        .join(format!("{}.db", step4.id));
+    let mut conn = older_file(
+        &path,
+        &step4.id,
+        &["0001_organisation.sql", "0002_rakenskapsar.sql"],
+    )
+    .await;
+    sqlx::raw_sql(
+        "INSERT INTO foretagsform (id, form, svar, kalenderar) VALUES (1, 'aktiebolag', NULL, 0);
+         INSERT INTO handelse (kind, form, svar, at, user_id, user_name)
+         VALUES ('foretagsform', 'aktiebolag', NULL, '2026-12-22T12:00:00Z', 1, 'Anna Andersson');
+         INSERT INTO rakenskapsar (start, slut, forsta) VALUES ('2026-01-01', '2026-12-31', 1);
+         INSERT INTO handelse (kind, start, slut, forsta, at, user_id, user_name)
+         VALUES ('skapat', '2026-01-01', '2026-12-31', 1, '2026-12-22T12:01:00Z', 1,
+                 'Anna Andersson');",
+    )
+    .execute(&mut conn)
+    .await
+    .unwrap();
     conn.close().await.unwrap();
-    Step4 {
-        data_dir,
-        id,
-        token,
-    }
+    step4
 }
 
 /// Schemaversionen i en SQLite-fil.

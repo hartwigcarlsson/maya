@@ -344,6 +344,9 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
   if (registered.status !== 201) throw new Error(`registreringen gav ${registered.status}`);
   const { client_id: id } = await registered.json();
   const resource = `${maya.url}/mcp`;
+  // Scope ur den första utmaningen, som en klient gör (O22 i spec 006).
+  const challenge = (await fetch(resource, { method: 'POST' })).headers.get('www-authenticate') ?? '';
+  const scope = /scope="([^"]*)"/.exec(challenge)?.[1] ?? 'read';
   let verifier = null, seen = 0;
   const form = fields => new URLSearchParams(fields).toString();
   const formPost = (path, fields) => fetch(`${maya.url}${path}`, {
@@ -353,13 +356,14 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
   const client = {
     id,
     callback,
+    scope,
     state: null,
     /** En ny begäran med PKCE, och adressen till `/oauth/authorize` för den. */
     start() {
       verifier = base64url(randomBytes(32));
       client.state = base64url(randomBytes(12));
       const query = new URLSearchParams({
-        response_type: 'code', client_id: id, redirect_uri: callback, state: client.state, scope: 'read',
+        response_type: 'code', client_id: id, redirect_uri: callback, state: client.state, scope,
         resource, code_challenge: base64url(createHash('sha256').update(verifier).digest()),
         code_challenge_method: 'S256',
       });
@@ -384,6 +388,14 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
     revoke: token => formPost('/oauth/revoke', { token, token_type_hint: 'refresh_token', client_id: id }),
     /** Anropar `list_organisations` över `/mcp` och svarar med statuskoden och texten. */
     async listOrganisations(access) {
+      const { status, text } = await client.callTool(access, 'list_organisations', {});
+      return { status, text };
+    },
+    /**
+     * Anropar ett tool över `/mcp`, som en AI-klient gör, och svarar med statuskoden, texten och
+     * structured content.
+     */
+    async callTool(access, name, args) {
       const headers = {
         authorization: `Bearer ${access}`, 'content-type': 'application/json',
         accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18',
@@ -397,12 +409,17 @@ export async function oauthClient(maya, { name = 'Claude Code', redirectUri } = 
       const session = initialized.headers.get('mcp-session-id');
       await initialized.text();
       await (await call({ jsonrpc: '2.0', method: 'notifications/initialized' }, session)).text();
-      const response = await call({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'list_organisations', arguments: {} } }, session);
+      const response = await call({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: args } }, session);
       const text = await response.text();
       if (response.status !== 200) return { status: response.status, text: null };
       const message = text.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trim())
         .filter(Boolean).map(data => JSON.parse(data)).find(m => m.id === 2) ?? JSON.parse(text);
-      return { status: 200, text: message.result.content.map(c => c.text).join('\n') };
+      return {
+        status: 200,
+        text: message.result.content.map(c => c.text).join('\n'),
+        structured: message.result.structuredContent ?? null,
+        isError: message.result.isError ?? false,
+      };
     },
     // Chromium kan hålla en anslutning öppen mot callback-servern, och då väntar server.close()
     // för evigt. Därför stängs alla anslutningar först.

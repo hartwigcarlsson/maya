@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – spec 006: Kontoplan</title>
+<style>
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 14px 32px;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-nav);
+  }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .nav__meta { font-size: 13px; color: var(--color-foreground-muted); }
+
+  .doc { max-width: 960px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; color: var(--color-foreground-muted); }
+  h1 { margin: 0; font-family: var(--font-heading); font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { margin: 0; max-width: 68ch; font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; padding: 0; margin: 0; list-style: none; }
+  .toc li { margin: 0; }
+  .toc a { font-weight: 500; }
+
+  section {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex; flex-direction: column; gap: 12px;
+    min-width: 0;
+  }
+  h2 { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 .num { color: var(--color-foreground-muted); font-weight: 600; margin-right: 6px; }
+  h3 { margin: 12px 0 0; font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+  h3:first-of-type { margin-top: 4px; }
+  p { margin: 0; max-width: 72ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 72ch; }
+  li + li { margin-top: 4px; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 2px; }
+  strong { font-weight: 600; }
+
+  code {
+    font-family: var(--font-code); font-size: 0.87em;
+    background: var(--color-neutral-bg); color: var(--color-foreground);
+    padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 0; padding: 14px 16px;
+    background: var(--color-surface-subtle);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-control);
+    overflow-x: auto;
+    font-family: var(--font-code); font-size: 13px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+  pre .c { color: var(--color-foreground-muted); }
+
+  .chip {
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 9px;
+    border-radius: var(--radius-pill);
+    font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap;
+    background: var(--color-neutral-bg); color: var(--color-neutral-fg);
+  }
+  .chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  table:has(thead) { min-width: 620px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.id { width: 1%; white-space: nowrap; font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  td.nowrap { white-space: nowrap; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+  .box { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .box h3 { margin: 0; }
+  .box--done { background: var(--color-surface-subtle); }
+
+  /* Arkitekturskiss */
+  .arch { display: flex; flex-direction: column; align-items: stretch; gap: 0; font-size: 13px; line-height: 1.4; }
+  .arch__row { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__node {
+    flex: 0 1 240px; min-width: 0; text-align: center;
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+    padding: 10px 14px; background: var(--color-surface);
+  }
+  .arch__node b { display: block; font-weight: 600; font-size: 14px; }
+  .arch__node span { color: var(--color-foreground-muted); }
+  .arch__wires { display: flex; justify-content: space-around; gap: 12px; }
+  .arch__wire { flex: 0 1 240px; display: flex; flex-direction: column; align-items: center; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__wire::before, .arch__wire::after { content: ""; width: 1px; height: 10px; background: var(--color-border-strong); }
+  .arch__process {
+    border: 1px solid var(--color-foreground); border-radius: var(--radius-card);
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--color-surface-subtle);
+  }
+  .arch__title { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); }
+  .arch__routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+  .arch__route { border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); padding: 8px 10px; }
+  .arch__route code { background: none; padding: 0; font-weight: 600; font-size: 13px; }
+  .arch__route span { display: block; color: var(--color-foreground-muted); font-size: 12px; }
+  .arch__core { border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); padding: 10px 14px; text-align: center; }
+  .arch__core b { font-size: 14px; }
+
+  .decision { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: baseline; }
+  .decision > .id { font-family: var(--font-code); font-size: 13px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .decision__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .decision h3 { margin: 0; }
+  .decision dl { grid-column: 2; margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; line-height: 1.5; }
+  .decision dt { font-size: 12px; font-weight: 600; color: var(--color-foreground-muted); padding-top: 2px; white-space: nowrap; }
+  .decision dd { margin: 0; max-width: 68ch; }
+
+  .note { font-size: 13px; color: var(--color-foreground-muted); }
+
+  @media (max-width: 560px) {
+    .nav, .doc { padding-left: 16px; padding-right: 16px; }
+    section { padding: 18px 16px; }
+    .decision { grid-template-columns: 1fr; }
+    .decision dl { grid-column: 1; grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; }
+    .nav { box-shadow: none; }
+    section { box-shadow: none; break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+  <span class="nav__meta">Specifikation 006</span>
+</header>
+
+<main class="doc">
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span class="chip chip--success">Godkänd 2026-12-23</span>
+      <span>Steg 6</span>
+    </div>
+    <h1>Kontoplan</h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead">Steg 6 ger varje företag i Maya en kontoplan som användaren kan ändra, i webben och via MCP. Kontoplanen skapas med ett klick från ett urval av 130 konton ur BAS-kontoplanen 2026, de som ett litet aktiebolag brukar behöva, och sedan går det att lägga till konton, byta namn, inaktivera, aktivera och ta bort dem. En AI-klient kan läsa kontoplanen och föreslå ändringar, till exempel konton som saknas, och användaren godkänner, avvisar eller ångrar dem i webben. Det är det första förslaget i Maya som väntar på användarens godkännande. Verifikat, kopplingar till deklarationer och kontoplaner för andra företagsformer ingår inte. Steget finns för att varje bokföringspost i nästa steg ska ha ett konto att höra till, och för att mönstret där AI:n föreslår och användaren godkänner ska prövas innan det gäller bokföring.</p>
+    <ul class="toc" aria-label="Innehåll">
+      <li><a href="#omfattning">1 Omfattning</a></li>
+      <li><a href="#arkitektur">2 Arkitektur</a></li>
+      <li><a href="#teknik">3 Teknikval</a></li>
+      <li><a href="#krav">4 Krav</a></li>
+      <li><a href="#struktur">5 Projektstruktur</a></li>
+      <li><a href="#konfiguration">6 Konfiguration och körning</a></li>
+      <li><a href="#acceptans">7 Acceptanstest</a></li>
+      <li><a href="#beslut">8 Beslut</a></li>
+      <li><a href="#risker">9 Risker</a></li>
+      <li><a href="#framat">10 Framåt</a></li>
+    </ul>
+  </div>
+
+  <section id="omfattning">
+    <h2><span class="num">1</span>Omfattning</h2>
+    <div class="cols">
+      <div class="box box--done">
+        <h3>Klart när</h3>
+        <ul>
+          <li>Ett företag utan kontoplan visar kortet "Kontoplan" med knappen "Skapa kontoplan". Ett klick ger kontoplanen 130 konton ur BAS 2026, med BAS nummer och namn.</li>
+          <li><code>/foretag/&lt;id&gt;/kontoplan</code> visar kontona per kontoklass och kontogrupp, med sökning, och användaren kan lägga till ett konto, byta namn, inaktivera, aktivera och ta bort.</li>
+          <li>Claude kan anropa <code>list_konton</code> och <code>propose_kontoandringar</code>. Förslaget syns på kontoplanens sida med programmets namn och motivering, och kan godkännas, avvisas och ångras.</li>
+          <li>En AI-klient som bara har scope <code>read</code> får <code>403</code> med <code>insufficient_scope</code> när den föreslår en ändring, och ett nytt godkännande ger den <code>propose</code>.</li>
+          <li>Varje ändring finns som en händelse i företagets fil, med vem, när och, för ett förslag, vilket program det kom från.</li>
+          <li><code>cargo test</code> och webbläsartesterna går igenom.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Ingår inte</h3>
+        <ul>
+          <li>Verifikat och bokföringsposter. Därför finns ännu ingen kontroll av att ett konto saknar poster innan det tas bort eller inaktiveras.</li>
+          <li>Kopplingar från konton till rader i årsredovisningen, till inkomstdeklarationen och till momsdeklarationen.</li>
+          <li>Att uppdatera Mayas kontoplan till en nyare BAS-version, att läsa in BAS-kontoplanen från en fil, och import av kontoplan från SIE.</li>
+          <li>Att ändra kontogrupper och kontoklasser. De kommer från BAS 2026. BAS markering med <code>#</code> för konton som inte ska användas med K2 finns inte i Maya, eftersom urvalet inte har några sådana konton.</li>
+          <li>Kontoplaner för andra företagsformer. Alla företag får samma kontoplan, med eget kapital för aktiebolag, se U15.</li>
+          <li>En gemensam kö för alla förslag och räknaren i toppmenyn. Förslagen syns på kontoplanens sida och i kortet på företagets sida.</li>
+          <li>Ett tool som läser förslagens status, och tools som föreslår räkenskapsår eller verifikat.</li>
+          <li>BAS-kontoplanen för K1, som gäller enskilda näringsidkare (<a href="https://www.bas.se/kontoplaner/">BAS, "Kontoplaner"</a>, läst 2026-12-23). Enskild firma finns inte i Maya enligt beslut B1 i spec 003.</li>
+          <li>Godkännande av förslag med passkey.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arkitektur">
+    <h2><span class="num">2</span>Arkitektur</h2>
+    <p>Företagets fil <code>org/&lt;id&gt;.db</code> får sin tredje migration, med kontoplanen, kontona, händelserna för dem och förslagen. Logiken ligger i två nya moduler i <code>maya-core</code>: <code>kontoplan</code> med Mayas kontoplan för aktiebolag och funktionerna som skapar och ändrar kontoplanen, och <code>forslag</code> för förslag och beslut om dem. Båda slår upp företaget genom användarens koppling enligt regeln i avsnitt 2 i spec 003. Webben får tre nya sidor och ett kort på företagets sida, MCP två tools, och auktoriseringsservern en andra scope. Systemdatabasen <code>maya.db</code> får ingen migration.</p>
+    <p>Scope per tool kontrolleras på två ställen. Middleware <code>bearer</code> läser anropets body, med samma gräns som rmcp, 4 MiB, och svarar <code>403</code> enligt M24 innan rmcp får anropet. Toolet <code>propose_kontoandringar</code> kontrollerar dessutom själv att tillgången har <code>propose</code>, så att ett anrop som tolkas olika av <code>bearer</code> och rmcp, till exempel med nyckeln <code>name</code> två gånger, ändå inte sparar något. Sökningen i kontona görs i Rust på listan som har lästs ur filen, eftersom SQLite bara räknar A–Z som bokstäver i <code>lower()</code> och <code>LIKE</code>.</p>
+
+    <div class="arch" role="img" aria-label="En webbläsare inloggad med passkey och en AI-klient med token och scope read och propose når programmet maya över HTTP. Programmet har den ändrade sidan för företaget, de nya sidorna för kontoplanen, nya server functions och de nya tools i /mcp. Under dem ligger maya-core med kontoplan och förslag, som läser kopplingen i maya.db och skriver kontoplanen och förslagen i företagets fil, som får migrationen 0003.">
+      <div class="arch__row">
+        <div class="arch__node"><b>Webbläsare</b><span>inloggad med passkey, godkänner förslag</span></div>
+        <div class="arch__node"><b>AI-klient</b><span>token, scope <code>read</code> och <code>propose</code></span></div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">HTTP med cookie</div>
+        <div class="arch__wire">HTTP med Bearer-token</div>
+      </div>
+      <div class="arch__process">
+        <div class="arch__title">Programmet maya · en process · axum · sessionsgrinden från steg 2</div>
+        <div class="arch__routes">
+          <div class="arch__route"><code>/foretag/&lt;id&gt;</code><span>Ändrad, kortet "Kontoplan"</span></div>
+          <div class="arch__route"><code>/foretag/&lt;id&gt;/kontoplan</code><span>Ny, konton och förslag</span></div>
+          <div class="arch__route"><code>…/kontoplan/ny</code><span>Ny, skapar kontoplanen, formulär utan JavaScript</span></div>
+          <div class="arch__route"><code>…/nytt-konto, …/konto/&lt;nr&gt;</code><span>Nya, formulär utan JavaScript</span></div>
+          <div class="arch__route"><code>/api/…</code><span>Nya server functions: ta bort, godkänn, avvisa, ångra</span></div>
+          <div class="arch__route"><code>/mcp</code><span>Ändrad, två tools och scope <code>propose</code></span></div>
+        </div>
+        <div class="arch__core"><b>maya-core</b> · kontoplan, konton, förslag och händelser, genom användarens koppling</div>
+      </div>
+      <div class="arch__wires">
+        <div class="arch__wire">SQL, kopplingen och tillgången</div>
+        <div class="arch__wire">SQL, kontoplanen och förslagen</div>
+      </div>
+      <div class="arch__row">
+        <div class="arch__node"><b>data/maya.db</b><span>oförändrat schema, scope <code>read propose</code></span></div>
+        <div class="arch__node"><b>data/org/&lt;id&gt;.db</b><span>migration 0003, sex nya tabeller</span></div>
+      </div>
+    </div>
+
+    <h3>Regeln: kontoplanen är företagets egen</h3>
+    <p>Varje företag har en kontoplan, som gäller för alla dess räkenskapsår. Den börjar som en kopia av Mayas kontoplan för aktiebolag, ett urval ur BAS 2026 som är inbyggt i programmet, och från det ögonblicket är den företagets: en senare version av Maya med ett annat urval, eller en ny BAS-version, påverkar den inte. Kontoplanen sparar vilken version av urvalet den kom från, så att det går att se vad den utgick från. Konton som saknas läggs till av användaren eller genom ett förslag från en AI-klient. Se beslut <a href="#b1">B1</a> och <a href="#b3">B3</a>.</p>
+
+    <h3>Regeln: AI:n föreslår, användaren godkänner</h3>
+    <p>Ett tool ändrar aldrig kontoplanen. Det sparar ett förslag, och bara en inloggad användare i webben kan godkänna, avvisa eller ångra det. Ett godkänt förslag genomförs helt i en transaktion, eller inte alls. Förslaget sparas i företagets fil med användaren, tillgången (<code>oauth_grant.id</code>) och programmets namn vid tillfället, och varje ändring som det ger pekar på förslaget. Det är flödet som Framåt i spec 004 beskriver för verifikat, och det här steget prövar det på något som inte är bokfört. Se beslut <a href="#b2">B2</a>.</p>
+
+    <h3>Regeln: varje ändring är en händelse</h3>
+    <p>Varje konto som kommer med när kontoplanen skapas, läggs till, byter namn, inaktiveras, aktiveras eller tas bort ger en rad i <code>kontohandelse</code> i samma transaktion, med tidpunkt, användarens id och namn och, när ändringen kom från ett förslag, förslagets id. Raderna ändras och raderas aldrig. Kontoplanen är en del av systemdokumentationen, och att konton läggs till i kontoplanen är ett exempel på en förändring som behandlingshistoriken ska beskriva (BFL 5 kap. 11 §, och BFNAR 2013:2 punkt 9.2, 9.3 och 9.16 med kommentarer, i <a href="https://bfn.se/wp-content/uploads/vl13-2-bokforing.pdf">Bokföringsnämnden, "Bokföring – vägledning till BFNAR 2013:2"</a>, uppdaterad 2024-09-16, läst 2026-12-23). När verifikat pekar på kontona ska det utan svårighet gå att konstatera vilken version av kontoplanen som gällde vid en viss tidpunkt (samma källa, kommentaren före punkt 9.16). Händelserna gör det möjligt: kontoplanen vid en viss tidpunkt går att läsa ur filen för sig.</p>
+
+    <h3>Nya tabeller i företagets fil</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Tabell</th><th>Innehåll</th><th>Raderas</th></tr></thead>
+        <tbody>
+          <tr><td class="nowrap"><code>kontoplan</code></td><td>En rad: källan med urvalets version, antalet konton, när och av vem den skapades.</td><td>Aldrig, och ändras aldrig. Se D28.</td></tr>
+          <tr><td class="nowrap"><code>kontogrupp</code></td><td>De 70 kontogrupperna i BAS 2026, med nummer och namn.</td><td>Aldrig.</td></tr>
+          <tr><td class="nowrap"><code>konto</code></td><td>Ett konto: nummer, namn, om det är aktivt, kontogrupp och om det kom från urvalet.</td><td>När kontot tas bort, se J7 och beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="nowrap"><code>kontohandelse</code></td><td>Vad som hände med kontoplanen och ett konto, när och av vem, med namnet före och efter.</td><td>Aldrig, se H5.</td></tr>
+          <tr><td class="nowrap"><code>forslag</code></td><td>Ett förslag: motivering, status, vem och vilket program det kom från, och vem som beslutade och när.</td><td>Aldrig, se G5.</td></tr>
+          <tr><td class="nowrap"><code>forslag_andring</code></td><td>En ändring i ett förslag, i ordning.</td><td>Aldrig, se G5.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="teknik">
+    <h2><span class="num">3</span>Teknikval</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Del</th><th>Val</th><th>Version</th><th>Kommentar</th></tr></thead>
+        <tbody>
+          <tr><td>Mayas kontoplan för aktiebolag</td><td>En tabbseparerad textfil i <code>maya-core</code> med kontogrupperna och kontona, som byggs in i programmet med <code>include_str!</code></td><td class="nowrap">–</td><td>Inga nya crates. Filen har innehållet i U14 och de 70 kontogrupperna, och ett test kontrollerar den, se Q2. Se beslut <a href="#b1">B1</a>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Steget lägger inte till några crates och ändrar inga versioner.</p>
+  </section>
+
+  <section id="krav">
+    <h2><span class="num">4</span>Krav</h2>
+    <p>Varje krav har ett nummer att hänvisa till vid granskning och i tester. Kraven från spec 001 till 005 gäller fortfarande, utom texten under korten i W58 i spec 005, som W70 ersätter, och raderna i M8, O2 och O3 i spec 004 som O20 och O22 ändrar. Nummer som fortsätter en serie från en tidigare spec, som D25, är nya krav. Nummer som saknas i en serie, som U3, hörde till uppladdningen av BAS-filen, som valdes bort i beslut <a href="#b1">B1</a>. BAS 2026 betyder BAS-kontoplanen 2026 i versionen "v 1.1", som Excelfilen <code>BAS_kontoplan_2026_v2.xlsx</code> på bas.se (<a href="https://www.bas.se/kontoplaner/">BAS, "Kontoplaner"</a>, hämtad 2026-12-23). Numren och namnen i urvalet är tagna ur den filen.</p>
+
+    <h3>Kontoplanen skapas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">U1</td><td>Ett företag har högst en kontoplan. Den skapas med knappen "Skapa kontoplan" på <code>/foretag/&lt;id&gt;/kontoplan/ny</code>, och tas inte bort eller ersätts i det här steget. Kontoplanen kräver varken företagsform eller räkenskapsår.</td></tr>
+          <tr><td class="id">U2</td><td>Kontoplanen skapas från Mayas kontoplan för aktiebolag, som är inbyggd i programmet: de 130 kontona i U14 med nummer och namn ordagrant som i BAS 2026, och alla 70 kontogrupper i BAS 2026. Ordagrant betyder att blanksteg och radbrytningar i följd blir ett blanksteg och att blanksteg runt om tas bort, som J3 kräver. Åtta namn i urvalet har en radbrytning mitt i namnet i Excelfilen, till exempel 1630 "Avräkning för skatter och avgifter (skattekonto)". Kontogrupperna som urvalet inte använder har namnen ur BAS-filen enligt U6. Maya hämtar inget från bas.se. Se beslut <a href="#b1">B1</a> och risk <a href="#r1">R1</a>.</td></tr>
+          <tr><td class="id">U6</td><td>Ett konto hör till sin kontogrupp i BAS 2026. Grupperna 31–34 saknas i BAS 2026, så till exempel <code>3105</code>, <code>3106</code>, <code>3108</code>, <code>3305</code> och <code>3308</code> hör till 30 Huvudintäkter. Gruppens namn står i versaler i BAS 2026 och sparas med stor första bokstav och resten gemener: "Huvudintäkter". Förkortningar skrivs också med gemener, "59 Reklam och pr" och "42 Sålda handelsvaror vmb". Egennamn behåller stor bokstav, så grupp 43 heter "Inköp av råvaror och material i Sverige (råvaror och förnödenheter)", och likadant 44 och 46.</td></tr>
+          <tr><td class="id">U10</td><td>En ny kontoplan har 130 konton i 44 kontogrupper, och alla konton är aktiva. Antalen är räknade 2026-12-23 ur listan i U14.</td></tr>
+          <tr><td class="id">U11</td><td>Kontoplanen sparar källan, "Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1", antalet konton, tidpunkten och användarens id och namn. Kontoplanen i företagets fil är fullständig i sig, med varje kontos nummer, namn och kontogrupp. Källan visar ursprunget och är ingen hänvisning till listan i programmet för innehållet. En standardkontoplan som systemdokumentationen hänvisar till blir själv räkenskapsinformation som ska arkiveras (kommentaren till punkt 9.2 a i <a href="https://bfn.se/wp-content/uploads/vl13-2-bokforing.pdf">Bokföringsnämnden, "Bokföring – vägledning till BFNAR 2013:2"</a>, uppdaterad 2024-09-16, läst 2026-12-23). Detsamma gäller en kontoplan som en programvaruleverantör har tagit fram, och det är vad Mayas urval är (samma kommentar). Det undviks när kontoplanen finns i sin helhet i filen. Det är en tolkning av vägledningen. Varje konto får en händelse enligt H4, så att varje kontos historik börjar i företagets fil.</td></tr>
+          <tr><td class="id">U12</td><td>Att skapa kontoplanen är en skrivtransaktion med <code>BEGIN IMMEDIATE</code>. Två samtidiga försök ger en kontoplan, och det andra får beskedet att företaget redan har en kontoplan. En trigger stoppar en andra rad i <code>kontoplan</code>.</td></tr>
+          <tr><td class="id">U14</td><td>Urvalet är de konton i BAS 2026 som ett litet aktiebolag brukar behöva, med försäljning av varor och tjänster i Sverige och inom och utanför EU, och med några anställda: kassa och bank, kundfordringar och leverantörsskulder, moms, skatter, löner och sociala avgifter, de vanligaste kostnaderna, eget kapital för aktiebolag, periodiseringsfonder, överavskrivningar och årets resultat. Inget konto i urvalet har BAS markering för K2. Listan är skriven ur BAS-filen 2026-12-23, och det längsta namnet har 70 tecken. Se risk <a href="#r6">R6</a>.<details><summary>De 130 kontona</summary><div class="table-scroll"><table><thead><tr><th>Konto</th><th>Namn</th><th>Kontogrupp</th></tr></thead><tbody><tr><td class="nowrap">1220</td><td>Inventarier, verktyg och installationer</td><td>12 Maskiner respektive inventarier</td></tr><tr><td class="nowrap">1229</td><td>Ackumulerade avskrivningar på inventarier, verktyg och installationer</td><td>12 Maskiner respektive inventarier</td></tr><tr><td class="nowrap">1460</td><td>Lager av handelsvaror</td><td>14 Lager, produkter i arbete och pågående arbeten</td></tr><tr><td class="nowrap">1510</td><td>Kundfordringar</td><td>15 Kundfordringar</td></tr><tr><td class="nowrap">1519</td><td>Nedskrivning av kundfordringar</td><td>15 Kundfordringar</td></tr><tr><td class="nowrap">1610</td><td>Kortfristiga fordringar hos anställda</td><td>16 Övriga kortfristiga fordringar</td></tr><tr><td class="nowrap">1630</td><td>Avräkning för skatter och avgifter (skattekonto)</td><td>16 Övriga kortfristiga fordringar</td></tr><tr><td class="nowrap">1650</td><td>Momsfordran</td><td>16 Övriga kortfristiga fordringar</td></tr><tr><td class="nowrap">1680</td><td>Andra kortfristiga fordringar</td><td>16 Övriga kortfristiga fordringar</td></tr><tr><td class="nowrap">1710</td><td>Förutbetalda hyreskostnader</td><td>17 Förutbetalda kostnader och upplupna intäkter</td></tr><tr><td class="nowrap">1790</td><td>Övriga förutbetalda kostnader och upplupna intäkter</td><td>17 Förutbetalda kostnader och upplupna intäkter</td></tr><tr><td class="nowrap">1910</td><td>Kassa</td><td>19 Kassa och bank</td></tr><tr><td class="nowrap">1920</td><td>PlusGiro</td><td>19 Kassa och bank</td></tr><tr><td class="nowrap">1930</td><td>Företagskonto</td><td>19 Kassa och bank</td></tr><tr><td class="nowrap">1940</td><td>Övriga bankkonton</td><td>19 Kassa och bank</td></tr><tr><td class="nowrap">2081</td><td>Aktiekapital</td><td>20 Eget kapital</td></tr><tr><td class="nowrap">2091</td><td>Balanserad vinst eller förlust</td><td>20 Eget kapital</td></tr><tr><td class="nowrap">2093</td><td>Erhållna aktieägartillskott</td><td>20 Eget kapital</td></tr><tr><td class="nowrap">2098</td><td>Vinst eller förlust från föregående år</td><td>20 Eget kapital</td></tr><tr><td class="nowrap">2099</td><td>Årets resultat</td><td>20 Eget kapital</td></tr><tr><td class="nowrap">2110</td><td>Periodiseringsfonder</td><td>21 Obeskattade reserver</td></tr><tr><td class="nowrap">2150</td><td>Ackumulerade överavskrivningar</td><td>21 Obeskattade reserver</td></tr><tr><td class="nowrap">2350</td><td>Andra långfristiga skulder till kreditinstitut</td><td>23 Långfristiga skulder</td></tr><tr><td class="nowrap">2393</td><td>Lån från närstående personer, långfristig del</td><td>23 Långfristiga skulder</td></tr><tr><td class="nowrap">2440</td><td>Leverantörsskulder</td><td>24 Kortfristiga skulder till kreditinstitut, kunder och leverantörer</td></tr><tr><td class="nowrap">2510</td><td>Skatteskulder</td><td>25 Skatteskulder</td></tr><tr><td class="nowrap">2512</td><td>Beräknad inkomstskatt</td><td>25 Skatteskulder</td></tr><tr><td class="nowrap">2514</td><td>Beräknad särskild löneskatt på pensionskostnader</td><td>25 Skatteskulder</td></tr><tr><td class="nowrap">2518</td><td>Betald F-skatt</td><td>25 Skatteskulder</td></tr><tr><td class="nowrap">2610</td><td>Utgående moms, 25 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2611</td><td>Utgående moms på försäljning inom Sverige, 25 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2614</td><td>Utgående moms omvänd betalskyldighet, 25 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2615</td><td>Utgående moms import av varor, 25 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2620</td><td>Utgående moms, 12 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2630</td><td>Utgående moms, 6 %</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2640</td><td>Ingående moms</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2641</td><td>Debiterad ingående moms</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2645</td><td>Beräknad ingående moms på förvärv från utlandet</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2647</td><td>Ingående moms omvänd betalningsskyldighet varor och tjänster i Sverige</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2650</td><td>Redovisningskonto för moms</td><td>26 Moms och punktskatter</td></tr><tr><td class="nowrap">2710</td><td>Personalskatt</td><td>27 Personalens skatter, avgifter och löneavdrag</td></tr><tr><td class="nowrap">2730</td><td>Lagstadgade sociala avgifter och särskild löneskatt</td><td>27 Personalens skatter, avgifter och löneavdrag</td></tr><tr><td class="nowrap">2731</td><td>Avräkning lagstadgade sociala avgifter</td><td>27 Personalens skatter, avgifter och löneavdrag</td></tr><tr><td class="nowrap">2732</td><td>Avräkning särskild löneskatt</td><td>27 Personalens skatter, avgifter och löneavdrag</td></tr><tr><td class="nowrap">2820</td><td>Kortfristiga skulder till anställda</td><td>28 Övriga kortfristiga skulder</td></tr><tr><td class="nowrap">2893</td><td>Skulder till närstående personer, kortfristig del</td><td>28 Övriga kortfristiga skulder</td></tr><tr><td class="nowrap">2910</td><td>Upplupna löner</td><td>29 Upplupna kostnader och förutbetalda intäkter</td></tr><tr><td class="nowrap">2920</td><td>Upplupna semesterlöner</td><td>29 Upplupna kostnader och förutbetalda intäkter</td></tr><tr><td class="nowrap">2940</td><td>Upplupna lagstadgade sociala och andra avgifter</td><td>29 Upplupna kostnader och förutbetalda intäkter</td></tr><tr><td class="nowrap">2941</td><td>Beräknade upplupna lagstadgade sociala avgifter</td><td>29 Upplupna kostnader och förutbetalda intäkter</td></tr><tr><td class="nowrap">2990</td><td>Övriga upplupna kostnader och förutbetalda intäkter</td><td>29 Upplupna kostnader och förutbetalda intäkter</td></tr><tr><td class="nowrap">3001</td><td>Försäljning inom Sverige, 25 % moms</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3002</td><td>Försäljning inom Sverige, 12 % moms</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3003</td><td>Försäljning inom Sverige, 6 % moms</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3004</td><td>Försäljning inom Sverige, momsfri</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3105</td><td>Försäljning varor till land utanför EU</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3106</td><td>Försäljning varor till annat EU-land, momspliktig</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3108</td><td>Försäljning varor till annat EU-land, momsfri</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3305</td><td>Försäljning tjänster till land utanför EU</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3308</td><td>Försäljning tjänster till annat EU-land</td><td>30 Huvudintäkter</td></tr><tr><td class="nowrap">3740</td><td>Öres- och kronutjämning</td><td>37 Intäktskorrigeringar</td></tr><tr><td class="nowrap">3960</td><td>Valutakursvinster på fordringar och skulder av rörelsekaraktär</td><td>39 Övriga rörelseintäkter</td></tr><tr><td class="nowrap">3990</td><td>Övriga ersättningar, bidrag och intäkter</td><td>39 Övriga rörelseintäkter</td></tr><tr><td class="nowrap">4010</td><td>Inköp av handelsvaror i Sverige</td><td>40 Inköp av handelsvaror</td></tr><tr><td class="nowrap">4515</td><td>Inköp av råvaror och material från annat EU-land, 25 %</td><td>45 Inköp av råvaror och material, tjänster m.m. från utlandet (råvaror och förnödenheter)</td></tr><tr><td class="nowrap">4531</td><td>Inköp av tjänster från ett land utanför EU, 25 % moms</td><td>45 Inköp av råvaror och material, tjänster m.m. från utlandet (råvaror och förnödenheter)</td></tr><tr><td class="nowrap">4535</td><td>Inköp av tjänster från annat EU-land, 25 %</td><td>45 Inköp av råvaror och material, tjänster m.m. från utlandet (råvaror och förnödenheter)</td></tr><tr><td class="nowrap">5010</td><td>Lokalhyra</td><td>50 Lokalkostnader</td></tr><tr><td class="nowrap">5060</td><td>Städning och renhållning</td><td>50 Lokalkostnader</td></tr><tr><td class="nowrap">5070</td><td>Reparation och underhåll av lokaler</td><td>50 Lokalkostnader</td></tr><tr><td class="nowrap">5410</td><td>Förbrukningsinventarier</td><td>54 Förbrukningsinventarier och förbrukningsmaterial</td></tr><tr><td class="nowrap">5420</td><td>Programvaror</td><td>54 Förbrukningsinventarier och förbrukningsmaterial</td></tr><tr><td class="nowrap">5460</td><td>Förbrukningsmaterial</td><td>54 Förbrukningsinventarier och förbrukningsmaterial</td></tr><tr><td class="nowrap">5611</td><td>Drivmedel för personbilar, mc, m.m.</td><td>56 Kostnader för transportmedel</td></tr><tr><td class="nowrap">5612</td><td>Försäkring och skatt för personbilar, mc, m.m.</td><td>56 Kostnader för transportmedel</td></tr><tr><td class="nowrap">5615</td><td>Leasing av personbilar, mc, m.m.</td><td>56 Kostnader för transportmedel</td></tr><tr><td class="nowrap">5800</td><td>Resekostnader (gruppkonto)</td><td>58 Resekostnader</td></tr><tr><td class="nowrap">5810</td><td>Biljetter</td><td>58 Resekostnader</td></tr><tr><td class="nowrap">5831</td><td>Kost och logi i Sverige</td><td>58 Resekostnader</td></tr><tr><td class="nowrap">5910</td><td>Annonsering</td><td>59 Reklam och pr</td></tr><tr><td class="nowrap">6040</td><td>Kontokortsavgifter</td><td>60 Övriga försäljningskostnader</td></tr><tr><td class="nowrap">6071</td><td>Representation, avdragsgill</td><td>60 Övriga försäljningskostnader</td></tr><tr><td class="nowrap">6072</td><td>Representation, ej avdragsgill</td><td>60 Övriga försäljningskostnader</td></tr><tr><td class="nowrap">6110</td><td>Kontorsmateriel</td><td>61 Kontorsmaterial och trycksaker</td></tr><tr><td class="nowrap">6212</td><td>Mobiltelefon</td><td>62 Tele, data och post</td></tr><tr><td class="nowrap">6230</td><td>Datakommunikation</td><td>62 Tele, data och post</td></tr><tr><td class="nowrap">6250</td><td>Porto</td><td>62 Tele, data och post</td></tr><tr><td class="nowrap">6310</td><td>Företagsförsäkringar</td><td>63 Företagsförsäkringar och övriga riskkostnader</td></tr><tr><td class="nowrap">6351</td><td>Konstaterade förluster på kundfordringar</td><td>63 Företagsförsäkringar och övriga riskkostnader</td></tr><tr><td class="nowrap">6420</td><td>Ersättningar till revisor</td><td>64 Förvaltningskostnader</td></tr><tr><td class="nowrap">6530</td><td>Redovisningstjänster</td><td>65 Övriga externa tjänster</td></tr><tr><td class="nowrap">6540</td><td>IT-tjänster</td><td>65 Övriga externa tjänster</td></tr><tr><td class="nowrap">6550</td><td>Konsultarvoden</td><td>65 Övriga externa tjänster</td></tr><tr><td class="nowrap">6570</td><td>Bankkostnader</td><td>65 Övriga externa tjänster</td></tr><tr><td class="nowrap">6590</td><td>Övriga externa tjänster</td><td>65 Övriga externa tjänster</td></tr><tr><td class="nowrap">6970</td><td>Tidningar, facklitteratur, m.m.</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">6981</td><td>Föreningsavgifter, avdragsgilla</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">6982</td><td>Föreningsavgifter, ej avdragsgilla</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">6990</td><td>Övriga externa kostnader</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">6991</td><td>Övriga externa kostnader, avdragsgilla</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">6992</td><td>Övriga externa kostnader, ej avdragsgilla</td><td>69 Övriga externa kostnader</td></tr><tr><td class="nowrap">7090</td><td>Förändring av semesterlöneskuld</td><td>70 Löner till kollektivanställda</td></tr><tr><td class="nowrap">7210</td><td>Löner till tjänstemän</td><td>72 Löner till tjänstemän och företagsledare</td></tr><tr><td class="nowrap">7220</td><td>Löner till företagsledare</td><td>72 Löner till tjänstemän och företagsledare</td></tr><tr><td class="nowrap">7331</td><td>Skattefria bilersättningar</td><td>73 Kostnadsersättningar och förmåner</td></tr><tr><td class="nowrap">7332</td><td>Skattepliktiga bilersättningar</td><td>73 Kostnadsersättningar och förmåner</td></tr><tr><td class="nowrap">7385</td><td>Kostnader för fri bil</td><td>73 Kostnadsersättningar och förmåner</td></tr><tr><td class="nowrap">7410</td><td>Pensionsförsäkringspremier</td><td>74 Pensionskostnader</td></tr><tr><td class="nowrap">7510</td><td>Arbetsgivaravgifter 31,42 %</td><td>75 Sociala och andra avgifter enligt lag och avtal</td></tr><tr><td class="nowrap">7519</td><td>Arbetsgivaravgifter för semester- och löneskulder</td><td>75 Sociala och andra avgifter enligt lag och avtal</td></tr><tr><td class="nowrap">7533</td><td>Särskild löneskatt för pensionskostnader</td><td>75 Sociala och andra avgifter enligt lag och avtal</td></tr><tr><td class="nowrap">7570</td><td>Premier för arbetsmarknadsförsäkringar</td><td>75 Sociala och andra avgifter enligt lag och avtal</td></tr><tr><td class="nowrap">7610</td><td>Utbildning</td><td>76 Övriga personalkostnader</td></tr><tr><td class="nowrap">7620</td><td>Sjuk- och hälsovård</td><td>76 Övriga personalkostnader</td></tr><tr><td class="nowrap">7631</td><td>Personalrepresentation, avdragsgill</td><td>76 Övriga personalkostnader</td></tr><tr><td class="nowrap">7632</td><td>Personalrepresentation, ej avdragsgill</td><td>76 Övriga personalkostnader</td></tr><tr><td class="nowrap">7690</td><td>Övriga personalkostnader</td><td>76 Övriga personalkostnader</td></tr><tr><td class="nowrap">7832</td><td>Avskrivningar på inventarier, verktyg och installationer</td><td>78 Avskrivningar enligt plan</td></tr><tr><td class="nowrap">7960</td><td>Valutakursförluster på fordringar och skulder av rörelsekaraktär</td><td>79 Övriga rörelsekostnader</td></tr><tr><td class="nowrap">8310</td><td>Ränteintäkter från omsättningstillgångar</td><td>83 Övriga ränteintäkter och liknande resultatposter</td></tr><tr><td class="nowrap">8314</td><td>Skattefria ränteintäkter</td><td>83 Övriga ränteintäkter och liknande resultatposter</td></tr><tr><td class="nowrap">8410</td><td>Räntekostnader för långfristiga skulder</td><td>84 Räntekostnader och liknande resultatposter</td></tr><tr><td class="nowrap">8422</td><td>Dröjsmålsräntor för leverantörsskulder</td><td>84 Räntekostnader och liknande resultatposter</td></tr><tr><td class="nowrap">8423</td><td>Räntekostnader för skatter och avgifter</td><td>84 Räntekostnader och liknande resultatposter</td></tr><tr><td class="nowrap">8810</td><td>Förändring av periodiseringsfond</td><td>88 Bokslutsdispositioner</td></tr><tr><td class="nowrap">8811</td><td>Avsättning till periodiseringsfond</td><td>88 Bokslutsdispositioner</td></tr><tr><td class="nowrap">8819</td><td>Återföring från periodiseringsfond</td><td>88 Bokslutsdispositioner</td></tr><tr><td class="nowrap">8850</td><td>Förändring av överavskrivningar</td><td>88 Bokslutsdispositioner</td></tr><tr><td class="nowrap">8910</td><td>Skatt som belastar årets resultat</td><td>89 Skatter och årets resultat</td></tr><tr><td class="nowrap">8999</td><td>Årets resultat</td><td>89 Skatter och årets resultat</td></tr></tbody></table></div></details></td></tr>
+          <tr><td class="id">U15</td><td>Alla företag får samma kontoplan, oavsett företagsform. Eget kapital är kontona för aktiebolag, <code>2081</code>, <code>2091</code>, <code>2093</code>, <code>2098</code> och <code>2099</code>. Ett företag med en annan form ändrar dem själv eller med ett förslag från en AI-klient, se W71. Kontoplanen behöver därför inte vänta på att företagsformen är vald.</td></tr>
+          <tr><td class="id">U16</td><td>Ändras urvalet i en senare version av Maya får urvalet ett nytt versionsnummer, och bara kontoplaner som skapas därefter påverkas. En kontoplan som redan finns ändras bara genom händelser enligt H4.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Konton</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">J1</td><td>Ett konto har nummer, namn, är aktivt eller inaktivt, hör till en kontogrupp och kommer från urvalet eller är ett eget konto, tillagt i webben eller genom ett förslag.</td></tr>
+          <tr><td class="id">J2</td><td>Numret har fyra siffror, 1000–8999, och den första siffran är kontoklassen. BAS har åtta kontoklasser, och klass 0 och 9 ligger utanför den formella kontoplanen (<a href="https://www.bas.se/kontoplaner/kontoplanens-uppbyggnad-och-anvandning/">BAS, "Kontoplanens uppbyggnad och användning"</a>, läst 2026-12-23). En CHECK kräver intervallet.</td></tr>
+          <tr><td class="id">J3</td><td>Namnet har 1–200 tecken efter att blanksteg runt om har tagits bort, och inga radbrytningar eller styrtecken. Det längsta namnet i BAS 2026 har 173 tecken. En CHECK kräver längden.</td></tr>
+          <tr><td class="id">J4</td><td>Ett konto läggs till med nummer och namn. Numret får inte redan finnas. Kontot hör till den kontogrupp som har det högsta numret som inte är större än kontonumrets två första siffror. Formuläret visar gruppen, eftersom ett nytt konto ska ha ett nummer i rätt kontogrupp för att hamna på rätt rad i årsredovisningen och deklarationerna (<a href="https://www.bas.se/kontoplaner/skapa-en-egen-kontoplan/">BAS, "Skapa en egen kontoplan"</a>, läst 2026-12-23). Maya kan inte pröva att kontot hör hemma i gruppen.</td></tr>
+          <tr><td class="id">J5</td><td>Namnet går att ändra på alla konton, även dem från urvalet. BAS säger att ett företag utan plats för ett nytt konto i en kontogrupp kan byta namn på ett befintligt konto i rätt grupp (samma källa som J4). Numret, kontogruppen och om kontot kom från urvalet ändras aldrig, och en trigger stoppar det.</td></tr>
+          <tr><td class="id">J6</td><td>Ett konto kan inaktiveras och aktiveras igen. Ett inaktivt konto finns kvar och visas när användaren väljer att se inaktiva konton. Från steget med verifikat tar ett inaktivt konto inte emot nya poster.</td></tr>
+          <tr><td class="id">J7</td><td>Ett konto kan tas bort. Det finns inga bokföringsposter i det här steget, så alla konton kan tas bort. Från steget med verifikat kan ett konto med poster eller i ett förslag som väntar inte tas bort. Ett borttaget nummer kan läggas till igen. Se beslut <a href="#b4">B4</a>.</td></tr>
+          <tr><td class="id">J8</td><td>De publika funktionerna i <code>maya-core</code> för kontoplanen tar emot den inloggade användarens id och företagets id, och slår upp företaget genom kopplingen enligt F6 i spec 003. Ett företag som användaren inte är kopplad till ger samma svar som ett som inte finns.</td></tr>
+          <tr><td class="id">J9</td><td>En ändring görs i en skrivtransaktion med <code>BEGIN IMMEDIATE</code> i företagets fil, som också skriver händelsen enligt H4. Finns kontot inte längre görs ingenting, och svaret är "något har ändrats" enligt W80, eller för formuläret i W76 303 till kontoplanen med beskedet "Konto &lt;nummer&gt; finns inte längre." Ger en ändring det namn och läge som kontot redan har skrivs ingen händelse, se W76.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Förslag</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">G1</td><td>Ett förslag har ett id, en motivering från AI-klienten, 1–100 ändringar i ordning, tidpunkten, användarens id och namn vid tillfället, tillgångens id (<code>oauth_grant.id</code>), klientens id och programmets namn vid tillfället, och en status: väntar, godkänt, avvisat eller ångrat. Varje beslut sparas med tidpunkt och användarens id och namn.</td></tr>
+          <tr><td class="id">G2</td><td>En ändring är en av: lägg till (nummer och namn), byt namn (nummer och namn), inaktivera, aktivera eller ta bort (nummer). Ett nummer får förekomma en gång per förslag.</td></tr>
+          <tr><td class="id">G3</td><td>När förslaget skapas prövas varje ändring mot J2 till J7 och mot kontoplanen som den är just då. Går en ändring inte att göra sparas inget förslag, se M23. Ett namnbyte till det namn som kontot redan har går inte att göra, eftersom ett godkännande annars inte ändrar något och J9 inte skriver någon händelse för det. Ett namn på inaktivera, aktivera eller ta bort används inte och sparas inte. Motiveringen sparas utan blanksteg runt om, och en motivering med bara blanksteg saknas. Varje ändring med ett nummer som står flera gånger går inte att göra, och en ändring får bara det första felet i ordningen nummer, flera ändringar, namn och kontoplanen. Har förslaget fler än 100 ändringar prövas de inte en och en.</td></tr>
+          <tr><td class="id">G4</td><td>Ett företag har högst 20 förslag som väntar, så att en AI-klient inte kan fylla sidan.</td></tr>
+          <tr><td class="id">G5</td><td>Förslagen och deras ändringar ligger i företagets fil. Triggers stoppar DELETE i <code>forslag</code> och <code>forslag_andring</code>, varje UPDATE i <code>forslag_andring</code>, och UPDATE i <code>forslag</code> utom av statusen och beslutet. Statusen kan bara gå från väntar till godkänt eller avvisat, och från godkänt till ångrat. Godkännandet eller avvisandet och ångrandet har var sina kolumner för tidpunkt, användarens id och namn. Varje kolumn sätts en gång, tillsammans med statusbytet, och en trigger stoppar att ett satt värde ändras. Ett ångrat förslag visar alltså fortfarande vem som godkände det och när. Programmets namn kopieras in, så att filen själv visar vilket program förslaget kom från, som Framåt i spec 004 kräver.</td></tr>
+          <tr><td class="id">G6</td><td>"Godkänn" prövar varje ändring på nytt mot kontoplanen och genomför alla i ordning i en transaktion, eller ingen. Går en ändring inte längre att göra, till exempel för att numret har lagts till i webben sedan förslaget skapades, ändras ingenting, förslaget väntar kvar och sidan säger vilken ändring som inte går och varför. Se beslut <a href="#b6">B6</a>.</td></tr>
+          <tr><td class="id">G7</td><td>"Avvisa" sätter statusen avvisat och ändrar inget i kontoplanen.</td></tr>
+          <tr><td class="id">G8</td><td>Ett godkänt förslag kan ångras så länge inget av dess konton har ändrats efter godkännandet. Ångra gör det omvända som nya händelser som pekar på förslaget: ett tillagt konto tas bort, ett namn får tillbaka det gamla, ett inaktiverat konto aktiveras och tvärtom, och ett borttaget konto läggs tillbaka med samma namn, grupp och ursprung. Har ett av kontona ändrats går förslaget inte att ångra. Designsystemets regel är att ett godkännande alltid går att ångra direkt (<code>docs/design-system/komponenter.md</code>, "Godkännande"), och villkoret är en avvikelse, se W79.</td></tr>
+          <tr><td class="id">G9</td><td>Bara en inloggad användare i webben kan godkänna, avvisa och ångra. Inget tool gör det, och server functions kräver session. En token kan alltså aldrig genomföra sitt eget förslag.</td></tr>
+          <tr><td class="id">G10</td><td>Motiveringen och namnen i ett förslag är text från AI-klienten. De visas som text och aldrig som HTML, och de loggas inte.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Händelser</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">H4</td><td>Varje ändring sparas som en rad i <code>kontohandelse</code> i samma transaktion som ändringen: kontoplanen skapad, konto från urvalet, tillagt, namn ändrat, inaktiverat, aktiverat och borttaget, och förslag skapat, godkänt, avvisat och ångrat. Raden har typen, kontots nummer, namnet före och efter när det gäller, tidpunkten i UTC, användarens id och namn vid tillfället och, när ändringen kom från ett förslag, förslagets id. Händelserna konto från urvalet, tillagt och borttaget har dessutom kontogruppens nummer och om kontot kom från urvalet, och borttaget har kontots namn och läge när det togs bort. Kontoplanen som den var vid en viss tidpunkt går då att läsa ur <code>kontohandelse</code> ensam, även för borttagna konton. En händelse för ett förslag (skapat, godkänt, avvisat, ångrat) har förslagets id och inget kontonummer.</td></tr>
+          <tr><td class="id">H5</td><td>Triggers stoppar UPDATE och DELETE i <code>kontohandelse</code>. Ett borttaget konto finns därför kvar i händelserna.</td></tr>
+          <tr><td class="id">H6</td><td>Varje ändring loggas med användarens id, företagets id, typen och kontots nummer, och för förslag med förslagets id och tillgångens id.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Databas</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">D25</td><td>Migrationen <code>org_migrations/0003_kontoplan.sql</code> skapar <code>kontoplan</code>, <code>kontogrupp</code>, <code>konto</code>, <code>kontohandelse</code>, <code>forslag</code> och <code>forslag_andring</code>. Alla är STRICT, och filens schemaversion blir 3. Den körs för befintliga företag när servern startar, med kopian i D22 i spec 005.</td></tr>
+          <tr><td class="id">D26</td><td><code>konto.nummer</code> är ett heltal och primärnyckel, med en CHECK för 1000–8999. <code>kontogrupp.nummer</code> har en CHECK för 10–89.</td></tr>
+          <tr><td class="id">D27</td><td><code>konto</code> har en foreign key till <code>kontogrupp</code>, och <code>forslag_andring</code> till <code>forslag</code>. <code>kontohandelse</code> har ingen foreign key till <code>konto</code>, eftersom kontot kan tas bort.</td></tr>
+          <tr><td class="id">D28</td><td><code>kontoplan</code> har högst en rad, som aldrig ändras eller raderas, och triggers stoppar det. <code>kontogrupp</code> ändras och raderas inte heller.</td></tr>
+          <tr><td class="id">D29</td><td>Systemdatabasen får ingen migration. <code>oauth_grant.scope</code> är text och får värdet <code>read propose</code> enligt O21, och schemaversionen i <code>maya.db</code> är fortfarande 4.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Server</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">S28</td><td>Listan över öppna vägar i sessionsgrinden är oförändrad. De nya sidorna och server functions kräver inloggning, och kontrollen av Origin i S12 i spec 002 gäller dem och formuläret som skapar kontoplanen.</td></tr>
+          <tr><td class="id">S29</td><td><code>/foretag/&lt;id&gt;/kontoplan</code>, <code>…/kontoplan/ny</code>, <code>…/kontoplan/nytt-konto</code> och <code>…/kontoplan/konto/&lt;nummer&gt;</code> svarar 404 med samma sida som S17 i spec 003 för ett företag som inte finns eller som användaren inte är kopplad till, och <code>…/konto/&lt;nummer&gt;</code> också för ett konto som inte finns. <code>…/kontoplan/ny</code> svarar 303 till <code>…/kontoplan</code> när företaget har en kontoplan, och de andra svarar 303 till <code>…/kontoplan/ny</code> när det saknar en.</td></tr>
+          <tr><td class="id">S30</td><td>Formuläret på <code>…/kontoplan/ny</code> är ett vanligt POST och fungerar utan JavaScript. Det svarar 303 till <code>…/kontoplan</code> med beskedet i W72, buret av en cookie som beskedet i W69 i spec 005, eller 303 till <code>…/kontoplan</code> med beskedet om U12 när företaget redan har en kontoplan.</td></tr>
+          <tr><td class="id">S31</td><td>Formulären för att lägga till ett konto och ändra ett konto fungerar utan JavaScript som vanliga POST till sidans adress, och svarar 303 till kontoplanen eller renderar sidan på nytt med felen och värdena kvar, som S25 i spec 005.</td></tr>
+          <tr><td class="id">S32</td><td>Server functions för att ta bort ett konto och för att godkänna, avvisa och ångra ett förslag kontrollerar reglerna på nytt. Webbläsaren skickar företagets id och kontots nummer eller förslagets id, aldrig ändringarna. Ett företag som inte finns och en annan användares företag ger samma fel.</td></tr>
+          <tr><td class="id">S33</td><td><code>…/kontoplan</code> tar emot <code>klass</code>, <code>sok</code> och <code>inaktiva</code> i queryn och filtrerar på servern, så att filtret fungerar utan JavaScript och går att länka till. <code>klass</code> är 1–8 eller <code>5-6</code>. Fliken 5–6 länkar till <code>klass=5-6</code>, och <code>klass=5</code> eller <code>klass=6</code> visar den som vald. Ett annat värde på <code>klass</code> räknas som Alla.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Webb</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">W70</td><td>Under kortet "Räkenskapsår" på <code>/foretag/&lt;id&gt;</code> står kortet "Kontoplan". Utan kontoplan har det texten "Företaget har ingen kontoplan i Maya än." och knappen "Skapa kontoplan" (<code>a.m-button--md .m-button--primary</code>, ikonen <code>plus</code> på 18 px) till <code>…/kontoplan/ny</code>. Med kontoplan står "BAS 2026, urval för aktiebolag · 130 konton", med tillägget ", varav 14 inaktiva" när det finns inaktiva konton, och länken "Visa kontoplan" som <code>a.m-button--md .m-button--secondary</code>. Antalet är kontoplanens antal just då. Väntar förslag står dessutom "2 förslag väntar på ditt godkännande." som länk till <code>…/kontoplan#forslag</code>. Texten under korten blir "Bokföring kommer i en senare version av Maya."</td></tr>
+          <tr><td class="id">W71</td><td><code>…/kontoplan/ny</code> följer "Formulär på egen sida" i <code>komponenter.md</code> och alternativ A i skissfilen, med knappen i stället för filfältet, se beslut <a href="#b7">B7</a>. Över rubriken står länken "&lt;företagets namn&gt;" med ikonen <code>arrow-left</code>. Rubriken är "Skapa kontoplan" med ingressen "Maya skapar kontoplanen från ett urval av 130 konton ur BAS-kontoplanen 2026, de som ett litet aktiebolag brukar behöva. Konton som saknas lägger du till själv, eller låter en AI-klient föreslå." Under ingressen står ett <code>&lt;details&gt;</code> med texten "Visa de 130 kontona" och kontona i en tabell med kolumnerna Konto, Namn och Kontogrupp, och länken "BAS-kontoplanen på bas.se (öppnas i ny flik)" till <code>https://www.bas.se/kontoplaner/</code>, med <code>target="_blank"</code>, <code>rel="noopener"</code> och ikonen <code>external-link</code> på 16 px. Har företaget en annan form än aktiebolag står det neutrala <code>.m-notice</code> "&lt;Företagets namn&gt; är ett &lt;företagsform&gt;. Kontoplanen har eget kapital för aktiebolag, 2081 till 2099, som du ändrar efter att den har skapats." Formen står i gemener, med "är ett" för handelsbolag och kommanditbolag och "är en" för övriga former. Utan företagsform står inget besked. Över knapparna står, som <code>.m-field__hint</code>, "Alla konton läggs in som aktiva. Sedan kan du lägga till konton, byta namn, inaktivera och ta bort dem, eller låta en AI-klient föreslå ändringar. Själva kontoplanen går inte att ta bort eller byta ut i den här versionen av Maya." Knapparna är "Skapa kontoplan" och "Avbryt", som är en länk till företagets sida. Med JavaScript är huvudknappen inaktiv med texten "Skapar …" medan servern svarar. Har företaget fått en kontoplan under tiden, enligt U12, svarar sidan 303 till kontoplanen med det neutrala beskedet "Företaget har redan en kontoplan. Sidan är uppdaterad." Sidans titel är "Skapa kontoplan – Maya".</td></tr>
+          <tr><td class="id">W72</td><td>Efter att kontoplanen har skapats visar kontoplanens sida <code>.m-notice</code> "Kontoplanen är skapad med 130 konton.", och fokus flyttas till sidans rubrik.</td></tr>
+          <tr><td class="id">W73</td><td><code>…/kontoplan</code> följer alternativ A i skissfilen. Över rubriken står länken "&lt;företagets namn&gt;". Till höger om rubriken "Kontoplan" står "Lägg till konto" som <code>a.m-button--md .m-button--primary</code> med <code>plus</code> på 18 px, som "Registrera företag" på <code>/foretag</code>. Under rubriken står "BAS 2026, urval för aktiebolag · skapad 2026-12-23 av &lt;namn&gt;". Sedan kommer förslagen som väntar enligt W77, kortet "Konton" enligt W74 och sist "Beslutade förslag" enligt W78. I kortet står filtret. Kontoklasserna är flikar enligt "Filterflik" i <code>komponenter.md</code>, som länkar i <code>&lt;nav aria-label="Kontoklass"&gt;</code> där den valda har <code>aria-current="true"</code> och varje flik sitt antal som <code>.m-tab__count</code>. Antalen följer <code>sok</code> och <code>inaktiva</code>. Flikarna är Alla, "1 Tillgångar", "2 Eget kapital och skulder", "3 Intäkter", "4 Varor och material", "5–6 Övriga externa kostnader", "7 Personal och avskrivningar" och "8 Finansiella poster och resultat", förkortade från BAS indelning (källan i J2). Under 480 px rullar flikraden i sidled inom sig själv. Sökningen är ett formulär med <code>role="search"</code> som behåller vald flik, med fältet med den synliga etiketten "Sök konto" och platshållaren "Nummer eller namn" (<code>.m-input--compact</code>, <code>type="search"</code>), kryssrutan "Visa inaktiva" och knappen "Sök". Med JavaScript skickas formuläret också när "Visa inaktiva" ändras. Raden över tabellen har <code>role="status"</code> och säger "Visar 130 konton" när alla konton syns och annars "Visar 12 av 130 konton", där totalen är alla konton, även inaktiva, med länken "Rensa sökningen" när <code>sok</code> är satt. Sökningen bortser från skiftläge även för å, ä och ö: "övriga" hittar "Övriga externa kostnader". Sidans titel är "Kontoplan – &lt;företagets namn&gt; – Maya".</td></tr>
+          <tr><td class="id">W74</td><td>Kontona står i <code>.m-card--flush</code> med rubriken "Konton" (<code>&lt;h2&gt;</code>, <code>.m-heading-card</code>), i en tabell enligt "Tabell" i <code>komponenter.md</code> med <code>.m-table--stack</code> och <code>aria-labelledby</code> mot rubriken, sorterade på nummer. Varje kontogrupp är ett <code>&lt;tbody&gt;</code> med raden <code>&lt;th scope="rowgroup" colspan="4"&gt;</code>, "19 Kassa och bank". Kolumnerna är Konto (numret, <code>&lt;th scope="row"&gt;</code>, <code>.m-num</code>), Namn (<code>.m-table__wrap</code>), Status och en sista kolumn med länken "Ändra" (liten sekundär, <code>aria-label="Ändra konto &lt;nummer&gt; &lt;namn&gt;"</code>) till <code>…/konto/&lt;nummer&gt;</code>, med bredderna 12, 58, 14 och 16 %. Varje rad har <code>id="konto-&lt;nummer&gt;"</code>. Ett aktivt konto har ingen status, ett inaktivt har det neutrala <code>.m-chip</code> "Inaktivt". Under namnet står som <code>.m-table__note</code> "Eget konto" för ett konto som inte kom från urvalet, "Hette &lt;namn&gt; i BAS 2026" för ett konto från urvalet vars namn har ändrats, och "I ett förslag som väntar" för ett konto som ett väntande förslag ändrar. Namnet i BAS 2026 läses ur händelsen "konto från urvalet" i <code>kontohandelse</code>, inte ur listan i programmet, se U16. Under 560 px står nummer och namn på samma rad, statusen under namnet utan etikett, och en tom statuscell tar ingen plats. Ger filtret inga konton i vald flik står "Inga konton i &lt;flik&gt; matchar "&lt;sok&gt;"." och, när andra kontoklasser har träffar, "&lt;n&gt; konton i andra kontoklasser matchar." med länken "Visa alla träffar". Annars står "Inga konton matchar sökningen." med länken "Visa alla konton". Utan sökning står "Inga konton i &lt;flik&gt;." i en tom flik, och "Inga konton att visa." i fliken Alla.</td></tr>
+          <tr><td class="id">W75</td><td><code>…/kontoplan/nytt-konto</code> följer "Formulär på egen sida", med länken "Kontoplan" och <code>arrow-left</code> över rubriken "Lägg till konto", och fälten Kontonummer (<code>.m-input</code>, <code>.m-num</code>, <code>inputmode="numeric"</code>) och Namn. Hjälptexten under Kontonummer är "Fyra siffror, 1000–8999. Välj ett nummer i den kontogrupp som kontot hör till." Med JavaScript visar en rad med <code>aria-live="polite"</code> gruppen enligt J4, "Kontogrupp 62 Tele, data och post", när fyra siffror är skrivna. Felen är "Skriv kontonummer.", "Kontonumret ska vara fyra siffror mellan 1000 och 8999.", "Konto &lt;nummer&gt; finns redan: &lt;namn&gt;.", "Konto &lt;nummer&gt; finns redan men är inaktivt: &lt;namn&gt;." med länken "Öppna kontot", "Skriv kontots namn.", "Namnet får vara högst 200 tecken." och "Namnet får inte ha radbrytningar eller andra styrtecken." Knapparna är "Lägg till konto", med texten "Lägger till …" medan servern svarar, och "Avbryt". "Avbryt" går till <code>…/kontoplan</code>. Efter att kontot har lagts till svarar sidan 303 till <code>…/kontoplan?klass=&lt;kontots klass&gt;#konto-&lt;nummer&gt;</code>, och beskedet är "Konto &lt;nummer&gt; &lt;namn&gt; är tillagt i kontogrupp 69 Övriga externa kostnader." Sidans titel är "Lägg till konto – Maya".</td></tr>
+          <tr><td class="id">W76</td><td><code>…/kontoplan/konto/&lt;nummer&gt;</code> har länken "Kontoplan" med <code>arrow-left</code> över rubriken "Konto &lt;nummer&gt;", och visar kontogruppen, ursprunget ("Från BAS 2026" eller "Eget konto", och "Från BAS 2026, hette &lt;namn&gt;" för ett konto från urvalet vars namn har ändrats). Avvikelser från en standardkontoplan, till exempel tillägg av konton, ska särskilt framgå (kommentaren till punkt 9.2 a i <a href="https://bfn.se/wp-content/uploads/vl13-2-bokforing.pdf">Bokföringsnämnden, "Bokföring – vägledning till BFNAR 2013:2"</a>, uppdaterad 2024-09-16, läst 2026-12-23). Sidan har raderna Kontogrupp och Ursprung. Gäller ett förslag som väntar kontot står <code>.m-notice</code> "Ett förslag från &lt;program&gt; vill &lt;byta namn på/inaktivera/aktivera/ta bort&gt; kontot." med länken "Visa förslaget", och för ett förslag som vill lägga till numret "Ett förslag från &lt;program&gt; vill lägga till ett konto med det här numret."  Formuläret har fältet Namn och kryssrutan "Kontot är aktivt" med hjälptexten "Ett inaktivt konto visas bara när du väljer Visa inaktiva. När bokföringen finns i Maya går det inte att bokföra på det." Knapparna är "Spara", med texten "Sparar …" medan servern svarar, och "Avbryt". Efter "Spara", "Avbryt" och "Ta bort konto" svarar sidan 303 till <code>…/kontoplan?klass=&lt;kontots klass&gt;#konto-&lt;nummer&gt;</code>, med <code>inaktiva=1</code> när kontot är inaktivt. Beskedet är "Konto &lt;nummer&gt; heter nu &lt;namn&gt;.", "Konto &lt;nummer&gt; &lt;namn&gt; är inaktiverat. Det visas när du väljer Visa inaktiva." eller "Konto &lt;nummer&gt; &lt;namn&gt; är aktivt igen.", och båda delarna när både namn och läge ändrades. Sparar användaren utan att ha ändrat något skrivs ingen händelse, och beskedet är det neutrala "Inget ändrades på konto &lt;nummer&gt;." Under formuläret står "Historik", en tabell med kontots händelser enligt H4, den senaste först: tidpunkt i svensk tid, vad som hände, och vem, med "från förslag av &lt;program&gt;" när ändringen kom från ett förslag. Vad som hände står som "Från BAS 2026, när kontoplanen skapades", "Tillagt", "Namnet ändrat från "&lt;före&gt;" till "&lt;efter&gt;"", "Inaktiverat", "Aktiverat" och "Borttaget". Sist står knappen "Ta bort konto" (sekundär), som öppnar en dialog enligt "Dialog" i <code>komponenter.md</code> med rubriken "Ta bort konto &lt;nummer&gt; &lt;namn&gt;?" och knapparna "Avbryt" (sekundär, fokus) och "Ta bort konto" (primär). Texten är "Kontot försvinner ur kontoplanen. Att det fanns och togs bort sparas i företagets historik." och, för ett eget konto, "Du kan lägga till numret igen." För ett konto från urvalet är den andra meningen "Kontot kommer från BAS 2026. Lägger du till numret igen blir det ett eget konto. Vill du bara slippa se kontot räcker det att inaktivera det." Beskedet efteråt är "Konto &lt;nummer&gt; &lt;namn&gt; är borttaget." Får "Ta bort konto" svaret att kontot redan är borta går sidan till kontoplanen med beskedet "Konto &lt;nummer&gt; finns inte längre.", som formuläret i J9, eftersom kontots sida inte finns kvar att uppdatera. Formuläret för ett konto som inte finns längre leder till <code>…/kontoplan?klass=&lt;klass&gt;</code> med samma besked. Sidans titel är "Konto &lt;nummer&gt; &lt;namn&gt; – Maya".</td></tr>
+          <tr><td class="id">W77</td><td>Förslagen som väntar står i en sektion med <code>id="forslag"</code> och rubriken "&lt;n&gt; förslag väntar på ditt godkännande" (<code>&lt;h2&gt;</code>), med meningen "Förslagen kommer från AI-klienter. Inget i kontoplanen ändras förrän du har godkänt." Varje förslag är ett kort med <code>id="forslag-&lt;id&gt;"</code> och rubriken "Förslag från &lt;programmets namn&gt;" (<code>&lt;h3&gt;</code>). Ett program utan namn heter "ett namnlöst program" i rubriken och i beskeden, och långa namn bryts. Under rubriken står "&lt;tidpunkt&gt; · &lt;n&gt; ändringar · genom din tillgång", eller "genom &lt;namn&gt;s tillgång" när en annan användare gav tillgången. Ett namn som slutar på s, x eller z får inget s: "genom Klas tillgång". Motiveringen står som <code>&lt;blockquote&gt;</code> med en vänsterkant under etiketten "Programmets motivering", med radbrytningarna kvar. Den står aldrig i ett <code>.m-notice</code>, så att text från programmet inte kan tas för Mayas egen. Ändringarna står i en tabell med kolumnerna Ändring ("Lägg till", "Byt namn", "Inaktivera", "Aktivera", "Ta bort"), Konto och Namn. Under namnet står som <code>.m-table__note</code> "Kontogrupp 69 Övriga externa kostnader" för Lägg till och "Heter i dag &lt;namn&gt;" för Byt namn. För Inaktivera, Aktivera och Ta bort visar kolumnen Namn kontots namn i dag, och är tom när kontot inte finns. Kortet visar de tio första ändringarna och resten i ett <code>&lt;details&gt;</code> med texten "Visa alla &lt;n&gt; ändringar". Knapparna är "Avvisa" (sekundär) och "Godkänn" (primär), <code>.m-button--md</code>. Går förslaget inte att godkänna enligt G6 står det neutrala <code>.m-notice</code> "Förslaget går inte att godkänna: &lt;orsak&gt;. Avvisa det och be programmet föreslå på nytt." i kortet, varje ändring som inte går har "Går inte: &lt;orsak&gt;." på sin rad, och "Godkänn" är inaktiv och kopplad till beskedet med <code>aria-describedby</code>. Orsakerna är "konto &lt;nummer&gt; finns redan (&lt;namn&gt;)", "konto &lt;nummer&gt; finns inte längre", "konto &lt;nummer&gt; är redan &lt;aktivt/inaktivt&gt;" och "konto &lt;nummer&gt; heter redan &lt;namn&gt;". Flera orsaker skrivs "a, b och c" i beskedet. Utan förslag som väntar finns ingen sektion med rubriken.</td></tr>
+          <tr><td class="id">W78</td><td>"Beslutade förslag" står sist på sidan, efter kontona, med de tio senaste, det senaste beslutet först, där ett ångrande räknas som ett beslut. Varje rad har programmets namn som rubrik, statusen och "&lt;tidpunkt&gt; · &lt;namn&gt;" för beslutet, för ett ångrat förslag tidpunkten och namnet för ångrandet. Statusen är <code>.m-chip--success</code> "Godkänt" med ikonen <code>check</code> på 12 px, det neutrala "Avvisat" eller "Ångrat". Varje förslag har ändringarna i ett <code>&lt;details&gt;</code> med texten "Visa ändringarna", oavsett status. Ett godkänt förslag har textknappen "Ångra" (<code>.m-button--ghost</code>).</td></tr>
+          <tr><td class="id">W79</td><td>"Ångra" finns på ett godkänt förslag som går att ångra enligt G8, i beskedet direkt efter "Godkänn" och under "Beslutade förslag". Annars är den inaktiv, med texten "Går inte att ångra, eftersom kontona har ändrats efter godkännandet." kopplad med <code>aria-describedby</code>. Efteråt står beskedet "Förslaget från &lt;program&gt; är ångrat. Kontona är som före förslaget."</td></tr>
+          <tr><td class="id">W80</td><td>Knapparna "Godkänn", "Avvisa", "Ångra" och "Ta bort konto" är inaktiva tills sidan är hydrerad, som W14 i spec 002. Utan JavaScript står "Att godkänna, avvisa och ångra förslag kräver JavaScript." under förslagen, eller under "Beslutade förslag" när inga förslag väntar men ett godkänt förslag finns, och "Att ta bort ett konto kräver JavaScript." på kontots sida. Medan servern svarar har knappen texten "Godkänner …", "Avvisar …", "Ångrar …" eller "Tar bort …". Efteråt står beskedet som <code>.m-notice</code> direkt ovanför förslagen, där kortet stod: "Förslaget från &lt;program&gt; är godkänt. &lt;n&gt; ändringar är gjorda." med textknappen "Ångra" i sig, eller "Förslaget från &lt;program&gt; är avvisat. Inget har ändrats." Sidans data hämtas på nytt, och fokus går till beskedet. Avvisar servern för att något har ändrats står <code>.m-notice--danger</code> "Förslaget gick inte att godkänna, eftersom kontoplanen har ändrats sedan sidan öppnades. Sidan är uppdaterad." i kortet, och motsvarande för avvisa, ångra och ta bort. Går servern inte att nå står texten i W65 i spec 005. Andra fel, och ett förslag som inte finns, ger "Förslaget gick inte att godkänna. Försök igen." och motsvarande. Vid fel står beskedet i kortet, och fokus går tillbaka till knappen. Väntar förslaget inte längre när servern svarar att något har ändrats är kortet borta efter att sidan har uppdaterats, och felet står då på förslagets rad under "Beslutade förslag" och får fokus. Finns förslaget inte alls på sidan står felet där kortet stod.</td></tr>
+          <tr><td class="id">W81</td><td>Kontoplanens sidor fungerar ner till 320 px bredd utan att sidan rullar i sidled. Under 560 px står tabellerna som rader under varandra enligt <code>.m-table--stack</code>. Långa namn, programnamn och motiveringar bryts. En dialog som är högre än fönstret, till exempel "Ta bort konto" med ett namn på 200 tecken vid 320 px, börjar överst och rullar inom toningen, så att båda knapparna går att nå (<code>.m-overlay</code> i <code>components.css</code>).</td></tr>
+          <tr><td class="id">W82</td><td>Ingressen på sidan "Ge tillgång" följer begärans scope. Med <code>read</code> är den oförändrad. Med <code>read propose</code> är den "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder." Har användaren redan en tillgång med bara <code>read</code> för samma client id börjar ingressen med "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar."</td></tr>
+          <tr><td class="id">W83</td><td>Kommentaren i kortet "AI-klienter" på <code>/konto</code> följer tillgångens scope: "Kan läsa, inte ändra." för <code>read</code> och "Kan läsa och föreslå ändringar." för <code>read propose</code>, följt av "Fick tillgång med passkeyn &lt;namn&gt;." som förut. För en tillgång med <code>propose</code> säger dialogen "Koppla från" i W48 i spec 004 "Programmet kan inte längre läsa eller föreslå något i Maya. Förslag som det har lämnat ligger kvar tills du godkänner eller avvisar dem."</td></tr>
+          <tr><td class="id">W84</td><td><code>komponenter.md</code> får förslagskortet för kontoplanen under "Godkännande", med villkoret för "Ångra" i G8, ingressen för <code>propose</code> under "Ge tillgång", kontotabellen med grupprader under "Tabell", varianten av "Filterflik" som länk med <code>aria-current</code>. Under "Godkännande" står också att "Ångra" som tar tillbaka ändringen bara gäller det som inte är bokfört. Ett godkänt verifikat är bokfört och rättas med ett nytt verifikat (BFL 5 kap. 5 §). <code>components.css</code> får länkvarianten av <code>.m-tab</code> och grupprader. Tabellen "Ikoner i bruk" i <code>README.md</code> får <code>check</code> på 12 px i chipet "Godkänt" och <code>external-link</code> på 16 px vid länken till bas.se. <code>plus</code>, <code>arrow-left</code> och <code>circle-alert</code> finns redan. Se risk <a href="#r4">R4</a>.</td></tr>
+          <tr><td class="id">W85</td><td>Tal över 999 skrivs med hårt blanksteg och <code>.m-num</code>, "1 000". Ental böjs: "1 ändring är gjord", "1 konto", "Visar 1 konto", "1 förslag väntar på ditt godkännande".</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>MCP</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">M19</td><td>Nytt tool <code>list_konton</code> med parametrarna <code>organisation_id</code>, <code>klass</code> (valfri, 1–8), <code>sok</code> (valfri, nummer från början eller del av namnet, utan hänsyn till skiftläge, även för å, ä och ö) och <code>inaktiva</code> (valfri, standard falskt). Det är märkt som read-only, kräver scope <code>read</code> och anropar samma funktion i <code>maya-core</code> som kontoplanens sida. Titeln är "Kontoplan", och beskrivningen, på svenska, säger att kontoplanen börjar som ett urval ur BAS 2026 för aktiebolag, att konton som saknas och andra ändringar föreslås med <code>propose_kontoandringar</code> och godkänns av användaren i webben, och att utan <code>klass</code> och <code>sok</code> kommer alla konton, men att toolet ber om <code>klass</code> eller <code>sok</code> när svaret skulle få fler än 180 konton. Gränsen gäller antalet konton som svaret utan <code>klass</code> och <code>sok</code> skulle få, efter valet av <code>inaktiva</code>, och över den är svaret ett fel utan structured content: "Kontoplanen har för många konton för ett svar utan klass eller sok: &lt;n&gt; konton, och gränsen är 180. Ange klass (1–8) eller sok, ett kontonummer från början eller en del av namnet. Konton per kontoklass: …" med antalet per kontoklass. En <code>klass</code> utanför 1–8 räknas som alla, som på sidan. Se risk <a href="#r5">R5</a>.</td></tr>
+          <tr><td class="id">M20</td><td>Svaret har kontoplanens källa, kontogrupperna i en egen lista med nummer och namn, kontona med nummer, namn, om de är aktiva, kontogruppens nummer och om de är egna, och antalet förslag som väntar, som structured content och som text. <code>klass</code> och <code>sok</code> begränsar kontona. Textsvaret börjar med "BAS 2026, urval för aktiebolag, 130 konton", med ", varav &lt;i&gt; inaktiva" när några är inaktiva och ", visar &lt;m&gt;" när filtret visar färre, och sedan ". Inga förslag väntar på godkännande." eller ". &lt;n&gt; förslag väntar på godkännande.". Tal över 999 skrivs "1 000" med vanligt blanksteg. Sedan kommer en rad per konto, till exempel <code>1930 Företagskonto</code>, med tillägget ", inaktivt" eller ", eget konto". Urvalet är 4 794 tecken som text och 17 066 tecken som structured content, mätt i testet i Q6. Claude Code varnar när ett svar är över 10 000 tokens och sparar ett textsvar över 50 000 tecken till en fil i stället för att visa det (<a href="https://code.claude.com/docs/en/mcp">Claude Code, "Connect Claude Code to tools via MCP"</a>, avsnittet om storleken på svar, läst 2026-12-23). Toolet har ett output schema. Saknar företaget kontoplan är svaret lyckat, med texten "Företaget har ingen kontoplan i Maya än. Användaren skapar den på &lt;issuer&gt;/foretag/&lt;id&gt;/kontoplan/ny." och structured content med kontoplanen <code>null</code> och tomma listor. Ett okänt företag ger texten i M17 i spec 005. Se risk <a href="#r5">R5</a>.</td></tr>
+          <tr><td class="id">M21</td><td>Nytt tool <code>propose_kontoandringar</code> med parametrarna <code>organisation_id</code>, <code>motivering</code> (1–2000 tecken) och <code>andringar</code>, en lista med 1–100 ändringar med <code>typ</code> (<code>lagg_till</code>, <code>byt_namn</code>, <code>inaktivera</code>, <code>aktivera</code> eller <code>ta_bort</code>), <code>nummer</code> och, för <code>lagg_till</code> och <code>byt_namn</code>, <code>namn</code>. Det kräver scope <code>propose</code>, är märkt som inte read-only, inte destruktivt och inte idempotent, och har titeln "Föreslå ändringar i kontoplanen". Beskrivningen säger att inget ändras förrän användaren har godkänt förslaget på &lt;issuer&gt;/foretag/&lt;id&gt;/kontoplan, och att kontonamn skrivs på svenska, som resten av kontoplanen. Räkenskapsinformation ska vara på svenska, danska, norska eller engelska (BFL 1 kap. 4 §).</td></tr>
+          <tr><td class="id">M22</td><td>Ett giltigt förslag sparas enligt G1, och svaret är "Förslaget är sparat och väntar på godkännande. Inget i kontoplanen har ändrats. Användaren godkänner eller avvisar det på &lt;issuer&gt;/foretag/&lt;id&gt;/kontoplan#forslag-&lt;id&gt;." med förslagets id, statusen och adressen som structured content. Ett okänt företag ger texten i M17 i spec 005, och inget sparas.</td></tr>
+          <tr><td class="id">M23</td><td>Ett ogiltigt förslag sparas inte, och svaret är ett fel utan structured content. Det börjar med raden "Förslaget är inte sparat.", sedan felen för hela förslaget som meningar, till exempel "Motiveringen saknas.", och sist en rad per ändring som inte går, "Ändring &lt;plats&gt;: konto &lt;nummer&gt; &lt;rad&gt;.", till exempel "Ändring 2: konto 1930 finns redan (Företagskonto)." Raderna är "finns redan (&lt;namn&gt;)", med ", inaktivt" när kontot är inaktivt så att programmet kan föreslå <code>aktivera</code>, "finns inte", "ska vara fyra siffror mellan 1000 och 8999", "saknar namn", "namnet är längre än 200 tecken", "namnet har radbrytningar eller andra styrtecken", "numret står i flera ändringar", "är redan aktivt" eller "är redan inaktivt", och "heter redan &lt;namn&gt;" för ett namnbyte till det namn som kontot redan har, se G3. För hela förslaget finns "motiveringen saknas", "motiveringen är längre än 2 000 tecken", "förslaget har inga ändringar" och "förslaget har fler än 100 ändringar". Raden "ska vara fyra siffror mellan 1000 och 8999" gäller heltal utanför intervallet. En okänd <code>typ</code> eller ett <code>nummer</code> som inte är ett heltal följer inte schemat, och rmcp svarar då själv med ett fel med texten "failed to deserialize parameters: …". Svaret har högst 20 rader och sedan "och &lt;n&gt; till". Saknar företaget kontoplan står texten i M20, och har det 20 förslag som väntar "Företaget har redan 20 förslag som väntar. Användaren behöver godkänna eller avvisa dem först."</td></tr>
+          <tr><td class="id">M24</td><td>Ett anrop av <code>propose_kontoandringar</code> med en token vars tillgång saknar <code>propose</code> får <code>403</code> med <code>WWW-Authenticate: Bearer error="insufficient_scope", scope="read propose", resource_metadata="…"</code>, innan anropet når toolet. Servern bör ta med alla scopes som anropet kräver i samma utmaning, och klienten räknar ut vilka scopes den ska be om som unionen av dem den redan bad om och dem i utmaningen (<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization">MCP, "Authorization"</a>, avsnittet Scope Challenge Handling, läst 2026-12-23). Claude Code visar då att anropet behöver mer behörighet och att servern behöver autentisering i <code>/mcp</code> (källan i M20, avsnittet "Add a scope the server asks for"). Andra tools fungerar som förut med bara <code>read</code>. Toolet kontrollerar också själv att tillgången har <code>propose</code>, se avsnitt 2, och svarar annars med felet "Tillgången saknar scope propose och får bara läsa. Användaren behöver logga in på nytt och godkänna att programmet får föreslå ändringar." utan att något sparas. Se risk <a href="#r2">R2</a> och <a href="#r3">R3</a>.</td></tr>
+          <tr><td class="id">M25</td><td>Förslaget sparas med användaren ur token och tillgångens id enligt M11 i spec 004, och med klientens id och programmets namn som de står i <code>oauth_client</code> när förslaget skapas.</td></tr>
+          <tr><td class="id">M26</td><td>Beskrivningen av <code>list_organisations</code> säger att id:t också används med <code>list_konton</code> och <code>propose_kontoandringar</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Tillgång</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">O20</td><td>Det finns två scopes: <code>read</code> och <code>propose</code>. <code>propose</code> ger tools som skapar förslag och låter aldrig en token godkänna, ändra eller ta bort något. <code>scopes_supported</code> i båda metadatadokumenten i O2 och O3 i spec 004 blir <code>["read", "propose"]</code>.</td></tr>
+          <tr><td class="id">O21</td><td><code>/oauth/authorize</code> godtar scope som en mängd av <code>read</code> och <code>propose</code> i valfri ordning. <code>propose</code> innefattar <code>read</code>, så <code>propose</code> ensamt ger <code>read propose</code>. En server ska ta hänsyn till scopes där en bredare innefattar en smalare (källan i M24). Tillgången sparar <code>read</code> eller <code>read propose</code>. Saknas scope gäller <code>read</code>, som O8 i spec 004, och andra värden ger <code>invalid_scope</code> som förut.</td></tr>
+          <tr><td class="id">O22</td><td>Svaret <code>401</code> från <code>/mcp</code> i M8 i spec 004 har <code>scope="read propose"</code>, så att en ny klient ber om båda från början. En klient använder scope ur den första utmaningen och annars <code>scopes_supported</code> (källan i M24, avsnittet Scope Selection Strategy). Svaret <code>403</code> för en tillgång utan <code>read</code> i M12 är oförändrat. Se beslut <a href="#b5">B5</a>.</td></tr>
+          <tr><td class="id">O23</td><td>En tillgång med bara <code>read</code> får <code>propose</code> genom ett nytt godkännande, som ersätter den förra med orsaken <code>replaced</code> enligt T1 i spec 004. En refresh token kan inte vidga scope, som O16 i spec 004.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Kvalitet</h3>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><td class="id">Q1</td><td><code>cargo fmt --check</code> och <code>cargo clippy --all-targets -- -D warnings</code> går igenom utan anmärkningar.</td></tr>
+          <tr><td class="id">Q2</td><td>Test av Mayas kontoplan i <code>maya-core</code>: <code>aktiebolag.tsv</code> har 130 konton och 70 kontogrupper, varje nummer står en gång och är 1000–8999, varje konto hör till en kontogrupp som finns och enligt U6, namnen följer J3, och eget kapital i 20xx är bara kontona i U15. En ny kontoplan har källan i U11, en händelse per konto och kontona i U14. Att numren och namnen är ordagrant BAS 2026 kontrolleras inte i testet, eftersom BAS-filen inte läggs i repot, utan när listan i U14 förs över till filen. Testet låser version 1 till innehållet i <code>aktiebolag.tsv</code> med ett kontrollvärde, SHA-256, så att urvalet inte kan ändras utan ett nytt versionsnummer enligt U16.</td></tr>
+          <tr><td class="id">Q3</td><td>Test av konton: J2 till J7, att ändringar ger händelser med användarens namn (H4), att en annan användare inte når kontoplanen (J8) och att två samtidiga försök att skapa kontoplanen ger en kontoplan (U12). Triggers och CHECK prövas med SQL direkt mot filen: andra raden i <code>kontoplan</code>, ändring av nummer, grupp och ursprung, UPDATE och DELETE i <code>kontohandelse</code>. De nya tabellerna är STRICT.</td></tr>
+          <tr><td class="id">Q4</td><td>Test av förslag: att ett ogiltigt förslag inte sparas (G3), gränsen på 20 (G4), att godkännandet genomför alla ändringar eller ingen (G6), avvisa (G7), ångra och att ångra stoppas när ett konto har ändrats (G8), att händelserna pekar på förslaget, och triggers för <code>forslag</code> och <code>forslag_andring</code> med SQL direkt mot filen (G5).</td></tr>
+          <tr><td class="id">Q5</td><td>Test av servern i <code>crates/maya-server/tests/kontoplan.rs</code>: sidorna utan session ger 303 till <code>/logga-in</code>, en annan användares företag 404 (S29), att skapa kontoplanen utan JavaScript och när den redan finns (S30), formulären med fel och värden kvar (S31) och server functions som avvisar det reglerna inte tillåter (S32). Dessutom migrationen: en fil med schemaversion 2 och rader i <code>organisation</code>, <code>foretagsform</code>, <code>rakenskapsar</code> och <code>handelse</code> får version 3 och en kopia enligt D22 i spec 005, och raderna i de fyra tabellerna är lika före och efter (BFL 7 kap. 6 §).</td></tr>
+          <tr><td class="id">Q6</td><td>Test av MCP i <code>crates/maya-server/tests/mcp.rs</code>: <code>list_konton</code> för två användare och med filtren (M19, M20), <code>propose_kontoandringar</code> med bara <code>read</code> ger 403 med headern i M24, med <code>propose</code> sparas förslaget med tillgångens id och programmets namn (M25), ett ogiltigt förslag ger raderna i M23 utan att något sparas, och storleken på svaret från <code>list_konton</code> mäts med urvalet och med 1 000 konton (R5).</td></tr>
+          <tr><td class="id">Q7</td><td>Test av tillgången i <code>crates/maya-server/tests/oauth.rs</code> och <code>maya-core</code>: metadata med båda scopes (O20), <code>read propose</code>, <code>propose read</code> och <code>propose</code> godtas och sparas som <code>read propose</code>, och <code>write</code> ger <code>invalid_scope</code> (O21).</td></tr>
+          <tr><td class="id">Q8</td><td>Webbläsartest i Chromium för acceptanstestets punkter 2 till 8, 10, 11, 13 och 14 i <code>tests/browser/kontoplan.test.mjs</code>. Punkterna 1, 9 och 12 är tester i Rust, och punkt 9 med en klient i testet i stället för Claude Code.</td></tr>
+          <tr><td class="id">Q9</td><td>Verksamhetstermer skrivs på svenska och tekniska termer på engelska, enligt Q5 i spec 001. Kontoplan, konto, kontogrupp, kontoklass, förslag, ändring och motivering är verksamhetstermer, till exempel tabellen <code>konto</code> och toolet <code>list_konton</code>. Verbet i ett tool är tekniskt, <code>propose_</code>, som <code>list_</code>. Scope är en teknisk term, så den heter <code>propose</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="struktur">
+    <h2><span class="num">5</span>Projektstruktur</h2>
+<pre><code>maya2/
+├── docs/design-system/
+│   ├── komponenter.md               <span class="c">förslagskortet, Ge tillgång och kontotabellen (W84)</span>
+│   ├── components.css               <span class="c">grupprader i .m-table</span>
+│   └── README.md                    <span class="c">nya ikoner i "Ikoner i bruk"</span>
+├── docs/specs/
+│   └── 006-skisser.html             <span class="c">skisserna från UX-granskningen, se B7</span>
+├── style/main.css                   <span class="c">kontoplanen, kontot och förslagen</span>
+├── tests/browser/
+│   ├── kontoplan.test.mjs           <span class="c">Q8</span>
+│   ├── cdp.mjs                      <span class="c">scope ur svaret 401 och anrop av tools</span>
+│   └── oauth.test.mjs               <span class="c">ingressen i W82 och dialogen i W83</span>
+├── .sqlx/                           <span class="c">uppslaget av en tidigare tillgång med bara read (W82)</span>
+└── crates/
+    ├── maya-core/
+    │   ├── org_migrations/
+    │   │   └── 0003_kontoplan.sql   <span class="c">sex tabeller med triggers (D25)</span>
+    │   └── src/
+    │       ├── lib.rs               <span class="c">exporterar kontoplan och forslag</span>
+    │       ├── kontoplan/           <span class="c">mod.rs, aktiebolag.tsv med urvalet (U14), urval.rs med urvalet som data, konto.rs, tests.rs</span>
+    │       ├── forslag/             <span class="c">mod.rs med förslag, godkänn, avvisa och ångra, tests.rs</span>
+    │       ├── db.rs                <span class="c">testerna av migrationerna med 0003</span>
+    │       └── oauth/               <span class="c">mod.rs: scope propose (O20, O21), grant.rs: scope på tillgången (W83), tests.rs</span>
+    ├── maya-app/src/
+    │   ├── lib.rs                   <span class="c">vägarna för kontoplanen</span>
+    │   ├── kontoplan/               <span class="c">mod.rs med typer och texter, server.rs med server functions</span>
+    │   ├── oauth/                   <span class="c">ingressen i W82 och kommentaren i W83</span>
+    │   ├── organisation/            <span class="c">mod.rs och server.rs med kortet "Kontoplan" (W70)</span>
+    │   └── pages/                   <span class="c">mod.rs, organisation.rs med kortet, kontoplan.rs, new_kontoplan.rs, new_konto.rs, konto.rs, common.rs, authorize.rs och account.rs (W82, W83)</span>
+    └── maya-server/
+        ├── src/
+        │   ├── kontoplan_form.rs    <span class="c">formuläret som skapar kontoplanen och formulären för konton utan JavaScript (S30, S31)</span>
+        │   ├── http.rs              <span class="c">vägarna för kontoplanen</span>
+        │   ├── bearer.rs            <span class="c">403 för propose_kontoandringar utan propose (M24)</span>
+        │   ├── oauth.rs             <span class="c">scopes_supported</span>
+        │   └── mcp.rs               <span class="c">list_konton och propose_kontoandringar</span>
+        └── tests/
+            ├── common/mod.rs        <span class="c">datakatalog från steg 5</span>
+            ├── kontoplan.rs         <span class="c">Q5</span>
+            ├── organisation.rs      <span class="c">texten i W70</span>
+            ├── oauth.rs             <span class="c">Q7</span>
+            └── mcp.rs               <span class="c">Q6</span></code></pre>
+  </section>
+
+  <section id="konfiguration">
+    <h2><span class="num">6</span>Konfiguration och körning</h2>
+    <p>Steget lägger inte till någon konfiguration.</p>
+
+    <h3>Kommandon</h3>
+<pre><code><span class="c"># Utveckling, som förut. Öppna http://localhost:3000</span>
+cargo leptos watch
+
+<span class="c"># Titta på kontoplanen och förslagen i ett företags fil</span>
+sqlite3 data/org/&lt;id&gt;.db 'SELECT * FROM kontoplan; SELECT count(*) FROM konto; SELECT * FROM forslag'
+
+<span class="c"># Tester</span>
+cargo test
+cargo leptos build &amp;&amp; node --test 'tests/browser/*.test.mjs'</code></pre>
+  </section>
+
+  <section id="acceptans">
+    <h2><span class="num">7</span>Acceptanstest</h2>
+    <p>En manuell genomgång som görs när steget är byggt, i Chromium och med Claude Code. Punkterna 2 till 8, 10, 11, 13 och 14 täcks också av webbläsartest, och punkterna 1, 9 och 12 av tester i Rust, se Q8: <code>step_5_file_is_migrated</code> och <code>acceptance_12_history_cannot_be_changed</code> i <code>tests/kontoplan.rs</code> och <code>acceptance_9_propose_after_403</code> i <code>tests/mcp.rs</code>.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Nr</th><th>Gör så här</th><th>Förväntat resultat</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td>Starta servern med en datakatalog från steg 5 med Exempelbolaget AB och ett räkenskapsår.</td><td>Servern startar. <code>data/kopior/org/</code> har en kopia med <code>schema2</code> i namnet, och <code>sqlite3 data/org/&lt;id&gt;.db 'SELECT MAX(version) FROM _sqlx_migrations'</code> ger 3.</td></tr>
+          <tr><td class="id">2</td><td>Öppna företagets sida.</td><td>Kortet "Kontoplan" har texten "Företaget har ingen kontoplan i Maya än." och knappen "Skapa kontoplan". Texten under korten är "Bokföring kommer i en senare version av Maya."</td></tr>
+          <tr><td class="id">3</td><td>Klicka knappen och öppna "Visa de 130 kontona".</td><td>Sidan "Skapa kontoplan" har ingressen i W71 och tabellen med 130 konton, bland dem 1930 Företagskonto och 2081 Aktiekapital. Exempelbolaget är ett aktiebolag, så sidan har inget besked om eget kapital.</td></tr>
+          <tr><td class="id">4</td><td>Klicka "Skapa kontoplan".</td><td>Kontoplanen visar "Kontoplanen är skapad med 130 konton." och "Visar 130 konton". Kortet på företagets sida visar "BAS 2026, urval för aktiebolag · 130 konton".</td></tr>
+          <tr><td class="id">5</td><td>Välj fliken "1 Tillgångar" och sök på <code>1930</code>. Sök sedan på <code>övriga externa</code>.</td><td>En rad, 1930 Företagskonto, under gruppraden "19 Kassa och bank". Adressen har <code>klass=1</code> och <code>sok=1930</code>. Den andra sökningen ger "Inga konton i 1 Tillgångar matchar …" och länken "Visa alla träffar", som visar kontona i grupp 65 och 69.</td></tr>
+          <tr><td class="id">6</td><td>Klicka "Lägg till konto", skriv 1930 och "Bank" och skicka. Skriv sedan 6994 och "Testkonto" och skicka.</td><td>Först "Konto 1930 finns redan: Företagskonto." med värdena kvar. Sedan "Konto 6994 Testkonto är tillagt i kontogrupp 69 Övriga externa kostnader." och kontoplanen med fliken 5–6 och raden för 6994 i fönstret, med kommentaren "Eget konto".</td></tr>
+          <tr><td class="id">7</td><td>Klicka "Ändra" på 6994, byt namnet till "Avgifter för prov", kryssa ur "Kontot är aktivt" och spara. Öppna kontot igen och spara utan att ändra något.</td><td>Beskedet säger att 6994 heter Avgifter för prov och är inaktiverat. Kontot syns bara med "Visa inaktiva", då med "Inaktivt". Den andra gången står "Inget ändrades på konto 6994." Historiken på kontots sida har tre rader: tillagt, namnet ändrat från "Testkonto" och inaktiverat, med ditt namn.</td></tr>
+          <tr><td class="id">8</td><td>Klicka "Ta bort konto" på 6994 och bekräfta.</td><td>Dialogen har texten för ett eget konto. "Konto 6994 Avgifter för prov är borttaget." Kontot finns inte i kontoplanen, och <code>SELECT typ FROM kontohandelse WHERE nummer = 6994</code> ger fyra rader.</td></tr>
+          <tr><td class="id">9</td><td>Logga in Claude Code med en tillgång som bara har <code>read</code> från steg 5, och be den "Föreslå kontot 6995 Molntjänster i Exempelbolagets kontoplan".</td><td>Claude anropar <code>list_organisations</code> och <code>propose_kontoandringar</code> och får <code>403</code>. Claude säger att Maya behöver mer behörighet. Kör <code>/mcp</code>, välj maya och "Re-authenticate". Sidan "Ge tillgång" har ingressen i W82, som börjar med "Programmet har redan tillgång att läsa.", och efter godkännandet har den förra tillgången upphört med <code>replaced</code>. Förslaget sparas, och Claude svarar att det väntar på godkännande. Loggar användaren i stället in med <code>claude mcp login maya</code> loggar Claude Code först ut den förra tillgången, som då upphör med <code>client_logout</code>, så sidan saknar början "Programmet har redan tillgång att läsa." och ingen tillgång upphör med <code>replaced</code>. Förslaget sparas ändå. Client id är detsamma i båda fallen. Början "redan" och <code>replaced</code> prövas i <code>acceptance_9_propose_after_403</code>.</td></tr>
+          <tr><td class="id">10</td><td>Öppna kontoplanen och klicka "Godkänn" på förslaget. Klicka sedan "Ångra".</td><td>Kortet visar "Förslag från Claude Code (maya)", motiveringen och raden Lägg till 6995 Molntjänster med kontogruppen. Efter "Godkänn": beskedet med "Ångra" ovanför förslagen, 6995 finns, och förslaget står som Godkänt under "Beslutade förslag". Efter "Ångra": 6995 finns inte, och förslaget står som Ångrat. <code>SELECT * FROM kontohandelse WHERE nummer = 6995</code> ger två rader, tillagt och borttaget, båda med förslagets id.</td></tr>
+          <tr><td class="id">11</td><td>Be Claude föreslå kontot 6960 Programvaror. Lägg till 6960 i webben innan du öppnar förslaget, och öppna sedan kontoplanen.</td><td>Förslaget visar "Förslaget går inte att godkänna: konto 6960 finns redan (Programvaror). Avvisa det och be programmet föreslå på nytt." och "Godkänn" är inaktiv. 6960 har kommentaren "I ett förslag som väntar", och kontots sida beskedet "Ett förslag från Claude Code (maya) vill lägga till ett konto med det här numret." "Avvisa" ger "Förslaget från Claude Code (maya) är avvisat. Inget har ändrats."</td></tr>
+          <tr><td class="id">12</td><td>Kör <code>sqlite3 data/org/&lt;id&gt;.db "DELETE FROM kontohandelse"</code>, <code>"DELETE FROM forslag"</code> och <code>"UPDATE forslag SET status = 'vantar'"</code>.</td><td>Alla tre misslyckas med fel från triggers, och antalet rader är detsamma före och efter. Kolumnnamnet och värdet bestäms i implementationen, punkten prövar att förslagen och historiken inte går att ändra. Punkten görs när filen har händelser och förslag från punkt 4–11, eftersom en trigger bara körs för rader som satsen träffar, och testet i Rust lägger in rader innan satserna körs.</td></tr>
+          <tr><td class="id">13</td><td>Logga in som en annan användare och öppna <code>/foretag/&lt;id&gt;/kontoplan</code> för Exempelbolaget.</td><td>Sidan för en okänd sökväg, 404.</td></tr>
+          <tr><td class="id">14</td><td>Lägg till ett konto med ett namn på 200 tecken, och skapa ett förslag med en motivering på 2 000 tecken med en klient vars namn har 100 tecken, som klienten i webbläsartestet. Öppna kontoplanen, ett kontos sida och förslaget med fönsterbredden 320 px och gå igenom dem med bara tangentbordet. Stäng av JavaScript, öppna "Skapa kontoplan" för ett andra företag, ett handelsbolag med ett räkenskapsår, skapa kontoplanen och lägg till ett konto där.</td><td>Ingen sida rullar i sidled, flikraden rullar inom sig själv, och fokus syns i varje steg. Dialogen har fokus på "Avbryt" och Esc stänger den. Sidan för handelsbolaget har beskedet om eget kapital för aktiebolag i W71. Att skapa kontoplanen, filtret och formuläret fungerar utan JavaScript, och förslagen har texten om att de kräver JavaScript.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Regressionstester som ändras</h3>
+    <p>Övriga tester ska gå igenom oförändrade.</p>
+    <ul>
+      <li><code>file_is_created</code> i <code>crates/maya-core/src/organisation/tests.rs</code>: filens schemaversion blir 3 enligt D25, och listan över STRICT-tabeller får de sex nya.</li>
+      <li><code>start_runs_new_org_migrations</code> i <code>crates/maya-core/src/db.rs</code>: registreringen kör nu tre migrationer, så testet kopierar alla tre och lägger sin egen som 0004. Versionen blir 4.</li>
+      <li><code>step_4_file_is_migrated</code> i <code>crates/maya-server/tests/rakenskapsar.rs</code>: filen får version 3 efter starten i stället för 2, eftersom 0003 också körs. Kopian har fortfarande <code>schema1</code> i namnet.</li>
+      <li><code>organisation_page_html</code> i <code>crates/maya-server/tests/organisation.rs</code>: texten under korten blir den i W70.</li>
+      <li><code>tools_are_exposed</code>, <code>client_connects_without_session</code> och <code>session_belongs_to_its_user</code> i <code>crates/maya-server/tests/mcp.rs</code>: antalet tools blir 5 i stället för 3, och listan får <code>list_konton</code> och <code>propose_kontoandringar</code>.</li>
+      <li><code>token_is_required</code> i <code>crates/maya-server/tests/mcp.rs</code>: headern i svaret <code>401</code> har <code>scope="read propose"</code> enligt O22.</li>
+      <li><code>metadata</code> i <code>crates/maya-server/tests/oauth.rs</code>: <code>scopes_supported</code> blir <code>["read", "propose"]</code> enligt O20.</li>
+      <li><code>A4</code>, <code>A6</code> och <code>A13</code> i <code>tests/browser/oauth.test.mjs</code>: klienten i testet ber om scope enligt svaret <code>401</code>, så ingressen blir den i W82 och kommentaren i kortet "AI-klienter" "Kan läsa och föreslå ändringar. …" enligt W83. A4 får en kontroll av ingressen.</li>
+      <li><code>A10</code> i <code>tests/browser/oauth.test.mjs</code>: dialogen "Koppla från" för en tillgång med <code>propose</code> har texten i W83. Dialogen renderas först i webbläsaren, så texten går bara att pröva där.</li>
+      <li><code>acceptance_2_mcp_without_token</code> i <code>crates/maya-server/tests/oauth.rs</code>: svaret <code>401</code> har <code>scope="read propose"</code> enligt O22.</li>
+      <li><code>copy_matches_the_file</code> och <code>unwritable_copy_stops_the_migration</code> i <code>crates/maya-core/src/db.rs</code>: de delar hjälpen med <code>start_runs_new_org_migrations</code>, så filen har version 3 före testets egen migration.</li>
+    </ul>
+  </section>
+
+  <section id="beslut">
+    <h2><span class="num">8</span>Beslut</h2>
+    <p>Sju val som specen bygger på och som är dyra att ändra i efterhand. Alla är fattade 2026-12-23.</p>
+
+    <div class="decision" id="b1">
+      <span class="id">B1</span><div class="decision__head"><h3>Ett urval ur BAS 2026 för aktiebolag är inbyggt i Maya</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Maya har en inbyggd kontoplan med de 130 konton ur BAS 2026 som ett litet aktiebolag brukar behöva, med BAS nummer och namn ordagrant, och kontoplanen skapas med ett klick. Alla företagsformer får samma kontoplan, och det finns ingen uppladdning av BAS-filen. Konton som saknas lägger användaren till, eller så föreslår en AI-klient dem via MCP. Urvalets storlek, namnen, de andra formerna och uppladdningen bestämdes i svaren på följdfrågorna samma dag. Se U1, U2 och U10 till U16.</dd>
+        <dt>Bortvalt</dt><dd>Användaren laddar upp BAS-filen från bas.se, hela BAS 2026 inbyggt, eller en tom kontoplan.</dd>
+        <dt>Varför</dt><dd>Ett aktiebolag behöver en liten del av BAS, och ett urval är lätt att granska och lätt att få överblick över. Det som saknas kan en AI-klient föreslå genom samma flöde som andra ändringar, så kontoplanen behöver inte vara komplett från början. Steget slipper uppladdningen, tolken för Excelfilen och nya crates.</dd>
+        <dt>Kostnad</dt><dd>Repot är publikt, och BAS-kontogruppen är innehavare av rättigheterna till kontoplanen. Villkoren för den maskinläsbara kontoplanen kräver en licens för att integrera den i ett affärssystem och förbjuder att den sprids (<a href="https://www.bas.se/wp-content/uploads/2026/04/Allmanna-Villkor-2026.pdf">BAS, "Allmänna villkor", version 2026-04-14</a>, punkt 4.3, 4.5 och 6.1). Det är inte klarlagt om ett urval ur den gratis filen får finnas i repot, se risk <a href="#r1">R1</a>. Urvalet är gjort i specen och kan sakna konton som företaget behöver (risk <a href="#r6">R6</a>). Ett företag med en annan form än aktiebolag får ändra eget kapital själv. En ny BAS-version kräver en ny version av urvalet i Maya.</dd>
+        <dt>Kommentar</dt><dd>"Fyll på med dom konton som är relevanta för aktiebolag. I och med MCP så kan en agent justera kontoplanen om det behövs"</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b2">
+      <span class="id">B2</span><div class="decision__head"><h3>Ändringar via MCP är förslag som användaren godkänner i webben</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd><code>propose_kontoandringar</code> sparar ett förslag, och kontoplanen ändras först när användaren godkänner det på kontoplanens sida. Förslaget kan avvisas och ett godkänt förslag ångras. Se G1 till G10 och M21 till M25.</dd>
+        <dt>Bortvalt</dt><dd>Tools som ändrar kontoplanen direkt, med en scope <code>write</code>.</dd>
+        <dt>Varför</dt><dd>Maya bygger på att AI:n föreslår och användaren godkänner, och Framåt i spec 004 och 005 säger att tools som ändrar något går genom godkännandet i webben. Kontoplanen är det första stället där det behövs, och flödet prövas här innan det gäller verifikat, där en token aldrig får bokföra.</dd>
+        <dt>Kostnad</dt><dd>Två tabeller, en sektion på kontoplanens sida, godkänn, avvisa och ångra, och fler tester. En AI-klient kan inte göra en ändring färdig själv, och användaren måste öppna webben för varje förslag.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b3">
+      <span class="id">B3</span><div class="decision__head"><h3>En kontoplan per företag, för alla räkenskapsår</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Företaget har en kontoplan, och ändringar gäller från när de görs. Vad ett konto hette vid en viss tid läses ur händelserna. Se regeln i avsnitt 2.</dd>
+        <dt>Bortvalt</dt><dd>En kontoplan per räkenskapsår, som kopieras när nästa år läggs till.</dd>
+        <dt>Varför</dt><dd>En kontoplan per år ger kopior som måste hållas i takt med varandra, och ett konto som byter namn i ett öppet år ska oftast heta likadant i nästa. Händelserna i H4 ger samma spårbarhet utan kopior.</dd>
+        <dt>Kostnad</dt><dd>Rapporter för ett gammalt år visar kontots namn i dag om inte rapporten läser händelserna. Steget med verifikat måste avgöra om ett namnbyte på ett konto med poster i ett stängt år ska tillåtas.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b4">
+      <span class="id">B4</span><div class="decision__head"><h3>Ett konto kan tas bort, inte bara inaktiveras</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>"Ta bort konto" finns för alla konton i det här steget, och borttagningen sparas som en händelse. Från steget med verifikat kan bara ett konto utan poster och utan förslag som väntar tas bort. Se J7.</dd>
+        <dt>Bortvalt</dt><dd>Konton tas aldrig bort, bara inaktiveras, och triggers stoppar varje DELETE i <code>konto</code>.</dd>
+        <dt>Varför</dt><dd>Ett felskrivet konto skulle annars ligga kvar för alltid, och ångra i G8 behöver kunna ta bort ett konto som ett förslag lade till. Händelserna gör att ett borttaget konto syns i historiken.</dd>
+        <dt>Kostnad</dt><dd>En DELETE som triggers måste släppa igenom, och steget med verifikat måste lägga till villkoret att kontot saknar poster, med ett test, som B4 i spec 005.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b5">
+      <span class="id">B5</span><div class="decision__head"><h3>Nya klienter ber om <code>propose</code> från början</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Svaret <code>401</code> från <code>/mcp</code> har <code>scope="read propose"</code>, så att Claude Code ber om båda vid första inloggningen. Användaren ser på sidan "Ge tillgång" att programmet kan föreslå ändringar. Se O22 och W82.</dd>
+        <dt>Bortvalt</dt><dd>Svaret <code>401</code> har fortfarande <code>scope="read"</code>, och klienten får <code>propose</code> först efter <code>403</code>.</dd>
+        <dt>Varför</dt><dd>De flesta som ansluter en AI-klient till Maya vill att den ska kunna föreslå, och en extra inloggning mitt i ett samtal är ett avbrott. Förslag ändrar ingenting utan godkännande, så den bredare tillgången kostar lite.</dd>
+        <dt>Kostnad</dt><dd>Användaren kan inte ge en klient bara läsrätt från sidan "Ge tillgång", eftersom sidan inte har något val. Den som vill det får vänta på valet i Framåt. Utmaningen <code>403</code> i M24 behövs ändå för tillgångar från steg 4 och 5.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b6">
+      <span class="id">B6</span><div class="decision__head"><h3>Ett förslag godkänns helt eller inte alls</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>"Godkänn" genomför alla ändringar i förslaget i en transaktion. Går en inte att göra genomförs ingen. Se G6.</dd>
+        <dt>Bortvalt</dt><dd>Användaren väljer vilka ändringar i ett förslag som ska genomföras, och resten avvisas.</dd>
+        <dt>Varför</dt><dd>Ändringarna i ett förslag hör ofta ihop, till exempel ett nytt konto och ett inaktiverat gammalt, och AI:n har motiverat dem tillsammans. Ett förslag med ett beslut är enklare att visa, ångra och följa i historiken.</dd>
+        <dt>Kostnad</dt><dd>Vill användaren bara ha en del avvisas förslaget, och AI:n får föreslå på nytt. Ett förslag där en ändring har blivit omöjlig kan bara avvisas.</dd>
+      </dl>
+    </div>
+
+    <div class="decision" id="b7">
+      <span class="id">B7</span><div class="decision__head"><h3>Kontoplanen på en sida och kontot på en egen sida (skiss A)</h3><span class="chip chip--success">Beslutat 2026-12-23</span></div>
+      <dl>
+        <dt>Valt</dt><dd>Alternativ A i <a href="006-skisser.html">skissfilen</a>: förslagen som väntar, kontona med flikar för kontoklasserna och de beslutade förslagen står på kontoplanens sida, och ett konto ändras på en egen sida. Sidan som skapar kontoplanen har knappen "Skapa kontoplan" i stället för filfältet i skissen, enligt beslut <a href="#b1">B1</a>. Se W71 till W80.</dd>
+        <dt>Bortvalt</dt><dd>B · lista med detaljpanel, C · förslagen granskas på en egen sida, D · kontoklasser och kontogrupper som fälls ut, E · förslaget visas i tabellen där det hamnar.</dd>
+        <dt>Varför</dt><dd>A använder bara komponenter som finns, går att läsa, filtrera och länka till utan JavaScript, och följer mönstret från räkenskapsåren. Förslaget står på samma sida som kontona det ändrar. Från C tar A länken rakt till förslaget.</dd>
+        <dt>Kostnad</dt><dd>Varje ändring av ett konto kostar ett sidbyte. Större ändringar görs med förslag från en AI-klient, hundra ändringar åt gången. Många förslag tränger ner kontona på sidan, och C blir bättre när den gemensamma förslagskön kommer.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="risker">
+    <h2><span class="num">9</span>Risker och sådant som ska verifieras</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr id="r1"><td class="id">R1</td><td><strong>BAS rättigheter till urvalet.</strong> Urvalet i U14 har 130 konton med BAS nummer och namn och ligger i det publika repot och i programmet. BAS-kontogruppen är innehavare av rättigheterna, och villkoren för den maskinläsbara kontoplanen kräver en licens för att integrera den i ett affärssystem och förbjuder att den sprids (<a href="https://www.bas.se/wp-content/uploads/2026/04/Allmanna-Villkor-2026.pdf">BAS, "Allmänna villkor", version 2026-04-14</a>, punkt 4.3, 4.5 och 6.1). Sidorna på bas.se som lästes 2026-12-23 säger att kontoplanen "kan användas av företag och organisationer oberoende av storlek, typ av verksamhet och juridisk form" (<a href="https://www.bas.se/kontoplaner/allmant-om-kontoplanen/">BAS, "Allmänt om kontoplanen"</a>), men inget om att bygga in den gratis filen eller ett urval ur den i ett program. Det är inte verifierat att urvalet får finnas i repot och i Maya. Det prövas genom en fråga till BAS-kontogruppen, helst innan listan läggs i det publika repot. Säger BAS nej skrivs namnen om med egna ord, eller så tas listan bort och kontoplanen börjar tom och byggs med "Lägg till konto" och förslag. Kontoplaner som redan är skapade ändras inte av det. Namnen i dem byts bara genom händelser enligt H4 och U16, aldrig med en migration som skriver om kontonamn i företagens filer. Skrivs namnen om får urvalet ett nytt versionsnummer, och källan i U11 och texterna "BAS 2026, urval för aktiebolag", "Från BAS 2026" och "Hette &lt;namn&gt; i BAS 2026" i W70, W73, W74, W76 och M20 ändras så att de inte anger BAS som ursprung för namn som inte kommer från BAS. Listan står i U14 i specen, så den blir publik redan när specen läggs i det publika repot.</td></tr>
+          <tr id="r2"><td class="id">R2</td><td><strong>Claude Code och <code>403</code>.</strong> Det är inte verifierat att Claude Code loggar in på nytt med <code>propose</code> när toolet får <code>insufficient_scope</code>, eller vilken version av MCP-specen den följer. 2025-11-25 kräver inte unionen av scopes, det gör 2026-07-28 (<a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization">MCP, "Authorization" 2025-11-25</a> och källan i M24, läst 2026-12-23). Claude Code säger att anropet då kan misslyckas med att det behöver mer behörighet, och att servern visas som att den behöver autentisering i <code>/mcp</code> (källan i M20, avsnittet "Add a scope the server asks for", läst 2026-12-23). Användaren loggar alltså in själv från <code>/mcp</code>. Det prövas med Claude Code i acceptanstestets punkt 9. Fungerar det inte får användaren köra <code>claude mcp logout maya</code> och <code>claude mcp login maya</code>, och toolets beskrivning säger det. Prövat 2026-12-24 med Claude Code 2.1.353: efter <code>403</code> sparar Claude Code <code>read propose</code> och ber om det vid nästa inloggning, med samma client id, och felet säger "run /mcp to re-authenticate". <code>/mcp</code> → "Re-authenticate" ger början i W82 och avslutar den förra tillgången med <code>replaced</code> (O23). <code>claude mcp login maya</code> återkallar först den förra tillgångens tokens, som då upphör med <code>client_logout</code>, och ger därför varken början i W82 eller <code>replaced</code>. Båda vägarna ger <code>propose</code>, så toolets beskrivning säger inget om inloggningen.</td></tr>
+          <tr id="r3"><td class="id">R3</td><td><strong>Scope per tool i <code>bearer</code>.</strong> Kontrollen i M24 måste läsa JSON-RPC-anropet för att se toolets namn innan rmcp får det, vilket betyder att <code>bearer</code> buffrar anropets body. Det är inte prövat hur det fungerar med rmcp:s streamable HTTP. Det prövas i implementationen med testet i Q6. Går det inte svarar toolet med ett fel som säger att tillgången saknar <code>propose</code> och hur man loggar in på nytt, och M24 skrivs om. Prövat 2026-12-23: rmcp 3.16.0 läser hela anropet själv med gränsen 4 MiB och tar emot ett meddelande per POST, utan batch, så <code>bearer</code> läser anropet med samma gräns och bygger upp det igen med samma bytes. Ett anrop som inte är JSON lämnas till rmcp. Eftersom ett objekt med nyckeln <code>name</code> två gånger kunde tolkas olika i <code>bearer</code> och i rmcp kontrollerar toolet också själv scope, se M24.</td></tr>
+          <tr id="r4"><td class="id">R4</td><td><strong>Ikoner.</strong> Det är inte kontrollerat vilken feature i <code>lucide-leptos</code> 3.63 som har <code>check</code> och andra ikoner som skisserna behöver. Det kontrolleras i <code>src/lib.rs</code> i <code>lucide-leptos</code> innan ikonerna används, och en feature läggs till i <code>Cargo.toml</code> om det behövs. Kontrollerat 2026-12-23: <code>check</code> och <code>circle-alert</code> ligger bakom <code>notifications</code>, <code>arrow-left</code> och <code>external-link</code> bakom <code>arrows</code>, och båda är redan påslagna. Beroendena ändras inte.</td></tr>
+          <tr id="r5"><td class="id">R5</td><td><strong>Storleken på svaren från <code>list_konton</code>.</strong> Claude Code varnar när ett svar är över 10 000 tokens (källan i M20), och kontoplanen växer när konton läggs till. Det är inte klarlagt om Claude Code räknar structured content i gränsen, så testet i Q6 mäter text och structured content tillsammans och räknar tokens försiktigt, som antalet tecken delat med 3. Mätt 2026-12-23: 130 konton ger omkring 7 287 tokens, 180 omkring 9 702, 200 omkring 10 784, 300 omkring 15 496 och 1 000 omkring 49 489. Toolet kräver därför <code>klass</code> eller <code>sok</code> när svaret skulle få fler än 180 konton, se M19. Gränsen räknas i tiotal, eftersom 100 hade krävt <code>klass</code> eller <code>sok</code> redan för urvalet.</td></tr>
+          <tr id="r6"><td class="id">R6</td><td><strong>Urvalet.</strong> Listan i U14 är gjord i specen efter vad ett litet aktiebolag brukar behöva, och är inte granskad av en redovisningskonsult. Ett konto som saknas läggs till i webben eller genom ett förslag, vilket beslut <a href="#b1">B1</a> räknar med, men ett konto som borde ha funnits märks först när det behövs. Det prövas genom att användaren går igenom listan när specen granskas. Ett konto som läggs till eller tas bort i listan före bygget ändrar antalen i U10, W70, W71 och acceptanstestet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="framat">
+    <h2><span class="num">10</span>Framåt</h2>
+    <p>En preliminär ordning för stegen efter det här. Den är inte en del av specen och får en egen spec per steg.</p>
+    <ol start="7">
+      <li><strong>Verifikat.</strong> Bokföring med flödet förslag, granskning och godkännande, som Framåt i spec 004 och 005 beskriver, med tabellerna för förslag från det här steget. En post har ett aktivt konto i kontoplanen. J7 får villkoret att ett konto med poster eller i ett förslag som väntar inte kan tas bort, och J6 att ett inaktivt konto inte tar emot nya poster. En bokföringspost har en foreign key till <code>konto</code>, så att databasen själv stoppar DELETE av ett konto med poster (BFL 5 kap. 1 och 5 §§, 7 kap. 2 §), och ångra i G8 stoppas när ett konto som förslaget lade till har poster eller står i ett förslag som väntar. Ett namnbyte på ett konto med poster är tillåtet när det tidigare namnet finns i händelserna, men huvudbok och rapporter för en period visar namnet som gällde då eller att kontot har bytt namn, och ett konto med poster får inte en ny användning genom namnbyte (BFL 4 kap. 2 § och 5 kap. 1 §, en tolkning av god redovisningssed). Ett inaktivt konto tar emot rättelseposter, bokslutsposter och ingående balans när det har ett saldo, eller så går ett konto med saldo inte att inaktivera (5 kap. 3 och 5 §§). Statusen ångrat finns inte för förslag om verifikat: ett godkänt verifikat behåller sitt verifikationsnummer och rättas med ett nytt (5 kap. 5 och 7 §§). Kontoplanen som den var vid en viss tidpunkt, med borttagna konton och tidigare namn, går att ta fram i läsbar form och skriva ut (5 kap. 11 §, 7 kap. 1 §). Systemdokumentationen har kontoplanen, beskriver hur kontona sammanställs i årsbokslut eller årsredovisning om det inte framgår av kontoplanen, och beskriver <code>kontohandelse</code> som behandlingshistorik (BFNAR 2013:2 punkt 9.2, 9.15 och 9.16). Den hänvisar till kontoplanen i företagets fil, inte till urvalet i programmet, och anger urvalets namn och version som ursprung och att en ny version av urvalet eller av Maya inte ändrar en kontoplan som redan finns (U16, punkt 9.16). Ett företag som inte är aktiebolag har eget kapital för aktiebolag tills någon ändrar det (U15), och beskedet i W71 syns inte om företagsformen väljs efter att kontoplanen har skapats. Steget tar ställning till det före den första posten, till exempel med en varning när ett verifikat eller förslag använder 2081 till 2099 i ett sådant företag, eftersom systemdokumentationen ska beskriva hur kontona används (BFNAR 2013:2 punkt 9.2 b). Att det kräver en varning är en tolkning.</li>
+    </ol>
+    <p>Utan bestämd plats i ordningen:</p>
+    <ul>
+      <li>Kopplingar från konton till årsredovisningens rader, inkomstdeklarationen och momsdeklarationen. BAS säger att många bokföringsprogram har sådana kopplingar (källan i J4).</li>
+      <li>En ny version av urvalet för BAS 2027, med en jämförelse mot kontoplanen som finns, så att ett företag kan välja vilka ändringar som ska föreslås. Import av kontoplan från SIE.</li>
+      <li>Urval för andra företagsformer, med deras eget kapital, valt efter företagsformen när kontoplanen skapas.</li>
+      <li>En gemensam förslagskö för alla områden, med räknaren i toppmenyn enligt <code>komponenter.md</code>.</li>
+      <li>Ett tool som läser förslagens status, så att AI:n ser vad som godkändes.</li>
+      <li>Ett val på sidan "Ge tillgång" mellan att bara läsa och att också föreslå, med Får och Får inte från skiss C i spec 004.</li>
+      <li>Godkännande av förslag med passkey, prövat tillsammans med stängningen av räkenskapsår i Framåt i spec 005.</li>
+      <li>Förslag som väntar som kommentar under företagets namn på <code>/foretag</code>, tills räknaren i toppmenyn finns.</li>
+      <li>Nästa lediga nummer i kontogruppen i "Lägg till konto", från skiss D.</li>
+      <li>Inaktivera flera konton eller en hel kontogrupp på en gång.</li>
+      <li>Sökning medan användaren skriver.</li>
+      <li>Granskningssidan i skiss C som grund för den gemensamma förslagskön.</li>
+      <li>Övriga punkter i Framåt i spec 003, 004 och 005 står kvar.</li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>

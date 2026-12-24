@@ -32,8 +32,36 @@ use crate::{
     organisation::Ids,
 };
 
-/// Den enda scope som finns i det här steget (krav B4).
+/// Läsa företag och systemstatus (krav B4 i spec 004).
 pub const SCOPE_READ: &str = "read";
+/// Föreslå ändringar, som användaren godkänner eller avvisar i Maya. Innefattar `read`
+/// (krav O20 och O21).
+pub const SCOPE_PROPOSE: &str = "propose";
+/// Alla scopes, för `scopes_supported` (krav O20).
+pub const SCOPES: [&str; 2] = [SCOPE_READ, SCOPE_PROPOSE];
+
+/// Scope i en begäran som en mängd av `read` och `propose` i valfri ordning, sparad som
+/// `read` eller `read propose` (krav O21). Saknas scope gäller `read`. Allt annat ger `None`.
+pub fn parse_scope(scope: Option<&str>) -> Option<String> {
+    let mut propose = false;
+    for part in scope.unwrap_or_default().split_whitespace() {
+        match part {
+            SCOPE_READ => {}
+            SCOPE_PROPOSE => propose = true,
+            _ => return None,
+        }
+    }
+    Some(if propose {
+        format!("{SCOPE_READ} {SCOPE_PROPOSE}")
+    } else {
+        SCOPE_READ.to_owned()
+    })
+}
+
+/// Om ett sparat scope har `wanted`.
+pub fn has_scope(scope: &str, wanted: &str) -> bool {
+    scope.split_whitespace().any(|part| part == wanted)
+}
 
 /// Varför något i OAuth inte gick.
 #[derive(Debug, thiserror::Error)]
@@ -241,12 +269,8 @@ impl OAuth {
         if params.code_challenge_method.as_deref() != Some(pkce::METHOD) {
             return Err(fail("invalid_request"));
         }
-        let scope = match params.scope.as_deref().map(str::trim) {
-            None | Some("") => SCOPE_READ.to_owned(),
-            Some(scope) if scope.split_whitespace().all(|s| s == SCOPE_READ) => {
-                SCOPE_READ.to_owned()
-            }
-            Some(_) => return Err(fail("invalid_scope")),
+        let Some(scope) = parse_scope(params.scope.as_deref()) else {
+            return Err(fail("invalid_scope"));
         };
         let resource = match params.resource.as_deref() {
             None => self.resource.clone(),
