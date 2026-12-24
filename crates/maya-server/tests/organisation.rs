@@ -1031,7 +1031,7 @@ async fn organisation_page_html() {
     assert!(body.contains(&minute), "{minute}: {body}");
     assert!(body.contains("<dd>Anna Andersson</dd>"), "{body}");
     assert!(
-        body.contains("Kontoplan och bokföring kommer i senare versioner av Maya."),
+        body.contains("Bokföring kommer i en senare version av Maya."),
         "{body}"
     );
 }

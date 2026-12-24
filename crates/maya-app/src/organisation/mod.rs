@@ -134,6 +134,15 @@ pub struct OrganisationView {
     pub registered_by: String,
     /// Företaget registrerades just nu, och sidan visar beskedet (krav W35).
     pub just_registered: bool,
+    /// Kontoplanens antal just nu, `None` utan kontoplan (krav W70).
+    pub kontoplan: Option<KontoplanKort>,
+}
+
+/// Kortet "Kontoplan" på företagets sida (krav W70).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KontoplanKort {
+    pub konton: usize,
+    pub inaktiva: usize,
 }
 
 /// Svaret på en registrering med JavaScript.

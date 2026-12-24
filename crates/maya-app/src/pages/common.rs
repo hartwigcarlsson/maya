@@ -59,3 +59,32 @@ pub fn FieldError(id: &'static str, text: &'static str) -> impl IntoView {
         </p>
     }
 }
+
+/// Till `location`: på servern med `303`, och i webbläsaren efter ett sidbyte (krav S24 och
+/// S29).
+pub fn redirect(location: &str) {
+    #[cfg(feature = "ssr")]
+    if let Some(response) = use_context::<leptos_axum::ResponseOptions>() {
+        response.set_status(http::StatusCode::SEE_OTHER);
+        if let Ok(value) = http::HeaderValue::from_str(location) {
+            response.insert_header(http::header::LOCATION, value);
+        }
+    }
+    crate::auth::browser::go_to(location);
+}
+
+/// Felet under ett fält med text som räknas ut, och det som ska stå efter texten, till exempel
+/// en länk.
+#[component]
+pub fn FieldErrorText(
+    id: &'static str,
+    text: String,
+    #[prop(optional)] children: Option<Children>,
+) -> impl IntoView {
+    view! {
+        <p class="m-field__error" id=id>
+            <CircleAlert size=16 attr:aria-hidden="true" />
+            <span>{text} {children.map(|children| children())}</span>
+        </p>
+    }
+}

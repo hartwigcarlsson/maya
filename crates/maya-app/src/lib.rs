@@ -7,6 +7,7 @@
 pub mod time;
 
 pub mod auth;
+pub mod kontoplan;
 pub mod oauth;
 pub mod organisation;
 mod pages;
@@ -21,8 +22,9 @@ use leptos_router::{
     path,
 };
 use pages::{
-    AccountPage, AuthorizePage, CreateAccountPage, LoginPage, NewOrganisationPage,
-    NewRakenskapsarPage, NotFoundPage, OrganisationPage, OrganisationsPage, StatusPage,
+    AccountPage, AuthorizePage, CreateAccountPage, KontoSida, KontoplanSida, LoginPage,
+    NewKontoSida, NewKontoplanPage, NewOrganisationPage, NewRakenskapsarPage, NotFoundPage,
+    OrganisationPage, OrganisationsPage, StatusPage,
 };
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
@@ -81,6 +83,26 @@ pub fn App() -> impl IntoView {
                     <Route
                         path=path!("/foretag/:id/rakenskapsar/nytt")
                         view=NewRakenskapsarPage
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/kontoplan")
+                        view=KontoplanSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/kontoplan/ny")
+                        view=NewKontoplanPage
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/kontoplan/nytt-konto")
+                        view=NewKontoSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/kontoplan/konto/:nummer")
+                        view=KontoSida
                         ssr=SsrMode::Async
                     />
                 </Routes>

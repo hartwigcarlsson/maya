@@ -151,6 +151,13 @@ Filtrerar en lista. Varje flik visar sitt antal.
 | Vald | Bakgrund och kant `--color-selected`, vit text, `aria-pressed="true"` |
 | Inaktiv (*tillägg*) | 35 % opacitet, `disabled`. Används när filtret inte har några träffar |
 
+Variant som länk (*tillägg*), när filtret står i adressen och ska fungera utan JavaScript och gå att länka till:
+
+- Flikarna är `<a class="m-tab">` i en `<nav>` med `aria-label`, till exempel `<nav aria-label="Kontoklass">`. Varje länk går till samma sida med fliken i queryn och behåller sökningen.
+- Den valda fliken har `aria-current="true"` i stället för `aria-pressed`, och samma utseende som vald. Bara en flik är vald.
+- Antalet står som `.m-tab__count` efter texten och följer sökningen.
+- Används på `/foretag/<id>/kontoplan` för kontoklasserna. Där rullar flikraden i sidled inom sig själv under 480 px i stället för att radbrytas.
+
 ## Periodstegare `.m-stepper`
 
 Två ikonknappar med periodens namn emellan: ‹ december 2026 ›. Pilarna är `chevron-left` och `chevron-right`.
@@ -228,6 +235,23 @@ Variant `.m-table--actions-below` (*tillägg*), tillsammans med `.m-table--stack
 
 - Under 560 px står den sista cellen utan `data-label` under radens övriga celler, vänsterställd, med 8 px luft ovanför. Knapparna står i den ordning de har på raden.
 - En sista cell utan knapp eller länk tar ingen plats.
+
+Grupprader (*tillägg*), för en lista som är indelad i grupper:
+
+- Varje grupp är en egen `<tbody>`, som börjar med en rad med `<th scope="rowgroup" colspan="…">` över hela bredden, till exempel "19 Kassa och bank".
+- Gruppraden har 13 / 600 i `--color-foreground-secondary` på `--table-head-bg`. Mellan grupperna står en linje i `--table-row-border`.
+- Under 560 px, med `.m-table--stack`, står gruppraden som ett eget block över gruppens rader.
+
+**Exempel: kontotabellen** på `/foretag/<id>/kontoplan` (*tillägg*). `.m-card--flush` med rubriken "Konton", flikarna som länkar och sökningen, och en tabell med `.m-table--stack`, grupprader per kontogrupp och `aria-labelledby` mot rubriken.
+
+| Kolumn | Innehåll |
+|---|---|
+| Konto, 12 % | `<th scope="row">` med numret som `.m-num` |
+| Namn, 58 % | Namnet, som bryts (`.m-table__wrap`), och under det "Eget konto" eller "Hette <namn> i BAS 2026" som `.m-table__note` |
+| Status, 14 % | Tom för ett aktivt konto, det neutrala `.m-chip` "Inaktivt" för ett inaktivt |
+| Åtgärd, 16 % | "Ändra", liten sekundär länk med `aria-label="Ändra konto <nummer> <namn>"` |
+
+Varje rad har `id="konto-<nummer>"`, så att en adress med `#konto-<nummer>` visar raden. Under 560 px står numret och namnet på samma rad, statusen under namnet utan etikett, och en tom statuscell tar ingen plats.
 
 **Exempel: kortet "Räkenskapsår"** på `/foretag/<id>` (*tillägg*). `.m-card--flush` med rubriken i kortets huvud (`tabindex="-1"`, får fokus efter en ändring) och en tabell med `.m-table--stack .m-table--actions-below` och `aria-labelledby` mot rubriken.
 
