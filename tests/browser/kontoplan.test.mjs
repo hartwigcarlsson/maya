@@ -1,4 +1,4 @@
-// Acceptanstesten 2–8, 10 och 11 i spec 006, kontoplan, som regressionstester.
+// Acceptanstesten 2–8, 10, 11, 13 och 14 i spec 006, kontoplan, som regressionstester.
 //
 //   cargo leptos build && node --test 'tests/browser/*.test.mjs'
 //
@@ -12,9 +12,11 @@ import { after, before, test as nodeTest } from 'node:test';
 
 import { oauthClient, startBrowser, startMaya, until } from './cdp.mjs';
 
-let maya, first;
+let maya, first, second;
 // Klienten i testet, som AI-klienten i punkt 9–11, och dess access token.
 let claude, access;
+// Klienten med ett namn på 100 tecken i punkt 14.
+let lang;
 // Exempelbolaget AB.
 let exempelId;
 
@@ -28,6 +30,8 @@ before(async () => {
 
 after(async () => {
   await claude?.close();
+  await lang?.close();
+  await second?.close();
   await first?.close();
   await maya?.stop();
 });
@@ -92,12 +96,16 @@ async function register(page, number, name) {
   return path.split('/')[2];
 }
 
-/** Lägger till räkenskapsåret 2026 med företagsformen, med ett vanligt POST från sidan. */
+/**
+ * Lägger till räkenskapsåret 2026 med företagsformen, med ett vanligt POST från sidan. Ett
+ * aktiebolag får frågan om första året, ett handelsbolag frågan om kalenderår.
+ */
 async function addYear(page, id, form) {
+  const answer = form === 'aktiebolag' ? 'forsta=1' : 'svar=ja';
   const status = await page.eval(`fetch("/foretag/${id}/rakenskapsar/nytt", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: "foretagsform=${form}&forsta=1&start=2026-01-01&slut=2026-12-31",
+    body: "foretagsform=${form}&${answer}&start=2026-01-01&slut=2026-12-31",
   }).then(r => r.url)`);
   assert.equal(new URL(status).pathname, `/foretag/${id}`);
 }
@@ -347,4 +355,142 @@ test('A11: ett förslag som inte går att godkänna', async () => {
   await until('beskedet visas inte', async () => (await besked(first)) === 'Förslaget från Claude Code (maya) är avvisat. Inget har ändrats.');
   assert.deepEqual(await senaste(first), { id: `beslutat-${id}`, rubrik: 'Claude Code (maya)', status: 'Avvisat', check: false });
   assert.deepEqual(fil('SELECT namn FROM konto WHERE nummer = 6960').map(r => r.namn), ['Programvaror']);
+});
+
+test('A13: en annan användare', async () => {
+  second = await startBrowser();
+  await createAccount(second, maya.registrationCode(), 'Bertil Berg', 'bertil@example.se');
+  const statusOf = (page, path) => page.eval(`fetch(${JSON.stringify(path)}).then(r => r.status)`);
+  const main = page => page.eval('document.querySelector("main").innerText');
+
+  await first.goto(`${maya.url}${kontoplan()}`);
+  assert.equal(await statusOf(first, kontoplan()), 200);
+  assert.equal(await first.text('h1'), 'Kontoplan');
+
+  await second.goto(`${maya.url}/okand-sokvag`);
+  const unknown = await main(second);
+  assert.equal(await second.text('h1'), 'Sidan finns inte');
+  for (const rest of ['', '/ny', '/nytt-konto', '/konto/1930']) {
+    await second.goto(`${maya.url}${kontoplan(rest)}`);
+    assert.equal(await statusOf(second, kontoplan(rest)), 404, rest);
+    assert.equal(await main(second), unknown, rest);
+  }
+});
+
+/** Elementet med fokus: id eller text, och om fokus syns med designsystemets ring. */
+const focus = page => page.eval(`(() => {
+  const e = document.activeElement, style = getComputedStyle(e);
+  return { what: e.id || e.getAttribute("aria-label") || e.textContent.trim(), visible: e !== document.body && style.outlineStyle === "solid" && style.outlineWidth === "2px" };
+})()`);
+/** Trycker på Tab tills fokus står på `id`, och kontrollerar att fokus syns i varje steg. */
+async function tabTo(page, id, most = 40) {
+  for (let i = 0; i < most; i++) {
+    await page.key('Tab');
+    const f = await focus(page);
+    if (f.what === id) { assert.ok(f.visible, `fokus syns inte på ${id}`); return; }
+    // Body får fokus en gång när sidan börjar om, och då finns ingen ring att se.
+    if (f.what !== '' && !(await page.eval('document.activeElement === document.body'))) assert.ok(f.visible, `fokus syns inte på ${f.what}`);
+  }
+  throw new Error(`fokus kom aldrig till ${id}`);
+}
+const noSideScroll = page => page.eval('document.documentElement.scrollWidth <= innerWidth');
+
+test('A14: långa texter, 320 px, tangentbordet och utan JavaScript', async () => {
+  // Ett konto med ett namn på 200 tecken.
+  const namn = ('Avgifter för medlemskap i branschorganisationer och nätverk för småföretagare i Sverige och övriga Norden ').repeat(2).slice(0, 200).trimEnd().padEnd(200, 'x');
+  assert.equal([...namn].length, 200);
+  await first.goto(`${maya.url}${kontoplan('/nytt-konto')}`);
+  await first.fill('#nummer', '6983');
+  await first.fill('#namn', namn);
+  await first.click(SUBMIT);
+  await first.waitForPath(kontoplan('?klass=6'));
+
+  // Ett förslag med en motivering på 2 000 tecken från en klient med ett namn på 100 tecken.
+  const program = 'Ekonomiassistenten för småföretag med ett mycket långt programnamn som prövar radbrytningen i Maya '.slice(0, 100).padEnd(100, 'x');
+  const motivering = 'Företaget betalar för molnlagring av underlag varje månad, och kostnaden bör följas på ett eget konto. '.repeat(20).slice(0, 2000).trimEnd().padEnd(2000, 'x');
+  lang = await oauthClient(maya, { name: program });
+  await first.goto(lang.start());
+  await first.click('.app-grant__buttons .m-button--primary');
+  const token = (await lang.exchange((await lang.answer()).code)).access_token;
+  const saved = await lang.callTool(token, 'propose_kontoandringar', { organisation_id: exempelId, motivering, andringar: [{ typ: 'lagg_till', nummer: 6997, namn: 'Molnlagring' }] });
+  assert.equal(saved.isError, false, saved.text);
+  const id = saved.structured.id;
+
+  await first.setWidth(320);
+  try {
+    // Kontoplanen med förslaget, bara med tangentbordet.
+    await first.goto(`${maya.url}${kontoplan('?sok=6983')}`);
+    assert.ok(await noSideScroll(first), 'kontoplanen rullar i sidled');
+    assert.equal(await first.text(`#forslag-${id} h3`), `Förslag från ${program}`);
+    assert.equal(await first.text(`#forslag-${id} blockquote`), motivering);
+    const tabs = await first.eval('(() => { const n = document.querySelector(".app-konto-tabs"); return [n.scrollWidth > n.clientWidth, getComputedStyle(n).overflowX]; })()');
+    assert.deepEqual(tabs, [true, 'auto']);
+    await tabTo(first, `forslag-${id}-godkann`);
+    await tabTo(first, '8 Finansiella poster och resultat0');
+    assert.ok(await first.eval('document.querySelector(".app-konto-tabs").scrollLeft > 0'), 'flikraden rullar inte inom sig själv');
+    assert.ok(await noSideScroll(first), 'kontoplanen rullar i sidled');
+    await tabTo(first, `Ändra konto 6983 ${namn}`);
+    await first.key('Enter');
+    await first.waitForPath(kontoplan('/konto/6983'));
+    assert.ok(await noSideScroll(first), 'kontots sida rullar i sidled');
+
+    // Kontots sida och dialogen.
+    await tabTo(first, 'remove-konto');
+    await first.key('Enter');
+    await until('dialogen öppnas inte', async () => (await focus(first)).what === 'konto-dialog-cancel');
+    assert.ok((await focus(first)).visible, 'fokus syns inte på Avbryt');
+    assert.equal(await first.text('#konto-dialog-heading'), `Ta bort konto 6983 ${namn}?`);
+    // Dialogen är högre än fönstret och rullar inom toningen, så att båda knapparna går att nå.
+    assert.ok(await first.eval('(() => { const o = document.querySelector(".m-overlay"); return o.scrollHeight > o.clientHeight; })()'), 'dialogen ryms, provet prövar inte rullningen');
+    await first.key('Tab');
+    assert.deepEqual(await focus(first), { what: 'konto-dialog-confirm', visible: true });
+    assert.ok(await first.eval('(() => { const r = document.querySelector("#konto-dialog-confirm").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()'), '"Ta bort konto" syns inte');
+    await first.key('Shift+Tab');
+    await first.key('Escape');
+    await until('dialogen stängs inte', () => first.eval('!document.querySelector("[role=dialog]")'));
+    assert.deepEqual(await focus(first), { what: 'remove-konto', visible: true });
+
+    // Handelsbolaget utan JavaScript.
+    const hb = await register(first, '969612-3455', 'Handelsbolaget Exempel HB');
+    await addYear(first, hb, 'handelsbolag');
+    await first.javascript(false);
+    try {
+      await first.send('Page.navigate', { url: `${maya.url}/foretag/${hb}` });
+      await first.waitForLoad(`/foretag/${hb}`);
+      await first.click('.app-kontoplan-card a.m-button');
+      await first.waitForLoad(`/foretag/${hb}/kontoplan/ny`);
+      assert.equal(await noticeText(first), 'Handelsbolaget Exempel HB är ett handelsbolag. Kontoplanen har eget kapital för aktiebolag, 2081 till 2099, som du ändrar efter att den har skapats.');
+      assert.ok(await noSideScroll(first), '"Skapa kontoplan" rullar i sidled');
+      await first.click(SUBMIT);
+      await first.waitForLoad(`/foretag/${hb}/kontoplan`);
+      assert.equal(await noticeText(first), 'Kontoplanen är skapad med 130 konton.');
+      await first.click('.app-konto-tabs a.m-tab:nth-child(2)');
+      await first.waitForLoad(`/foretag/${hb}/kontoplan?klass=1`);
+      await first.fill('#sok', 'kassa');
+      await first.click('.app-konto-search button');
+      await first.waitForLoad(`/foretag/${hb}/kontoplan?klass=1&sok=kassa`);
+      assert.deepEqual((await rows(first)).map(r => r.nummer), ['1910']);
+      await first.click('.app-page-head a.m-button');
+      await first.waitForLoad(`/foretag/${hb}/kontoplan/nytt-konto`);
+      await first.fill('#nummer', '1945');
+      await first.fill('#namn', 'Sparkonto');
+      await first.click(SUBMIT);
+      await first.waitForLoad(`/foretag/${hb}/kontoplan?klass=1`);
+      assert.equal(await noticeText(first), 'Konto 1945 Sparkonto är tillagt i kontogrupp 19 Kassa och bank.');
+      assert.ok(await noSideScroll(first), 'kontoplanen rullar i sidled');
+
+      // Förslagen och borttagningen kräver JavaScript.
+      await first.send('Page.navigate', { url: `${maya.url}${kontoplan()}` });
+      await first.waitForLoad(kontoplan());
+      assert.ok(await first.eval('[...document.querySelectorAll("p")].some(p => p.textContent === "Att godkänna, avvisa och ångra förslag kräver JavaScript.")'), 'texten om JavaScript saknas vid förslagen');
+      assert.equal(await first.eval(`document.querySelector("#forslag-${id}-godkann").disabled`), true);
+      await first.send('Page.navigate', { url: `${maya.url}${kontoplan('/konto/6983')}` });
+      await first.waitForLoad(kontoplan('/konto/6983'));
+      assert.ok(await first.eval('[...document.querySelectorAll("p")].some(p => p.textContent === "Att ta bort ett konto kräver JavaScript.")'), 'texten om JavaScript saknas på kontots sida');
+    } finally {
+      await first.javascript(true);
+    }
+  } finally {
+    await first.setWidth(1280);
+  }
 });

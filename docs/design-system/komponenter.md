@@ -417,4 +417,4 @@ Felsidan för en okänd klient eller adress har samma kort med rubriken "Anslutn
 
 ## Dialog `.m-overlay`
 
-Toning i `--color-overlay` över hela sidan med innehållet centrerat. Dialogen har `role="dialog"`, `aria-modal="true"` och en rubrik kopplad med `aria-labelledby`. Fokus flyttas in när den öppnas och tillbaka till knappen som öppnade den när den stängs. Esc stänger.
+Toning i `--color-overlay` över hela sidan med innehållet centrerat. Är dialogen högre än fönstret, till exempel med ett långt namn i rubriken på en smal skärm, börjar den överst och rullar inom toningen. Dialogen har `role="dialog"`, `aria-modal="true"` och en rubrik kopplad med `aria-labelledby`. Fokus flyttas in när den öppnas och tillbaka till knappen som öppnade den när den stängs. Esc stänger.

@@ -225,7 +225,7 @@
 .m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
 
 /* === Dialog === */
-.m-overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--primitive-space-24); background: var(--color-overlay); }
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: safe center; justify-content: center; overflow-y: auto; padding: var(--primitive-space-24); background: var(--color-overlay); }
 
 /* === Sidlayout === */
 .m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }

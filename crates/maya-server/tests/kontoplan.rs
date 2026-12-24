@@ -1436,3 +1436,92 @@ async fn maya_sql(setup: &Setup, statement: &str) {
         .unwrap();
     conn.close().await.unwrap();
 }
+
+/// Punkt 12 i acceptanstestet i spec 006 (krav H5 och G5): med händelser och förslag i filen
+/// misslyckas `DELETE FROM kontohandelse`, `DELETE FROM forslag` och
+/// `UPDATE forslag SET status = 'vantar'` med fel från triggers, och inget ändras. Punkt 1 är
+/// `step_5_file_is_migrated`.
+#[tokio::test]
+async fn acceptance_12_history_cannot_be_changed() {
+    use maya_core::forslag::AndringTyp::LaggTill;
+
+    let setup = Setup::created().await;
+    let mut browser = setup.browser(&setup.token);
+    let program = Some("Claude Code (maya)");
+    // Ett förslag som godkänns och ångras, och ett som avvisas, som i punkt 10 och 11.
+    let first = propose(
+        &setup,
+        1,
+        program,
+        &[(LaggTill, 6995, Some("Molntjänster"))],
+    )
+    .await;
+    for endpoint in ["approve_forslag", "undo_forslag"] {
+        browser
+            .call(
+                &format!("/api/{endpoint}"),
+                json!({ "id": setup.id, "forslag_id": first }),
+            )
+            .await
+            .unwrap();
+    }
+    let second = propose(
+        &setup,
+        1,
+        program,
+        &[(LaggTill, 6960, Some("Programvaror"))],
+    )
+    .await;
+    browser
+        .call(
+            "/api/reject_forslag",
+            json!({ "id": setup.id, "forslag_id": second }),
+        )
+        .await
+        .unwrap();
+
+    let state = || async {
+        (
+            setup
+                .rows("SELECT typ FROM kontohandelse ORDER BY id")
+                .await,
+            setup
+                .rows("SELECT id || ' ' || status FROM forslag ORDER BY id")
+                .await,
+        )
+    };
+    let before = state().await;
+    assert_eq!(before.0.len(), 138, "{:?}", before.0);
+    assert_eq!(
+        before.1,
+        [format!("{first} angrat"), format!("{second} avvisat")]
+    );
+
+    let path = setup
+        .server
+        .data_dir
+        .path()
+        .join(format!("org/{}.db", setup.id));
+    let mut conn = SqliteConnection::connect(&format!("sqlite://{}", path.display()))
+        .await
+        .unwrap();
+    for (statement, message) in [
+        (
+            "DELETE FROM kontohandelse",
+            "kontohandelse rows are never deleted",
+        ),
+        ("DELETE FROM forslag", "forslag rows are never deleted"),
+        (
+            "UPDATE forslag SET status = 'vantar'",
+            "forslag.status goes from vantar to godkant or avvisat, and from godkant to angrat",
+        ),
+    ] {
+        let error = sqlx::query(statement)
+            .execute(&mut conn)
+            .await
+            .expect_err(statement);
+        assert!(error.to_string().contains(message), "{statement}: {error}");
+    }
+    conn.close().await.unwrap();
+    assert_eq!(state().await, before);
+}

@@ -1923,3 +1923,197 @@ fn thousands(n: usize) -> String {
         n.to_string()
     }
 }
+
+const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r7wW1gFWFOEjXk";
+const CHALLENGE: &str = "bwWFMyPfdG9qreDhH2lmftFx_dFeLDalzcT1gb_j68g";
+const CALLBACK: &str = "http://localhost:5555/callback";
+
+/// Frågan till `/oauth/authorize` för `client` med `scope`, som klienten bygger den.
+fn authorize_query(server: &Server, client: &str, scope: &str) -> String {
+    url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs([
+            ("response_type", "code"),
+            ("client_id", client),
+            ("redirect_uri", CALLBACK),
+            ("state", "punkt-9"),
+            ("scope", scope),
+            ("resource", &server.url("/mcp")),
+            ("code_challenge", CHALLENGE),
+            ("code_challenge_method", "S256"),
+        ])
+        .finish()
+}
+
+/// Godkänner begäran med passkeyn och byter koden mot tokens, som klienten gör.
+async fn grant_and_exchange(
+    server: &Server,
+    browser: &mut common::Browser,
+    device: &mut maya_core::auth::soft_authenticator::SoftAuthenticator,
+    client: &str,
+    scope: &str,
+) -> Value {
+    let location = browser
+        .grant(device, &authorize_query(server, client, scope))
+        .await
+        .unwrap();
+    let code = url::Url::parse(&location)
+        .unwrap()
+        .query_pairs()
+        .find(|(key, _)| key == "code")
+        .map(|(_, value)| value.into_owned())
+        .unwrap();
+    let response = reqwest::Client::new()
+        .post(server.url("/oauth/token"))
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(
+            url::form_urlencoded::Serializer::new(String::new())
+                .extend_pairs([
+                    ("grant_type", "authorization_code"),
+                    ("code", &code),
+                    ("client_id", client),
+                    ("code_verifier", VERIFIER),
+                ])
+                .finish(),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    response.json().await.unwrap()
+}
+
+/// Tillgångarna i `maya.db`: scope och orsaken till att de upphörde, den äldsta först.
+async fn grants(server: &Server) -> Vec<(String, Option<String>)> {
+    let url = format!(
+        "sqlite://{}",
+        server.data_dir.path().join("maya.db").display()
+    );
+    let mut conn = SqliteConnection::connect(&url).await.unwrap();
+    let rows = sqlx::query("SELECT scope, end_reason FROM oauth_grant ORDER BY id")
+        .fetch_all(&mut conn)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.get("scope"), row.get("end_reason")))
+        .collect();
+    conn.close().await.unwrap();
+    rows
+}
+
+/// Punkt 9 i acceptanstestet i spec 006 med klienten i testet i stället för Claude Code (Q8):
+/// en tillgång med bara `read`, som från steg 5, får 403 med utmaningen i M24 när den föreslår
+/// en ändring. Sidan "Ge tillgång" för `read propose` börjar då med meningen i W82, det nya
+/// godkännandet ersätter den förra tillgången med orsaken `replaced` (O23), och förslaget sparas
+/// (M22).
+#[tokio::test]
+async fn acceptance_9_propose_after_403() {
+    let server = Server::start();
+    let (mut browser, mut device) =
+        common::account(&server, "Anna Andersson", "anna@example.se").await;
+    let cookie = browser.cookie.clone().unwrap();
+    let id = register(&server, &cookie, "556677-8899", "Exempelbolaget AB").await;
+    create_kontoplan(&server, 1, &id).await;
+    let response = reqwest::Client::new()
+        .post(server.url("/oauth/register"))
+        .json(&json!({ "client_name": "Claude Code (maya)", "redirect_uris": [CALLBACK] }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let client = response.json::<Value>().await.unwrap()["client_id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+
+    // Tillgången med bara read, som klienten fick i steg 5.
+    let tokens = grant_and_exchange(&server, &mut browser, &mut device, &client, "read").await;
+    assert_eq!(tokens["scope"], "read");
+    let read = tokens["access_token"].as_str().unwrap().to_owned();
+
+    // Klienten hittar företaget och får 403 för förslaget.
+    let session = mcp_session(&server, &read).await;
+    let response = in_session(&server, &session, &read)
+        .json(&tools_call(2, "list_organisations"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 2);
+    assert_eq!(
+        message["result"]["structuredContent"]["organisations"][0]["id"], id,
+        "{message}"
+    );
+    let arguments = json!({
+        "organisation_id": id,
+        "motivering": "Företaget betalar för molntjänster varje månad.",
+        "andringar": [{ "typ": "lagg_till", "nummer": 6995, "namn": "Molntjänster" }]
+    });
+    let propose = json!({
+        "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+        "params": { "name": "propose_kontoandringar", "arguments": arguments }
+    });
+    let response = in_session(&server, &session, &read)
+        .json(&propose)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        www_authenticate(&response),
+        format!(
+            r#"Bearer error="insufficient_scope", scope="read propose", resource_metadata="{}/.well-known/oauth-protected-resource/mcp""#,
+            server.url("")
+        )
+    );
+    assert_eq!(org_count(&server, &id, "forslag").await, 0);
+
+    // Klienten ber om unionen av scopes, och sidan säger att programmet redan kan läsa.
+    let page = browser
+        .request(
+            reqwest::Method::GET,
+            &format!(
+                "/oauth/authorize?{}",
+                authorize_query(&server, &client, "read propose")
+            ),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(page.status(), StatusCode::OK);
+    let html = page.text().await.unwrap();
+    assert!(
+        html.contains(
+            "class=\"app-auth__lead\">Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar. Programmet kan läsa"
+        ),
+        "{html}"
+    );
+
+    let tokens =
+        grant_and_exchange(&server, &mut browser, &mut device, &client, "read propose").await;
+    assert_eq!(tokens["scope"], "read propose");
+    assert_eq!(
+        grants(&server).await,
+        [
+            ("read".to_owned(), Some("replaced".to_owned())),
+            ("read propose".to_owned(), None)
+        ]
+    );
+
+    let proposing = connect_with(&server, tokens["access_token"].as_str().unwrap()).await;
+    let result = call_tool(&proposing, "propose_kontoandringar", arguments).await;
+    assert_eq!(result.is_error, Some(false));
+    let saved = result.structured_content.clone().unwrap();
+    assert_eq!(saved["status"], "vantar");
+    assert_eq!(
+        text(&result),
+        format!(
+            "Förslaget är sparat och väntar på godkännande. Inget i kontoplanen har ändrats. Användaren godkänner eller avvisar det på {}/foretag/{id}/kontoplan#forslag-{}.",
+            server.url(""),
+            saved["id"]
+        )
+    );
+    assert_eq!(
+        org_scalar(&server, &id, "SELECT client_name FROM forslag").await,
+        "Claude Code (maya)"
+    );
+}
