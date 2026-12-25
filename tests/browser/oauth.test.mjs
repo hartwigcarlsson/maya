@@ -85,7 +85,7 @@ async function logInAt(query) {
 }
 
 // Ingressen på sidan "Ge tillgång" när klienten ber om `read propose` (W82 i spec 006).
-const LEAD_PROPOSE = 'Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.';
+const LEAD_PROPOSE = 'Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen och leverantörerna. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.';
 
 test('R7: next behåller hela queryn tecken för tecken genom inloggningen', async () => {
   // Värden som själva är kodade: +, &, # och ett kodat %, och en redirect_uri med egen query.

@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 3 är klar.",
-  "updated": "2026-12-25 18:35",
+  "now": "Etapp 4 är klar.",
+  "updated": "2026-12-25 18:55",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -414,7 +414,14 @@
     "3.3": "done",
     "3.4": "done",
     "3.5": "done",
-    "3.6": "done"
+    "3.6": "done",
+    "4.1": "done",
+    "4.2": "done",
+    "4.3": "done",
+    "4.4": "done",
+    "4.5": "done",
+    "4.6": "done",
+    "4.7": "done"
   },
   "proofs": {
     "P8.1": {
@@ -741,8 +748,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:35",
-        "out": "$ cargo test -p maya-core leverantor::tests::search\ntest leverantor::tests::search ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.16s\nfelkod 0"
+        "at": "2026-12-25 18:55",
+        "out": "$ cargo test -p maya-core leverantor::tests::search\ntest leverantor::tests::search ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.19s\nfelkod 0"
       }
     },
     "P2.7": {
@@ -753,8 +760,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:35",
-        "out": "$ cargo test -p maya-core leverantor::tests::access\ntest leverantor::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.07s\nfelkod 0\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
+        "at": "2026-12-25 18:55",
+        "out": "$ cargo test -p maya-core leverantor::tests::access\ntest leverantor::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.08s\nfelkod 0\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
       }
     },
     "P2.8": {
@@ -852,6 +859,126 @@
         "at": "2026-12-25 18:32",
         "out": "$ cargo test -p maya-core leverantor::tests::forslag_access\ntest leverantor::tests::forslag_access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.07s\nfelkod 0"
       }
+    },
+    "P4.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user leverantor_tools_are_described\nassertion `left == right` failed\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n  left: 5\n  left: [\"list_konton\", \"list_organisations\", \"list_rakenskapsar\", \"propose_kontoandringar\", \"system_status\"]\n right: 7\n right: [\"list_konton\", \"list_leverantorer\", \"list_organisations\", \"list_rakenskapsar\", \"propose_kontoandringar\", \"propose_leverantor\", \"system_status\"]\ntest client_connects_without_session ... FAILED\ntest leverantor_tools_are_described ... FAILED\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.09s\ntest session_belongs_to_its_user ... FAILED\ntest tools_are_exposed ... FAILED\nthread 'client_connects_without_session' (218732) panicked at crates/maya-server/tests/mcp.rs:70:5:\nthread 'leverantor_tools_are_described' (218733) panicked at crates/maya-server/tests/mcp.rs:2198:73:\nthread 'session_belongs_to_its_user' (218734) panicked at crates/maya-server/tests/mcp.rs:459:9:\nthread 'tools_are_exposed' (218735) panicked at crates/maya-server/tests/mcp.rs:149:5:\ntest result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.09s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user leverantor_tools_are_described\ntest client_connects_without_session ... ok\ntest leverantor_tools_are_described ... ok\ntest session_belongs_to_its_user ... ok\ntest tools_are_exposed ... ok\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.09s\nfelkod 0"
+      }
+    },
+    "P4.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp list_leverantorer\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest list_leverantorer ... FAILED\ntest list_leverantorer_size ... FAILED\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.74s\nthread 'list_leverantorer' (218878) panicked at crates/maya-server/tests/mcp.rs:1250:10:\nthread 'list_leverantorer_size' (218879) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 34 filtered out; finished in 1.74s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp list_leverantorer\ntest list_leverantorer ... ok\ntest list_leverantorer_size ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 3.04s\nfelkod 0"
+      }
+    },
+    "P4.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp personnummer_is_never_returned\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest personnummer_is_never_returned ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.12s\nthread 'personnummer_is_never_returned' (219223) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.12s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp personnummer_is_never_returned\ntest personnummer_is_never_returned ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.51s\nfelkod 0"
+      }
+    },
+    "P4.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp list_leverantorer_size -- --nocapture\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest list_leverantorer_size ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1.69s\nthread 'list_leverantorer_size' (219284) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1.69s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp list_leverantorer_size -- --nocapture\ntest list_leverantorer_size ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 2.70s\nfelkod 0\n50 leverantörer, 1 betalkonton: text 7248 tecken, structured content 16522 tecken, omkring 7924 tokens (tecken / 3)\n50 leverantörer, 2 betalkonton: text 8598 tecken, structured content 21100 tecken, omkring 9900 tokens (tecken / 3)\n50 leverantörer, 3 betalkonton: text 9598 tecken, structured content 24328 tecken, omkring 11309 tokens (tecken / 3)\n50 leverantörer, 4 betalkonton: text 10698 tecken, structured content 27556 tecken, omkring 12752 tokens (tecken / 3)\n50 leverantörer, 5 betalkonton: text 10693 tecken, structured content 30786 tecken, omkring 13827 tokens (tecken / 3)"
+      }
+    },
+    "P4.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_saves\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest propose_leverantor_saves ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.12s\nthread 'propose_leverantor_saves' (219596) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.12s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_saves\ntest propose_leverantor_saves ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.24s\nfelkod 0"
+      }
+    },
+    "P4.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_rejects\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest propose_leverantor_rejects ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.11s\nthread 'propose_leverantor_rejects' (219659) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.11s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_rejects\ntest propose_leverantor_rejects ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 1.05s\nfelkod 0"
+      }
+    },
+    "P4.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_needs_scope\nassertion `left == right` failed\nerror: test failed, to rerun pass `-p maya-server --test mcp`\n  left: 200\n right: 403\ntest propose_leverantor_needs_scope ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.07s\nthread 'propose_leverantor_needs_scope' (219718) panicked at crates/maya-server/tests/mcp.rs:3383:5:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.07s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_needs_scope\ntest propose_leverantor_needs_scope ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.15s\nfelkod 0"
+      }
+    },
+    "P4.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_personnummer\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest propose_leverantor_personnummer ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.10s\nthread 'propose_leverantor_personnummer' (219773) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.10s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_personnummer\ntest propose_leverantor_personnummer ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.24s\nfelkod 0"
+      }
+    },
+    "P4.9": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_is_logged\nerror: test failed, to rerun pass `-p maya-server --test mcp`\ntest propose_leverantor_is_logged ... FAILED\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.09s\nthread 'propose_leverantor_is_logged' (219832) panicked at crates/maya-server/tests/mcp.rs:1250:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.09s\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test mcp propose_leverantor_is_logged\ntest propose_leverantor_is_logged ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.14s\nfelkod 0\n2026-12-25T17:52:58.558337Z  INFO serve_inner: förslaget om en leverantör är sparat eller beslutat user_id=1 organisation_id=5l5WakQzYFc3Yv87uaRvL forslag_id=1 grant_id=1 typ=\"forslag_skapat\""
+      }
+    },
+    "P4.10": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:45",
+        "out": "$ cargo test -p maya-server --test oauth authorize_page\nassertion `left == right` failed\nerror: test failed, to rerun pass `-p maya-server --test oauth`\n  left: \"Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.\"\n right: \"Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen och leverantörerna. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.\"\ntest authorize_page_html ... ok\ntest authorize_page_notices ... ok\ntest authorize_page_propose ... FAILED\ntest authorize_page_without_js ... ok\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.13s\nthread 'authorize_page_propose' (220321) panicked at crates/maya-server/tests/oauth.rs:1696:5:\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.13s\nfelkod 101\n$ cargo leptos build && node --test tests/browser/oauth.test.mjs\n✔ R7: next behåller hela queryn tecken för tecken genom inloggningen (10815.621735ms)\n✔ R8: allowCredentials i Chromium med den virtuella authenticatorn (4220.997934ms)\n✖ A4: sidan \"Ge tillgång\" för Claude Code (maya) (5190.622753ms)\n✔ A6: /konto efter inloggningen (2353.063808ms)\n✔ A7: ett andra konto (11957.840102ms)\n✔ A8: inloggning först (8033.176699ms)\n✔ A9: \"Avbryt\" (2237.945862ms)\n✔ A10: koppla från (4986.477136ms)\n✔ A11: utan JavaScript (215.735007ms)\n✔ A12: bara tangentbordet på 320 px (7925.909659ms)\n✔ A13: en andra passkey tas bort (8070.617079ms)\n✔ A15: ett namn på 100 tecken (4284.217244ms)\n✔ A16: en klient på https (2124.066857ms)\n✔ A17: \"Byt konto\" (6133.654796ms)\n✔ A18: sessionen försvinner under godkännandet (4065.873358ms)\n✔ A19: avbruten dialog och en annan användares passkey (333.700118ms)\n✔ inga fel i sidornas konsol (0.336432ms)\nℹ tests 17\nℹ pass 16\nℹ fail 1\n✖ failing tests:\n✖ A4: sidan \"Ge tillgång\" för Claude Code (maya) (5190.622753ms)\n    actual: 'Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten s\n    expected: 'Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen och leverantörerna. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skick\nfelkod 1"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:52",
+        "out": "$ cargo test -p maya-server --test oauth authorize_page\ntest authorize_page_html ... ok\ntest authorize_page_notices ... ok\ntest authorize_page_propose ... ok\ntest authorize_page_without_js ... ok\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.21s\nfelkod 0\n$ cargo leptos build && node --test tests/browser/oauth.test.mjs\n✔ R7: next behåller hela queryn tecken för tecken genom inloggningen (9938.753339ms)\n✔ R8: allowCredentials i Chromium med den virtuella authenticatorn (3695.624777ms)\n✔ A4: sidan \"Ge tillgång\" för Claude Code (maya) (4585.80975ms)\n✔ A6: /konto efter inloggningen (2239.695694ms)\n✔ A7: ett andra konto (11457.660767ms)\n✔ A8: inloggning först (8385.985326ms)\n✔ A9: \"Avbryt\" (2601.06306ms)\n✔ A10: koppla från (6222.852984ms)\n✔ A11: utan JavaScript (196.720231ms)\n✔ A12: bara tangentbordet på 320 px (8987.740192ms)\n✔ A13: en andra passkey tas bort (11017.526322ms)\n✔ A15: ett namn på 100 tecken (4666.755383ms)\n✔ A16: en klient på https (2140.712166ms)\n✔ A17: \"Byt konto\" (6628.152083ms)\n✔ A18: sessionen försvinner under godkännandet (4089.654983ms)\n✔ A19: avbruten dialog och en annan användares passkey (337.446071ms)\n✔ inga fel i sidornas konsol (0.33592ms)\nℹ tests 17\nℹ pass 17\nℹ fail 0\nfelkod 0"
+      }
     }
   },
   "log": [
@@ -938,6 +1065,54 @@
       "stage": 3,
       "kind": "Händelse",
       "text": "Hela cargo test: 389 tester går igenom, 1 ignorerat, mot 374 före etappen. Inga tester från före planen är ändrade. cargo fmt och clippy går igenom utan anmärkningar."
+    },
+    {
+      "at": "2026-12-25 18:38",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Nordeas bankkod i IBAN är kontrollerad: 300. Källa: Bankinfrastruktur, tabellen under \"IBAN och svenskt nationellt kontonummer\" (bankinfrastruktur.se, tabell-for-nedladdning.csv, läst 2026-12-25). Alla Nordeas serier har IBAN-ID 300, även 3300 och 3782, som har en egen kontotyp (2:1) och konverteringsmetod 2. Nordea (Plusgirot), 9500–9549 och 9960–9969, har 950 och berörs inte. Koden från etapp 2 stämmer."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "Etappens filer saknade maya-core. M29 kräver en sökning som inte träffar personnummer, och texterna i W91 behövs både i MCP (M34) och i formulären. Löst: list_utan_personnummer i leverantor/mod.rs och den nya filen feltext.rs är inlagda i planens filer. P2.6 och P2.7 är omkörda."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Avvikelse",
+      "text": "Ett anrop som inte följer schemat gav ett fel från serde som upprepade värdet, till exempel ett personnummer skickat som tal, mot M35. Löst: de två nya tools svarar bara med vad som väntades eller vilket fält som saknas. P4.3 och P4.6 prövar det."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "R5 är avgjord: högst två betalkonton per leverantör. 50 leverantörer med alla fält, namn på 25 tecken och fem betalkonton (IBAN med BIC först, sedan bankkonto, bankgiro, plusgiro och bankgiro), räknat som tecken delat med 3: ett visat betalkonto 7 924 tokens, två 9 900 (text 8 598 och structured content 21 100 tecken), tre 11 309, fyra 12 752 och fem 13 827. Med tomma fält utskrivna för varje betalkonto blev två 11 316. Därför har ett betalkonto clearingnummer, BIC och personnummer bara när de gäller. Marginalen är liten: är båda de visade kontona IBAN med BIC på alla 50 blir svaret troligen något över gränsen. Det är inte mätt."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Tolkning av M27: list_leverantorer anropar list_utan_personnummer, som har samma kod som list i webben och bara skiljer i om sökningen får träffa ett personnummer. P4.2 jämför de två med tio filter."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Tolkning av M28 och M29: momsregistreringsnumret står efter organisationsnumret i texten. Är båda personnummer står \"personnummer visas inte\" en gång. land är landskoden i structured content och landets namn i texten. Även svaret vid 20 förslag börjar \"Förslaget är inte sparat.\", som P4.6 säger."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "H8 är prövat åt båda håll: utan gränsen för rmcp på nivån debug faller P4.9, eftersom hela anropet står i loggen på nivån trace."
+    },
+    {
+      "at": "2026-12-25 18:55",
+      "stage": 4,
+      "kind": "Händelse",
+      "text": "Hela cargo test: 398 tester går igenom, 1 ignorerat, mot 389 före etappen. Bara testerna i specens avsnitt 7 är ändrade. cargo fmt och clippy går igenom utan anmärkningar, och tests/browser/oauth.test.mjs ger 17 av 17."
     }
   ]
 }
@@ -958,8 +1133,8 @@ const PLAN = {
 
 // [det fyndet gäller, vad förarbetet visade, följden för planen]
 const FINDINGS = [
-  ['M29, M35', 'Ett bankkontonummer kan vara ett personnummer. Bankgirots "Bankernas kontonummer" (2024-02-22, läst 2026-12-25) har en egen rad för "Nordea - personkonto" med clearingnummer 3300 och 3782 och tio siffror, och Nordea skriver att personnumret är kontonumret på ett sådant konto. Samma siffror står sist i kontots IBAN. M29 nämner bara organisationsnumret och momsregistreringsnumret, så `list_leverantorer` skulle lämna ut personnumret för en enskild firma som får betalt till sitt personkonto.', 'Tillägg till M29, enligt beslutet om betalkonton i MCP. Planen döljer numret på ett bankkonto med clearingnummer 3300 eller 3782, och på ett svenskt IBAN med bankkod 300, när de tio sista siffrorna är ett personnummer enligt V6. Betalkontot kommer med i svaret med `nummer` null och `personnummer` sant. Sökningen genom MCP träffar det inte, och regeln i M35 gäller också ett sådant betalkonto. Andra bankers konton berörs inte. Att Nordea har bankkod 300 i IBAN är inte kontrollerat mot en källa, och slås upp i etapp 4.'],
-  ['R5, M30, Q5', '50 leverantörer med alla fält, namn på 25 tecken och fem betalkonton var ger omkring 9 000 tecken text och 37 000 tecken structured content, alltså omkring 15 300 tokens räknat som tecken delat med 3. Räknat i Python med formen i M28, inte med Maya. Gränsen är 10 000. 50 leverantörer med två betalkonton ger omkring 9 000 tokens, och 30 med fem omkring 9 200.', 'Gränserna i M30 håller inte. 50 leverantörer behålls och färre betalkonton visas, enligt beslutet. P4.4 mäter det riktiga svaret, och antalet betalkonton sätts ur mätningen.'],
+  ['M29, M35', 'Ett bankkontonummer kan vara ett personnummer. Bankgirots "Bankernas kontonummer" (2024-02-22, läst 2026-12-25) har en egen rad för "Nordea - personkonto" med clearingnummer 3300 och 3782 och tio siffror, och Nordea skriver att personnumret är kontonumret på ett sådant konto. Samma siffror står sist i kontots IBAN. M29 nämner bara organisationsnumret och momsregistreringsnumret, så `list_leverantorer` skulle lämna ut personnumret för en enskild firma som får betalt till sitt personkonto.', 'Tillägg till M29, enligt beslutet om betalkonton i MCP. Planen döljer numret på ett bankkonto med clearingnummer 3300 eller 3782, och på ett svenskt IBAN med bankkod 300, när de tio sista siffrorna är ett personnummer enligt V6. Betalkontot kommer med i svaret med `nummer` null och `personnummer` sant. Sökningen genom MCP träffar det inte, och regeln i M35 gäller också ett sådant betalkonto. Andra bankers konton berörs inte. Bankinfrastrukturs tabell över IBAN-ID har 300 för alla Nordeas serier, även 3300 och 3782 (kontrollerat 2026-12-25 i etapp 4).'],
+  ['R5, M30, Q5', '50 leverantörer med alla fält, namn på 25 tecken och fem betalkonton var ger omkring 9 000 tecken text och 37 000 tecken structured content, alltså omkring 15 300 tokens räknat som tecken delat med 3. Räknat i Python med formen i M28, inte med Maya. Gränsen är 10 000. 50 leverantörer med två betalkonton ger omkring 9 000 tokens, och 30 med fem omkring 9 200.', 'Gränserna i M30 håller inte. 50 leverantörer behålls och färre betalkonton visas, enligt beslutet. P4.4 mäter det riktiga svaret: två betalkonton ryms, 9 900 tokens, och tre gör det inte, 11 309. Ett betalkonto i structured content har `clearingnummer`, `bic` och `personnummer` bara när de gäller, annars hade två inte rymts.'],
   ['V17, W95', 'SQLite skriver inte över raderade värden. Den inbyggda versionen (3.54.1 i libsqlite3-sys 0.40.0) byggs utan `SQLITE_SECURE_DELETE` (`build.rs`), och ett prov med `sqlite3` i Python visar att en raderad text ligger kvar i filen med `secure_delete` av och är borta med det på. Q3 kräver bara att inga värden finns kvar i någon tabell, men W95 säger att uppgifterna "raderas och går inte att få tillbaka".', 'Företagets fil öppnas med `PRAGMA secure_delete = ON` (`organisation/file.rs`, med `SqliteConnectOptions::pragma`). P1.6 söker efter värdena i filens bytes. Det är inte provkört genom sqlx än. Kopior av filen har fortfarande uppgifterna, som beslut B5 säger.'],
   ['W101, G16', 'Leptos skriver ut innehållet i `<textarea>` utan escaping: tachys 0.2.19 har `false` för `textarea` i `html/element/elements.rs` rad 406. Provkört med leptos 0.8.23 i en tillfällig crate: värdet `</textarea><b>x</b>` blir ett `<b>`-element på sidan. `prop:value` skrivs inte ut alls av servern. En adress kan komma från en AI-klient, så det här hade varit en XSS. `<textarea>` används inte i Maya i dag.', 'Adressen skrivs med `inner_html` och en egen funktion som byter `&` och `<`, vilket provet visar ger rätt HTML. En radbrytning läggs först, eftersom webbläsaren tar bort den första. P5.3 prövar `</textarea><script>` i adressen, och regeln skrivs in i `komponenter.md`.'],
   ['W92, G16', 'Leptos skriver också sidans titel utan escaping: `leptos_meta` 0.8.7 lägger texten rakt i `<title>` (`src/lib.rs`). Provkört mot Maya som den är i dag: ett företag med namnet `A</title><b id=x>fet</b>` ger ett `<b>`-element på sidan. W92, W95 och W99 lägger leverantörens namn i titeln, och namnet kan komma från en AI-klient. Ett `<script>` hade körts, eftersom Mayas CSP inte hindrar det. Samma fel finns i dag på företagets, kontoplanens och kontots sida.', 'En funktion i `maya-app` escapar `&` och `<` i titeln på servern. I webbläsaren sätts titeln som text och ska inte escapas. P6.10 prövar båda. De tre befintliga sidorna rättas med samma funktion, enligt beslutet. Lösningen är inte provkörd än.'],
@@ -981,7 +1156,7 @@ const FINDINGS = [
   ['Avsnitt 7', 'Alla ställen som läser schemaversion, antal tools och `LEAD_PROPOSE` är genomsökta. De finns bara i de tester som specen listar. Testerna för företagets sida letar i sina egna kort och påverkas inte av ett kort till.', 'Inga andra befintliga tester ändras. P8.2 jämför med listan.'],
   ['Avsnitt 5', 'Projektstrukturen saknar några filer som måste ändras.', 'Även `maya-core/src/organisation/file.rs` (`secure_delete`), `organisation/mod.rs` (sorteringen), `db.rs` och `organisation/tests.rs` (testerna i avsnitt 7), `maya-app/src/pages/mod.rs`, `maya-server/src/main.rs` (modulen), `tests/rakenskapsar.rs` och `tests/kontoplan.rs` (avsnitt 7) ändras. Specen rättas i slutprovet.'],
   ['A11', 'En trigger körs bara för rader som satsen träffar. På en tom tabell lyckas `DELETE FROM leverantorhandelse`.', 'Punkt 11 körs när punkterna 2–10 har gett händelser, och beviset visar antalet rader före och efter.'],
-  ['Öppna texter', 'Specen lämnar några texter och fall öppna: felet för ett utländskt momsregistreringsnummer med fel längd (V9), ett ogiltigt land (V5), styrtecken i ett fält (V7, V14), räkneorden i W98, vart knapparna skickar sina POST (S36, W104, W106), vad som händer med ett ifyllt fält som döljs i W105, felen för motiveringen och för betalkonton i M34, och orsakerna i W103 och W104.', 'Planen bygger så här: "Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter <landskod>." "Välj ett land i listan." "<Fältet> får inte ha radbrytningar eller andra styrtecken." Räkneord med bokstäver till tolv, sedan siffror. Besluten om förslag skickas till `…/leverantorer`, och inaktivera, aktivera, "Gör till förvalt" och "Ta bort" för betalkonton till `…/<nummer>`, med fältet `handling`. Ett fält som JavaScript döljer skickas inte. Motiveringen får texterna i M23 i spec 006. Fel för betalkonton i ett förslag: "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.", "Betalkonto: bara ett konto kan vara förvalt." och "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns." Orsaker i W103: "<uppgiften> har ändrats sedan förslaget skapades", "betalkontot <sort nummer> finns inte längre", "leverantören har redan betalkontot <sort nummer>" "<Namn> har redan organisationsnumret", "<Namn> har redan momsregistreringsnumret" (bara ett personnummer enligt M35), "det förvalda betalkontot har ändrats sedan förslaget skapades" och "betalkontot <sort nummer> är förvalt, och leverantören har fler betalkonton". Orsaker i W104 efter "Går inte att ångra, eftersom": "leverantören har ändrats efter godkännandet.", "ett annat förslag om leverantören väntar." "<Namn> har fått organisationsnumret." och "leverantören är borttagen." Specen rättas i slutprovet.'],
+  ['Öppna texter', 'Specen lämnar några texter och fall öppna: felet för ett utländskt momsregistreringsnummer med fel längd (V9), ett ogiltigt land (V5), styrtecken i ett fält (V7, V14), räkneorden i W98, vart knapparna skickar sina POST (S36, W104, W106), vad som händer med ett ifyllt fält som döljs i W105, felen för motiveringen och för betalkonton i M34, och orsakerna i W103 och W104.', 'Planen bygger så här: "Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter <landskod>." "Välj ett land i listan." "<Fältet> får inte ha radbrytningar eller andra styrtecken." och för adressen, som får ha radbrytningar, "Adressen får inte ha andra styrtecken än radbrytningar." Räkneord med bokstäver till tolv, sedan siffror. Besluten om förslag skickas till `…/leverantorer`, och inaktivera, aktivera, "Gör till förvalt" och "Ta bort" för betalkonton till `…/<nummer>`, med fältet `handling`. Ett fält som JavaScript döljer skickas inte. Motiveringen får texterna i M23 i spec 006. Fel för betalkonton i ett förslag: "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.", "Betalkonto: bara ett konto kan vara förvalt." och "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns." Orsaker i W103: "<uppgiften> har ändrats sedan förslaget skapades", "betalkontot <sort nummer> finns inte längre", "leverantören har redan betalkontot <sort nummer>" "<Namn> har redan organisationsnumret", "<Namn> har redan momsregistreringsnumret" (bara ett personnummer enligt M35), "det förvalda betalkontot har ändrats sedan förslaget skapades" och "betalkontot <sort nummer> är förvalt, och leverantören har fler betalkonton". Orsaker i W104 efter "Går inte att ångra, eftersom": "leverantören har ändrats efter godkännandet.", "ett annat förslag om leverantören väntar." "<Namn> har fått organisationsnumret." och "leverantören är borttagen." Specen rättas i slutprovet.'],
   ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0. `cargo test --workspace` slår på både `hydrate` och `ssr` och fallerar, vilket plan 006 visade.', 'Ett eftervillkor räknas bara när utdatan visar att testerna kördes, och antalet skrivs in. Testerna körs utan `--workspace`.'],
   ['Slutprovet', 'Chromium 159, ffmpeg 9.1, sqlite3 3.54.1, cargo-leptos 0.3.13, Node 26.13.1 och Claude Code 2.1.358 finns. Plan 006 använde Claude Code 2.1.353 och visade att prompten ska stå före `--allowedTools`.', 'Inget behöver installeras. Kommandona har prompten först.'],
 ];
@@ -1112,6 +1287,8 @@ const STAGES = [
       COMMIT ],
     files: [
       ['Ändras', 'crates/maya-server/src/mcp.rs', 'De två tools och beskrivningen av `list_organisations`'],
+      ['Ändras', 'crates/maya-core/src/leverantor/mod.rs', '`list_utan_personnummer`: listan i webben med en sökning som inte träffar personnummer (M29)'],
+      ['Ny', 'crates/maya-core/src/leverantor/feltext.rs', 'Texterna i W91 och uppgifternas rubriker, för raderna i M34 och för formulären i etapp 5'],
       ['Ändras', 'crates/maya-server/src/main.rs', 'rmcp loggas högst på nivån debug (H8)'],
       ['Ändras', 'crates/maya-server/src/bearer.rs', '`propose_leverantor` i `PROPOSE_TOOLS` (M36)'],
       ['Ändras', 'crates/maya-app/src/oauth/mod.rs', 'Ingressen i W107'],

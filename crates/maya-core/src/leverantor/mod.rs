@@ -13,6 +13,7 @@
 //! (krav H8). Texten i [`Error`] innehåller dem därför inte heller.
 
 pub mod betalkonto;
+mod feltext;
 pub mod forslag;
 pub mod land;
 pub mod nummer;
@@ -527,13 +528,36 @@ impl Leverantorer {
         Ok(registrerad)
     }
 
-    /// Leverantörerna som filtret visar (krav S37 och W87). Sökningen görs här och inte i SQL,
-    /// eftersom SQLite inte gör om å, ä och ö till gemener.
+    /// Leverantörerna som filtret visar (krav S37 och W87).
     pub async fn list(
         &self,
         user: UserId,
         id: &OrganisationId,
         filter: &Filter,
+    ) -> Result<Lista, Error> {
+        self.lista(user, id, filter, true).await
+    }
+
+    /// Som [`Self::list`], men sökningen träffar inte ett nummer som är ett personnummer, så att
+    /// en AI-klient inte kan pröva fram ett (krav M29). Leverantörerna har kvar numren, och
+    /// [`Leverantor::is_personnummer`] och [`Betalkonto::is_personnummer`] säger vilka som inte
+    /// får lämnas ut.
+    pub async fn list_utan_personnummer(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+        filter: &Filter,
+    ) -> Result<Lista, Error> {
+        self.lista(user, id, filter, false).await
+    }
+
+    /// Sökningen görs här och inte i SQL, eftersom SQLite inte gör om å, ä och ö till gemener.
+    async fn lista(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+        filter: &Filter,
+        personnummer: bool,
     ) -> Result<Lista, Error> {
         let (organisation, mut conn) = self.open(user, id).await?;
         let result = async {
@@ -547,7 +571,7 @@ impl Leverantorer {
         let mut leverantorer = result?;
         let totalt = leverantorer.len();
         let inaktiva = leverantorer.iter().filter(|l| !l.aktiv).count();
-        let sok = Sokning::new(&filter.sok);
+        let sok = Sokning::new(&filter.sok, personnummer);
         leverantorer.retain(|l| (filter.inaktiva || l.aktiv) && sok.matches(l));
         leverantorer.sort_by(|a, b| {
             swedish(&a.namn, &b.namn)
@@ -1436,13 +1460,16 @@ struct Sokning {
     text: String,
     /// Utan blanksteg och bindestreck och i versaler, mot numren.
     nummer: String,
+    /// Om ett nummer som är ett personnummer kan ge en träff.
+    personnummer: bool,
 }
 
 impl Sokning {
-    fn new(sok: &str) -> Self {
+    fn new(sok: &str, personnummer: bool) -> Self {
         Self {
             text: sok.trim().to_lowercase(),
             nummer: utan_skiljetecken(sok),
+            personnummer,
         }
     }
 
@@ -1457,17 +1484,18 @@ impl Sokning {
         }
         let borjar = |nummer: &str| utan_skiljetecken(nummer).starts_with(&self.nummer);
         leverantor.nummer.to_string() == self.nummer
-            || leverantor
-                .organisationsnummer
-                .as_deref()
-                .is_some_and(borjar)
-            || leverantor
-                .momsregistreringsnummer
-                .as_deref()
-                .is_some_and(borjar)
+            || [
+                Uppgift::Organisationsnummer,
+                Uppgift::Momsregistreringsnummer,
+            ]
+            .into_iter()
+            .filter(|uppgift| self.personnummer || !leverantor.is_personnummer(*uppgift))
+            .filter_map(|uppgift| leverantor.sparat(uppgift))
+            .any(|nummer| borjar(&nummer))
             || leverantor
                 .betalkonton
                 .iter()
+                .filter(|konto| self.personnummer || !konto.is_personnummer())
                 .any(|konto| borjar(&konto.visat()))
     }
 }

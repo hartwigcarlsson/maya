@@ -11,6 +11,7 @@ use maya_core::{
     Database,
     auth::{Clock, UserId},
     kontoplan::Kontoplan,
+    leverantor::{BetalkontoInput, Filter, Leverantorer, Sort, Uppgifter, forslag::Forslag},
     organisation::OrganisationId,
 };
 use reqwest::{StatusCode, header};
@@ -66,7 +67,7 @@ async fn client_connects_without_session() {
 
     let client = ().serve(transport(&server, &token)).await.unwrap();
 
-    assert_eq!(client.list_all_tools().await.unwrap().len(), 5);
+    assert_eq!(client.list_all_tools().await.unwrap().len(), 7);
 }
 
 #[tokio::test]
@@ -130,8 +131,8 @@ async fn system_status_tool_hides_the_cause_of_an_error() {
     assert!(!text.contains("no such table"), "{text}");
 }
 
-/// Tools som läser, och propose_kontoandringar som bara sparar ett förslag (krav M12, M13, M18,
-/// M19 och M21 i spec 006).
+/// Tools som läser, och propose_kontoandringar och propose_leverantor som bara sparar förslag
+/// (krav M12, M13, M18, M19 och M21 i spec 006 och M27 och M32 i spec 007).
 #[tokio::test]
 async fn tools_are_exposed() {
     let server = Server::start();
@@ -149,9 +150,11 @@ async fn tools_are_exposed() {
         names,
         [
             "list_konton",
+            "list_leverantorer",
             "list_organisations",
             "list_rakenskapsar",
             "propose_kontoandringar",
+            "propose_leverantor",
             "system_status"
         ]
     );
@@ -453,7 +456,7 @@ async fn session_belongs_to_its_user() {
     // Utan sessioner fungerar båda.
     for token in [&annas, &bos] {
         let client = ().serve(transport(&server, token)).await.unwrap();
-        assert_eq!(client.list_all_tools().await.unwrap().len(), 5);
+        assert_eq!(client.list_all_tools().await.unwrap().len(), 7);
     }
 }
 
@@ -2116,4 +2119,1495 @@ async fn acceptance_9_propose_after_403() {
         org_scalar(&server, &id, "SELECT client_name FROM forslag").await,
         "Claude Code (maya)"
     );
+}
+
+async fn leverantorer_core(server: &Server) -> Leverantorer {
+    let db = Database::open(server.data_dir.path()).await.unwrap();
+    Leverantorer::new(&db, Clock::default())
+}
+
+fn konto(sort: Sort, nummer: &str) -> BetalkontoInput {
+    BetalkontoInput {
+        sort: Some(sort),
+        nummer: nummer.to_owned(),
+        ..BetalkontoInput::default()
+    }
+}
+
+fn bankkonto(clearingnummer: &str, nummer: &str) -> BetalkontoInput {
+    BetalkontoInput {
+        clearingnummer: clearingnummer.to_owned(),
+        ..konto(Sort::Bankkonto, nummer)
+    }
+}
+
+fn iban(nummer: &str, bic: &str) -> BetalkontoInput {
+    BetalkontoInput {
+        bic: bic.to_owned(),
+        ..konto(Sort::Iban, nummer)
+    }
+}
+
+/// En svensk leverantör med 30 dagar, registrerad med samma funktioner som webben, med adress och
+/// e-postadress. Det första betalkontot blir förvalt. Svarar med leverantörsnumret.
+async fn registrera(
+    core: &Leverantorer,
+    user: i64,
+    id: &str,
+    namn: &str,
+    nummer: (&str, &str),
+    konton: &[BetalkontoInput],
+) -> i64 {
+    let org = OrganisationId::parse(id).unwrap();
+    let uppgifter = Uppgifter {
+        namn: namn.to_owned(),
+        land: "SE".to_owned(),
+        organisationsnummer: nummer.0.to_owned(),
+        momsregistreringsnummer: nummer.1.to_owned(),
+        adress: "Hemliga gatan 1".to_owned(),
+        postnummer: "111 22".to_owned(),
+        ort: "Stockholm".to_owned(),
+        epost: "faktura@example.se".to_owned(),
+        betalningsvillkor: "30".to_owned(),
+    };
+    let leverantor = core
+        .register(
+            UserId(user),
+            &org,
+            &uppgifter,
+            &konton.first().cloned().unwrap_or_default(),
+        )
+        .await
+        .unwrap()
+        .leverantor;
+    for konto in konton.iter().skip(1) {
+        core.add_betalkonto(UserId(user), &org, leverantor.nummer, konto, false)
+            .await
+            .unwrap();
+    }
+    leverantor.nummer
+}
+
+/// Krav M27 och M31–M33: titlar, märkning, scheman och beskrivningar.
+#[tokio::test]
+async fn leverantor_tools_are_described() {
+    let server = Server::start();
+    let client = connect(&server).await;
+    let base = server.url("");
+    let tools = client.list_all_tools().await.unwrap();
+    let tool = |name: &str| tools.iter().find(|tool| tool.name == name).unwrap().clone();
+
+    let list = tool("list_leverantorer");
+    assert_eq!(list.title.as_deref(), Some("Leverantörer"));
+    let annotations = list.annotations.as_ref().unwrap();
+    assert_eq!(annotations.title.as_deref(), Some("Leverantörer"));
+    assert_eq!(annotations.read_only_hint, Some(true));
+    assert_eq!(annotations.open_world_hint, Some(false));
+    assert!(list.output_schema.is_some());
+    let schema = Value::Object((*list.input_schema).clone());
+    assert_eq!(
+        sorted_keys(&schema["properties"]),
+        ["inaktiva", "organisation_id", "sok"],
+        "{schema}"
+    );
+    assert_eq!(schema["required"], json!(["organisation_id"]), "{schema}");
+    let description = list.description.as_deref().unwrap();
+    for part in [
+        "propose_leverantor".to_owned(),
+        "godkänns av användaren".to_owned(),
+        format!("{base}/foretag/<id>/leverantorer"),
+        "kontrollerade som rätt skrivna men inte mot någon annan källa".to_owned(),
+    ] {
+        assert!(description.contains(&part), "{part}: {description}");
+    }
+
+    let propose = tool("propose_leverantor");
+    assert_eq!(propose.title.as_deref(), Some("Föreslå leverantör"));
+    let annotations = propose.annotations.as_ref().unwrap();
+    assert_eq!(annotations.title.as_deref(), Some("Föreslå leverantör"));
+    assert_eq!(annotations.read_only_hint, Some(false));
+    assert_eq!(annotations.destructive_hint, Some(false));
+    assert_eq!(annotations.idempotent_hint, Some(false));
+    assert_eq!(annotations.open_world_hint, Some(false));
+    assert!(propose.output_schema.is_some());
+    let schema = Value::Object((*propose.input_schema).clone());
+    assert_eq!(
+        sorted_keys(&schema["properties"]),
+        [
+            "adress",
+            "betalkonton",
+            "betalningsvillkor",
+            "epost",
+            "land",
+            "momsregistreringsnummer",
+            "motivering",
+            "namn",
+            "nummer",
+            "organisation_id",
+            "organisationsnummer",
+            "ort",
+            "postnummer"
+        ],
+        "{schema}"
+    );
+    assert_eq!(
+        schema["required"],
+        json!(["organisation_id", "motivering"]),
+        "{schema}"
+    );
+    // Betalningsvillkoret är text i schemat (fyndet om M32).
+    let betalningsvillkor = &schema["properties"]["betalningsvillkor"]["type"];
+    assert!(betalningsvillkor.to_string().contains("string"), "{schema}");
+    assert!(
+        !betalningsvillkor.to_string().contains("integer"),
+        "{schema}"
+    );
+    let defs = schema["$defs"].as_object().unwrap();
+    let andring = defs
+        .values()
+        .find(|def| def["properties"]["typ"].is_object())
+        .unwrap();
+    assert_eq!(
+        sorted_keys(&andring["properties"]),
+        [
+            "bic",
+            "clearingnummer",
+            "forvalt",
+            "id",
+            "nummer",
+            "sort",
+            "typ"
+        ],
+        "{schema}"
+    );
+    assert_eq!(andring["required"], json!(["typ"]), "{schema}");
+    let typer: Vec<_> = defs.values().filter_map(|def| def.get("enum")).collect();
+    assert_eq!(
+        typer,
+        [&json!(["lagg_till", "ta_bort", "gor_forvalt"])],
+        "{schema}"
+    );
+    let description = propose.description.as_deref().unwrap();
+    for part in [
+        "Inget ändras förrän användaren har godkänt förslaget".to_owned(),
+        format!("{base}/foretag/<id>/leverantorer"),
+        "Sök först med list_leverantorer".to_owned(),
+        "skrivs som på fakturan och gissas aldrig".to_owned(),
+        "Motiveringen skrivs på svenska och säger var uppgifterna kommer från".to_owned(),
+    ] {
+        assert!(description.contains(&part), "{part}: {description}");
+    }
+    assert!(!description.contains("<issuer>"), "{description}");
+
+    let organisations = tool("list_organisations");
+    let description = organisations.description.as_deref().unwrap();
+    for part in ["list_leverantorer", "propose_leverantor"] {
+        assert!(description.contains(part), "{part}: {description}");
+    }
+}
+
+/// Krav M27, M28 och M30: svaret, filtren, två användare och gränserna.
+#[tokio::test]
+async fn list_leverantorer() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let bos = session_for(&server, 2).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let bo_id = register(&server, &bos, "556000-1116", "Bos bolag AB").await;
+    let core = leverantorer_core(&server).await;
+    let org = OrganisationId::parse(&id).unwrap();
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    let bo = connect_with(&server, &oauth_grant_for(&server, 2, "read").await.access).await;
+    let base = server.url("");
+
+    // Utan leverantörer.
+    let empty = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id }),
+    )
+    .await;
+    assert_eq!(empty.is_error, Some(false), "{empty:?}");
+    assert_eq!(
+        text(&empty),
+        format!(
+            "Företaget har inga leverantörer i Maya än. Användaren registrerar dem på {base}/foretag/{id}/leverantorer, och de kan föreslås med propose_leverantor. Inga förslag väntar på godkännande."
+        )
+    );
+    assert_eq!(
+        empty.structured_content,
+        Some(json!({
+            "leverantorer": [], "antal_leverantorer": 0, "antal_inaktiva": 0,
+            "antal_traffar": 0, "forslag_som_vantar": 0
+        }))
+    );
+
+    // Den första har ett bankgiro som inte är förvalt före det förvalda i den ordning de lades
+    // till, och två är inaktiva.
+    let namn = |n: i64| format!("Övrig leverantör {n:02}");
+    registrera(
+        &core,
+        1,
+        &id,
+        "Kontorsgrossisten AB",
+        ("556677-8899", ""),
+        &[
+            konto(Sort::Bankgiro, "991-2346"),
+            konto(Sort::Bankgiro, "5555-5551"),
+        ],
+    )
+    .await;
+    core.set_forvalt(UserId(1), &org, 1, 2).await.unwrap();
+    registrera(
+        &core,
+        1,
+        &id,
+        "Ågrens Bygg AB",
+        ("", "SE556677889901"),
+        &[
+            bankkonto("6789", "1234567"),
+            iban("DE89 3704 0044 0532 0130 00", "COBADEFFXXX"),
+        ],
+    )
+    .await;
+    registrera(&core, 1, &id, "Anders Kontor", ("", ""), &[]).await;
+    for n in 4..=12 {
+        registrera(&core, 1, &id, &namn(n), ("", ""), &[]).await;
+    }
+    for n in [4, 5] {
+        core.set_aktiv(UserId(1), &org, n, false).await.unwrap();
+    }
+    registrera(&core, 2, &bo_id, "Bos leverantör", ("", ""), &[]).await;
+
+    // Texten och structured content, med sok som i M28.
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": "kontor" }),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    assert_eq!(
+        text(&result),
+        "12 leverantörer, varav 2 inaktiva, visar 2. Inga förslag väntar på godkännande.\n\
+         3 Anders Kontor, Sverige, 30 dagar\n\
+         1 Kontorsgrossisten AB, Sverige, 556677-8899, bankgiro 5555-5551 (förvalt), bankgiro 991-2346, 30 dagar"
+    );
+    let structured = result.structured_content.unwrap();
+    assert_eq!(structured["antal_leverantorer"], 12);
+    assert_eq!(structured["antal_inaktiva"], 2);
+    assert_eq!(structured["antal_traffar"], 2);
+    assert_eq!(structured["forslag_som_vantar"], 0);
+    assert_eq!(
+        structured["leverantorer"][1],
+        json!({
+            "nummer": 1, "namn": "Kontorsgrossisten AB", "land": "SE",
+            "organisationsnummer": "5566778899", "momsregistreringsnummer": null,
+            "personnummer": false,
+            "betalkonton": [
+                { "id": 2, "sort": "bankgiro", "nummer": "55555551", "forvalt": true },
+                { "id": 1, "sort": "bankgiro", "nummer": "9912346", "forvalt": false }
+            ],
+            "fler_betalkonton": 0, "betalningsvillkor": 30, "aktiv": true
+        })
+    );
+
+    // Bankkonto med clearingnummer och IBAN med BIC.
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": "ÅGREN" }),
+    )
+    .await;
+    assert_eq!(
+        text(&result).lines().nth(1).unwrap(),
+        "2 Ågrens Bygg AB, Sverige, SE556677889901, bankkonto 6789 1234567 (förvalt), IBAN DE89 3704 0044 0532 0130 00, 30 dagar"
+    );
+    let konton = &result.structured_content.as_ref().unwrap()["leverantorer"][0]["betalkonton"];
+    assert_eq!(konton[0]["nummer"], "1234567");
+    assert_eq!(konton[0]["clearingnummer"], "6789");
+    assert_eq!(konton[1]["nummer"], "DE89370400440532013000");
+    assert_eq!(konton[1]["bic"], "COBADEFFXXX");
+
+    // Samma leverantörer som listan i webben, med alla filter.
+    for (sok, inaktiva) in [
+        ("", false),
+        ("", true),
+        ("övrig", false),
+        ("övrig", true),
+        ("5566", false),
+        ("991-23", false),
+        ("6789 12", false),
+        ("de89", false),
+        ("4", true),
+        ("finns inte", true),
+    ] {
+        let result = call_tool(
+            &client,
+            "list_leverantorer",
+            json!({ "organisation_id": id, "sok": sok, "inaktiva": inaktiva }),
+        )
+        .await;
+        let web = core
+            .list(
+                UserId(1),
+                &org,
+                &Filter {
+                    sok: sok.to_owned(),
+                    inaktiva,
+                },
+            )
+            .await
+            .unwrap();
+        let structured = result.structured_content.as_ref().unwrap();
+        let shown: Vec<i64> = structured["leverantorer"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|leverantor| leverantor["nummer"].as_i64().unwrap())
+            .collect();
+        let expected: Vec<i64> = web.leverantorer.iter().map(|l| l.nummer).collect();
+        assert_eq!(shown, expected, "{sok} {inaktiva}");
+        assert_eq!(structured["antal_traffar"], expected.len(), "{sok}");
+        assert_eq!(text(&result).lines().count(), 1 + expected.len(), "{sok}");
+    }
+    let all = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "inaktiva": true }),
+    )
+    .await;
+    assert!(
+        text(&all).starts_with("12 leverantörer, varav 2 inaktiva. Inga förslag"),
+        "{all:?}"
+    );
+    assert!(
+        text(&all).contains("4 Övrig leverantör 04, Sverige, 30 dagar, inaktiv"),
+        "{all:?}"
+    );
+    // Adress, e-postadress och historik ingår inte.
+    let whole = format!(
+        "{} {}",
+        text(&all),
+        all.structured_content.as_ref().unwrap()
+    );
+    for part in [
+        "Hemliga",
+        "111 22",
+        "Stockholm",
+        "faktura@example.se",
+        "adress",
+        "epost",
+        "historik",
+        "Anna Andersson",
+    ] {
+        assert!(!whole.contains(part), "{part}: {whole}");
+    }
+
+    // Den andra användaren ser sitt företag, och den förstas ger samma svar som ett okänt id.
+    let result = call_tool(
+        &bo,
+        "list_leverantorer",
+        json!({ "organisation_id": bo_id }),
+    )
+    .await;
+    assert_eq!(
+        text(&result),
+        "1 leverantör. Inga förslag väntar på godkännande.\n1 Bos leverantör, Sverige, 30 dagar"
+    );
+    for (client, id) in [
+        (&bo, id.as_str()),
+        (&client, bo_id.as_str()),
+        (&client, "V1StGXR8_Z5jdHi6B-myT"),
+        (&client, "inte ett id"),
+    ] {
+        let result = call_tool(
+            client,
+            "list_leverantorer",
+            json!({ "organisation_id": id }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(true), "{id}");
+        assert!(result.structured_content.is_none(), "{id}");
+        assert_eq!(text(&result), NOT_FOUND, "{id}");
+    }
+
+    // Fler än 50 leverantörer, och en med fem betalkonton.
+    let mut femkonton = 0;
+    for n in 13..=62 {
+        let konton = [
+            konto(Sort::Bankgiro, "991-2346"),
+            konto(Sort::Bankgiro, "5555-5551"),
+            konto(Sort::Plusgiro, "28 65 43-4"),
+            bankkonto("6789", "1234567"),
+            iban("DE89 3704 0044 0532 0130 00", ""),
+        ];
+        let konton = if n == 13 { &konton[..] } else { &[] };
+        let nummer = registrera(&core, 1, &id, &namn(n), ("", ""), konton).await;
+        if n == 13 {
+            femkonton = nummer;
+        }
+    }
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id }),
+    )
+    .await;
+    let lines: Vec<_> = text(&result).lines().collect();
+    assert_eq!(
+        lines[0],
+        "62 leverantörer, varav 2 inaktiva, visar 50. Inga förslag väntar på godkännande."
+    );
+    assert_eq!(lines.len(), 1 + 50 + 2, "{lines:?}");
+    assert_eq!(
+        lines[51],
+        "10 leverantörer till visas inte. Använd sok för att hitta dem."
+    );
+    assert_eq!(
+        lines[52],
+        "Alla betalkonton visas när sok ger en enda leverantör."
+    );
+    let structured = result.structured_content.as_ref().unwrap();
+    assert_eq!(structured["leverantorer"].as_array().unwrap().len(), 50);
+    assert_eq!(structured["antal_traffar"], 60);
+    let row = structured["leverantorer"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|leverantor| leverantor["nummer"] == femkonton)
+        .unwrap();
+    assert_eq!(row["betalkonton"].as_array().unwrap().len(), KONTON_LIMIT);
+    assert_eq!(row["fler_betalkonton"], 5 - KONTON_LIMIT);
+
+    // En sökning som ger en leverantör visar alla betalkonton.
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": namn(13) }),
+    )
+    .await;
+    assert_eq!(text(&result).lines().count(), 2, "{result:?}");
+    let row = &result.structured_content.as_ref().unwrap()["leverantorer"][0];
+    assert_eq!(row["betalkonton"].as_array().unwrap().len(), 5);
+    assert_eq!(row["fler_betalkonton"], 0);
+
+    // Förslag som väntar räknas.
+    let proposer = connect_with(
+        &server,
+        &oauth_grant_for(&server, 1, "read propose").await.access,
+    )
+    .await;
+    let result = call_tool(
+        &proposer,
+        "propose_leverantor",
+        json!({ "organisation_id": id, "motivering": "Från en faktura.",
+                "namn": "Ny leverantör", "land": "SE" }),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": "Anders" }),
+    )
+    .await;
+    assert!(
+        text(&result).starts_with(
+            "62 leverantörer, varav 2 inaktiva, visar 1. 1 förslag väntar på godkännande."
+        ),
+        "{result:?}"
+    );
+    assert_eq!(result.structured_content.unwrap()["forslag_som_vantar"], 1);
+}
+
+/// Så många betalkonton per leverantör visar list_leverantorer, mätt i `list_leverantorer_size`.
+const KONTON_LIMIT: usize = 2;
+
+const ANNAS_NUMMER: (&str, &str) = ("811218-9876", "SE811218987601");
+const ANNAS_IBAN: &str = "SE25 3000 0000 0081 1218 9876";
+
+/// Hela svaret utan blanksteg och bindestreck, för sökning efter siffror.
+fn whole(result: &rmcp::model::CallToolResult) -> String {
+    serde_json::to_string(result)
+        .unwrap()
+        .replace([' ', '-'], "")
+}
+
+/// Krav M29 med tillägget om betalkonton: ett personnummer lämnas aldrig ut och går inte att
+/// pröva fram genom sökningen.
+#[tokio::test]
+async fn personnummer_is_never_returned() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let org = OrganisationId::parse(&id).unwrap();
+    let core = leverantorer_core(&server).await;
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    registrera(
+        &core,
+        1,
+        &id,
+        "Anna Snickare",
+        ANNAS_NUMMER,
+        &[
+            bankkonto("3300", "8112189876"),
+            iban(ANNAS_IBAN, "NDEASESS"),
+            konto(Sort::Bankgiro, "991-2346"),
+        ],
+    )
+    .await;
+    registrera(
+        &core,
+        1,
+        &id,
+        "Kontorsgrossisten AB",
+        ("556677-8899", "SE556677889901"),
+        &[],
+    )
+    .await;
+
+    let list = |sok: &str| {
+        let (client, id, sok) = (&client, &id, sok.to_owned());
+        async move {
+            call_tool(
+                client,
+                "list_leverantorer",
+                json!({ "organisation_id": id, "sok": sok }),
+            )
+            .await
+        }
+    };
+    for sok in ["", "Anna"] {
+        let result = list(sok).await;
+        let answer = whole(&result);
+        assert!(!answer.contains("8112189876"), "{answer}");
+        assert!(!answer.contains("811218"), "{answer}");
+    }
+    let result = list("Anna").await;
+    assert_eq!(
+        text(&result).lines().nth(1).unwrap(),
+        "1 Anna Snickare, Sverige, personnummer visas inte, bankkonto personnummer visas inte (förvalt), IBAN personnummer visas inte, bankgiro 991-2346, 30 dagar"
+    );
+    let anna = &result.structured_content.as_ref().unwrap()["leverantorer"][0];
+    assert_eq!(anna["organisationsnummer"], Value::Null);
+    assert_eq!(anna["momsregistreringsnummer"], Value::Null);
+    assert_eq!(anna["personnummer"], true);
+    for (plats, sort) in ["bankkonto", "iban"].into_iter().enumerate() {
+        assert_eq!(anna["betalkonton"][plats]["sort"], sort);
+        assert_eq!(anna["betalkonton"][plats]["nummer"], Value::Null);
+        assert_eq!(anna["betalkonton"][plats]["personnummer"], true);
+    }
+    assert_eq!(anna["betalkonton"][2]["nummer"], "9912346");
+    assert_eq!(anna["betalkonton"][2]["personnummer"], Value::Null);
+
+    // Sökningen träffar inte, men den som webben använder gör det.
+    for sok in [
+        "811218-9876",
+        "8112189876",
+        "811218",
+        "8",
+        "SE811218987601",
+        "SE811218",
+        "3300 8112189876",
+        "3300",
+        ANNAS_IBAN,
+        "SE25 3000",
+        "SE25",
+    ] {
+        let result = list(sok).await;
+        assert_eq!(result.is_error, Some(false), "{sok}");
+        assert_eq!(
+            result.structured_content.as_ref().unwrap()["antal_traffar"],
+            0,
+            "{sok}"
+        );
+        assert_eq!(
+            text(&result),
+            "2 leverantörer, visar 0. Inga förslag väntar på godkännande.",
+            "{sok}"
+        );
+        let web = core
+            .list(
+                UserId(1),
+                &org,
+                &Filter {
+                    sok: sok.to_owned(),
+                    ..Filter::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(web.leverantorer[0].namn, "Anna Snickare", "{sok}");
+    }
+    // Resten av hennes uppgifter går att söka på.
+    for sok in ["991-2346", "snick", "1"] {
+        let result = list(sok).await;
+        assert_eq!(
+            result.structured_content.unwrap()["leverantorer"][0]["namn"],
+            "Anna Snickare",
+            "{sok}"
+        );
+    }
+    // Fel typ upprepar inte värdet.
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": 8_112_189_876_i64 }),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(true), "{result:?}");
+    assert!(!whole(&result).contains("8112189876"), "{result:?}");
+
+    // Ett företag visas som vanligt.
+    let result = list("556677").await;
+    assert_eq!(
+        text(&result).lines().nth(1).unwrap(),
+        "2 Kontorsgrossisten AB, Sverige, 556677-8899, SE556677889901, 30 dagar"
+    );
+    let row = &result.structured_content.as_ref().unwrap()["leverantorer"][0];
+    assert_eq!(row["organisationsnummer"], "5566778899");
+    assert_eq!(row["momsregistreringsnummer"], "SE556677889901");
+    assert_eq!(row["personnummer"], false);
+
+    // Samma tio siffror hos en annan bank är inte ett personnummer.
+    registrera(
+        &core,
+        1,
+        &id,
+        "Annan bank AB",
+        ("", ""),
+        &[bankkonto("6789", "8112189876")],
+    )
+    .await;
+    let result = list("6789 81").await;
+    assert_eq!(
+        text(&result).lines().nth(1).unwrap(),
+        "3 Annan bank AB, Sverige, bankkonto 6789 8112189876 (förvalt), 30 dagar"
+    );
+    let row = &result.structured_content.as_ref().unwrap()["leverantorer"][0];
+    assert_eq!(row["betalkonton"][0]["nummer"], "8112189876");
+    assert_eq!(row["betalkonton"][0]["personnummer"], Value::Null);
+}
+
+/// Siffrorna med en kontrollsiffra enligt Luhn sist.
+fn med_kontrollsiffra(siffror: &str) -> String {
+    let summa: u32 = siffror
+        .bytes()
+        .rev()
+        .enumerate()
+        .map(|(plats, byte)| {
+            let siffra = u32::from(byte - b'0') * if plats % 2 == 0 { 2 } else { 1 };
+            siffra / 10 + siffra % 10
+        })
+        .sum();
+    format!("{siffror}{}", (10 - summa % 10) % 10)
+}
+
+/// Ett svenskt IBAN med rätt kontrollsiffror för de 20 siffrorna.
+fn svenskt_iban(siffror: &str) -> String {
+    // SE00 sist, med S = 28 och E = 14.
+    let rest = format!("{siffror}281400")
+        .bytes()
+        .fold(0, |rest, byte| (rest * 10 + u32::from(byte - b'0')) % 97);
+    format!("SE{:02}{siffror}", 98 - rest)
+}
+
+/// Risk R5 och krav M30: 50 leverantörer med alla fält och fem betalkonton. Svaret med ett annat
+/// antal betalkonton byggs ur svaren för en leverantör i taget, som har alla fem.
+#[tokio::test]
+async fn list_leverantorer_size() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let core = leverantorer_core(&server).await;
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    // Namn på 25 tecken. De längsta sorterna först, så att de är med i svaret.
+    let namn = |n: usize| format!("Leverantör Exemplar {n:02} AB");
+    for n in 1..=50 {
+        assert_eq!(namn(n).chars().count(), 25);
+        let organisationsnummer = med_kontrollsiffra(&format!("5566{n:05}"));
+        let konton = [
+            iban(&svenskt_iban(&format!("5000000005{n:010}")), "ESSESESSXXX"),
+            bankkonto("6789", &format!("1234567{n:03}")),
+            konto(Sort::Bankgiro, &med_kontrollsiffra(&format!("55555{n:02}"))),
+            konto(Sort::Plusgiro, &med_kontrollsiffra(&format!("44444{n:02}"))),
+            konto(Sort::Bankgiro, &med_kontrollsiffra(&format!("57777{n:02}"))),
+        ];
+        registrera(
+            &core,
+            1,
+            &id,
+            &namn(n),
+            (&organisationsnummer, &format!("SE{organisationsnummer}01")),
+            &konton,
+        )
+        .await;
+    }
+
+    let all = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id }),
+    )
+    .await;
+    let mut full = Vec::new();
+    for n in 1..=50 {
+        let one = call_tool(
+            &client,
+            "list_leverantorer",
+            json!({ "organisation_id": id, "sok": namn(n) }),
+        )
+        .await;
+        full.push((
+            text(&one).lines().nth(1).unwrap().to_owned(),
+            one.structured_content.unwrap()["leverantorer"][0].clone(),
+        ));
+    }
+    let answer = |antal: usize| {
+        let mut lines = vec!["50 leverantörer. Inga förslag väntar på godkännande.".to_owned()];
+        let mut leverantorer = Vec::new();
+        for (line, leverantor) in &full {
+            // Nummer och namn, land, två nummer, fem betalkonton och betalningsvillkoret.
+            let mut parts: Vec<_> = line.split(", ").map(str::to_owned).collect();
+            assert_eq!(parts.len(), 10, "{line}");
+            let mut leverantor = leverantor.clone();
+            if antal < 5 {
+                parts.splice(
+                    4 + antal..9,
+                    [match 5 - antal {
+                        1 => "1 betalkonto till".to_owned(),
+                        fler => format!("{fler} betalkonton till"),
+                    }],
+                );
+                leverantor["betalkonton"]
+                    .as_array_mut()
+                    .unwrap()
+                    .truncate(antal);
+                leverantor["fler_betalkonton"] = json!(5 - antal);
+            }
+            lines.push(parts.join(", "));
+            leverantorer.push(leverantor);
+        }
+        if antal < 5 {
+            lines.push("Alla betalkonton visas när sok ger en enda leverantör.".to_owned());
+        }
+        let structured = json!({
+            "leverantorer": leverantorer, "antal_leverantorer": 50, "antal_inaktiva": 0,
+            "antal_traffar": 50, "forslag_som_vantar": 0
+        });
+        (lines.join("\n"), structured)
+    };
+    let mut tokens = Vec::new();
+    for antal in 1..=5 {
+        let (text, structured) = answer(antal);
+        let text_chars = text.chars().count();
+        let json_chars = structured.to_string().chars().count();
+        tokens.push((text_chars + json_chars).div_ceil(3));
+        println!(
+            "50 leverantörer, {antal} betalkonton: text {text_chars} tecken, structured content \
+             {json_chars} tecken, omkring {} tokens (tecken / 3)",
+            tokens[antal - 1]
+        );
+    }
+
+    // Det riktiga svaret är det byggda med gränsen, och har alla leverantörer.
+    let (expected_text, expected) = answer(KONTON_LIMIT);
+    assert_eq!(text(&all), expected_text);
+    assert_eq!(all.structured_content, Some(expected));
+    for leverantor in all.structured_content.unwrap()["leverantorer"]
+        .as_array()
+        .unwrap()
+    {
+        assert_eq!(leverantor["betalkonton"][0]["forvalt"], true);
+    }
+    assert!(tokens[KONTON_LIMIT - 1] < 10_000, "{tokens:?}");
+    assert!(tokens[KONTON_LIMIT] >= 10_000, "{tokens:?}");
+}
+
+/// Krav M32, M33 och M36: ett giltigt förslag sparas med avsändaren, och registret är oförändrat.
+#[tokio::test]
+async fn propose_leverantor_saves() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let core = leverantorer_core(&server).await;
+    let org = OrganisationId::parse(&id).unwrap();
+    let tokens = oauth_grant_for(&server, 1, "read propose").await;
+    let client = connect_with(&server, &tokens.access).await;
+    let base = server.url("");
+    registrera(
+        &core,
+        1,
+        &id,
+        "Kontorsgrossisten AB",
+        ("556677-8899", ""),
+        &[
+            konto(Sort::Bankgiro, "991-2346"),
+            konto(Sort::Plusgiro, "28 65 43-4"),
+        ],
+    )
+    .await;
+    let before = core.leverantor(UserId(1), &org, 1).await.unwrap();
+    let propose = |mut arguments: Value| {
+        arguments["organisation_id"] = json!(id);
+        arguments["motivering"] = json!("Uppgifterna står på faktura 1042.");
+        let client = &client;
+        async move { call_tool(client, "propose_leverantor", arguments).await }
+    };
+    // Raderna i förslaget: uppgiften, före och efter.
+    let rows = async |forslag: i64| {
+        org_scalar(
+            &server,
+            &id,
+            &format!(
+                "SELECT group_concat(rad, '|') FROM (SELECT falt || ' ' || coalesce(fore, '-') || ' ' || coalesce(efter, '-') AS rad FROM leverantorforslag_falt WHERE forslag_id = {forslag} ORDER BY ordning)"
+            ),
+        )
+        .await
+    };
+
+    // En ny leverantör, med ett bankkonto och ett IBAN.
+    let result = propose(json!({
+        "namn": "Ågrens Bygg AB", "land": "SE", "momsregistreringsnummer": "SE 556000-1116 01",
+        "betalningsvillkor": 30,
+        "betalkonton": [
+            { "typ": "lagg_till", "sort": "bankkonto", "clearingnummer": "6789", "nummer": "123 456-7" },
+            { "typ": "lagg_till", "sort": "iban", "nummer": "DE89 3704 0044 0532 0130 00",
+              "bic": "COBADEFFXXX", "forvalt": true }
+        ]
+    }))
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    let url = format!("{base}/foretag/{id}/leverantorer#forslag-1");
+    assert_eq!(
+        text(&result),
+        format!(
+            "Förslaget är sparat och väntar på godkännande. Inget i leverantörsregistret har ändrats. Användaren godkänner eller avvisar det på {url}."
+        )
+    );
+    assert_eq!(
+        result.structured_content,
+        Some(json!({ "id": 1, "status": "vantar", "url": url }))
+    );
+    assert_eq!(
+        org_scalar(
+            &server,
+            &id,
+            "SELECT grant_id || ' ' || client_id || ' ' || client_name || ' ' || user_id || ' ' || status || ' ' || typ FROM leverantorforslag"
+        )
+        .await,
+        json!(format!(
+            "{} {} Claude Code 1 vantar registrera",
+            tokens.grant_id, tokens.client_id
+        ))
+    );
+    assert_eq!(
+        rows(1).await,
+        json!(
+            "namn - Ågrens Bygg AB|land - SE|momsregistreringsnummer - SE556000111601|betalningsvillkor - 30|betalkonto_tillagt - DE89370400440532013000|betalkonto_tillagt - 1234567"
+        )
+    );
+    assert_eq!(
+        org_scalar(
+            &server,
+            &id,
+            "SELECT group_concat(efter_sort || ' ' || coalesce(efter_clearingnummer, '-') || ' ' || coalesce(efter_bic, '-') || ' ' || forvalt, '|') FROM leverantorforslag_falt WHERE falt = 'betalkonto_tillagt'"
+        )
+        .await,
+        json!("iban - COBADEFFXXX 1|bankkonto 6789 - 0")
+    );
+
+    // En ändring har bara det som skickas. En tom sträng tömmer, null ändrar inget.
+    let result = propose(json!({
+        "nummer": 1, "namn": null, "ort": "Göteborg", "epost": "", "betalningsvillkor": ""
+    }))
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    assert_eq!(
+        rows(2).await,
+        json!("ort Stockholm Göteborg|epost faktura@example.se -|betalningsvillkor 30 -")
+    );
+    for (forslag, dagar) in [(3, json!("20")), (4, json!(20))] {
+        let result = propose(json!({ "nummer": 1, "betalningsvillkor": dagar })).await;
+        assert_eq!(result.is_error, Some(false), "{result:?}");
+        assert_eq!(rows(forslag).await, json!("betalningsvillkor 30 20"));
+    }
+
+    // Lägg till, gör till förvalt och ta bort i samma förslag.
+    let result = propose(json!({
+        "nummer": 1,
+        "betalkonton": [
+            { "typ": "ta_bort", "id": 1 },
+            { "typ": "gor_forvalt", "id": 2 },
+            { "typ": "lagg_till", "sort": "bankgiro", "nummer": "5555-5551" }
+        ]
+    }))
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    assert_eq!(
+        rows(5).await,
+        json!(
+            "betalkonto_tillagt - 55555551|betalkonto_forvalt 9912346 2865434|betalkonto_borttaget 9912346 -"
+        )
+    );
+
+    // Registret är oförändrat, och förslagen går att godkänna i webben.
+    assert_eq!(core.leverantor(UserId(1), &org, 1).await.unwrap(), before);
+    assert_eq!(org_count(&server, &id, "leverantor").await, 1);
+    let db = Database::open(server.data_dir.path()).await.unwrap();
+    let forslagen = Forslag::new(&db, Clock::default());
+    for forslag in [1, 5] {
+        forslagen.approve(UserId(1), &org, forslag).await.unwrap();
+    }
+
+    // Ett okänt företag.
+    let result = call_tool(
+        &client,
+        "propose_leverantor",
+        json!({ "organisation_id": "V1StGXR8_Z5jdHi6B-myT", "motivering": "Ny.",
+                "namn": "Ny", "land": "SE" }),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(true));
+    assert_eq!(text(&result), NOT_FOUND);
+}
+
+/// Krav M34 och G13: ett ogiltigt förslag ger en rad per fel och sparas inte.
+#[tokio::test]
+async fn propose_leverantor_rejects() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let core = leverantorer_core(&server).await;
+    let client = connect_with(
+        &server,
+        &oauth_grant_for(&server, 1, "read propose").await.access,
+    )
+    .await;
+    registrera(
+        &core,
+        1,
+        &id,
+        "Kontorsgrossisten AB",
+        ("556677-8899", "SE556677889901"),
+        &[
+            konto(Sort::Bankgiro, "991-2346"),
+            konto(Sort::Bankgiro, "5555-5551"),
+        ],
+    )
+    .await;
+    let propose = |mut arguments: Value| {
+        arguments["organisation_id"] = json!(id);
+        if arguments.get("motivering").is_none() {
+            arguments["motivering"] = json!("Från en faktura.");
+        }
+        let client = &client;
+        async move {
+            let result = call_tool(client, "propose_leverantor", arguments).await;
+            assert_eq!(result.is_error, Some(true), "{result:?}");
+            assert!(result.structured_content.is_none(), "{result:?}");
+            text(&result).to_owned()
+        }
+    };
+    let ny = |uppgifter: Value| {
+        let mut arguments = json!({ "namn": "Ny leverantör", "land": "SE" });
+        for (key, value) in uppgifter.as_object().unwrap() {
+            arguments[key] = value.clone();
+        }
+        arguments
+    };
+    let ett_konto = |konto: Value| ny(json!({ "betalkonton": [konto] }));
+    let long = |antal: usize| "x".repeat(antal);
+    let lagg_till =
+        |sort: &str, nummer: &str| json!({ "typ": "lagg_till", "sort": sort, "nummer": nummer });
+
+    let cases: Vec<(Value, &str)> = vec![
+        // Uppgifterna.
+        (
+            json!({}),
+            "Namn: Skriv leverantörens namn.\nLand: Välj ett land i listan.",
+        ),
+        (
+            ny(json!({ "namn": long(201) })),
+            "Namn: Namnet får vara högst 200 tecken.",
+        ),
+        (
+            ny(json!({ "namn": "Två\nrader" })),
+            "Namn: Namnet får inte ha radbrytningar eller andra styrtecken.",
+        ),
+        (
+            ny(json!({ "land": "Sverige" })),
+            "Land: Välj ett land i listan.",
+        ),
+        (
+            ny(json!({ "organisationsnummer": "5566" })),
+            "Organisationsnummer: Organisationsnumret ska ha tio siffror.",
+        ),
+        (
+            ny(json!({ "organisationsnummer": "556677-8898" })),
+            "Organisationsnummer: Organisationsnumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            ny(json!({ "land": "NO", "organisationsnummer": long(31) })),
+            "Organisationsnummer: Organisationsnumret får vara högst 30 tecken.",
+        ),
+        (
+            ny(json!({ "land": "NO", "organisationsnummer": "1\n2" })),
+            "Organisationsnummer: Organisationsnumret får inte ha radbrytningar eller andra styrtecken.",
+        ),
+        (
+            ny(json!({ "organisationsnummer": "556677-8899" })),
+            "Organisationsnummer: leverantör 1 Kontorsgrossisten AB har redan numret. Föreslå en ändring av den i stället.",
+        ),
+        (
+            ny(json!({ "momsregistreringsnummer": "DE123456789" })),
+            "Momsregistreringsnummer: Momsregistreringsnumret ska börja med SE.",
+        ),
+        (
+            ny(json!({ "land": "GB", "momsregistreringsnummer": "DE123456789" })),
+            "Momsregistreringsnummer: Momsregistreringsnumret ska börja med GB eller XI.",
+        ),
+        (
+            ny(json!({ "momsregistreringsnummer": "SE5566" })),
+            "Momsregistreringsnummer: Ett svenskt momsregistreringsnummer är SE följt av tolv siffror och slutar på 01.",
+        ),
+        (
+            ny(json!({ "momsregistreringsnummer": "SE556677889801" })),
+            "Momsregistreringsnummer: Momsregistreringsnumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            ny(json!({ "land": "GR", "momsregistreringsnummer": "EL1" })),
+            "Momsregistreringsnummer: Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter EL.",
+        ),
+        // Numret som leverantören redan har prövas mot det nya landet, och tvärtom.
+        (
+            json!({ "nummer": 1, "land": "DE" }),
+            "Momsregistreringsnummer: Momsregistreringsnumret ska börja med DE.",
+        ),
+        (
+            json!({ "nummer": 1, "momsregistreringsnummer": "DE123456789" }),
+            "Momsregistreringsnummer: Momsregistreringsnumret ska börja med SE.",
+        ),
+        (
+            ny(json!({ "adress": long(201), "postnummer": long(21), "ort": long(101) })),
+            "Adress: Adressen får vara högst 200 tecken.\nPostnummer: Postnumret får vara högst 20 tecken.\nOrt: Orten får vara högst 100 tecken.",
+        ),
+        (
+            ny(json!({ "adress": "a\tb", "postnummer": "1\n2", "ort": "a\nb" })),
+            "Adress: Adressen får inte ha andra styrtecken än radbrytningar.\nPostnummer: Postnumret får inte ha radbrytningar eller andra styrtecken.\nOrt: Orten får inte ha radbrytningar eller andra styrtecken.",
+        ),
+        (
+            ny(json!({ "epost": "faktura", "betalningsvillkor": 366 })),
+            "E-postadress: Skriv en e-postadress, till exempel anna@example.se.\nBetalningsvillkor: Betalningsvillkoret ska vara 0–365 dagar.",
+        ),
+        // Betalkontona.
+        (
+            ett_konto(lagg_till("bankgiro", "991-2345")),
+            "Bankgiro: Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            ett_konto(lagg_till("bankgiro", "99")),
+            "Bankgiro: Bankgironumret ska ha sju eller åtta siffror.",
+        ),
+        (
+            ett_konto(lagg_till("plusgiro", "28 65 43-5")),
+            "Plusgiro: Plusgironumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            ett_konto(lagg_till("plusgiro", "1")),
+            "Plusgiro: Plusgironumret ska ha två till åtta siffror.",
+        ),
+        (
+            ett_konto(lagg_till("bankkonto", "1234567")),
+            "Bankkonto: Skriv clearingnumret.",
+        ),
+        (
+            ett_konto(
+                json!({ "typ": "lagg_till", "sort": "bankkonto", "nummer": "1", "clearingnummer": "12" }),
+            ),
+            "Bankkonto: Bankkontonumret ska ha 2–10 siffror.\nBankkonto: Clearingnumret ska ha fyra siffror, eller fem om det börjar på 8.",
+        ),
+        (
+            ett_konto(
+                json!({ "typ": "lagg_till", "sort": "bankgiro", "nummer": "991-2346", "clearingnummer": "6789", "bic": "COBADEFF" }),
+            ),
+            "Bankgiro: Clearingnummer hör bara till bankkonto.\nBankgiro: BIC hör bara till IBAN.",
+        ),
+        (
+            ett_konto(lagg_till("iban", "123")),
+            "IBAN: IBAN ska börja med två bokstäver och ha högst 34 tecken.",
+        ),
+        (
+            ett_konto(lagg_till("iban", "SE2530000000")),
+            "IBAN: Ett svenskt IBAN har 24 tecken.",
+        ),
+        (
+            ett_konto(
+                json!({ "typ": "lagg_till", "sort": "iban", "nummer": "DE89 3704 0044 0532 0130 01", "bic": "X" }),
+            ),
+            "IBAN: IBAN stämmer inte. Kontrollera siffrorna mot fakturan.\nIBAN: BIC ska ha 8 eller 11 bokstäver och siffror.",
+        ),
+        (
+            ett_konto(json!({ "typ": "lagg_till", "nummer": "991-2346" })),
+            "Betalkonto: Välj sort för betalkontot.",
+        ),
+        (
+            ett_konto(lagg_till("bankgiro", "")),
+            "Bankgiro: Skriv numret.",
+        ),
+        (
+            json!({ "nummer": 1, "betalkonton": [lagg_till("bankgiro", "9912346")] }),
+            "Bankgiro: Leverantören har redan det betalkontot.",
+        ),
+        (
+            json!({ "nummer": 1, "betalkonton": [{ "typ": "ta_bort", "id": 99 }] }),
+            "Betalkontot finns inte på leverantören.",
+        ),
+        (
+            json!({ "nummer": 1, "betalkonton": [{ "typ": "gor_forvalt" }] }),
+            "Betalkontot finns inte på leverantören.",
+        ),
+        (
+            json!({ "nummer": 1, "betalkonton": [{ "typ": "ta_bort", "id": 1 }] }),
+            "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.",
+        ),
+        (
+            json!({ "nummer": 1, "betalkonton": [
+                { "typ": "gor_forvalt", "id": 2 },
+                { "typ": "lagg_till", "sort": "plusgiro", "nummer": "2865434", "forvalt": true }
+            ] }),
+            "Betalkonto: bara ett konto kan vara förvalt.",
+        ),
+        (
+            ett_konto(json!({ "typ": "ta_bort", "id": 1 })),
+            "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns.",
+        ),
+        // Hela förslaget.
+        (ny(json!({ "motivering": " " })), "Motiveringen saknas."),
+        (
+            ny(json!({ "motivering": "å".repeat(2001) })),
+            "Motiveringen är längre än 2 000 tecken.",
+        ),
+        (
+            json!({ "nummer": 7, "ort": "Malmö" }),
+            "Leverantör 7 finns inte.",
+        ),
+        (json!({ "nummer": 1 }), "Förslaget ändrar inget."),
+        (
+            json!({ "nummer": 1, "namn": "Kontorsgrossisten AB", "organisationsnummer": "5566778899" }),
+            "Förslaget ändrar inget.",
+        ),
+    ];
+    for (arguments, rows) in cases {
+        assert_eq!(
+            propose(arguments.clone()).await,
+            format!("Förslaget är inte sparat.\n{rows}"),
+            "{arguments}"
+        );
+    }
+
+    // Högst 20 rader, och sedan hur många till.
+    let konton: Vec<Value> = (0..25).map(|_| lagg_till("bankgiro", "1")).collect();
+    let answer = propose(ny(json!({ "betalkonton": konton }))).await;
+    assert_eq!(answer.lines().count(), 22, "{answer}");
+    assert_eq!(answer.lines().last(), Some("och 5 till."));
+
+    // Det som inte följer schemat nekas utan att värdet upprepas.
+    for arguments in [
+        ny(json!({ "organisationsnummer": 8_112_189_876_i64 })),
+        ny(json!({ "nummer": "811218-9876" })),
+        ny(json!({ "betalningsvillkor": [8_112_189_876_i64] })),
+        ett_konto(json!({ "typ": "811218-9876" })),
+        ett_konto(json!({ "typ": "ta_bort", "id": "811218-9876" })),
+        ett_konto(json!({ "typ": "lagg_till", "sort": "bankkonto", "nummer": 8_112_189_876_i64 })),
+    ] {
+        let answer = propose(arguments.clone()).await;
+        assert!(
+            answer.starts_with("failed to deserialize parameters: "),
+            "{arguments}: {answer}"
+        );
+        assert!(answer.contains(", expected "), "{arguments}: {answer}");
+        assert!(!answer.contains("811218"), "{arguments}: {answer}");
+    }
+    assert_eq!(org_count(&server, &id, "leverantorforslag").await, 0);
+    assert_eq!(org_count(&server, &id, "leverantorforslag_falt").await, 0);
+
+    // Med 20 förslag som väntar.
+    for n in 0..20 {
+        let result = call_tool(
+            &client,
+            "propose_leverantor",
+            json!({ "organisation_id": id, "motivering": "Från en faktura.",
+                    "namn": format!("Leverantör {n}"), "land": "SE" }),
+        )
+        .await;
+        assert_eq!(result.is_error, Some(false), "{result:?}");
+    }
+    assert_eq!(
+        propose(ny(json!({}))).await,
+        "Förslaget är inte sparat.\nFöretaget har redan 20 förslag som väntar. Användaren behöver godkänna eller avvisa dem först."
+    );
+    assert_eq!(org_count(&server, &id, "leverantorforslag").await, 20);
+}
+
+/// Krav M36 och risk R7: propose_leverantor kräver `propose`, i bearer och i toolet.
+#[tokio::test]
+async fn propose_leverantor_needs_scope() {
+    let server = Server::start();
+    let cookie = session(&server).await;
+    let id = register(&server, &cookie, "556677-8899", "Exempelbolaget AB").await;
+    let read = oauth_grant_for(&server, 1, "read").await.access;
+    // En tillgång som den från steg 6, utan ett nytt godkännande.
+    let propose = oauth_grant_for(&server, 1, "read propose").await.access;
+    let base = server.url("");
+    let arguments = json!({
+        "organisation_id": id, "motivering": "Från en faktura.", "namn": "Ny AB", "land": "SE"
+    });
+    let request = |n: i64, name: &str, arguments: &Value| {
+        json!({
+            "jsonrpc": "2.0", "id": n, "method": "tools/call",
+            "params": { "name": name, "arguments": arguments }
+        })
+    };
+
+    let session = mcp_session(&server, &read).await;
+    let response = in_session(&server, &session, &read)
+        .json(&request(2, "propose_leverantor", &arguments))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(
+        www_authenticate(&response),
+        format!(
+            r#"Bearer error="insufficient_scope", scope="read propose", resource_metadata="{base}/.well-known/oauth-protected-resource/mcp""#
+        )
+    );
+    let response = in_session(&server, &session, &read)
+        .json(&request(
+            3,
+            "list_leverantorer",
+            &json!({ "organisation_id": id }),
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 3);
+    assert_eq!(message["result"]["isError"], false, "{message}");
+
+    // Med name två gånger sparas inget, vilket som än står sist.
+    for (n, first, last, status) in [
+        (4, "propose_leverantor", "list_leverantorer", StatusCode::OK),
+        (
+            5,
+            "list_leverantorer",
+            "propose_leverantor",
+            StatusCode::FORBIDDEN,
+        ),
+    ] {
+        let body = format!(
+            r#"{{"jsonrpc":"2.0","id":{n},"method":"tools/call","params":{{"name":"{first}","name":"{last}","arguments":{arguments}}}}}"#
+        );
+        let response = in_session(&server, &session, &read)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{first}, {last}");
+        if status == StatusCode::OK {
+            let message = message_with_id(&response.text().await.unwrap(), n);
+            assert_eq!(message["error"]["code"], -32602, "{message}");
+        }
+    }
+    assert_eq!(org_count(&server, &id, "leverantorforslag").await, 0);
+
+    let session = mcp_session(&server, &propose).await;
+    let response = in_session(&server, &session, &propose)
+        .json(&request(6, "propose_leverantor", &arguments))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let message = message_with_id(&response.text().await.unwrap(), 6);
+    assert_eq!(
+        message["result"]["structuredContent"]["status"], "vantar",
+        "{message}"
+    );
+    assert_eq!(org_count(&server, &id, "leverantorforslag").await, 1);
+}
+
+/// Krav M35: ett svar upprepar aldrig ett personnummer och säger inte om det finns.
+#[tokio::test]
+async fn propose_leverantor_personnummer() {
+    let server = Server::start();
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let core = leverantorer_core(&server).await;
+    let client = connect_with(
+        &server,
+        &oauth_grant_for(&server, 1, "read propose").await.access,
+    )
+    .await;
+    registrera(
+        &core,
+        1,
+        &id,
+        "Anna Snickare",
+        ANNAS_NUMMER,
+        &[bankkonto("3300", "8112189876")],
+    )
+    .await;
+    let propose = |mut arguments: Value| {
+        arguments["organisation_id"] = json!(id);
+        arguments["motivering"] = json!("Från en faktura.");
+        let client = &client;
+        async move { call_tool(client, "propose_leverantor", arguments).await }
+    };
+    let konto = |nummer: &str| json!([{ "typ": "lagg_till", "sort": "bankkonto", "clearingnummer": "3300", "nummer": nummer }]);
+
+    // Hennes nummer på en ny leverantör och på henne själv, och ett nummer som inte finns.
+    let mut answers = Vec::new();
+    for (n, arguments) in [
+        json!({ "namn": "Ny", "land": "SE", "organisationsnummer": "811218-9876" }),
+        json!({ "nummer": 1, "organisationsnummer": "811218-9876" }),
+        json!({ "nummer": 1, "momsregistreringsnummer": "SE811218987601" }),
+        json!({ "nummer": 1, "betalkonton": konto("8112189876") }),
+        json!({ "namn": "Ny", "land": "SE", "organisationsnummer": "640823-3234" }),
+        json!({ "nummer": 1, "organisationsnummer": "640823-3234" }),
+        json!({ "nummer": 1, "momsregistreringsnummer": "SE640823323401" }),
+        json!({ "nummer": 1, "betalkonton": konto("6408233234") }),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = propose(arguments.clone()).await;
+        assert_eq!(result.is_error, Some(false), "{arguments}: {result:?}");
+        let answer = whole(&result);
+        for siffror in ["811218", "640823"] {
+            assert!(!answer.contains(siffror), "{arguments}: {answer}");
+        }
+        // Bara id:t och adressen skiljer.
+        answers.push(
+            serde_json::to_string(&result)
+                .unwrap()
+                .replace(&format!("forslag-{}", n + 1), "forslag-N")
+                .replace(&format!("\"id\":{}", n + 1), "\"id\":N"),
+        );
+    }
+    for answer in &answers {
+        assert_eq!(answer, &answers[0]);
+    }
+
+    // Ett fel om ett annat fält i samma förslag, för ett nummer som finns och ett som inte gör det.
+    let mut errors = Vec::new();
+    for nummer in ["811218-9876", "640823-3234"] {
+        let result = propose(json!({
+            "namn": "Ny", "land": "SE", "organisationsnummer": nummer,
+            "momsregistreringsnummer": format!("SE{}01", nummer.replace('-', "")),
+            "epost": "fel", "betalkonton": konto(nummer)
+        }))
+        .await;
+        assert_eq!(result.is_error, Some(true), "{result:?}");
+        assert_eq!(
+            text(&result),
+            "Förslaget är inte sparat.\nE-postadress: Skriv en e-postadress, till exempel anna@example.se."
+        );
+        errors.push(serde_json::to_string(&result).unwrap());
+    }
+    assert_eq!(errors[0], errors[1]);
+}
+
+/// Krav H8 och G16: loggen har id:n och typen men aldrig innehållet, inte ens på nivån trace.
+#[tokio::test]
+async fn propose_leverantor_is_logged() {
+    let mut server = Server::start_in(tempfile::tempdir().unwrap(), &["--log-level", "trace"]);
+    let annas = session(&server).await;
+    let id = register(&server, &annas, "556677-8899", "Exempelbolaget AB").await;
+    let core = leverantorer_core(&server).await;
+    registrera(
+        &core,
+        1,
+        &id,
+        "Registrerad Mnbvcx",
+        ANNAS_NUMMER,
+        &[konto(Sort::Bankgiro, "991-2346")],
+    )
+    .await;
+    let tokens = oauth_grant_for(&server, 1, "read propose").await;
+    let client = connect_with(&server, &tokens.access).await;
+    let arguments = |epost: &str| {
+        json!({
+            "organisation_id": id,
+            "motivering": "Hemlig motivering Zyxwvut.",
+            "namn": "Namnet Qwertzu AB",
+            "land": "SE",
+            "organisationsnummer": "640823-3234",
+            "momsregistreringsnummer": "SE640823323401",
+            "adress": "Gatan Asdfghj 1",
+            "postnummer": "987 65",
+            "ort": "Orten Poiuyt",
+            "epost": epost,
+            "betalkonton": [{ "typ": "lagg_till", "sort": "bankgiro", "nummer": "5555-5551" }]
+        })
+    };
+    let result = call_tool(
+        &client,
+        "propose_leverantor",
+        arguments("lkjhgf@example.se"),
+    )
+    .await;
+    assert_eq!(result.is_error, Some(false), "{result:?}");
+    // Ett nekat förslag, ett anrop som inte följer schemat och en läsning.
+    let result = call_tool(&client, "propose_leverantor", arguments("lkjhgf")).await;
+    assert_eq!(result.is_error, Some(true), "{result:?}");
+    let mut wrong = arguments("lkjhgf@example.se");
+    wrong["organisationsnummer"] = json!(6_408_233_234_i64);
+    let result = call_tool(&client, "propose_leverantor", wrong).await;
+    assert_eq!(result.is_error, Some(true), "{result:?}");
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": id, "sok": "Mnbvcx" }),
+    )
+    .await;
+    assert!(text(&result).contains("Registrerad Mnbvcx"), "{result:?}");
+
+    let line = server.wait_for_log("typ=\"forslag_skapat\"");
+    for part in [
+        "user_id=1".to_owned(),
+        format!("organisation_id={id}"),
+        "forslag_id=1".to_owned(),
+        format!("grant_id={}", tokens.grant_id),
+    ] {
+        assert!(line.contains(&part), "{part}: {line}");
+    }
+    server.wait_for_log("tool=list_leverantorer");
+    let log = server.log();
+    // Nivån trace gäller, och rmcp loggar metodens namn.
+    assert!(log.contains("TRACE"), "ingen rad på nivån trace");
+    assert!(log.contains("received request"), "rmcp loggar inget");
+    for secret in [
+        "Hemlig motivering",
+        "Zyxwvut",
+        "Qwertzu",
+        "640823",
+        "6408233234",
+        "Asdfghj",
+        "987 65",
+        "Poiuyt",
+        "lkjhgf",
+        "5555-5551",
+        "55555551",
+        "Mnbvcx",
+        "811218",
+        "9912346",
+        "991-2346",
+    ] {
+        let lines: Vec<_> = log.lines().filter(|line| line.contains(secret)).collect();
+        assert!(lines.is_empty(), "{secret}: {lines:#?}");
+    }
+    println!("{line}");
 }

@@ -34,6 +34,9 @@ use tokio::{
 };
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, level_filters::LevelFilter, warn};
+use tracing_subscriber::{
+    filter::Targets, layer::SubscriberExt as _, util::SubscriberInitExt as _,
+};
 
 /// Så länge får pågående anrop på sig när servern stängs.
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(10);
@@ -78,11 +81,20 @@ enum RunError {
 #[tokio::main]
 async fn main() -> ExitCode {
     let config = Config::parse();
+    let level = LevelFilter::from(config.log_level);
     tracing_subscriber::fmt()
         .with_writer(io::stderr)
         .with_ansi(io::stderr().is_terminal())
-        .with_max_level(LevelFilter::from(config.log_level))
+        .with_max_level(level)
         .with_target(false)
+        .finish()
+        .with(
+            // På nivån trace skriver rmcp hela anropen och svaren, alltså leverantörernas namn,
+            // nummer och personnummer (krav H8 i spec 007).
+            Targets::new()
+                .with_default(level)
+                .with_target("rmcp", level.min(LevelFilter::DEBUG)),
+        )
         .init();
 
     let result = match &config.command {
