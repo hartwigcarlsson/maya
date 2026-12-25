@@ -215,10 +215,10 @@ Ikoner i bruk:
 | Lucide-namn | Används till |
 |---|---|
 | `chevron-left`, `chevron-right` | Periodstegarens pilar |
-| `arrow-left` | Länken tillbaka till listan, "Alla företag", 16 px |
+| `arrow-left` | Länken tillbaka till sidan ovanför, "Alla företag", företagets namn eller "Leverantörer", 16 px |
 | `circle-alert` | Felmeddelande under fält, felmeddelande i meddelanderuta |
 | `fingerprint-pattern` | Knapparna för passkeys: "Logga in med passkey", "Skapa konto med passkey", "Lägg till passkey" och "Ge tillgång med passkey" |
-| `plus` | Knappen som skapar något nytt: "Registrera företag" och "Lägg till räkenskapsår", 18 px, och "Lägg till nästa år", 16 px |
+| `plus` | Knappen som skapar något nytt: "Registrera företag", "Lägg till räkenskapsår" och "Registrera leverantör", 18 px, och "Lägg till nästa år" och "Lägg till betalkonto", 16 px |
 | `lock` | Chipet "Stängt" för ett stängt räkenskapsår, 12 px |
 | `check` | Chipet "Godkänt" för ett godkänt förslag under "Beslutade förslag", 12 px |
 | `external-link` | Länken "BAS-kontoplanen på bas.se (öppnas i ny flik)" på "Skapa kontoplan", 16 px |

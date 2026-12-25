@@ -26,7 +26,7 @@ async fn step_4_file_is_migrated() {
     let server = Server::start_in(step4.data_dir, &[]);
 
     let data_dir = server.data_dir.path();
-    assert_eq!(schema_version(&path).await, 3);
+    assert_eq!(schema_version(&path).await, 4);
     let copies = file_names(&data_dir.join("kopior/org"));
     assert_eq!(copies.len(), 1, "{copies:?}");
     assert!(

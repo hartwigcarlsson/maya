@@ -476,7 +476,7 @@ fn db_time(time: Timestamp) -> String {
 
 /// Jämför namn i svensk alfabetisk ordning utan hänsyn till skiftläge, med å, ä och ö efter z
 /// i den ordningen. Andra tecken sorteras efter sin kodpunkt (risk R3).
-fn swedish(a: &str, b: &str) -> Ordering {
+pub(crate) fn swedish(a: &str, b: &str) -> Ordering {
     fn key(c: char) -> u64 {
         let z = u64::from('z') * 4;
         match c {

@@ -4,6 +4,8 @@ pub mod auth;
 mod db;
 pub mod forslag;
 pub mod kontoplan;
+pub mod leverantor;
+mod luhn;
 pub mod oauth;
 pub mod organisation;
 pub mod rakenskapsar;

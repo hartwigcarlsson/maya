@@ -518,7 +518,7 @@ mod tests {
     }
 
     /// Ett registrerat företag med ett år och en händelse i filen, och en migrator med en
-    /// migration till, 0004.
+    /// migration till, 0005.
     struct Org {
         dir: tempfile::TempDir,
         db: Database,
@@ -550,6 +550,7 @@ mod tests {
                 "0001_organisation.sql",
                 "0002_rakenskapsar.sql",
                 "0003_kontoplan.sql",
+                "0004_leverantor.sql",
             ] {
                 fs::copy(
                     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -560,7 +561,7 @@ mod tests {
                 .unwrap();
             }
             fs::write(
-                migrations.join("0004_test.sql"),
+                migrations.join("0005_test.sql"),
                 "CREATE TABLE test (value INTEGER NOT NULL) STRICT;",
             )
             .unwrap();
@@ -647,11 +648,11 @@ mod tests {
             .unwrap();
 
         let after = jiff::Timestamp::now().as_second();
-        assert_eq!(org.version(&org.path()).await, 4);
+        assert_eq!(org.version(&org.path()).await, 5);
         let copies = org.copies();
         assert_eq!(copies.len(), 1, "{copies:?}");
         let name = copies[0].file_name().unwrap().to_str().unwrap().to_owned();
-        let prefix = format!("{}.schema3.", org.id);
+        let prefix = format!("{}.schema4.", org.id);
         let time = name
             .strip_prefix(&prefix)
             .and_then(|rest| rest.strip_suffix(".db"))
@@ -676,7 +677,7 @@ mod tests {
             .unwrap();
 
         let copy = &org.copies()[0];
-        assert_eq!(org.version(copy).await, 3);
+        assert_eq!(org.version(copy).await, 4);
         assert_eq!(org.rows(copy).await, rows);
         let mut conn = org.conn(copy).await;
         let check: String = sqlx::query_scalar("PRAGMA integrity_check")
@@ -744,7 +745,7 @@ mod tests {
                 message.contains(&org.path().display().to_string()),
                 "{message}"
             );
-            assert_eq!(org.version(&org.path()).await, 3, "{}", dir.display());
+            assert_eq!(org.version(&org.path()).await, 4, "{}", dir.display());
             assert!(org.copies().is_empty());
         }
     }

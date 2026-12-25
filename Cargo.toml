@@ -62,6 +62,11 @@ web-sys = "0.3.107"
 webauthn-rs = { version = "0.6.3", features = ["conditional-ui"] }
 webauthn-rs-proto = "0.6.3"
 
+# I debug räknar servern om sha256 över hela WASM-filen vid varje sidladdning, för ETag. Utan
+# optimering tar det 2,5 s, och webbläsartesterna hinner inte när filerna körs samtidigt.
+[profile.dev.package.sha2]
+opt-level = 3
+
 [profile.wasm-release]
 inherits = "release"
 opt-level = "z"

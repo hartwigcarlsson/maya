@@ -8,6 +8,7 @@ pub mod time;
 
 pub mod auth;
 pub mod kontoplan;
+pub mod leverantor;
 pub mod oauth;
 pub mod organisation;
 mod pages;
@@ -22,9 +23,10 @@ use leptos_router::{
     path,
 };
 use pages::{
-    AccountPage, AuthorizePage, CreateAccountPage, KontoSida, KontoplanSida, LoginPage,
-    NewKontoSida, NewKontoplanPage, NewOrganisationPage, NewRakenskapsarPage, NotFoundPage,
-    OrganisationPage, OrganisationsPage, StatusPage,
+    AccountPage, AuthorizePage, CreateAccountPage, EditLeverantorSida, KontoSida, KontoplanSida,
+    LeverantorSida, LeverantorerSida, LoginPage, NewBetalkontoSida, NewKontoSida, NewKontoplanPage,
+    NewLeverantorSida, NewOrganisationPage, NewRakenskapsarPage, NotFoundPage, OrganisationPage,
+    OrganisationsPage, RemoveLeverantorSida, StatusPage,
 };
 
 /// HTML-dokumentet runt appen. Renderas bara på servern.
@@ -103,6 +105,36 @@ pub fn App() -> impl IntoView {
                     <Route
                         path=path!("/foretag/:id/kontoplan/konto/:nummer")
                         view=KontoSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer")
+                        view=LeverantorerSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer/ny")
+                        view=NewLeverantorSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer/:nummer")
+                        view=LeverantorSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer/:nummer/andra")
+                        view=EditLeverantorSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer/:nummer/betalkonto")
+                        view=NewBetalkontoSida
+                        ssr=SsrMode::Async
+                    />
+                    <Route
+                        path=path!("/foretag/:id/leverantorer/:nummer/ta-bort")
+                        view=RemoveLeverantorSida
                         ssr=SsrMode::Async
                     />
                 </Routes>

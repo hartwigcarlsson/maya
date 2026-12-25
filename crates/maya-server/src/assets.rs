@@ -46,7 +46,14 @@ pub fn response(path: &str, request_headers: &HeaderMap) -> Option<Response> {
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, content_type.parse().ok()?);
     headers.insert(header::ETAG, etag.parse().ok()?);
-    headers.insert(header::CACHE_CONTROL, "no-cache".parse().ok()?);
+    // I debug är WASM-filen över 100 MB och sparas ändå inte i Chromiums cache. Avbryts hämtningen
+    // av ett klick kan nästa sida vänta 20 s på cachens lås. Utan lagring tas inget lås.
+    let cache = if cfg!(debug_assertions) && path.ends_with(".wasm") {
+        "no-store"
+    } else {
+        "no-cache"
+    };
+    headers.insert(header::CACHE_CONTROL, cache.parse().ok()?);
     headers.insert(header::VARY, "accept-encoding".parse().ok()?);
     if let Some(encoding) = encoding {
         headers.insert(header::CONTENT_ENCODING, encoding.parse().ok()?);

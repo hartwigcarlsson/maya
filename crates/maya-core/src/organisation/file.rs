@@ -64,6 +64,10 @@ pub(crate) fn copy_path(
 
 /// Samma inställningar som `maya.db` (D3 i spec 001), utan create: en fil som saknas skapas
 /// aldrig av SQLite (krav D15).
+///
+/// `secure_delete` skriver över det som raderas, så att en borttagen leverantörs uppgifter inte
+/// ligger kvar i filens bytes (krav V17 i spec 007). Den gäller per connection och är av i den
+/// inbyggda SQLite.
 pub(crate) fn options(path: &Path) -> SqliteConnectOptions {
     SqliteConnectOptions::new()
         .filename(path)
@@ -71,6 +75,7 @@ pub(crate) fn options(path: &Path) -> SqliteConnectOptions {
         .foreign_keys(true)
         .synchronous(SqliteSynchronous::Full)
         .busy_timeout(Duration::from_millis(5000))
+        .pragma("secure_delete", "ON")
 }
 
 /// Skapar filen med exklusiv create, kör migrationerna och skriver företagets rad. Finns filen
@@ -228,5 +233,55 @@ mod tests {
         }
         drop(conn);
         assert_eq!(fs::read_dir(dir.path().join(DIR)).unwrap().count(), 0);
+    }
+
+    /// Raderade värden skrivs över, så att de inte ligger kvar i filens bytes (krav V17 och W95 i
+    /// spec 007).
+    #[tokio::test]
+    async fn deleted_values_are_overwritten() {
+        let contains = |bytes: &[u8], text: &str| {
+            bytes
+                .windows(text.len())
+                .any(|window| window == text.as_bytes())
+        };
+        let dir = tempdir().unwrap();
+        let (id, number) = example();
+        let path = create(dir.path().to_owned(), id, number, "Exempel AB".to_owned())
+            .await
+            .unwrap();
+        let deleted = "raderas-".repeat(25);
+        let kept = "behalls-".repeat(25);
+        assert_eq!(deleted.len(), 200);
+
+        let mut conn = open(&path).await.unwrap();
+        sqlx::raw_sql(
+            "CREATE TABLE prov (text TEXT NOT NULL); CREATE INDEX prov_text ON prov (text)",
+        )
+        .execute(&mut conn)
+        .await
+        .unwrap();
+        for text in [&deleted, &kept] {
+            sqlx::query("INSERT INTO prov VALUES (?)")
+                .bind(text)
+                .execute(&mut conn)
+                .await
+                .unwrap();
+        }
+        conn.close().await.unwrap();
+        let bytes = fs::read(&path).unwrap();
+        assert!(contains(&bytes, &deleted) && contains(&bytes, &kept));
+
+        let mut conn = open(&path).await.unwrap();
+        sqlx::query("DELETE FROM prov WHERE text = ?")
+            .bind(&deleted)
+            .execute(&mut conn)
+            .await
+            .unwrap();
+        conn.close().await.unwrap();
+
+        assert!(!PathBuf::from(format!("{}-wal", path.display())).exists());
+        let bytes = fs::read(&path).unwrap();
+        assert!(!contains(&bytes, &deleted), "det raderade finns i filen");
+        assert!(contains(&bytes, &kept));
     }
 }

@@ -52,7 +52,7 @@ impl GrantView {
         if !self.propose {
             return "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan inte ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.".to_owned();
         }
-        let lead = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
+        let lead = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen och leverantörerna. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
         if self.reads_already {
             format!(
                 "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar. {lead}"

@@ -1640,7 +1640,7 @@ async fn authorize_page_html() {
     assert!(!html.contains("Namnet anges av programmet självt."));
 }
 
-const LEAD_PROPOSE: &str = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
+const LEAD_PROPOSE: &str = "Programmet kan läsa alla dina företag i Maya, även dem du registrerar senare, och Mayas systemstatus. Det kan också föreslå ändringar, som du godkänner eller avvisar i Maya. I den här versionen gäller det kontoplanen och leverantörerna. Det kan inte själv ändra något. Det programmet läser lämnar Maya och kan skickas till AI-tjänsten som programmet använder.";
 const ALREADY_READS: &str =
     "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar.";
 

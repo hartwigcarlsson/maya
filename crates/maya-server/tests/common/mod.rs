@@ -702,6 +702,16 @@ async fn older_file(path: &Path, id: &str, names: &[&str]) -> SqliteConnection {
     conn
 }
 
+/// Företagsformen, räkenskapsåret och händelserna för dem i en fil från steg 5.
+const STEP_5_ROWS: &str = "
+    INSERT INTO foretagsform (id, form, svar, kalenderar) VALUES (1, 'aktiebolag', NULL, 0);
+    INSERT INTO handelse (kind, form, svar, at, user_id, user_name)
+    VALUES ('foretagsform', 'aktiebolag', NULL, '2026-12-22T12:00:00Z', 1, 'Anna Andersson');
+    INSERT INTO rakenskapsar (start, slut, forsta) VALUES ('2026-01-01', '2026-12-31', 1);
+    INSERT INTO handelse (kind, start, slut, forsta, at, user_id, user_name)
+    VALUES ('skapat', '2026-01-01', '2026-12-31', 1, '2026-12-22T12:01:00Z', 1,
+            'Anna Andersson');";
+
 /// En datakatalog som i steg 5: ett konto med en session och Exempelbolaget AB, 556677-8899,
 /// vars fil har migrationerna 0001 och 0002, företagsformen aktiebolag, räkenskapsåret
 /// 2026-01-01 – 2026-12-31 och händelserna för dem (krav Q5 i spec 006).
@@ -718,14 +728,53 @@ pub async fn step_5_data_dir() -> Step4 {
         &["0001_organisation.sql", "0002_rakenskapsar.sql"],
     )
     .await;
+    sqlx::raw_sql(STEP_5_ROWS).execute(&mut conn).await.unwrap();
+    conn.close().await.unwrap();
+    step4
+}
+
+/// En datakatalog som i steg 6: ett konto med en session och Exempelbolaget AB, 556677-8899,
+/// vars fil har migrationerna 0001 till 0003 och rader i alla tabeller från steg 3 till 6:
+/// räkenskapsåret från `step_5_data_dir`, en kontoplan och ett förslag som väntar (krav Q4 i
+/// spec 007).
+pub async fn step_6_data_dir() -> Step4 {
+    let step4 = step_4_data_dir().await;
+    let path = step4
+        .data_dir
+        .path()
+        .join("org")
+        .join(format!("{}.db", step4.id));
+    let mut conn = older_file(
+        &path,
+        &step4.id,
+        &[
+            "0001_organisation.sql",
+            "0002_rakenskapsar.sql",
+            "0003_kontoplan.sql",
+        ],
+    )
+    .await;
+    sqlx::raw_sql(STEP_5_ROWS).execute(&mut conn).await.unwrap();
     sqlx::raw_sql(
-        "INSERT INTO foretagsform (id, form, svar, kalenderar) VALUES (1, 'aktiebolag', NULL, 0);
-         INSERT INTO handelse (kind, form, svar, at, user_id, user_name)
-         VALUES ('foretagsform', 'aktiebolag', NULL, '2026-12-22T12:00:00Z', 1, 'Anna Andersson');
-         INSERT INTO rakenskapsar (start, slut, forsta) VALUES ('2026-01-01', '2026-12-31', 1);
-         INSERT INTO handelse (kind, start, slut, forsta, at, user_id, user_name)
-         VALUES ('skapat', '2026-01-01', '2026-12-31', 1, '2026-12-22T12:01:00Z', 1,
-                 'Anna Andersson');",
+        "INSERT INTO kontoplan (id, kalla, urval_version, antal_konton, at, user_id, user_name)
+         VALUES (1, 'Mayas kontoplan för aktiebolag, version 1, BAS 2026 v 1.1', 1, 2,
+                 '2026-12-23T12:00:00Z', 1, 'Anna Andersson');
+         INSERT INTO kontogrupp (nummer, namn)
+         VALUES (19, 'Kassa och bank'), (69, 'Övriga externa kostnader');
+         INSERT INTO konto (nummer, namn, aktiv, kontogrupp, fran_urvalet)
+         VALUES (1930, 'Företagskonto', 1, 19, 1), (1940, 'Övriga bankkonton', 0, 19, 1);
+         INSERT INTO kontohandelse (typ, at, user_id, user_name)
+         VALUES ('kontoplan_skapad', '2026-12-23T12:00:00Z', 1, 'Anna Andersson');
+         INSERT INTO kontohandelse (typ, nummer, at, user_id, user_name)
+         VALUES ('inaktiverat', 1940, '2026-12-23T12:01:00Z', 1, 'Anna Andersson');
+         INSERT INTO forslag (id, motivering, status, at, user_id, user_name, grant_id, client_id,
+                              client_name)
+         VALUES (1, 'Kontot saknas.', 'vantar', '2026-12-23T13:00:00Z', 1, 'Anna Andersson', 1,
+                 'testklient', 'Claude Code (maya)');
+         INSERT INTO forslag_andring (forslag_id, ordning, typ, nummer, namn)
+         VALUES (1, 1, 'lagg_till', 6995, 'Molntjänster');
+         INSERT INTO kontohandelse (typ, forslag_id, at, user_id, user_name)
+         VALUES ('forslag_skapat', 1, '2026-12-23T13:00:00Z', 1, 'Anna Andersson');",
     )
     .execute(&mut conn)
     .await

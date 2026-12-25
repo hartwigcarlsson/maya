@@ -30,7 +30,7 @@ const SESSION_HEADER: &str = "mcp-session-id";
 /// Scope som `/mcp` ber om i `401`, så att en ny klient ber om båda (krav O22).
 const SCOPE_ALL: &str = "read propose";
 /// Tools som skapar förslag och kräver `propose` (krav M24).
-pub const PROPOSE_TOOLS: [&str; 1] = ["propose_kontoandringar"];
+pub const PROPOSE_TOOLS: [&str; 2] = ["propose_kontoandringar", "propose_leverantor"];
 /// Samma gräns för anropets storlek som rmcp har (`DEFAULT_MAX_REQUEST_BODY_BYTES`).
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 

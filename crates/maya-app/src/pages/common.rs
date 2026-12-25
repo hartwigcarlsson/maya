@@ -1,9 +1,10 @@
 //! Delar som flera sidor använder.
 
-use leptos::prelude::*;
-use lucide_leptos::CircleAlert;
+use leptos::{prelude::*, wasm_bindgen::JsCast, web_sys};
+use leptos_router::hooks::use_params_map;
+use lucide_leptos::{Check, CircleAlert};
 
-use crate::auth::messages::Notice;
+use crate::{auth::messages::Notice, kontoplan::BeslutStatus, leverantor::parse_nummer};
 
 /// Ett meddelande, `.m-notice` eller `.m-notice--danger` med ikonen `circle-alert`.
 #[component]
@@ -29,6 +30,22 @@ pub fn NoticeView(notice: Notice) -> impl IntoView {
 /// Meddelandet i `notice`, om det finns något.
 pub fn notice_view(notice: RwSignal<Option<Notice>>) -> impl IntoView {
     move || notice.get().map(|notice| view! { <NoticeView notice /> })
+}
+
+/// Statusen för ett beslutat förslag (krav W78 i spec 006 och W104 i spec 007).
+#[component]
+pub fn StatusChip(status: BeslutStatus) -> impl IntoView {
+    match status {
+        BeslutStatus::Godkant => view! {
+            <span class="m-chip m-chip--success">
+                <Check size=12 attr:aria-hidden="true" />
+                "Godkänt"
+            </span>
+        }
+        .into_any(),
+        BeslutStatus::Avvisat => view! { <span class="m-chip">"Avvisat"</span> }.into_any(),
+        BeslutStatus::Angrat => view! { <span class="m-chip">"Ångrat"</span> }.into_any(),
+    }
 }
 
 /// Layouten för `/logga-in` och `/skapa-konto`: kortet centrerat på bokföringslinjer.
@@ -77,7 +94,7 @@ pub fn redirect(location: &str) {
 /// en länk.
 #[component]
 pub fn FieldErrorText(
-    id: &'static str,
+    #[prop(into)] id: String,
     text: String,
     #[prop(optional)] children: Option<Children>,
 ) -> impl IntoView {
@@ -86,5 +103,72 @@ pub fn FieldErrorText(
             <CircleAlert size=16 attr:aria-hidden="true" />
             <span>{text} {children.map(|children| children())}</span>
         </p>
+    }
+}
+
+/// Text som ska stå i ett element vars innehåll Leptos skriver utan escaping på servern.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;")
+}
+
+/// Sidans titel, när den har ett namn i sig. `leptos_meta` skriver texten rakt i `<title>` på
+/// servern, så där escapas den. I webbläsaren sätts titeln som text.
+pub fn title_text(text: String) -> String {
+    if cfg!(feature = "ssr") {
+        escape(&text)
+    } else {
+        text
+    }
+}
+
+/// Innehållet i en `<textarea>`, för `inner_html` (krav W101). Leptos escapar inte det som står i
+/// en `<textarea>`, och `prop:value` skrivs inte ut av servern. När sidan läses tar webbläsaren
+/// bort en radbrytning först i fältet, så servern lägger till en. När fältet skapas i webbläsaren
+/// tas den inte bort. Radbrytningar som ett formulär skickade som CR LF blir LF.
+pub fn textarea_html(text: &str) -> String {
+    let start = if cfg!(feature = "ssr") { "\n" } else { "" };
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    format!("{start}{}", escape(&text))
+}
+
+/// Företagets id och leverantörsnumret i adressen, för leverantörens sidor. `None` för ett nummer
+/// som inte är ett tal.
+pub fn leverantor_key() -> impl Fn() -> (String, Option<i64>) + Send + Sync + 'static {
+    let params = use_params_map();
+    move || {
+        let params = params.read();
+        (
+            params.get("id").unwrap_or_default(),
+            params.get("nummer").as_deref().and_then(parse_nummer),
+        )
+    }
+}
+
+/// Fältet med namnet `name` i ett formulär i webbläsaren.
+pub fn input_in(form: &web_sys::HtmlFormElement, name: &str) -> Option<web_sys::HtmlInputElement> {
+    form.query_selector(&format!("[name={name}]"))
+        .ok()
+        .flatten()
+        .and_then(|element| element.dyn_into().ok())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Titeln och adressen kan inte bli HTML (krav G16 och W101).
+    #[test]
+    fn text_is_escaped() {
+        assert_eq!(
+            escape("</title><b> & &lt;"),
+            "&lt;/title>&lt;b> &amp; &amp;lt;"
+        );
+        if cfg!(feature = "ssr") {
+            assert_eq!(title_text("A & B".to_owned()), "A &amp; B");
+            assert_eq!(textarea_html("\r\n</textarea>"), "\n\n&lt;/textarea>");
+        } else {
+            assert_eq!(title_text("A & B".to_owned()), "A & B");
+            assert_eq!(textarea_html("\r\n</textarea>"), "\n&lt;/textarea>");
+        }
     }
 }

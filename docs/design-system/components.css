@@ -102,7 +102,24 @@
 .m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
 .m-field__error svg { flex: none; margin-top: 1px; }
 .m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+/* Texten under ett fält som någon annan ändrade medan sidan var öppen. Inget fel, därför textens färg. */
+.m-field__changed { margin: 0; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); line-height: var(--primitive-lineHeight-normal); overflow-wrap: anywhere; }
 .m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
+/* Ett fält som bara gäller ibland döljs med hidden. */
+.m-field[hidden] { display: none; }
+.m-label__optional { font-weight: var(--primitive-fontWeight-regular); color: var(--color-foreground-muted); }
+/* Flerradigt fält: höjden följer rows, och användaren kan dra det högre. */
+textarea.m-input { display: block; height: auto; padding-block: var(--primitive-space-10); line-height: var(--primitive-lineHeight-normal); resize: vertical; }
+/* Två fält på en rad. Etiketterna, fälten och felen delar rader, så att fälten står i linje också
+   när en etikett bryts eller bara det ena har ett fel. Under 340 px står de under varandra. */
+.m-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); gap: 0 var(--primitive-space-12); }
+.m-field-pair > .m-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; row-gap: var(--space-stack); }
+.m-field-pair .m-label { align-self: end; }
+@media (max-width: 340px) {
+  .m-field-pair { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+  .m-field-pair > .m-field { display: flex; }
+  .m-field-pair .m-label { align-self: auto; }
+}
 .m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
 .m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
 
@@ -117,6 +134,12 @@
 .m-card--compact { padding: var(--card-padding-compact); }
 .m-card--form { max-width: var(--card-width-form); padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
 .m-card--flush { padding: 0; overflow: hidden; }
+
+/* Ett formulär med grupper: ett <fieldset class="m-card m-fieldset"> per grupp, bredvid varandra
+   när de får plats. Rubriken är gruppens <legend>, som annars ritas ovanpå kortets kant. */
+.m-form-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); align-items: start; }
+.m-fieldset { display: flex; flex-direction: column; gap: var(--space-section-gap); min-width: 0; margin: 0; }
+.m-fieldset > legend { float: left; width: 100%; padding: 0; }
 
 /* === Nyckeltal === */
 .m-kpi { display: flex; flex-direction: column; gap: var(--space-stack); }
@@ -148,6 +171,9 @@
 .m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
 .m-notice svg { flex: none; margin-top: 1px; }
 .m-notice--danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-fg); }
+/* Länkarna i sammanfattningen av fel, och länken i felet under ett fält, har textens färg. */
+.m-root :is(.m-notice--danger, .m-field__error) a,
+.m-root :is(.m-notice--danger, .m-field__error) a:hover { color: inherit; text-decoration: underline; }
 
 /* === Segmentväljare och filterflikar === */
 .m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
@@ -180,6 +206,10 @@
 .m-table .m-table__wrap { white-space: normal; }
 .m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
 .m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+/* Ett värde på flera rader, som en adress, med radbrytningarna kvar. */
+.m-table__lines { white-space: pre-line; }
+/* Variant --top: cellerna börjar överst, när ett värde på raden kan ha flera rader. */
+.m-table--top tbody :is(th, td) { vertical-align: top; }
 /* Grupprader: en <tbody> per grupp, som börjar med <th scope="rowgroup" colspan="…">. */
 .m-table th[scope="rowgroup"] { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); background: var(--table-head-bg); white-space: normal; }
 .m-table tbody + tbody th[scope="rowgroup"] { border-top: 1px solid var(--table-row-border); }
@@ -205,6 +235,20 @@
   .m-table--stack tr:has(> th[scope="rowgroup"]) { display: block; padding: 0; }
   .m-table--stack th[scope="rowgroup"] { display: block; padding: var(--primitive-space-8) var(--primitive-space-16); }
 }
+
+/* Variant --card, tillsammans med --stack: en kort tabell inuti ett kort, som är smalt också på en
+   bred skärm. Varje rad är alltid ett block: rubrikcellen till vänster, chipet till höger och
+   knapparna under. Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+.m-table--card,
+.m-table--card tbody { display: block; }
+.m-table--card thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.m-table--card tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); padding: var(--primitive-space-12) 0; border-top: 1px solid var(--table-row-border); border-bottom: 0; }
+.m-table--card tbody tr:last-child { border-bottom: 1px solid var(--table-row-border); }
+.m-table.m-table--card :is(th, td) { padding: 0; border-bottom: 0; white-space: normal; }
+.m-table.m-table--card td:nth-child(2) { grid-column: 2; }
+.m-table.m-table--card td:last-child { grid-column: 1 / -1; grid-row: auto; }
+.m-table.m-table--card td:empty { display: none; }
+.m-table.m-table--card tbody tr:hover :is(th, td) { background: transparent; }
 
 /* === Diagram === */
 .m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }
