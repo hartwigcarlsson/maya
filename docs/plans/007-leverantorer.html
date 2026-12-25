@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 1 är klar.",
-  "updated": "2026-12-25 18:04",
+  "now": "Etapp 2 är klar.",
+  "updated": "2026-12-25 18:19",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -402,7 +402,13 @@
     "1.7": "done",
     "1.8": "done",
     "1.9": "done",
-    "1.10": "done"
+    "1.10": "done",
+    "2.1": "done",
+    "2.2": "done",
+    "2.3": "done",
+    "2.4": "done",
+    "2.5": "done",
+    "2.6": "done"
   },
   "proofs": {
     "P8.1": {
@@ -660,6 +666,102 @@
         "at": "2026-12-25 18:04",
         "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file db::tests::unwritable_copy_stops_the_migration\ntest db::tests::copy_matches_the_file ... ok\ntest db::tests::start_runs_new_org_migrations ... ok\ntest db::tests::unwritable_copy_stops_the_migration ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 0.13s\nfelkod 0\n$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ntest step_4_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.12s\nfelkod 0\n$ cargo test -p maya-server --test kontoplan step_5_file_is_migrated\ntest step_5_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.14s\nfelkod 0\n$ cargo test -p maya-server --test leverantorer step_6_file_is_migrated\ntest step_6_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\nfelkod 0"
       }
+    },
+    "P2.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::register\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::register\ntest leverantor::tests::register_errors ... ok\ntest leverantor::tests::register_in_two_organisations ... ok\ntest leverantor::tests::register ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 0.17s\nfelkod 0"
+      }
+    },
+    "P2.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::unique_number\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::unique_number\ntest leverantor::tests::unique_number_concurrently ... ok\ntest leverantor::tests::unique_number ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.15s\nfelkod 0"
+      }
+    },
+    "P2.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::change\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::change\ntest leverantor::tests::change_concurrently ... ok\ntest leverantor::tests::change_from_an_old_tab ... ok\ntest leverantor::tests::change_land ... ok\ntest leverantor::tests::change ... ok\ntest leverantor::tests::change_with_other_events ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 203 filtered out; finished in 0.35s\nfelkod 0"
+      }
+    },
+    "P2.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::remove\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::remove\ntest leverantor::tests::remove ... ok\ntest leverantor::tests::remove_or_inactivate ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 1.88s\nfelkod 0"
+      }
+    },
+    "P2.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::betalkonton\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::betalkonton\ntest leverantor::tests::betalkonton_errors ... ok\ntest leverantor::tests::betalkonton ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.23s\nfelkod 0"
+      }
+    },
+    "P2.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::search\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::search\ntest leverantor::tests::search ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.14s\nfelkod 0"
+      }
+    },
+    "P2.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::access\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::access\ntest leverantor::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.07s\nfelkod 0\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
+      }
+    },
+    "P2.8": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:10",
+        "out": "$ cargo test -p maya-core leverantor::tests::history\nerror: could not compile `maya-core` (lib test) due to 4 previous errors\nerror[E0425]: cannot find type `Handelse` in module `super`\nerror[E0425]: cannot find value `EpostError` in module `super`\nerror[E0432]: unresolved imports `super::Andrat`, `super::Andring`, `super::BetalkontoErrors`, `super::BetalkontoHinder`, `super::BetalkontoInput`, `super::BetalningsvillkorError`, `super::Error`, `super::FieldErrors`, `super::Filter`, `super::HandelseTyp`, `super::Konflikt`, `super::LandError`, `super::Leverantor`, `super::Leverantorer`, `super::OrganisationsnummerProblem`, `super::Samtidigt`, `super::Sort`, `super::TextError`, `super::Uppgift`, `super::Uppgifter`, `super::betalkonto`\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:19",
+        "out": "$ cargo test -p maya-core leverantor::tests::history\ntest leverantor::tests::history ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.14s\nfelkod 0"
+      }
     }
   },
   "log": [
@@ -692,6 +794,30 @@
       "stage": 1,
       "kind": "Händelse",
       "text": "Hela cargo test: 357 tester går igenom, 1 ignorerat, mot 340 före etappen. Bara testerna i specens avsnitt 7 är ändrade."
+    },
+    {
+      "at": "2026-12-25 18:19",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Tolkning av V19 och W93: en gammal flik prövas före felen i fälten, så att den inte får fel för värden som redan är bytta. En uppgift som har ändrats fram och tillbaka räknas som ändrad, och då sparas inget. Svaret skiljer på om användaren inte har ändrat uppgiften, har ändrat den till samma värde eller till ett annat."
+    },
+    {
+      "at": "2026-12-25 18:19",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Ett nytt betalkonto som blir förvalt i stället för ett annat är en händelse med två rader: betalkontot är tillagt, och det förvalda är ändrat (H7, W94)."
+    },
+    {
+      "at": "2026-12-25 18:19",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "V17 är prövat utöver P2.4: 400 slumpade filer med samma sorts tabeller, sqlite3 3.54.1 och `secure_delete` på. Inget raderat värde fanns kvar i filernas bytes."
+    },
+    {
+      "at": "2026-12-25 18:19",
+      "stage": 2,
+      "kind": "Händelse",
+      "text": "Hela cargo test: 374 tester går igenom, 1 ignorerat, mot 357 före etappen. Inga befintliga tester är ändrade. cargo fmt och clippy går igenom utan anmärkningar."
     }
   ]
 }

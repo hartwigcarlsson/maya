@@ -1,5 +1,5 @@
 //! Leverantörerna (krav Q3 i spec 007). Triggers och CHECK prövas med SQL direkt mot företagets
-//! fil, utan resten av `maya-core`.
+//! fil, utan resten av `maya-core`. Sist prövas samma krav genom `maya-core`.
 
 use crate::kontoplan::tests::File;
 
@@ -709,5 +709,1604 @@ async fn sql_forslag_is_permanent() {
         )
         .await,
         "1andra1angratStår på fakturan.,2registrera3angrat-,3registrera-avvisat-"
+    );
+}
+
+// Genom `maya-core` (krav Q3).
+
+use std::collections::BTreeMap;
+
+use sqlx::Connection;
+use tokio::task::JoinSet;
+
+use super::{
+    Andrat, Andring, BetalkontoErrors, BetalkontoHinder, BetalkontoInput, BetalningsvillkorError,
+    Error, FieldErrors, Filter, HandelseTyp, Konflikt, LandError, Leverantor, Leverantorer,
+    OrganisationsnummerProblem, Samtidigt, Sort, TextError, Uppgift, Uppgifter,
+    betalkonto::{BicError, ClearingnummerError, NummerError},
+    nummer::{
+        GiroError, IbanError, MomsregistreringsnummerError, OrganisationsnummerError as Orgfel,
+    },
+};
+use crate::{
+    auth::{Clock, UserId},
+    kontoplan::{
+        NamnError,
+        tests::{ANNA, BERTIL, Setup},
+    },
+    organisation::{self, OrganisationId, Organisations},
+};
+
+const AT: &str = "2026-12-25T12:00:00Z";
+
+fn leverantorer(setup: &Setup) -> Leverantorer {
+    Leverantorer::new(&setup.db, Clock::frozen_at(AT.parse().unwrap()))
+}
+
+/// Bara namn och land.
+fn bara(namn: &str, land: &str) -> Uppgifter {
+    Uppgifter {
+        namn: namn.to_owned(),
+        land: land.to_owned(),
+        ..Uppgifter::default()
+    }
+}
+
+fn med_nummer(namn: &str, land: &str, organisationsnummer: &str) -> Uppgifter {
+    Uppgifter {
+        organisationsnummer: organisationsnummer.to_owned(),
+        ..bara(namn, land)
+    }
+}
+
+/// Alla uppgifter, så som en användare kan skriva dem.
+fn alla_uppgifter() -> Uppgifter {
+    Uppgifter {
+        namn: " Kontorsgrossisten AB ".to_owned(),
+        land: "SE".to_owned(),
+        organisationsnummer: "556677-8899".to_owned(),
+        momsregistreringsnummer: "se 556677-8899 01".to_owned(),
+        adress: "Exempelgatan 1\r\nPort B\r\n".to_owned(),
+        postnummer: "111 22".to_owned(),
+        ort: "Stockholm".to_owned(),
+        epost: "Info@Example.se".to_owned(),
+        betalningsvillkor: "30".to_owned(),
+    }
+}
+
+fn konto(sort: Sort, nummer: &str) -> BetalkontoInput {
+    BetalkontoInput {
+        sort: Some(sort),
+        nummer: nummer.to_owned(),
+        ..BetalkontoInput::default()
+    }
+}
+
+fn inget() -> BetalkontoInput {
+    BetalkontoInput::default()
+}
+
+/// Registrerar och svarar med leverantörsnumret.
+async fn registrera(setup: &Setup, uppgifter: &Uppgifter, konto: &BetalkontoInput) -> i64 {
+    leverantorer(setup)
+        .register(ANNA, &setup.id, uppgifter, konto)
+        .await
+        .unwrap()
+        .leverantor
+        .nummer
+}
+
+/// Leverantör 1 med alla uppgifter och ett bankgiro.
+async fn grossisten() -> Setup {
+    let setup = Setup::new().await;
+    let nummer = registrera(
+        &setup,
+        &alla_uppgifter(),
+        &konto(Sort::Bankgiro, "991-2346"),
+    )
+    .await;
+    assert_eq!(nummer, 1);
+    setup
+}
+
+async fn las(setup: &Setup, nummer: i64) -> Leverantor {
+    leverantorer(setup)
+        .leverantor(ANNA, &setup.id, nummer)
+        .await
+        .unwrap()
+        .leverantor
+}
+
+/// Id:t för leverantörens senaste händelse, som formuläret bär (krav V19).
+async fn senaste(setup: &Setup, nummer: i64) -> i64 {
+    leverantorer(setup)
+        .leverantor(ANNA, &setup.id, nummer)
+        .await
+        .unwrap()
+        .historik[0]
+        .id
+}
+
+fn fields<T: std::fmt::Debug>(result: Result<T, Error>) -> FieldErrors {
+    match result {
+        Err(Error::Fields(errors)) => *errors,
+        other => panic!("väntade fel i fälten: {other:?}"),
+    }
+}
+
+fn konflikt(result: Result<Andrat, Error>) -> Konflikt {
+    match result {
+        Err(Error::Konflikt(konflikt)) => *konflikt,
+        other => panic!("väntade en konflikt: {other:?}"),
+    }
+}
+
+fn changed(result: Result<Andrat, Error>) -> (Leverantor, super::Handelse) {
+    match result {
+        Ok(Andrat::Changed {
+            leverantor,
+            handelse,
+        }) => (leverantor, handelse),
+        other => panic!("väntade en ändring: {other:?}"),
+    }
+}
+
+/// Händelserna som text: typ, leverantör, tid, användare och de fält som ändrades.
+async fn handelser(setup: &Setup) -> Vec<String> {
+    setup
+        .rows(
+            "SELECT h.typ || ' ' || h.nummer || ' ' || h.at || ' ' || h.user_id || ' '
+                    || h.user_name || ' ' || coalesce(h.forslag_id, '-')
+             FROM leverantorhandelse AS h ORDER BY h.id",
+        )
+        .await
+}
+
+/// Fälten i en händelse, i ordning: fält, värdet före och efter.
+async fn falt(setup: &Setup, handelse: i64) -> Vec<String> {
+    setup
+        .rows(&format!(
+            "SELECT falt || ': ' || coalesce(fore, '-') || ' > ' || coalesce(efter, '-')
+             FROM leverantorhandelse_falt WHERE handelse_id = {handelse} ORDER BY ordning"
+        ))
+        .await
+}
+
+/// Allt i alla tabeller i företagets fil, som text.
+async fn dump(setup: &Setup) -> String {
+    let mut text = String::new();
+    for table in setup
+        .rows("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .await
+    {
+        let columns = setup
+            .rows(&format!("SELECT name FROM pragma_table_info('{table}')"))
+            .await
+            .iter()
+            .map(|column| format!("quote(\"{column}\")"))
+            .collect::<Vec<_>>()
+            .join(" || ' ' || ");
+        for row in setup
+            .rows(&format!("SELECT {columns} FROM \"{table}\""))
+            .await
+        {
+            text.push_str(&format!("{table} {row}\n"));
+        }
+    }
+    text
+}
+
+fn contains(bytes: &[u8], text: &str) -> bool {
+    bytes
+        .windows(text.len())
+        .any(|window| window == text.as_bytes())
+}
+
+/// Krav V1–V4, V14 och V20: bara namn och land krävs, och alla uppgifter går att fylla i.
+#[tokio::test]
+async fn register() {
+    let setup = Setup::new().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    // Företaget har varken företagsform, räkenskapsår eller kontoplan (krav V1).
+    for table in ["foretagsform", "rakenskapsar", "kontoplan"] {
+        assert_eq!(setup.count(table).await, 0, "{table}");
+    }
+    let forsta = l
+        .register(ANNA, id, &bara("Molnbolaget GmbH", "DE"), &inget())
+        .await
+        .unwrap();
+    assert_eq!(forsta.samma_namn, None);
+    assert_eq!(
+        forsta.leverantor,
+        Leverantor {
+            nummer: 1,
+            namn: "Molnbolaget GmbH".to_owned(),
+            land: "DE".to_owned(),
+            organisationsnummer: None,
+            momsregistreringsnummer: None,
+            adress: None,
+            postnummer: None,
+            ort: None,
+            epost: None,
+            betalningsvillkor: None,
+            aktiv: true,
+            betalkonton: Vec::new(),
+        }
+    );
+    assert_eq!(las(&setup, 1).await, forsta.leverantor);
+
+    let andra = l
+        .register(
+            ANNA,
+            id,
+            &alla_uppgifter(),
+            &konto(Sort::Bankgiro, "991-2346"),
+        )
+        .await
+        .unwrap()
+        .leverantor;
+    assert_eq!(andra.nummer, 2);
+    assert_eq!(andra.namn, "Kontorsgrossisten AB");
+    assert_eq!(andra.organisationsnummer.as_deref(), Some("5566778899"));
+    assert_eq!(
+        andra.momsregistreringsnummer.as_deref(),
+        Some("SE556677889901")
+    );
+    // CR LF från webbläsaren sparas som LF.
+    assert_eq!(andra.adress.as_deref(), Some("Exempelgatan 1\nPort B"));
+    assert_eq!(andra.postnummer.as_deref(), Some("111 22"));
+    assert_eq!(andra.ort.as_deref(), Some("Stockholm"));
+    assert_eq!(andra.epost.as_deref(), Some("info@example.se"));
+    assert_eq!(andra.betalningsvillkor, Some(30));
+    assert_eq!(andra.betalkonton.len(), 1);
+    assert_eq!(andra.betalkonton[0].nummer, "9912346");
+    assert!(andra.betalkonton[0].forvalt);
+    assert_eq!(las(&setup, 2).await, andra);
+
+    // Varje registrering är en händelse med de ifyllda fälten (krav H7).
+    assert_eq!(
+        handelser(&setup).await,
+        [
+            format!("registrerad 1 {AT} 1 Anna Andersson -"),
+            format!("registrerad 2 {AT} 1 Anna Andersson -"),
+        ]
+    );
+    assert_eq!(
+        falt(&setup, 1).await,
+        ["namn: - > Molnbolaget GmbH", "land: - > DE"]
+    );
+    assert_eq!(
+        falt(&setup, 2).await,
+        [
+            "namn: - > Kontorsgrossisten AB",
+            "land: - > SE",
+            "organisationsnummer: - > 5566778899",
+            "momsregistreringsnummer: - > SE556677889901",
+            "adress: - > Exempelgatan 1\nPort B",
+            "postnummer: - > 111 22",
+            "ort: - > Stockholm",
+            "epost: - > info@example.se",
+            "betalningsvillkor: - > 30",
+            "betalkonto_tillagt: - > 9912346",
+        ]
+    );
+
+    // Samma namn godtas, och svaret säger vilken leverantör som har det (krav V20).
+    let samma = l
+        .register(ANNA, id, &bara("MOLNBOLAGET gmbh", "AT"), &inget())
+        .await
+        .unwrap();
+    assert_eq!((samma.leverantor.nummer, samma.samma_namn), (3, Some(1)));
+
+    // Gränserna 0 och 365 dagar (krav V15).
+    for (dagar, vantat) in [("0", 0), (" 365 ", 365)] {
+        let uppgifter = Uppgifter {
+            betalningsvillkor: dagar.to_owned(),
+            ..bara("Gränsfall", "SE")
+        };
+        let nummer = registrera(&setup, &uppgifter, &inget()).await;
+        assert_eq!(las(&setup, nummer).await.betalningsvillkor, Some(vantat));
+    }
+}
+
+/// Krav V1 och V3: numren räknas per företag, och samma leverantör i två företag är två.
+#[tokio::test]
+async fn register_in_two_organisations() {
+    let setup = grossisten().await;
+    let annat = Organisations::new(&setup.db)
+        .register(ANNA, "556000-1009", "Andra Exempel AB")
+        .await
+        .unwrap()
+        .id;
+    let registrerad = leverantorer(&setup)
+        .register(ANNA, &annat, &alla_uppgifter(), &inget())
+        .await
+        .unwrap();
+    assert_eq!(registrerad.leverantor.nummer, 1);
+    assert_eq!(registrerad.samma_namn, None);
+    assert_eq!(las(&setup, 1).await.betalkonton.len(), 1);
+}
+
+/// Krav V4–V15 och W91: alla fel på en gång, och då sparas inget.
+#[tokio::test]
+async fn register_errors() {
+    let setup = Setup::new().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    let uppgifter = Uppgifter {
+        namn: "  ".to_owned(),
+        land: "SE".to_owned(),
+        organisationsnummer: "556677-8898".to_owned(),
+        momsregistreringsnummer: "DE123456789".to_owned(),
+        adress: "å".repeat(201),
+        postnummer: "1".repeat(21),
+        ort: "ö".repeat(101),
+        epost: "info.example.se".to_owned(),
+        betalningsvillkor: "366".to_owned(),
+    };
+    let errors = fields(
+        l.register(ANNA, id, &uppgifter, &konto(Sort::Bankgiro, "991-2345"))
+            .await,
+    );
+    assert_eq!(
+        errors,
+        FieldErrors {
+            namn: Some(NamnError::Missing),
+            land: None,
+            organisationsnummer: Some(OrganisationsnummerProblem::Invalid(Orgfel::CheckDigit)),
+            momsregistreringsnummer: Some(MomsregistreringsnummerError::Prefix),
+            adress: Some(TextError::TooLong),
+            postnummer: Some(TextError::TooLong),
+            ort: Some(TextError::TooLong),
+            epost: Some(super::EpostError),
+            betalningsvillkor: Some(BetalningsvillkorError),
+            betalkonto: BetalkontoErrors {
+                nummer: Some(NummerError::Bankgiro(GiroError::CheckDigit)),
+                ..BetalkontoErrors::default()
+            },
+        }
+    );
+
+    let namn = |namn: &str| bara(namn, "SE");
+    let med = |change: fn(&mut Uppgifter)| {
+        let mut uppgifter = bara("Test", "SE");
+        change(&mut uppgifter);
+        uppgifter
+    };
+    for (uppgifter, vantat) in [
+        (
+            namn(&"å".repeat(201)),
+            FieldErrors {
+                namn: Some(NamnError::TooLong),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            namn("Två\nrader"),
+            FieldErrors {
+                namn: Some(NamnError::Styrtecken),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            bara("Test", "ZZ"),
+            FieldErrors {
+                land: Some(LandError),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            bara("Test", ""),
+            FieldErrors {
+                land: Some(LandError),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            med(|u| u.betalningsvillkor = "abc".to_owned()),
+            FieldErrors {
+                betalningsvillkor: Some(BetalningsvillkorError),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            med(|u| u.betalningsvillkor = "-1".to_owned()),
+            FieldErrors {
+                betalningsvillkor: Some(BetalningsvillkorError),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            med(|u| u.adress = "A\tB".to_owned()),
+            FieldErrors {
+                adress: Some(TextError::Styrtecken),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            med(|u| u.ort = "A\nB".to_owned()),
+            FieldErrors {
+                ort: Some(TextError::Styrtecken),
+                ..FieldErrors::default()
+            },
+        ),
+        (
+            med(|u| u.epost = "a\u{1}b@example.se".to_owned()),
+            FieldErrors {
+                epost: Some(super::EpostError),
+                ..FieldErrors::default()
+            },
+        ),
+    ] {
+        assert_eq!(
+            fields(l.register(ANNA, id, &uppgifter, &inget()).await),
+            vantat,
+            "{uppgifter:?}"
+        );
+    }
+    for table in [
+        "leverantor",
+        "leverantor_betalkonto",
+        "leverantorhandelse",
+        "leverantorhandelse_falt",
+    ] {
+        assert_eq!(setup.count(table).await, 0, "{table}");
+    }
+    // En adress på 200 tecken räknas efter att CR LF har blivit LF (krav V14).
+    let uppgifter = Uppgifter {
+        adress: format!("{}\r\n{}", "å".repeat(99), "ö".repeat(100)),
+        ..bara("Lång adress", "SE")
+    };
+    assert_eq!(registrera(&setup, &uppgifter, &inget()).await, 1);
+}
+
+/// Krav V6 och V8: samma land och organisationsnummer finns en gång.
+#[tokio::test]
+async fn unique_number() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    for (skrivet, aktiv) in [
+        ("5566778899", true),
+        ("556677-8899", true),
+        ("16 556677-8899", false),
+    ] {
+        l.set_aktiv(ANNA, id, 1, aktiv).await.unwrap();
+        let errors = fields(
+            l.register(ANNA, id, &med_nummer("Annan AB", "SE", skrivet), &inget())
+                .await,
+        );
+        assert_eq!(
+            errors,
+            FieldErrors {
+                organisationsnummer: Some(OrganisationsnummerProblem::Exists {
+                    nummer: 1,
+                    namn: "Kontorsgrossisten AB".to_owned(),
+                    aktiv,
+                }),
+                ..FieldErrors::default()
+            },
+            "{skrivet}"
+        );
+    }
+    // Numret kommer tillsammans med de andra felen.
+    let errors = fields(
+        l.register(ANNA, id, &med_nummer("", "SE", "5566778899"), &inget())
+            .await,
+    );
+    assert!(errors.namn.is_some() && errors.organisationsnummer.is_some());
+
+    // Samma nummer i ett annat land.
+    let nummer = registrera(&setup, &med_nummer("Tysk", "DE", "5566778899"), &inget()).await;
+    assert_eq!(nummer, 2);
+    // En ändring till ett nummer som finns nekas också, men inte det egna.
+    let handelse = senaste(&setup, 2).await;
+    let errors = fields(
+        l.change(
+            ANNA,
+            id,
+            2,
+            handelse,
+            &med_nummer("Tysk", "SE", "5566778899"),
+        )
+        .await,
+    );
+    assert!(matches!(
+        errors.organisationsnummer,
+        Some(OrganisationsnummerProblem::Exists { nummer: 1, .. })
+    ));
+    assert_eq!(setup.count("leverantor").await, 2);
+}
+
+/// Krav V8 och V21: tio samtidiga registreringar med samma nummer ger en leverantör.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn unique_number_concurrently() {
+    let setup = Setup::new().await;
+    let mut tasks = JoinSet::new();
+    for _ in 0..10 {
+        let (l, id) = (leverantorer(&setup), setup.id.clone());
+        tasks.spawn(async move { l.register(ANNA, &id, &alla_uppgifter(), &inget()).await });
+    }
+    let (mut registered, mut exists) = (0, 0);
+    while let Some(result) = tasks.join_next().await {
+        match result.unwrap() {
+            Ok(_) => registered += 1,
+            Err(Error::Fields(errors))
+                if matches!(
+                    errors.organisationsnummer,
+                    Some(OrganisationsnummerProblem::Exists { nummer: 1, .. })
+                ) =>
+            {
+                exists += 1;
+            }
+            Err(error) => panic!("{error}"),
+        }
+    }
+    assert_eq!((registered, exists), (1, 9));
+    assert_eq!(setup.count("leverantor").await, 1);
+    assert_eq!(setup.count("leverantorhandelse").await, 1);
+}
+
+/// Krav V18 och H7: en ändring är en händelse med en rad per fält.
+#[tokio::test]
+async fn change() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    let oandrat = Uppgifter {
+        organisationsnummer: "16 5566778899".to_owned(),
+        ..alla_uppgifter()
+    };
+    assert!(matches!(
+        l.change(ANNA, id, 1, 1, &oandrat).await,
+        Ok(Andrat::Unchanged(leverantor)) if leverantor == las(&setup, 1).await
+    ));
+    assert_eq!(setup.count("leverantorhandelse").await, 1);
+
+    let nya = Uppgifter {
+        namn: "Grossisten AB".to_owned(),
+        epost: String::new(),
+        betalningsvillkor: "45".to_owned(),
+        ..alla_uppgifter()
+    };
+    let (leverantor, handelse) = changed(l.change(ANNA, id, 1, 1, &nya).await);
+    assert_eq!(leverantor, las(&setup, 1).await);
+    assert_eq!(leverantor.namn, "Grossisten AB");
+    assert_eq!(leverantor.epost, None);
+    assert_eq!(leverantor.betalningsvillkor, Some(45));
+    assert_eq!(
+        handelser(&setup).await[1..],
+        [format!("andrad 1 {AT} 1 Anna Andersson -")]
+    );
+    assert_eq!(
+        falt(&setup, handelse.id).await,
+        [
+            "namn: Kontorsgrossisten AB > Grossisten AB",
+            "epost: info@example.se > -",
+            "betalningsvillkor: 30 > 45",
+        ]
+    );
+    // Händelsen i svaret är den som historiken visar.
+    let vy = l.leverantor(ANNA, id, 1).await.unwrap();
+    assert_eq!(vy.historik[0], handelse);
+    assert_eq!(vy.historik[1].typ, HandelseTyp::Registrerad);
+
+    assert!(matches!(
+        l.change(ANNA, id, 9, 1, &nya).await,
+        Err(Error::Gone)
+    ));
+}
+
+/// Krav V18: ett nytt land prövar organisationsnumret och momsregistreringsnumret på nytt.
+#[tokio::test]
+async fn change_land() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    let tyskt = |organisationsnummer: &str, moms: &str| Uppgifter {
+        land: "DE".to_owned(),
+        organisationsnummer: organisationsnummer.to_owned(),
+        momsregistreringsnummer: moms.to_owned(),
+        ..alla_uppgifter()
+    };
+    let errors = fields(
+        l.change(ANNA, id, 1, 1, &tyskt(&"1".repeat(31), "se 556677-8899 01"))
+            .await,
+    );
+    assert_eq!(
+        errors,
+        FieldErrors {
+            organisationsnummer: Some(OrganisationsnummerProblem::Invalid(Orgfel::TooLong)),
+            momsregistreringsnummer: Some(MomsregistreringsnummerError::Prefix),
+            ..FieldErrors::default()
+        }
+    );
+    assert_eq!(setup.count("leverantorhandelse").await, 1);
+
+    let (leverantor, handelse) = changed(
+        l.change(ANNA, id, 1, 1, &tyskt("HRB 12345", "de 123456789"))
+            .await,
+    );
+    assert_eq!(leverantor.land, "DE");
+    assert_eq!(leverantor.organisationsnummer.as_deref(), Some("HRB 12345"));
+    // Historiken visar varje värde som det visades då, med landet före och efter.
+    let visat: Vec<_> = handelse
+        .andringar
+        .iter()
+        .map(|andring| match andring {
+            Andring::Uppgift {
+                uppgift,
+                fore: Some(fore),
+                efter: Some(efter),
+            } => (*uppgift, fore.visat.as_str(), efter.visat.as_str()),
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        visat,
+        [
+            (Uppgift::Land, "Sverige", "Tyskland"),
+            (Uppgift::Organisationsnummer, "556677-8899", "HRB 12345"),
+            (
+                Uppgift::Momsregistreringsnummer,
+                "SE556677889901",
+                "DE123456789"
+            ),
+        ]
+    );
+    let vy = l.leverantor(ANNA, id, 1).await.unwrap();
+    assert_eq!(vy.historik[0], handelse);
+
+    // Tillbaka till Sverige gäller de svenska reglerna.
+    let errors = fields(
+        l.change(
+            ANNA,
+            id,
+            1,
+            handelse.id,
+            &med_nummer("Kontorsgrossisten AB", "SE", "HRB 12345"),
+        )
+        .await,
+    );
+    assert_eq!(
+        errors.organisationsnummer,
+        Some(OrganisationsnummerProblem::Invalid(Orgfel::Length))
+    );
+}
+
+/// Krav V19 och W93: med ett gammalt händelse-id sparas inget, och svaret säger vad som har ändrats.
+#[tokio::test]
+async fn change_from_an_old_tab() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    // Bertil får också företaget, och ändrar tre fält i två steg.
+    let mut tx = setup.db.begin_write().await.unwrap();
+    sqlx::query(
+        "INSERT INTO organisation_user (organisation_id, user_id, created_at)
+         VALUES (?, 2, '2026-12-20T12:00:00Z')",
+    )
+    .bind(id.as_str())
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    let forst = Uppgifter {
+        betalningsvillkor: "45".to_owned(),
+        ort: "Uppsala".to_owned(),
+        ..alla_uppgifter()
+    };
+    let (_, handelse) = changed(l.change(ANNA, id, 1, 1, &forst).await);
+    let sedan = Uppgifter {
+        betalningsvillkor: "60".to_owned(),
+        epost: "faktura@example.se".to_owned(),
+        ..forst
+    };
+    let (sparad, sista) = changed(l.change(BERTIL, id, 1, handelse.id, &sedan).await);
+
+    // Den gamla fliken har ändrat namnet, e-postadressen till ett eget värde, och orten till samma.
+    let gammal = Uppgifter {
+        namn: "Grossisten AB".to_owned(),
+        epost: "order@example.se".to_owned(),
+        ort: "Uppsala".to_owned(),
+        ..alla_uppgifter()
+    };
+    let svar = konflikt(l.change(ANNA, id, 1, 1, &gammal).await);
+    assert_eq!(svar.leverantor, sparad);
+    assert_eq!(svar.handelse, sista.id);
+    let av = svar.av.as_ref().unwrap();
+    assert_eq!((av.id, av.namn.as_str()), (BERTIL, "Bertil Berg"));
+    let falt: Vec<_> = svar
+        .falt
+        .iter()
+        .map(|f| {
+            (
+                f.uppgift,
+                f.av.namn.as_str(),
+                f.fore.as_ref().map(|v| v.visat.as_str()),
+                f.efter.as_ref().map(|v| v.visat.as_str()),
+                f.samtidigt,
+            )
+        })
+        .collect();
+    assert_eq!(
+        falt,
+        [
+            (
+                Uppgift::Ort,
+                "Anna Andersson",
+                Some("Stockholm"),
+                Some("Uppsala"),
+                Samtidigt::Samma
+            ),
+            (
+                Uppgift::Epost,
+                "Bertil Berg",
+                Some("info@example.se"),
+                Some("faktura@example.se"),
+                Samtidigt::Olika
+            ),
+            // Från värdet när sidan öppnades till värdet i dag, av den som ändrade sist.
+            (
+                Uppgift::Betalningsvillkor,
+                "Bertil Berg",
+                Some("30"),
+                Some("60"),
+                Samtidigt::BaraAndra
+            ),
+        ]
+    );
+    assert_eq!(las(&setup, 1).await, sparad);
+    assert_eq!(senaste(&setup, 1).await, sista.id);
+
+    // Ett fält som användaren har skrivit fel i räknas som ändrat, och konflikten kommer först.
+    let fel = Uppgifter {
+        betalningsvillkor: "abc".to_owned(),
+        ..alla_uppgifter()
+    };
+    let svar = konflikt(l.change(ANNA, id, 1, 1, &fel).await);
+    assert_eq!(
+        svar.falt.last().unwrap().samtidigt,
+        Samtidigt::Olika,
+        "{svar:?}"
+    );
+
+    // Med det nya händelse-id:t sparas ändringen.
+    let nya = Uppgifter {
+        namn: "Grossisten AB".to_owned(),
+        ..sedan
+    };
+    let (leverantor, namnbytet) = changed(l.change(ANNA, id, 1, sista.id, &nya).await);
+    assert_eq!(leverantor.betalningsvillkor, Some(60));
+    assert_eq!(leverantor.namn, "Grossisten AB");
+
+    // En uppgift som har ändrats fram och tillbaka sedan sidan öppnades hindrar också.
+    let mut handelse = namnbytet.id;
+    for ort in ["Lund", "Uppsala"] {
+        let bytt = Uppgifter {
+            ort: ort.to_owned(),
+            ..nya.clone()
+        };
+        handelse = changed(l.change(BERTIL, id, 1, handelse, &bytt).await).1.id;
+    }
+    let svar = konflikt(l.change(ANNA, id, 1, namnbytet.id, &nya).await);
+    assert_eq!(svar.falt.len(), 1);
+    assert_eq!(svar.falt[0].fore, svar.falt[0].efter);
+    assert_eq!(svar.falt[0].samtidigt, Samtidigt::BaraAndra);
+}
+
+/// Krav V19 och W93: bara ändrade uppgifter hindrar, och id:t ska höra till leverantören.
+#[tokio::test]
+async fn change_with_other_events() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    l.set_aktiv(ANNA, id, 1, false).await.unwrap();
+    l.add_betalkonto(ANNA, id, 1, &konto(Sort::Bankgiro, "5555-5551"), true)
+        .await
+        .unwrap();
+    let nya = Uppgifter {
+        namn: "Grossisten AB".to_owned(),
+        ..alla_uppgifter()
+    };
+    let (leverantor, handelse) = changed(l.change(ANNA, id, 1, 1, &nya).await);
+    assert!(!leverantor.aktiv);
+    assert_eq!(leverantor.betalkonton.len(), 2);
+
+    // Ett id från en annan leverantör, och ett som inte finns.
+    registrera(&setup, &bara("Annan AB", "SE"), &inget()).await;
+    let annans = senaste(&setup, 2).await;
+    assert!(annans > handelse.id);
+    for fel_id in [annans, annans + 1, 0, -1] {
+        let svar = konflikt(l.change(ANNA, id, 1, fel_id, &alla_uppgifter()).await);
+        assert_eq!(svar.leverantor, leverantor);
+        assert_eq!(svar.handelse, handelse.id);
+        assert!(svar.av.is_none() && svar.falt.is_empty());
+    }
+    assert_eq!(las(&setup, 1).await, leverantor);
+}
+
+/// Krav V19 och V21: av tio samtidiga ändringar med samma händelse-id sparas en.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn change_concurrently() {
+    let setup = grossisten().await;
+    let mut tasks = JoinSet::new();
+    for i in 0..10 {
+        let (l, id) = (leverantorer(&setup), setup.id.clone());
+        let nya = Uppgifter {
+            namn: format!("Grossisten {i} AB"),
+            ..alla_uppgifter()
+        };
+        tasks.spawn(async move { l.change(ANNA, &id, 1, 1, &nya).await });
+    }
+    let (mut saved, mut conflicts) = (0, 0);
+    while let Some(result) = tasks.join_next().await {
+        match result.unwrap() {
+            Ok(Andrat::Changed { .. }) => saved += 1,
+            Err(Error::Konflikt(konflikt)) => {
+                assert_eq!(konflikt.falt.len(), 1);
+                conflicts += 1;
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!((saved, conflicts), (1, 9));
+    assert_eq!(setup.count("leverantorhandelse").await, 2);
+}
+
+/// Krav V16: inaktivera och aktivera ger en händelse var, och ingen när läget redan är det.
+#[tokio::test]
+async fn remove_or_inactivate() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    for aktiv in [false, true] {
+        let (leverantor, handelse) = changed(l.set_aktiv(ANNA, id, 1, aktiv).await);
+        assert_eq!(leverantor.aktiv, aktiv);
+        assert!(handelse.andringar.is_empty());
+        assert!(matches!(
+            l.set_aktiv(ANNA, id, 1, aktiv).await,
+            Ok(Andrat::Unchanged(_))
+        ));
+        assert_eq!(las(&setup, 1).await.aktiv, aktiv);
+    }
+    assert_eq!(
+        handelser(&setup).await[1..],
+        [
+            format!("inaktiverad 1 {AT} 1 Anna Andersson -"),
+            format!("aktiverad 1 {AT} 1 Anna Andersson -"),
+        ]
+    );
+    assert!(matches!(
+        l.set_aktiv(ANNA, id, 7, false).await,
+        Err(Error::Gone)
+    ));
+}
+
+/// Krav V17 och V3: uppgifterna och historiken raderas, och numret används inte igen.
+#[tokio::test]
+async fn remove() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    // Många leverantörer, så att raderna ligger på flera sidor i filen.
+    for i in 0..150 {
+        let uppgifter = Uppgifter {
+            namn: format!("Utfyllnad {i:03} {}", "x".repeat(i % 60)),
+            adress: "Utfyllnadsgatan 1".to_owned(),
+            ..bara("", "SE")
+        };
+        registrera(&setup, &uppgifter, &inget()).await;
+    }
+    let hemligt = Uppgifter {
+        namn: "Hemlighuset Unikum".to_owned(),
+        land: "SE".to_owned(),
+        organisationsnummer: "811218-9876".to_owned(),
+        momsregistreringsnummer: "SE811218987601".to_owned(),
+        adress: "Gömstället 7".to_owned(),
+        postnummer: "987 65".to_owned(),
+        ort: "Dolda byn".to_owned(),
+        epost: "unik@hemlig.example".to_owned(),
+        betalningsvillkor: "17".to_owned(),
+    };
+    let nummer = registrera(
+        &setup,
+        &hemligt,
+        &BetalkontoInput {
+            clearingnummer: "6789".to_owned(),
+            ..konto(Sort::Bankkonto, "7418529")
+        },
+    )
+    .await;
+    assert_eq!(nummer, 152);
+    let mut handelse = senaste(&setup, nummer).await;
+    // Historik med värden som har bytts, om vartannat med en annan leverantör.
+    let mut andra = senaste(&setup, 1).await;
+    for i in 0..40 {
+        let nya = Uppgifter {
+            namn: format!("Hemlighuset Variant {i} {}", "y".repeat(i * 4)),
+            ..hemligt.clone()
+        };
+        handelse = changed(l.change(ANNA, id, nummer, handelse, &nya).await)
+            .1
+            .id;
+        let nya = Uppgifter {
+            namn: format!("Kvar {i}"),
+            ..alla_uppgifter()
+        };
+        andra = changed(l.change(ANNA, id, 1, andra, &nya).await).1.id;
+    }
+    l.add_betalkonto(
+        ANNA,
+        id,
+        nummer,
+        &BetalkontoInput {
+            bic: "UNIKDEFF".to_owned(),
+            ..konto(Sort::Iban, "DE89 3704 0044 0532 0130 00")
+        },
+        true,
+    )
+    .await
+    .unwrap();
+    let varden = [
+        "Hemlighuset",
+        "8112189876",
+        "SE811218987601",
+        "Gömstället 7",
+        "987 65",
+        "Dolda byn",
+        "unik@hemlig.example",
+        "7418529",
+        "DE89370400440532013000",
+        "UNIKDEFF",
+    ];
+    let bytes = std::fs::read(setup.path()).unwrap();
+    let text = dump(&setup).await;
+    for varde in varden {
+        assert!(contains(&bytes, varde) && text.contains(varde), "{varde}");
+    }
+
+    let borttagen = l.remove(ANNA, id, nummer).await.unwrap();
+    assert!(borttagen.namn.starts_with("Hemlighuset Variant 39"));
+    for query in [
+        "SELECT CAST(count(*) AS TEXT) FROM leverantor WHERE nummer = 152",
+        "SELECT CAST(count(*) AS TEXT) FROM leverantor_betalkonto WHERE leverantor = 152",
+        "SELECT CAST(count(*) AS TEXT) FROM leverantorhandelse_falt AS f
+         LEFT JOIN leverantorhandelse AS h ON h.id = f.handelse_id
+         WHERE h.id IS NULL OR h.nummer = 152",
+    ] {
+        assert_eq!(setup.rows(query).await, ["0"], "{query}");
+    }
+    assert_eq!(
+        setup
+            .rows(
+                "SELECT typ || ' ' || nummer || ' ' || at || ' ' || user_id || ' ' || user_name
+                 FROM leverantorhandelse WHERE nummer = 152"
+            )
+            .await,
+        [format!("borttagen 152 {AT} 1 Anna Andersson")]
+    );
+    let bytes = std::fs::read(setup.path()).unwrap();
+    let text = dump(&setup).await;
+    for varde in varden {
+        assert!(!text.contains(varde), "{varde} finns i en tabell");
+        assert!(!contains(&bytes, varde), "{varde} finns i filens bytes");
+    }
+    assert!(contains(&bytes, "Kvar 39"));
+
+    // Leverantören finns inte längre.
+    assert!(matches!(
+        l.leverantor(ANNA, id, nummer).await,
+        Err(Error::Gone)
+    ));
+    assert!(matches!(l.remove(ANNA, id, nummer).await, Err(Error::Gone)));
+    // Den borttagna hade det högsta numret, och organisationsnumret är ledigt igen.
+    assert_eq!(registrera(&setup, &hemligt, &inget()).await, 153);
+}
+
+/// Krav V22–V24 och H7: betalkonton läggs till, blir förvalda och tas bort.
+#[tokio::test]
+async fn betalkonton() {
+    let setup = Setup::new().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    registrera(&setup, &bara("Molnbolaget GmbH", "DE"), &inget()).await;
+    registrera(
+        &setup,
+        &bara("Annan AB", "SE"),
+        &konto(Sort::Bankgiro, "991-2346"),
+    )
+    .await;
+    let annans = las(&setup, 2).await.betalkonton[0].id;
+
+    // Det första blir förvalt av sig självt, också när det inte väljs.
+    let (leverantor, handelse) = changed(
+        l.add_betalkonto(ANNA, id, 1, &konto(Sort::Bankgiro, "991-2346"), false)
+            .await,
+    );
+    let forsta = leverantor.betalkonton[0].clone();
+    assert!(forsta.forvalt);
+    assert_eq!(forsta.visat(), "991-2346");
+    assert_eq!(handelse.typ, HandelseTyp::Andrad);
+    assert_eq!(
+        handelse.andringar,
+        [Andring::BetalkontoTillagt(forsta.clone())]
+    );
+
+    // Ett andra blir det bara när det väljs.
+    let bankkonto = BetalkontoInput {
+        clearingnummer: "6789".to_owned(),
+        ..konto(Sort::Bankkonto, "123 456-7")
+    };
+    let (leverantor, _) = changed(l.add_betalkonto(ANNA, id, 1, &bankkonto, false).await);
+    let andra = leverantor.betalkonton[1].clone();
+    assert!(!andra.forvalt);
+    assert_eq!(andra.visat(), "6789 1234567");
+    let iban = BetalkontoInput {
+        bic: "deutdeff".to_owned(),
+        ..konto(Sort::Iban, "de89 3704 0044 0532 0130 00")
+    };
+    let (leverantor, handelse) = changed(l.add_betalkonto(ANNA, id, 1, &iban, true).await);
+    let tredje = leverantor.betalkonton[0].clone();
+    assert_eq!(tredje.nummer, "DE89370400440532013000");
+    assert_eq!(tredje.bic.as_deref(), Some("DEUTDEFF"));
+    // Det förvalda först och sedan i den ordning de lades till (krav W106).
+    assert_eq!(
+        leverantor
+            .betalkonton
+            .iter()
+            .map(|konto| (konto.id, konto.forvalt))
+            .collect::<Vec<_>>(),
+        [(tredje.id, true), (forsta.id, false), (andra.id, false)]
+    );
+    assert_eq!(leverantor, las(&setup, 1).await);
+    assert_eq!(handelse.andringar.len(), 2);
+    assert_eq!(
+        falt(&setup, handelse.id).await,
+        [
+            "betalkonto_tillagt: - > DE89370400440532013000",
+            "betalkonto_forvalt: 9912346 > DE89370400440532013000",
+        ]
+    );
+    assert_eq!(
+        l.leverantor(ANNA, id, 1).await.unwrap().historik[0],
+        handelse
+    );
+
+    // Samma konto igen, skrivet på ett annat sätt.
+    for igen in [
+        konto(Sort::Bankgiro, "9912346"),
+        BetalkontoInput {
+            clearingnummer: "67 89".to_owned(),
+            ..konto(Sort::Bankkonto, "1234567")
+        },
+        konto(Sort::Iban, "DE89370400440532013000"),
+    ] {
+        assert_eq!(
+            fields(l.add_betalkonto(ANNA, id, 1, &igen, true).await),
+            FieldErrors {
+                betalkonto: BetalkontoErrors {
+                    nummer: Some(NummerError::Exists),
+                    ..BetalkontoErrors::default()
+                },
+                ..FieldErrors::default()
+            }
+        );
+    }
+    // Samma bankkontonummer i en annan bank är ett annat konto.
+    let annan_bank = BetalkontoInput {
+        clearingnummer: "1234".to_owned(),
+        ..konto(Sort::Bankkonto, "1234567")
+    };
+    let (leverantor, _) = changed(l.add_betalkonto(ANNA, id, 1, &annan_bank, false).await);
+    let fjarde = leverantor.betalkonton[3].id;
+
+    // Det förvalda går inte att ta bort när det finns fler (krav V24).
+    assert!(matches!(
+        l.remove_betalkonto(ANNA, id, 1, tredje.id).await,
+        Err(Error::Betalkonto(BetalkontoHinder::Forvalt))
+    ));
+    let (leverantor, handelse) = changed(l.set_forvalt(ANNA, id, 1, andra.id).await);
+    assert_eq!(leverantor.betalkonton[0].id, andra.id);
+    assert_eq!(
+        falt(&setup, handelse.id).await,
+        ["betalkonto_forvalt: DE89370400440532013000 > 1234567"]
+    );
+    assert!(matches!(
+        l.set_forvalt(ANNA, id, 1, andra.id).await,
+        Ok(Andrat::Unchanged(_))
+    ));
+    let (_, handelse) = changed(l.remove_betalkonto(ANNA, id, 1, tredje.id).await);
+    assert_eq!(
+        setup
+            .rows(&format!(
+                "SELECT fore_sort || ' ' || fore || ' ' || fore_bic || ' ' || forvalt
+                 FROM leverantorhandelse_falt WHERE handelse_id = {}",
+                handelse.id
+            ))
+            .await,
+        ["iban DE89370400440532013000 DEUTDEFF 0"]
+    );
+    for konto in [forsta.id, fjarde] {
+        changed(l.remove_betalkonto(ANNA, id, 1, konto).await);
+    }
+    // Det förvalda går att ta bort när det är det enda.
+    let (leverantor, handelse) = changed(l.remove_betalkonto(ANNA, id, 1, andra.id).await);
+    assert!(leverantor.betalkonton.is_empty());
+    assert_eq!(
+        setup
+            .rows(&format!(
+                "SELECT fore_sort || ' ' || fore || ' ' || fore_clearingnummer || ' ' || forvalt
+                 FROM leverantorhandelse_falt WHERE handelse_id = {}",
+                handelse.id
+            ))
+            .await,
+        ["bankkonto 1234567 6789 1"]
+    );
+
+    // Ett nytt konto får inte ett borttaget kontos id, så en gammal flik träffar inget (krav V24).
+    let (leverantor, _) = changed(
+        l.add_betalkonto(ANNA, id, 1, &konto(Sort::Plusgiro, "28 65 43-4"), false)
+            .await,
+    );
+    let fore = handelser(&setup).await.len();
+    for gammalt in [andra.id, fjarde, annans, 0] {
+        assert!(matches!(
+            l.remove_betalkonto(ANNA, id, 1, gammalt).await,
+            Err(Error::Betalkonto(BetalkontoHinder::Gone))
+        ));
+        assert!(matches!(
+            l.set_forvalt(ANNA, id, 1, gammalt).await,
+            Err(Error::Betalkonto(BetalkontoHinder::Gone))
+        ));
+    }
+    assert_eq!(las(&setup, 1).await, leverantor);
+    assert_eq!(leverantor.betalkonton.len(), 1);
+    assert_eq!(handelser(&setup).await.len(), fore);
+    assert_eq!(las(&setup, 2).await.betalkonton[0].id, annans);
+
+    assert!(matches!(
+        l.add_betalkonto(ANNA, id, 9, &konto(Sort::Bankgiro, "991-2346"), false)
+            .await,
+        Err(Error::Gone)
+    ));
+}
+
+/// Krav V10–V13 och W91: felen i betalkontots fält.
+#[tokio::test]
+async fn betalkonton_errors() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    let input = |sort, nummer: &str, clearingnummer: &str, bic: &str| BetalkontoInput {
+        sort,
+        nummer: nummer.to_owned(),
+        clearingnummer: clearingnummer.to_owned(),
+        bic: bic.to_owned(),
+    };
+    let nummer = |error| BetalkontoErrors {
+        nummer: Some(error),
+        ..BetalkontoErrors::default()
+    };
+    let clearing = |error| BetalkontoErrors {
+        clearingnummer: Some(error),
+        ..BetalkontoErrors::default()
+    };
+    let bic = |error| BetalkontoErrors {
+        bic: Some(error),
+        ..BetalkontoErrors::default()
+    };
+    let utan_sort = BetalkontoErrors {
+        sort_missing: true,
+        ..BetalkontoErrors::default()
+    };
+    for (falt, vantat) in [
+        (input(None, "", "", ""), utan_sort.clone()),
+        (input(None, "991-2346", "", ""), utan_sort.clone()),
+        (input(None, "", "6789", ""), utan_sort),
+        (
+            input(Some(Sort::Bankgiro), " ", "", ""),
+            nummer(NummerError::Missing),
+        ),
+        (
+            input(Some(Sort::Bankgiro), "991", "", ""),
+            nummer(NummerError::Bankgiro(GiroError::Length)),
+        ),
+        (
+            input(Some(Sort::Plusgiro), "28 65 43-5", "", ""),
+            nummer(NummerError::Plusgiro(GiroError::CheckDigit)),
+        ),
+        (
+            input(Some(Sort::Bankkonto), "1", "6789", ""),
+            nummer(NummerError::Bankkonto),
+        ),
+        (
+            input(Some(Sort::Iban), "DE88 3704 0044 0532 0130 00", "", ""),
+            nummer(NummerError::Iban(IbanError::CheckDigit)),
+        ),
+        (
+            input(Some(Sort::Bankkonto), "1234567", "", ""),
+            clearing(ClearingnummerError::Missing),
+        ),
+        (
+            input(Some(Sort::Bankkonto), "1234567", "678", ""),
+            clearing(ClearingnummerError::Length),
+        ),
+        (
+            input(Some(Sort::Bankgiro), "5555-5551", "6789", ""),
+            clearing(ClearingnummerError::OnlyBankkonto),
+        ),
+        (
+            input(Some(Sort::Iban), "DE89370400440532013000", "", "DEUT"),
+            bic(BicError::Length),
+        ),
+        (
+            input(Some(Sort::Bankgiro), "5555-5551", "", "DEUTDEFF"),
+            bic(BicError::OnlyIban),
+        ),
+        // Alla fel på en gång.
+        (
+            input(Some(Sort::Bankkonto), "", "1", "DEUTDEFF"),
+            BetalkontoErrors {
+                sort_missing: false,
+                nummer: Some(NummerError::Missing),
+                clearingnummer: Some(ClearingnummerError::Length),
+                bic: Some(BicError::OnlyIban),
+            },
+        ),
+    ] {
+        let errors = fields(l.add_betalkonto(ANNA, id, 1, &falt, false).await);
+        assert_eq!(
+            errors,
+            FieldErrors {
+                betalkonto: vantat,
+                ..FieldErrors::default()
+            },
+            "{falt:?}"
+        );
+    }
+    assert_eq!(las(&setup, 1).await.betalkonton.len(), 1);
+    assert_eq!(setup.count("leverantorhandelse").await, 1);
+}
+
+/// Krav S37 och W87: sökningen och ordningen.
+#[tokio::test]
+async fn search() {
+    let setup = Setup::new().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    registrera(
+        &setup,
+        &Uppgifter {
+            momsregistreringsnummer: "SE556677889901".to_owned(),
+            ..med_nummer("Zeta", "SE", "556677-8899")
+        },
+        &konto(Sort::Bankgiro, "991-2346"),
+    )
+    .await;
+    l.add_betalkonto(ANNA, id, 1, &konto(Sort::Plusgiro, "28 65 43-4"), false)
+        .await
+        .unwrap();
+    registrera(
+        &setup,
+        &med_nummer("Öst", "DE", "HRB 12-345"),
+        &konto(Sort::Iban, "DE89 3704 0044 0532 0130 00"),
+    )
+    .await;
+    registrera(
+        &setup,
+        &bara("Älgen", "SE"),
+        &BetalkontoInput {
+            clearingnummer: "6789".to_owned(),
+            ..konto(Sort::Bankkonto, "1234567")
+        },
+    )
+    .await;
+    registrera(&setup, &bara("Åkeri", "SE"), &inget()).await;
+    registrera(&setup, &bara("Norrlands åkeri", "SE"), &inget()).await;
+    l.set_aktiv(ANNA, id, 5, false).await.unwrap();
+
+    let sok = async |sok: &str, inaktiva: bool| -> Vec<i64> {
+        let filter = Filter {
+            sok: sok.to_owned(),
+            inaktiva,
+        };
+        let lista = l.list(ANNA, id, &filter).await.unwrap();
+        assert_eq!((lista.totalt, lista.inaktiva), (5, 1));
+        lista.leverantorer.iter().map(|l| l.nummer).collect()
+    };
+    // Zeta, Åkeri, Älgen, Öst. Inaktiva kommer bara med filtret.
+    assert_eq!(sok("", false).await, [1, 4, 3, 2]);
+    assert_eq!(sok("  ", true).await, [5, 1, 4, 3, 2]);
+    for (text, vantat) in [
+        ("ÅKERI", vec![5, 4]),
+        ("norrlands å", vec![5]),
+        // Leverantörsnumret, och plusgirot på leverantör 1.
+        ("2", vec![1, 2]),
+        ("4", vec![4]),
+        ("5566", vec![1]),
+        ("556677-88", vec![1]),
+        ("SE5566", vec![1]),
+        ("se 556677-88", vec![1]),
+        ("991-23", vec![1]),
+        ("9912", vec![1]),
+        // Ett konto som inte är förvalt.
+        ("28 65", vec![1]),
+        ("DE89 37", vec![2]),
+        ("de8937", vec![2]),
+        // Ett utländskt organisationsnummer är sparat med sina skiljetecken.
+        ("hrb12", vec![2]),
+        ("HRB 12-3", vec![2]),
+        ("6789 12", vec![3]),
+        ("7788", vec![]),
+        ("-", vec![]),
+        ("%", vec![]),
+    ] {
+        assert_eq!(sok(text, true).await, vantat, "{text}");
+    }
+    assert_eq!(sok("ÅKERI", false).await, [4]);
+}
+
+/// Krav V21 och V1: bara genom användarens koppling, och filen stängs efter varje anrop.
+#[tokio::test]
+async fn access() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let okant = OrganisationId::parse("V1StGXR8_Z5jdHi6B-myT").unwrap();
+    let konto_id = las(&setup, 1).await.betalkonton[0].id;
+    let nytt = konto(Sort::Bankgiro, "5555-5551");
+    let fore = std::fs::read(setup.path()).unwrap();
+    for (user, id) in [(BERTIL, &setup.id), (BERTIL, &okant), (ANNA, &okant)] {
+        let mut svar = vec![
+            l.register(user, id, &alla_uppgifter(), &nytt).await.err(),
+            l.list(user, id, &Filter::default()).await.err(),
+            l.leverantor(user, id, 1).await.err(),
+            l.remove(user, id, 1).await.err(),
+        ];
+        for andrat in [
+            l.change(user, id, 1, 1, &bara("X", "SE")).await,
+            l.set_aktiv(user, id, 1, false).await,
+            l.add_betalkonto(user, id, 1, &nytt, true).await,
+            l.set_forvalt(user, id, 1, konto_id).await,
+            l.remove_betalkonto(user, id, 1, konto_id).await,
+            // Fel i fälten ger samma svar.
+            l.change(user, id, 1, 1, &bara("", "")).await,
+            l.add_betalkonto(user, id, 1, &inget(), true).await,
+        ] {
+            svar.push(andrat.err());
+        }
+        svar.push(l.register(user, id, &bara("", ""), &inget()).await.err());
+        for error in svar {
+            assert!(matches!(error, Some(Error::NotFound)), "{error:?}");
+        }
+    }
+    assert!(matches!(
+        l.list(UserId(9), &setup.id, &Filter::default()).await,
+        Err(Error::NotFound)
+    ));
+    assert_eq!(std::fs::read(setup.path()).unwrap(), fore);
+
+    let wal = std::path::PathBuf::from(format!("{}-wal", setup.path().display()));
+    let id = &setup.id;
+    l.add_betalkonto(ANNA, id, 1, &nytt, true).await.unwrap();
+    assert!(!wal.exists());
+    l.list(ANNA, id, &Filter::default()).await.unwrap();
+    assert!(!wal.exists());
+    assert!(l.change(ANNA, id, 1, 1, &bara("", "")).await.is_err());
+    assert!(!wal.exists());
+    l.remove(ANNA, id, 1).await.unwrap();
+    assert!(!wal.exists());
+}
+
+/// Sort, nummer, clearingnummer, BIC och om betalkontot är förvalt.
+type HistorisktKonto = (String, String, Option<String>, Option<String>, bool);
+
+/// En leverantör som text: uppgifterna, läget och betalkontona per id.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Historisk {
+    uppgifter: BTreeMap<String, String>,
+    aktiv: bool,
+    betalkonton: BTreeMap<i64, HistorisktKonto>,
+}
+
+impl From<Leverantor> for Historisk {
+    fn from(leverantor: Leverantor) -> Self {
+        Self {
+            uppgifter: Uppgift::ALLA
+                .into_iter()
+                .filter_map(|uppgift| {
+                    Some((uppgift.as_str().to_owned(), leverantor.sparat(uppgift)?))
+                })
+                .collect(),
+            aktiv: leverantor.aktiv,
+            betalkonton: leverantor
+                .betalkonton
+                .into_iter()
+                .map(|konto| {
+                    (
+                        konto.id,
+                        (
+                            konto.sort.as_str().to_owned(),
+                            konto.nummer,
+                            konto.clearingnummer,
+                            konto.bic,
+                            konto.forvalt,
+                        ),
+                    )
+                })
+                .collect(),
+        }
+    }
+}
+
+/// Registret som det var efter händelsen `upto`, byggt ur händelserna ensamma (krav H7).
+async fn replay(setup: &Setup, upto: i64) -> BTreeMap<i64, Historisk> {
+    #[derive(sqlx::FromRow)]
+    struct Row {
+        typ: String,
+        nummer: i64,
+        falt: Option<String>,
+        fore_id: Option<i64>,
+        efter: Option<String>,
+        efter_id: Option<i64>,
+        efter_sort: Option<String>,
+        efter_clearingnummer: Option<String>,
+        efter_bic: Option<String>,
+        forvalt: Option<i64>,
+    }
+    let mut conn = organisation::open_file(&setup.path()).await.unwrap();
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT h.typ, h.nummer, f.falt, f.fore_id, f.efter, f.efter_id, f.efter_sort,
+                f.efter_clearingnummer, f.efter_bic, f.forvalt
+         FROM leverantorhandelse AS h
+         LEFT JOIN leverantorhandelse_falt AS f ON f.handelse_id = h.id
+         WHERE h.id <= ? ORDER BY h.id, f.ordning",
+    )
+    .bind(upto)
+    .fetch_all(&mut conn)
+    .await
+    .unwrap();
+    conn.close().await.unwrap();
+    let mut registret: BTreeMap<i64, Historisk> = BTreeMap::new();
+    for row in rows {
+        if row.typ == "borttagen" {
+            registret.remove(&row.nummer);
+            continue;
+        }
+        let leverantor = registret.entry(row.nummer).or_default();
+        match row.typ.as_str() {
+            "registrerad" | "aktiverad" => leverantor.aktiv = true,
+            "inaktiverad" => leverantor.aktiv = false,
+            _ => {}
+        }
+        match row.falt.as_deref() {
+            None => {}
+            Some("betalkonto_tillagt") => {
+                leverantor.betalkonton.insert(
+                    row.efter_id.unwrap(),
+                    (
+                        row.efter_sort.unwrap(),
+                        row.efter.unwrap(),
+                        row.efter_clearingnummer,
+                        row.efter_bic,
+                        row.forvalt == Some(1),
+                    ),
+                );
+            }
+            Some("betalkonto_borttaget") => {
+                leverantor
+                    .betalkonton
+                    .remove(&row.fore_id.unwrap())
+                    .unwrap();
+            }
+            Some("betalkonto_forvalt") => {
+                for (konto, forvalt) in [(row.fore_id, false), (row.efter_id, true)] {
+                    leverantor.betalkonton.get_mut(&konto.unwrap()).unwrap().4 = forvalt;
+                }
+            }
+            Some(uppgift) => {
+                match row.efter {
+                    Some(efter) => leverantor.uppgifter.insert(uppgift.to_owned(), efter),
+                    None => leverantor.uppgifter.remove(uppgift),
+                };
+            }
+        }
+    }
+    registret
+}
+
+/// Registret som det är nu, läst genom `maya-core`.
+async fn registret(setup: &Setup) -> BTreeMap<i64, Historisk> {
+    let filter = Filter {
+        inaktiva: true,
+        ..Filter::default()
+    };
+    leverantorer(setup)
+        .list(ANNA, &setup.id, &filter)
+        .await
+        .unwrap()
+        .leverantorer
+        .into_iter()
+        .map(|leverantor| (leverantor.nummer, leverantor.into()))
+        .collect()
+}
+
+/// Krav H7 och D32: registret vid en tidigare tidpunkt går att läsa ur händelserna.
+#[tokio::test]
+async fn history() {
+    let setup = grossisten().await;
+    let l = leverantorer(&setup);
+    let id = &setup.id;
+    registrera(&setup, &bara("Molnbolaget GmbH", "DE"), &inget()).await;
+    let handelse = async || -> i64 {
+        setup
+            .rows("SELECT CAST(max(id) AS TEXT) FROM leverantorhandelse")
+            .await[0]
+            .parse()
+            .unwrap()
+    };
+    let mut lagen = vec![(handelse().await, registret(&setup).await)];
+
+    // Användaren byter namn i Maya.
+    let mut tx = setup.db.begin_write().await.unwrap();
+    sqlx::query("UPDATE user_account SET name = 'Anna Svensson' WHERE id = 1")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+
+    let nya = Uppgifter {
+        namn: "Grossisten AB".to_owned(),
+        ort: String::new(),
+        ..alla_uppgifter()
+    };
+    l.change(ANNA, id, 1, 1, &nya).await.unwrap();
+    lagen.push((handelse().await, registret(&setup).await));
+    // Ett byte av bankgiro: ett nytt förvalt, och det gamla tas bort.
+    let gammalt = las(&setup, 1).await.betalkonton[0].id;
+    l.add_betalkonto(ANNA, id, 1, &konto(Sort::Bankgiro, "5555-5551"), true)
+        .await
+        .unwrap();
+    lagen.push((handelse().await, registret(&setup).await));
+    l.remove_betalkonto(ANNA, id, 1, gammalt).await.unwrap();
+    lagen.push((handelse().await, registret(&setup).await));
+    l.set_aktiv(ANNA, id, 1, false).await.unwrap();
+    lagen.push((handelse().await, registret(&setup).await));
+
+    for (upto, da) in &lagen {
+        assert_eq!(&replay(&setup, *upto).await, da, "händelse {upto}");
+    }
+    let forst = &lagen[0].1[&1];
+    assert_eq!(forst.uppgifter["namn"], "Kontorsgrossisten AB");
+    assert_eq!(forst.betalkonton[&gammalt].1, "9912346");
+    assert!(forst.aktiv);
+    let nu = &lagen.last().unwrap().1[&1];
+    assert_eq!(nu.uppgifter["namn"], "Grossisten AB");
+    assert!(!nu.betalkonton.contains_key(&gammalt));
+    assert!(!nu.aktiv);
+
+    // Historiken har den senaste först, med användarens namn vid tillfället.
+    let vy = l.leverantor(ANNA, id, 1).await.unwrap();
+    assert_eq!(
+        vy.historik
+            .iter()
+            .map(|h| (h.typ, h.av.namn.as_str(), h.at.to_string()))
+            .collect::<Vec<_>>(),
+        [
+            (HandelseTyp::Inaktiverad, "Anna Svensson", AT.to_owned()),
+            (HandelseTyp::Andrad, "Anna Svensson", AT.to_owned()),
+            (HandelseTyp::Andrad, "Anna Svensson", AT.to_owned()),
+            (HandelseTyp::Andrad, "Anna Svensson", AT.to_owned()),
+            (HandelseTyp::Registrerad, "Anna Andersson", AT.to_owned()),
+        ]
+    );
+    assert!(vy.historik.iter().all(|h| h.forslag.is_none()));
+
+    // En borttagen leverantör lämnar bara händelsen "borttagen", så den finns inte i det lästa.
+    l.remove(ANNA, id, 2).await.unwrap();
+    assert_eq!(
+        replay(&setup, handelse().await).await,
+        registret(&setup).await
     );
 }
