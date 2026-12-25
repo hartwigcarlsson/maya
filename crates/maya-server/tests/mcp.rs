@@ -3611,3 +3611,87 @@ async fn propose_leverantor_is_logged() {
     }
     println!("{line}");
 }
+
+/// Punkt 10 i acceptanstestet med klienten i testet i stället för Claude Code: webben visar Anna
+/// Snickares nummer, och `list_leverantorer` ger leverantörerna och betalkontot utan personnumret.
+#[tokio::test]
+async fn acceptance_10() {
+    let mut server = Server::start();
+    let token = session(&server).await;
+    let id = register(&server, &token, "556677-8899", "Exempelbolaget AB").await;
+    let path = format!("/foretag/{id}/leverantorer");
+    for (nummer, fields) in [
+        [
+            ("namn", "Kontorsgrossisten AB"),
+            ("land", "SE"),
+            ("organisationsnummer", "556677-8899"),
+            ("momsregistreringsnummer", "se 556677-8899 01"),
+            ("sort", "bankgiro"),
+            ("nummer", "5555-5551"),
+        ],
+        [
+            ("namn", "Anna Snickare"),
+            ("land", "SE"),
+            ("organisationsnummer", ANNAS_NUMMER.0),
+            ("momsregistreringsnummer", ANNAS_NUMMER.1),
+            ("sort", ""),
+            ("nummer", ""),
+        ],
+    ]
+    .iter()
+    .enumerate()
+    {
+        let response = common::client_with(Some(&token))
+            .post(server.url(&format!("{path}/ny")))
+            .header(header::ORIGIN, server.url(""))
+            .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+            .body(
+                url::form_urlencoded::Serializer::new(String::new())
+                    .extend_pairs(fields)
+                    .finish(),
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        assert_eq!(
+            response.headers()[header::LOCATION].to_str().unwrap(),
+            format!("{path}/{}", nummer + 1)
+        );
+    }
+    let sida = common::client_with(Some(&token))
+        .get(server.url(&format!("{path}/2")))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    for nummer in [ANNAS_NUMMER.0, ANNAS_NUMMER.1] {
+        assert!(sida.contains(nummer), "webben visar inte {nummer}");
+    }
+
+    let client = connect_with(&server, &oauth_grant_for(&server, 1, "read").await.access).await;
+    let organisations = client
+        .call_tool(CallToolRequestParams::new("list_organisations"))
+        .await
+        .unwrap();
+    let found = organisations.structured_content.unwrap()["organisations"][0]["id"].clone();
+    assert_eq!(found, id.as_str());
+    let result = call_tool(
+        &client,
+        "list_leverantorer",
+        json!({ "organisation_id": found }),
+    )
+    .await;
+    assert_eq!(
+        text(&result).lines().skip(1).collect::<Vec<_>>(),
+        [
+            "2 Anna Snickare, Sverige, personnummer visas inte",
+            "1 Kontorsgrossisten AB, Sverige, 556677-8899, SE556677889901, bankgiro 5555-5551 (förvalt)",
+        ]
+    );
+    assert!(!whole(&result).contains("811218"), "{result:?}");
+    let line = server.wait_for_log("tool=list_leverantorer");
+    assert!(line.contains("user_id=1"), "{line}");
+}

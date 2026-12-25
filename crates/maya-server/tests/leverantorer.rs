@@ -2981,3 +2981,51 @@ async fn waiting_forslag_is_shown() {
     let li = plain(&beslutat(&html, id).replace("</", " </"));
     assert!(li.contains("Uppgifterna är raderade."), "{li}");
 }
+
+/// Punkt 11 i acceptanstestet: historiken går inte att ändra eller rensa med SQL direkt mot filen,
+/// och en annan användare får 404 för leverantören (krav D32 och S35).
+#[tokio::test]
+async fn acceptance_11() {
+    let setup = Setup::new().await;
+    setup.grossisten().await;
+    let file = setup
+        .server
+        .data_dir
+        .path()
+        .join(format!("org/{}.db", setup.id));
+    let before = all_rows(&file, &["leverantorhandelse", "leverantorhandelse_falt"]).await;
+    assert!(before.len() > 1, "{before:?}");
+
+    let mut conn = SqliteConnection::connect(&format!("sqlite://{}", file.display()))
+        .await
+        .unwrap();
+    for statement in [
+        "DELETE FROM leverantorhandelse",
+        "UPDATE leverantorhandelse SET user_name = 'X'",
+    ] {
+        let error = sqlx::query(statement).execute(&mut conn).await.unwrap_err();
+        // SQLITE_CONSTRAINT_TRIGGER, alltså RAISE i en trigger.
+        let code = error
+            .as_database_error()
+            .unwrap()
+            .code()
+            .unwrap()
+            .into_owned();
+        assert_eq!(code, "1811", "{statement}: {error}");
+    }
+    conn.close().await.unwrap();
+    assert_eq!(
+        all_rows(&file, &["leverantorhandelse", "leverantorhandelse_falt"]).await,
+        before
+    );
+
+    let path = setup.path("/leverantorer/1");
+    let other = session_for(&setup.server, 2).await;
+    let response = get(&setup.server, Some(&other), &path).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    let html = response.text().await.unwrap();
+    assert!(html.contains("Sidan finns inte"), "{html}");
+    assert!(!html.contains("Kontorsgrossisten"), "{html}");
+    let response = get(&setup.server, Some(&setup.token), &path).await;
+    assert_eq!(response.status(), StatusCode::OK);
+}

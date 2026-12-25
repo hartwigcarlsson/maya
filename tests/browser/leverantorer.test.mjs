@@ -1,4 +1,4 @@
-// Acceptanstesten 2–9 och 13–15 i spec 007, leverantörer, som regressionstester.
+// Acceptanstesten 2–9 och 12–15 i spec 007, leverantörer, som regressionstester.
 //
 //   cargo leptos build && node --test 'tests/browser/*.test.mjs'
 //
@@ -256,13 +256,31 @@ const otherTab = (page, path, field, value) => page.eval(`(async () => {
   return [response.status, new URL(response.url).pathname];
 })()`);
 
+/** Öppnar `path` i en egen flik i samma webbläsare och fönsterprofil, och väntar tills den är hydrerad. */
+async function openTab(page, path) {
+  await page.send('Runtime.evaluate', { expression: `window.flik = window.open(${JSON.stringify(path)}); null`, userGesture: true });
+  assert.ok(await page.eval('!!window.flik'), 'fliken öppnades inte');
+  await until('den andra fliken hydrerades inte', () => page.eval('window.flik.location.href !== "about:blank" && window.flik.document.documentElement.hasAttribute("data-hydrated")'));
+}
+
 test('A7: samma leverantör i två flikar', async () => {
   await first.goto(`${maya.url}${leverantorer('/1')}`);
   await first.click('.app-page-head a.m-button--primary');
   await first.waitForPath(leverantorer('/1/andra'));
   await until('formuläret visas inte', () => first.eval('!!document.querySelector("#namn")'));
   assert.equal(await first.text('h1'), 'Ändra leverantör');
-  assert.deepEqual(await otherTab(first, leverantorer('/1/andra'), 'betalningsvillkor', '45'), [200, leverantorer('/1')]);
+  // Båda flikarna är öppna innan någon av dem sparas.
+  await openTab(first, leverantorer('/1/andra'));
+  assert.equal(await first.eval('flik.document.querySelector("#betalningsvillkor").value'), '30');
+  await first.eval(`(() => {
+    const field = flik.document.querySelector('#betalningsvillkor');
+    field.value = '45';
+    field.dispatchEvent(new flik.Event('input', { bubbles: true }));
+    flik.document.querySelector(${JSON.stringify(SUBMIT)}).click();
+  })()`);
+  await until('den andra fliken sparades inte', () => first.eval(`flik.location.pathname === ${JSON.stringify(leverantorer('/1'))} && flik.document.readyState === "complete"`));
+  assert.equal(await first.eval('flik.document.querySelector(".m-notice").innerText.trim()'), 'Leverantören är sparad. Betalningsvillkor ändrat från 30 till 45 dagar.');
+  await first.eval('flik.close()');
 
   await replace(first, '#namn', 'Kontorsgrossisten Sverige AB');
   await submit(first);
@@ -465,5 +483,139 @@ test('A15: dubbletter i förslag', async () => {
   assert.equal(await first.text('#forslag h2'), '1 förslag väntar på ditt godkännande');
   assert.equal(await first.text(`#forslag-${id}-hinder`), 'Förslaget går inte att godkänna: Anna Snickare har redan organisationsnumret. Avvisa det och be programmet föreslå på nytt.');
   assert.equal(await first.eval(`document.querySelector("#forslag-${id}-godkann").disabled`), true);
+  assert.deepEqual(first.errors, []);
+});
+
+/** Elementet med fokus: id eller text, och om fokus syns med designsystemets ring. */
+const focus = page => page.eval(`(() => {
+  const e = document.activeElement, style = getComputedStyle(e);
+  return { what: e.id || e.getAttribute("aria-label") || e.textContent.trim(), body: e === document.body, visible: style.outlineStyle === "solid" && style.outlineWidth === "2px" };
+})()`);
+/** Trycker på Tab tills fokus står på `what`, och kontrollerar att fokus syns och sidan inte rullar i sidled i varje steg. */
+async function tabTo(page, what, most = 40) {
+  for (let i = 0; i < most; i++) {
+    await page.key('Tab');
+    const f = await focus(page);
+    assert.ok(await page.eval('document.documentElement.scrollWidth <= innerWidth'), `sidan rullar i sidled vid ${f.what}`);
+    // Body får fokus en gång när sidan börjar om, och då finns ingen ring att se.
+    if (!f.body) assert.ok(f.visible, `fokus syns inte på ${f.what}`);
+    if (f.what === what) return;
+  }
+  throw new Error(`fokus kom aldrig till ${what}`);
+}
+const type = (page, text) => page.send('Input.insertText', { text });
+
+test('A12: utan JavaScript, 320 px och tangentbordet', async () => {
+  const open = async path => {
+    await first.send('Page.navigate', { url: `${maya.url}${path}` });
+    await first.waitForLoad(path);
+  };
+  /** Klickar och väntar på nästa sida, som kan ha samma adress. */
+  const press = async (selector, path) => {
+    await first.eval('document.body.dataset.gammal = "1"');
+    await first.click(selector);
+    await until('sidan laddades inte om', () => first.eval('!!document.body && document.body.dataset.gammal === undefined'));
+    await first.waitForLoad(path);
+  };
+  await first.javascript(false);
+  try {
+    // Punkt 3.
+    await open(leverantorer('/ny'));
+    assert.equal(await first.eval('document.documentElement.hasAttribute("data-hydrated")'), false);
+    assert.ok(await visible(first, '#clearingnummer') && await visible(first, '#bic'), 'alla fält syns utan JavaScript');
+    await first.fill('#namn', 'Papperslagret AB');
+    await first.fill('#organisationsnummer', '556677-1231');
+    await first.eval('document.querySelector("#sort").value = "bankgiro"');
+    await first.fill('#nummer', '991-2345');
+    await press(SUBMIT, leverantorer('/ny'));
+    assert.deepEqual(await errors(first), [
+      'Organisationsnumret stämmer inte. Kontrollera siffrorna mot fakturan.',
+      'Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan.',
+    ]);
+    assert.equal(await summary(first), 'Två uppgifter behöver rättas: Organisationsnummer och Betalkontots nummer.');
+    assert.equal(await first.focused(), 'organisationsnummer');
+    assert.deepEqual(await first.eval('["namn", "land", "organisationsnummer", "sort", "nummer"].map(id => document.getElementById(id).value)'),
+      ['Papperslagret AB', 'SE', '556677-1231', 'bankgiro', '991-2345']);
+    assert.deepEqual(fil("SELECT * FROM leverantor WHERE namn = 'Papperslagret AB'"), []);
+
+    // Punkt 4.
+    await first.eval('["organisationsnummer", "nummer"].forEach(id => { document.getElementById(id).value = ""; })');
+    await first.fill('#organisationsnummer', '556677-1233');
+    await first.fill('#nummer', '991-2346');
+    await first.fill('#momsregistreringsnummer', 'se 556677-1233 01');
+    await first.fill('#betalningsvillkor', '30');
+    await press(SUBMIT, leverantorer('/7'));
+    assert.equal(await notice(first), 'Papperslagret AB är registrerad som leverantör 7. Registrera en leverantör till');
+    assert.deepEqual(await first.eval('[...document.querySelectorAll(".m-form-groups dd")].map(e => e.innerText.trim())'), ['Sverige', '556677-1233', 'SE556677123301', '30 dagar']);
+    assert.deepEqual(await konton(first), [['Bankgiro 991-2346', 'Förvalt', 'Ta bort bankgiro 991-2346']]);
+
+    // Punkt 7. Den andra fliken är samma formulär, skickat med webbläsarens session.
+    await press('.app-page-head a.m-button--primary', leverantorer('/7/andra'));
+    const fields = await first.eval(`[...document.querySelectorAll('.app-leverantor-form [name]')].map(e => [e.name, e.value])`);
+    const { cookies } = await first.send('Network.getCookies', { urls: [maya.url] });
+    const other = await fetch(`${maya.url}${leverantorer('/7/andra')}`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: { origin: maya.url, cookie: cookies.map(c => `${c.name}=${c.value}`).join('; '), 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ ...Object.fromEntries(fields), betalningsvillkor: '45' }).toString(),
+    });
+    assert.deepEqual([other.status, other.headers.get('location')], [303, leverantorer('/7')]);
+    await first.eval('document.querySelector("#namn").value = ""');
+    await first.fill('#namn', 'Papperslagret Sverige AB');
+    await press(SUBMIT, leverantorer('/7/andra'));
+    assert.equal(await summary(first), 'Du ändrade leverantören i ett annat fönster medan du hade sidan öppen, så inget sparades. Ett fält är märkt nedan. Kontrollera det och spara igen.');
+    assert.equal(await value(first, '#betalningsvillkor'), '45');
+    assert.equal(await first.text('#betalningsvillkor-andrat'), 'Ändrat av Anna Andersson från 30 till 45 medan du hade sidan öppen. Fältet har det sparade värdet.');
+    assert.equal(await value(first, '#namn'), 'Papperslagret Sverige AB');
+    await press(SUBMIT, leverantorer('/7'));
+    assert.deepEqual((await historik(first)).map(([text]) => text), [
+      'Namn ändrat från "Papperslagret AB" till "Papperslagret Sverige AB"',
+      'Betalningsvillkor ändrat från 30 till 45 dagar',
+      'Registrerad',
+    ]);
+
+    // Punkt 9.
+    await press('.app-leverantor-actions a', leverantorer('/7/ta-bort'));
+    assert.equal(await first.text('h1'), 'Ta bort Papperslagret Sverige AB?');
+    assert.match(await first.text('.m-page .m-card'), /Uppgifterna och historiken raderas och går inte att få tillbaka\./);
+    await press('.m-page .m-card button', leverantorer());
+    assert.equal(await notice(first), 'Papperslagret Sverige AB är borttagen.');
+    await open(leverantorer('/ny'));
+    await first.fill('#namn', 'Nya Papperslagret AB');
+    await press(SUBMIT, leverantorer('/8'));
+    await open(leverantorer('/7'));
+    assert.equal(await first.text('h1'), 'Sidan finns inte');
+  } finally {
+    await first.javascript(true);
+  }
+
+  // Listan och formuläret i 320 px med bara tangentbordet.
+  await first.setWidth(320);
+  try {
+    await first.goto(`${maya.url}${leverantorer()}`);
+    await tabTo(first, 'sok');
+    await type(first, 'nya papp');
+    await first.key('Enter');
+    await first.waitForPath(leverantorer('?sok=nya+papp'));
+    await until('sökningen är inte klar', async () => (await rows(first)).length === 1);
+    await tabTo(first, 'Nya Papperslagret AB');
+    await first.goto(`${maya.url}${leverantorer()}`);
+    await tabTo(first, 'Registrera leverantör');
+    await first.key('Enter');
+    await first.waitForPath(leverantorer('/ny'));
+    await until('formuläret visas inte', () => first.eval('!!document.querySelector("#namn")'));
+    await tabTo(first, 'namn');
+    await type(first, 'Tangentbordet AB');
+    for (const id of ['land', 'organisationsnummer', 'momsregistreringsnummer', 'betalningsvillkor', 'sort', 'nummer', 'epost', 'adress', 'postnummer', 'ort']) {
+      await tabTo(first, id, 1);
+    }
+    await tabTo(first, 'Registrera leverantör', 1);
+    await first.key('Enter');
+    await first.waitForPath(leverantorer('/9'));
+    assert.equal(await first.text('h1'), 'Tangentbordet AB');
+    assert.ok(await first.eval('document.documentElement.scrollWidth <= innerWidth'));
+  } finally {
+    await first.setWidth(1280);
+  }
   assert.deepEqual(first.errors, []);
 });
