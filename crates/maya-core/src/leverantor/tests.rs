@@ -428,6 +428,18 @@ async fn sql_checks_falt() {
          VALUES (1, 12, 'betalkonto_tillagt', '55555551', 'bankgiro', 1)",
     )
     .await;
+    // Det nya betalkontot blir förvalt i stället för ett annat.
+    let forvalt = "falt, fore, fore_id, fore_sort, efter, efter_sort) VALUES (1, 13,
+                   'betalkonto_forvalt', '9912346', 1, 'bankgiro', '55555551', 'bankgiro')";
+    file.ok(&format!(
+        "INSERT INTO leverantorforslag_falt (forslag_id, ordning, {forvalt}"
+    ))
+    .await;
+    assert_check(
+        &mut file,
+        &format!("INSERT INTO leverantorhandelse_falt (handelse_id, ordning, {forvalt}"),
+    )
+    .await;
 }
 
 /// Förslag 1 om att ändra leverantör 1, och förslag 2 om att registrera en ny.
@@ -724,6 +736,10 @@ use super::{
     Error, FieldErrors, Filter, HandelseTyp, Konflikt, LandError, Leverantor, Leverantorer,
     OrganisationsnummerProblem, Samtidigt, Sort, TextError, Uppgift, Uppgifter,
     betalkonto::{BicError, ClearingnummerError, NummerError},
+    forslag::{
+        AngraHinder, Avsandare, Forslag, Forslaget, Forslagsandring, Hinder, KontoFel,
+        MotiveringFel, NyKontoandring, NyttForslag, Ogiltigt, Status, Typ,
+    },
     nummer::{
         GiroError, IbanError, MomsregistreringsnummerError, OrganisationsnummerError as Orgfel,
     },
@@ -2309,4 +2325,1460 @@ async fn history() {
         replay(&setup, handelse().await).await,
         registret(&setup).await
     );
+}
+
+// Förslagen (krav G11–G17 och Q3).
+
+/// Ett personnummer och betalkontot med det på Nordea (krav M29 och M35).
+const PERSONNUMMER: &str = "811218-9876";
+const PERSONKONTO_IBAN: &str = "SE25 3000 0000 0081 1218 9876";
+
+fn forslagen(setup: &Setup) -> Forslag {
+    Forslag::new(&setup.db, Clock::frozen_at(AT.parse().unwrap()))
+}
+
+fn avsandare() -> Avsandare {
+    Avsandare {
+        grant_id: 7,
+        client_id: "cHYwIVcBPm_MGL00w8hgr".to_owned(),
+        client_name: Some("Claude Code (maya)".to_owned()),
+    }
+}
+
+/// Ett förslag med uppgifterna, om en ny leverantör utan `nummer`.
+fn nytt(nummer: Option<i64>, uppgifter: &[(Uppgift, &str)]) -> NyttForslag {
+    NyttForslag {
+        motivering: "Står på fakturan.".to_owned(),
+        nummer,
+        uppgifter: uppgifter
+            .iter()
+            .map(|(uppgift, text)| (*uppgift, (*text).to_owned()))
+            .collect(),
+        betalkonton: Vec::new(),
+    }
+}
+
+fn med_konton(
+    nummer: Option<i64>,
+    uppgifter: &[(Uppgift, &str)],
+    betalkonton: Vec<NyKontoandring>,
+) -> NyttForslag {
+    NyttForslag {
+        betalkonton,
+        ..nytt(nummer, uppgifter)
+    }
+}
+
+fn lagg_till(sort: Sort, nummer: &str, forvalt: bool) -> NyKontoandring {
+    NyKontoandring::LaggTill {
+        konto: konto(sort, nummer),
+        forvalt,
+    }
+}
+
+fn personkonto() -> NyKontoandring {
+    NyKontoandring::LaggTill {
+        konto: BetalkontoInput {
+            clearingnummer: "3300".to_owned(),
+            ..konto(Sort::Bankkonto, "8112189876")
+        },
+        forvalt: false,
+    }
+}
+
+/// Sparar förslaget och svarar med id:t.
+async fn foresla(setup: &Setup, forslag: &NyttForslag) -> i64 {
+    let sparat = forslagen(setup)
+        .create(ANNA, &setup.id, forslag, &avsandare())
+        .await
+        .unwrap();
+    assert_eq!(sparat.status, Status::Vantar);
+    sparat.id
+}
+
+/// Felen i ett förslag som inte sparas.
+async fn ogiltigt(setup: &Setup, forslag: &NyttForslag) -> Ogiltigt {
+    match forslagen(setup)
+        .create(ANNA, &setup.id, forslag, &avsandare())
+        .await
+    {
+        Err(super::forslag::Error::Invalid(ogiltigt)) => *ogiltigt,
+        other => panic!("väntade ett ogiltigt förslag: {other:?}"),
+    }
+}
+
+/// Förslaget så som webben läser det.
+async fn las_forslag(setup: &Setup, id: i64) -> Forslaget {
+    let vy = forslagen(setup).read(ANNA, &setup.id).await.unwrap();
+    vy.vantar
+        .into_iter()
+        .chain(vy.beslutade)
+        .find(|forslag| forslag.id == id)
+        .unwrap()
+}
+
+async fn godkann(setup: &Setup, id: i64) -> Forslaget {
+    forslagen(setup).approve(ANNA, &setup.id, id).await.unwrap()
+}
+
+/// Hindren som "Godkänn" svarar med. Webben läser samma hinder, och inget ändras.
+async fn blocked(setup: &Setup, id: i64) -> Vec<Hinder> {
+    let fore = dump(setup).await;
+    let last = las_forslag(setup, id).await;
+    assert!(!last.godkannbart());
+    let hinder = match forslagen(setup).approve(ANNA, &setup.id, id).await {
+        Err(super::forslag::Error::Blocked(hinder)) => hinder,
+        other => panic!("väntade hinder: {other:?}"),
+    };
+    assert_eq!(last.hinder, hinder);
+    assert_eq!(last.status, Status::Vantar);
+    assert_eq!(dump(setup).await, fore);
+    hinder
+}
+
+/// Orsaken till att förslaget inte går att ångra. Webben läser samma orsak, och inget ändras.
+async fn not_undoable(setup: &Setup, id: i64) -> AngraHinder {
+    let fore = dump(setup).await;
+    let last = las_forslag(setup, id).await;
+    assert!(!last.angrabart());
+    let hinder = match forslagen(setup).undo(ANNA, &setup.id, id).await {
+        Err(super::forslag::Error::NotUndoable(hinder)) => hinder,
+        other => panic!("väntade att det inte går att ångra: {other:?}"),
+    };
+    assert_eq!(last.angra_hinder.as_ref(), Some(&hinder));
+    assert_eq!(dump(setup).await, fore);
+    hinder
+}
+
+/// Raderna för ett förslag, i ordning.
+async fn forslag_falt(setup: &Setup, id: i64) -> Vec<String> {
+    setup
+        .rows(&format!(
+            "SELECT falt || ': ' || coalesce(fore, '-') || ' ' || coalesce(fore_id, '-') || ' > '
+                    || coalesce(efter, '-') || ' ' || coalesce(efter_id, '-') || ' '
+                    || coalesce(efter_clearingnummer, efter_bic, '-') || ' '
+                    || coalesce(forvalt, '-')
+             FROM leverantorforslag_falt WHERE forslag_id = {id} ORDER BY ordning"
+        ))
+        .await
+}
+
+/// Krav G11 och G12: ett förslag har avsändaren, innehållet och värdena före, och ändrar inget.
+#[tokio::test]
+async fn forslag_create() {
+    let setup = grossisten().await;
+    let register = registret(&setup).await;
+    let fore = handelser(&setup).await;
+    let gammalt = las(&setup, 1).await.betalkonton[0].id;
+
+    let registrera = foresla(
+        &setup,
+        &NyttForslag {
+            motivering: "  Från fakturan 4711.\n".to_owned(),
+            ..med_konton(
+                None,
+                &[
+                    (Uppgift::Namn, " Snabbfrakt AB "),
+                    (Uppgift::Land, "SE"),
+                    (Uppgift::Betalningsvillkor, "30"),
+                    (Uppgift::Ort, ""),
+                ],
+                vec![
+                    lagg_till(Sort::Bankgiro, "991-2346", false),
+                    NyKontoandring::LaggTill {
+                        konto: BetalkontoInput {
+                            bic: "deutdeff".to_owned(),
+                            ..konto(Sort::Iban, "DE89 3704 0044 0532 0130 00")
+                        },
+                        forvalt: true,
+                    },
+                ],
+            )
+        },
+    )
+    .await;
+    let andra = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[
+                (Uppgift::Namn, "Kontorsgrossen AB"),
+                // Samma som i registret, så den hör inte till förslaget.
+                (Uppgift::Ort, "Stockholm"),
+                (Uppgift::Postnummer, ""),
+                (Uppgift::Betalningsvillkor, "45"),
+            ],
+            vec![
+                NyKontoandring::TaBort(gammalt),
+                NyKontoandring::LaggTill {
+                    konto: BetalkontoInput {
+                        clearingnummer: "6789".to_owned(),
+                        ..konto(Sort::Bankkonto, "123 45 67")
+                    },
+                    forvalt: false,
+                },
+                lagg_till(Sort::Bankgiro, "5555-5551", true),
+            ],
+        ),
+    )
+    .await;
+    assert_eq!((registrera, andra), (1, 2));
+    assert_eq!(
+        setup
+            .rows(
+                "SELECT id || ' ' || typ || ' ' || coalesce(nummer, '-') || ' ' || motivering || ' '
+                        || status || ' ' || at || ' ' || user_id || ' ' || user_name || ' '
+                        || grant_id || ' ' || client_id || ' ' || client_name
+                 FROM leverantorforslag ORDER BY id"
+            )
+            .await,
+        [
+            format!(
+                "1 registrera - Från fakturan 4711. vantar {AT} 1 Anna Andersson 7 \
+                 cHYwIVcBPm_MGL00w8hgr Claude Code (maya)"
+            ),
+            format!(
+                "2 andra 1 Står på fakturan. vantar {AT} 1 Anna Andersson 7 \
+                 cHYwIVcBPm_MGL00w8hgr Claude Code (maya)"
+            ),
+        ]
+    );
+    // Det nya betalkontot som ska vara förvalt står först.
+    assert_eq!(
+        forslag_falt(&setup, 1).await,
+        [
+            "namn: - - > Snabbfrakt AB - - -",
+            "land: - - > SE - - -",
+            "betalningsvillkor: - - > 30 - - -",
+            "betalkonto_tillagt: - - > DE89370400440532013000 - DEUTDEFF 1",
+            "betalkonto_tillagt: - - > 9912346 - - 0",
+        ]
+    );
+    assert_eq!(
+        forslag_falt(&setup, 2).await,
+        [
+            "namn: Kontorsgrossisten AB - > Kontorsgrossen AB - - -".to_owned(),
+            "postnummer: 111 22 - > - - - -".to_owned(),
+            "betalningsvillkor: 30 - > 45 - - -".to_owned(),
+            "betalkonto_tillagt: - - > 55555551 - - 1".to_owned(),
+            "betalkonto_tillagt: - - > 1234567 - 6789 0".to_owned(),
+            format!("betalkonto_forvalt: 9912346 {gammalt} > 55555551 - - -"),
+            format!("betalkonto_borttaget: 9912346 {gammalt} > - - - 1"),
+        ]
+    );
+    // Inget i registret har ändrats.
+    assert_eq!(registret(&setup).await, register);
+    assert_eq!(handelser(&setup).await, fore);
+
+    // Webben läser förslagen, det äldsta först.
+    let vy = forslagen(&setup).read(ANNA, &setup.id).await.unwrap();
+    assert_eq!(vy.organisation.id, setup.id);
+    assert!(vy.beslutade.is_empty());
+    assert_eq!(vy.leverantorer.iter().copied().collect::<Vec<_>>(), [1]);
+    let [forsta, andra] = &vy.vantar[..] else {
+        panic!("två förslag");
+    };
+    assert_eq!((forsta.typ, forsta.nummer), (Typ::Registrera, None));
+    assert_eq!((andra.typ, andra.nummer), (Typ::Andra, Some(1)));
+    assert_eq!(andra.namn.as_deref(), Some("Kontorsgrossisten AB"));
+    assert_eq!(forsta.motivering.as_deref(), Some("Från fakturan 4711."));
+    assert_eq!(forsta.program.as_deref(), Some("Claude Code (maya)"));
+    assert_eq!(
+        (forsta.user_id, forsta.user_name.as_str()),
+        (ANNA, "Anna Andersson")
+    );
+    assert_eq!(forsta.at.to_string(), AT);
+    assert!(forsta.godkannbart() && andra.godkannbart());
+    assert!(!forsta.angrabart() && forsta.beslut.is_none());
+    let Forslagsandring::Uppgift { efter, i_dag, .. } = &forsta.andringar[1] else {
+        panic!("landet");
+    };
+    assert_eq!(efter.as_ref().unwrap().visat, "Sverige");
+    assert_eq!(i_dag, &None);
+    let Forslagsandring::Uppgift { fore, i_dag, .. } = &andra.andringar[2] else {
+        panic!("betalningsvillkoret");
+    };
+    assert_eq!(fore.as_ref().unwrap().visat, "30");
+    assert_eq!(fore, i_dag);
+    let Forslagsandring::ForvaltBetalkonto { fore, efter, .. } = &andra.andringar[5] else {
+        panic!("det förvalda");
+    };
+    assert_eq!((fore.id, fore.visat().as_str()), (gammalt, "991-2346"));
+    assert_eq!(efter.beskrivning(), "bankgiro 5555-5551");
+    assert!(forsta.andrar_betalning() && andra.andrar_betalning());
+}
+
+/// Krav G13 och M34: ett förslag som inte går att genomföra ger alla fel och sparas inte.
+#[tokio::test]
+async fn forslag_create_errors() {
+    let setup = grossisten().await;
+    let andras = registrera(
+        &setup,
+        &bara("Molnbolaget GmbH", "DE"),
+        &konto(Sort::Iban, "DE89 3704 0044 0532 0130 00"),
+    )
+    .await;
+    let andras_konto = las(&setup, andras).await.betalkonton[0].id;
+    let eget = las(&setup, 1).await.betalkonton[0].id;
+    let tomt = Ogiltigt::default();
+    let fel = |uppgifter: FieldErrors| Ogiltigt {
+        uppgifter,
+        ..Ogiltigt::default()
+    };
+    let kontofel = |betalkonton: Vec<(usize, KontoFel)>| Ogiltigt {
+        betalkonton,
+        ..Ogiltigt::default()
+    };
+    let nummerfel = |nummer| {
+        KontoFel::Falt(BetalkontoErrors {
+            nummer: Some(nummer),
+            ..BetalkontoErrors::default()
+        })
+    };
+    let ny = [(Uppgift::Namn, "Snabbfrakt AB"), (Uppgift::Land, "SE")];
+
+    for (forslag, vantat) in [
+        // Namn och land krävs för en ny leverantör.
+        (
+            nytt(None, &[]),
+            fel(FieldErrors {
+                namn: Some(NamnError::Missing),
+                land: Some(LandError),
+                ..FieldErrors::default()
+            }),
+        ),
+        (
+            nytt(None, &[(Uppgift::Namn, "X"), (Uppgift::Land, "Sverige")]),
+            fel(FieldErrors {
+                land: Some(LandError),
+                ..FieldErrors::default()
+            }),
+        ),
+        (
+            nytt(Some(1), &[(Uppgift::Namn, "")]),
+            fel(FieldErrors {
+                namn: Some(NamnError::Missing),
+                ..FieldErrors::default()
+            }),
+        ),
+        (
+            nytt(
+                None,
+                &[ny[0], ny[1], (Uppgift::Organisationsnummer, "5566778899")],
+            ),
+            fel(FieldErrors {
+                organisationsnummer: Some(OrganisationsnummerProblem::Exists {
+                    nummer: 1,
+                    namn: "Kontorsgrossisten AB".to_owned(),
+                    aktiv: true,
+                }),
+                ..FieldErrors::default()
+            }),
+        ),
+        // Ett nytt land prövar uppgifterna som står kvar.
+        (
+            nytt(Some(1), &[(Uppgift::Land, "DE")]),
+            fel(FieldErrors {
+                momsregistreringsnummer: Some(MomsregistreringsnummerError::Prefix),
+                ..FieldErrors::default()
+            }),
+        ),
+        (
+            med_konton(
+                None,
+                &ny,
+                vec![lagg_till(Sort::Bankgiro, "991-2345", false)],
+            ),
+            kontofel(vec![(
+                1,
+                nummerfel(NummerError::Bankgiro(GiroError::CheckDigit)),
+            )]),
+        ),
+        (
+            med_konton(
+                Some(1),
+                &[],
+                vec![
+                    lagg_till(Sort::Bankgiro, "991-2346", false),
+                    lagg_till(Sort::Bankgiro, "5555-5551", false),
+                    lagg_till(Sort::Bankgiro, "55555551", false),
+                ],
+            ),
+            kontofel(vec![
+                (1, nummerfel(NummerError::Exists)),
+                (3, nummerfel(NummerError::Exists)),
+            ]),
+        ),
+        (
+            med_konton(
+                Some(1),
+                &[],
+                vec![
+                    NyKontoandring::TaBort(andras_konto),
+                    NyKontoandring::GorForvalt(andras_konto),
+                ],
+            ),
+            kontofel(vec![(1, KontoFel::FinnsInte), (2, KontoFel::FinnsInte)]),
+        ),
+        (
+            med_konton(
+                Some(1),
+                &[],
+                vec![NyKontoandring::TaBort(eget), NyKontoandring::TaBort(eget)],
+            ),
+            kontofel(vec![(2, KontoFel::FinnsInte)]),
+        ),
+        (
+            med_konton(
+                None,
+                &ny,
+                vec![
+                    NyKontoandring::TaBort(eget),
+                    NyKontoandring::GorForvalt(eget),
+                ],
+            ),
+            kontofel(vec![
+                (1, KontoFel::KraverNummer),
+                (2, KontoFel::KraverNummer),
+            ]),
+        ),
+        // Det förvalda tas bort, och det nya är inte märkt som förvalt.
+        (
+            med_konton(
+                Some(1),
+                &[],
+                vec![
+                    NyKontoandring::TaBort(eget),
+                    lagg_till(Sort::Bankgiro, "5555-5551", false),
+                ],
+            ),
+            kontofel(vec![(1, KontoFel::Forvalt)]),
+        ),
+        (
+            med_konton(
+                Some(1),
+                &[],
+                vec![
+                    lagg_till(Sort::Bankgiro, "5555-5551", true),
+                    lagg_till(Sort::Plusgiro, "28 65 43-4", true),
+                ],
+            ),
+            kontofel(vec![(2, KontoFel::FleraForvalda)]),
+        ),
+        (
+            nytt(Some(17), &[(Uppgift::Namn, "X")]),
+            Ogiltigt {
+                leverantor_saknas: true,
+                ..tomt.clone()
+            },
+        ),
+        // Inget, samma värden och det betalkonto som redan är förvalt.
+        (
+            nytt(Some(1), &[]),
+            Ogiltigt {
+                andrar_inget: true,
+                ..tomt.clone()
+            },
+        ),
+        (
+            med_konton(
+                Some(1),
+                &[
+                    (Uppgift::Namn, "Kontorsgrossisten AB"),
+                    (Uppgift::Organisationsnummer, "556677-8899"),
+                    (Uppgift::Adress, "Exempelgatan 1\nPort B"),
+                ],
+                vec![NyKontoandring::GorForvalt(eget)],
+            ),
+            Ogiltigt {
+                andrar_inget: true,
+                ..tomt.clone()
+            },
+        ),
+        (
+            NyttForslag {
+                motivering: " \n ".to_owned(),
+                ..nytt(None, &ny)
+            },
+            Ogiltigt {
+                motivering: Some(MotiveringFel::Missing),
+                ..tomt.clone()
+            },
+        ),
+        (
+            NyttForslag {
+                motivering: "å".repeat(2001),
+                ..nytt(None, &ny)
+            },
+            Ogiltigt {
+                motivering: Some(MotiveringFel::TooLong),
+                ..tomt.clone()
+            },
+        ),
+        // Alla på en gång.
+        (
+            NyttForslag {
+                motivering: String::new(),
+                ..med_konton(
+                    Some(1),
+                    &[(Uppgift::Land, "XX"), (Uppgift::Betalningsvillkor, "400")],
+                    vec![
+                        lagg_till(Sort::Bankkonto, "1234567", false),
+                        NyKontoandring::TaBort(andras_konto),
+                    ],
+                )
+            },
+            Ogiltigt {
+                motivering: Some(MotiveringFel::Missing),
+                uppgifter: FieldErrors {
+                    land: Some(LandError),
+                    betalningsvillkor: Some(BetalningsvillkorError),
+                    ..FieldErrors::default()
+                },
+                betalkonton: vec![
+                    (
+                        1,
+                        KontoFel::Falt(BetalkontoErrors {
+                            clearingnummer: Some(ClearingnummerError::Missing),
+                            ..BetalkontoErrors::default()
+                        }),
+                    ),
+                    (2, KontoFel::FinnsInte),
+                ],
+                ..tomt.clone()
+            },
+        ),
+    ] {
+        assert_eq!(ogiltigt(&setup, &forslag).await, vantat, "{forslag:?}");
+    }
+    assert_eq!(setup.count("leverantorforslag").await, 0);
+    assert_eq!(setup.count("leverantorforslag_falt").await, 0);
+    // Den längsta motiveringen går att spara, och ett fel nämner inga uppgifter i loggen (H8).
+    foresla(
+        &setup,
+        &NyttForslag {
+            motivering: "å".repeat(2000),
+            ..nytt(None, &ny)
+        },
+    )
+    .await;
+    let error = forslagen(&setup)
+        .create(
+            ANNA,
+            &setup.id,
+            &nytt(None, &[(Uppgift::Organisationsnummer, "5566778899")]),
+            &avsandare(),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error.to_string(), "förslaget går inte att spara");
+}
+
+/// Krav G16: högst 20 förslag om leverantörer väntar, räknat för sig från kontoplanens.
+#[tokio::test]
+async fn forslag_limit() {
+    let setup = Setup::created().await;
+    let kontoplanens = crate::forslag::Forslag::new(
+        &setup.db,
+        Clock::frozen_at("2026-12-25T12:00:00Z".parse().unwrap()),
+    );
+    for nummer in 0..20 {
+        kontoplanens
+            .create(
+                ANNA,
+                &setup.id,
+                &crate::forslag::NyttForslag {
+                    motivering: "Konto.".to_owned(),
+                    andringar: vec![crate::forslag::NyAndring {
+                        typ: crate::forslag::AndringTyp::LaggTill,
+                        nummer: 4100 + nummer,
+                        namn: Some("Test".to_owned()),
+                    }],
+                },
+                &avsandare(),
+            )
+            .await
+            .unwrap();
+    }
+    let ny = nytt(None, &[(Uppgift::Namn, "X"), (Uppgift::Land, "SE")]);
+    for _ in 0..20 {
+        foresla(&setup, &ny).await;
+    }
+    let f = forslagen(&setup);
+    // Också ett ogiltigt förslag får det svaret.
+    for forslag in [&ny, &nytt(None, &[])] {
+        assert!(matches!(
+            f.create(ANNA, &setup.id, forslag, &avsandare()).await,
+            Err(super::forslag::Error::TooMany)
+        ));
+    }
+    assert_eq!(setup.count("leverantorforslag").await, 20);
+    f.reject(ANNA, &setup.id, 5).await.unwrap();
+    assert_eq!(foresla(&setup, &ny).await, 21);
+    assert!(matches!(
+        f.create(ANNA, &setup.id, &ny, &avsandare()).await,
+        Err(super::forslag::Error::TooMany)
+    ));
+}
+
+/// Krav G16 och V21: 21 samtidiga förslag ger 20 sparade, även utan kontoplan.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn forslag_limit_concurrently() {
+    let setup = Setup::new().await;
+    let mut tasks = JoinSet::new();
+    for _ in 0..21 {
+        let (f, id) = (forslagen(&setup), setup.id.clone());
+        let ny = nytt(None, &[(Uppgift::Namn, "X"), (Uppgift::Land, "SE")]);
+        tasks.spawn(async move { f.create(ANNA, &id, &ny, &avsandare()).await });
+    }
+    let (mut saved, mut too_many) = (0, 0);
+    while let Some(result) = tasks.join_next().await {
+        match result.unwrap() {
+            Ok(_) => saved += 1,
+            Err(super::forslag::Error::TooMany) => too_many += 1,
+            Err(error) => panic!("{error}"),
+        }
+    }
+    assert_eq!((saved, too_many), (20, 1));
+    assert_eq!(setup.count("leverantorforslag").await, 20);
+}
+
+/// Krav G14 och H7: allt i förslaget genomförs i en händelse, som pekar på förslaget.
+#[tokio::test]
+async fn forslag_approve() {
+    let setup = grossisten().await;
+    let gammalt = las(&setup, 1).await.betalkonton[0].id;
+    let id = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[(Uppgift::Namn, "Kontorsgrossen AB")],
+            vec![
+                NyKontoandring::TaBort(gammalt),
+                lagg_till(Sort::Bankgiro, "5555-5551", true),
+            ],
+        ),
+    )
+    .await;
+    // Ett annat fält får ändras medan förslaget väntar.
+    let nya = Uppgifter {
+        betalningsvillkor: "10".to_owned(),
+        ..alla_uppgifter()
+    };
+    leverantorer(&setup)
+        .change(ANNA, &setup.id, 1, 1, &nya)
+        .await
+        .unwrap();
+
+    let forslaget = godkann(&setup, id).await;
+    assert_eq!(forslaget.status, Status::Godkant);
+    assert_eq!(forslaget.namn.as_deref(), Some("Kontorsgrossen AB"));
+    let beslut = forslaget.beslut.as_ref().unwrap();
+    assert_eq!(
+        (
+            beslut.at.to_string(),
+            beslut.user_id,
+            beslut.user_name.as_str()
+        ),
+        (AT.to_owned(), ANNA, "Anna Andersson")
+    );
+    assert!(forslaget.angrabart());
+    let leverantor = las(&setup, 1).await;
+    assert_eq!(leverantor.namn, "Kontorsgrossen AB");
+    assert_eq!(leverantor.betalningsvillkor, Some(10));
+    let [kontot] = &leverantor.betalkonton[..] else {
+        panic!("ett betalkonto");
+    };
+    assert_eq!((kontot.nummer.as_str(), kontot.forvalt), ("55555551", true));
+    assert_eq!(
+        handelser(&setup).await[2..],
+        [format!("andrad 1 {AT} 1 Anna Andersson {id}")]
+    );
+    assert_eq!(
+        falt(&setup, 3).await,
+        [
+            "namn: Kontorsgrossisten AB > Kontorsgrossen AB",
+            "betalkonto_tillagt: - > 55555551",
+            "betalkonto_forvalt: 9912346 > 55555551",
+            "betalkonto_borttaget: 9912346 > -",
+        ]
+    );
+    let vy = leverantorer(&setup)
+        .leverantor(ANNA, &setup.id, 1)
+        .await
+        .unwrap();
+    let fran = vy.historik[0].forslag.as_ref().unwrap();
+    assert_eq!(
+        (fran.id, fran.program.as_deref()),
+        (id, Some("Claude Code (maya)"))
+    );
+    assert_eq!(replay(&setup, 3).await, registret(&setup).await);
+
+    // En registrering med tre betalkonton, där det sista är förvalt.
+    let id = foresla(
+        &setup,
+        &med_konton(
+            None,
+            &[(Uppgift::Namn, "Snabbfrakt AB"), (Uppgift::Land, "SE")],
+            vec![
+                lagg_till(Sort::Bankgiro, "991-2346", false),
+                lagg_till(Sort::Plusgiro, "28 65 43-4", false),
+                lagg_till(Sort::Iban, "DE89 3704 0044 0532 0130 00", true),
+            ],
+        ),
+    )
+    .await;
+    let forslaget = godkann(&setup, id).await;
+    assert_eq!(forslaget.nummer, Some(2));
+    assert_eq!(forslaget.namn.as_deref(), Some("Snabbfrakt AB"));
+    let ny = las(&setup, 2).await;
+    assert_eq!(
+        ny.betalkonton
+            .iter()
+            .map(|konto| (konto.nummer.as_str(), konto.forvalt))
+            .collect::<Vec<_>>(),
+        [
+            ("DE89370400440532013000", true),
+            ("9912346", false),
+            ("2865434", false)
+        ]
+    );
+    assert_eq!(
+        handelser(&setup).await[3..],
+        [format!("registrerad 2 {AT} 1 Anna Andersson {id}")]
+    );
+    assert_eq!(replay(&setup, 4).await, registret(&setup).await);
+
+    // Ett beslutat förslag går inte att besluta igen, och ett okänt finns inte.
+    let f = forslagen(&setup);
+    for svar in [
+        f.approve(ANNA, &setup.id, id).await,
+        f.reject(ANNA, &setup.id, id).await,
+    ] {
+        assert!(matches!(svar, Err(super::forslag::Error::Changed)));
+    }
+    for svar in [
+        f.approve(ANNA, &setup.id, 99).await,
+        f.reject(ANNA, &setup.id, 99).await,
+        f.undo(ANNA, &setup.id, 99).await,
+    ] {
+        assert!(matches!(svar, Err(super::forslag::Error::Gone)));
+    }
+}
+
+/// Krav G14 och V8: har det som förslaget ändrar fått ett annat värde ändras inget.
+#[tokio::test]
+async fn forslag_approve_blocked() {
+    let setup = grossisten().await;
+    let (l, id) = (leverantorer(&setup), &setup.id);
+    let forsta = las(&setup, 1).await.betalkonton[0].id;
+    let (leverantor, _) = changed(
+        l.add_betalkonto(ANNA, id, 1, &konto(Sort::Plusgiro, "28 65 43-4"), false)
+            .await,
+    );
+    let andra = leverantor.betalkonton[1].id;
+
+    let villkor = foresla(
+        &setup,
+        &nytt(Some(1), &[(Uppgift::Betalningsvillkor, "60")]),
+    )
+    .await;
+    let ta_bort = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[(Uppgift::Namn, "Nytt namn AB")],
+            vec![NyKontoandring::TaBort(andra)],
+        ),
+    )
+    .await;
+    let gor_forvalt = foresla(
+        &setup,
+        &med_konton(Some(1), &[], vec![NyKontoandring::GorForvalt(andra)]),
+    )
+    .await;
+    let nytt_forvalt = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[],
+            vec![lagg_till(Sort::Bankgiro, "5555-5551", true)],
+        ),
+    )
+    .await;
+    let lagg_till_konto = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[],
+            vec![lagg_till(Sort::Bankgiro, "5555-5551", false)],
+        ),
+    )
+    .await;
+
+    let nya = Uppgifter {
+        betalningsvillkor: "20".to_owned(),
+        ..alla_uppgifter()
+    };
+    let handelse = senaste(&setup, 1).await;
+    l.change(ANNA, id, 1, handelse, &nya).await.unwrap();
+    let hinder = blocked(&setup, villkor).await;
+    assert_eq!(hinder, [Hinder::UppgiftAndrad(Uppgift::Betalningsvillkor)]);
+    assert_eq!(
+        hinder[0].orsak(),
+        "betalningsvillkoret har ändrats sedan förslaget skapades"
+    );
+    let Forslagsandring::Uppgift {
+        fore, efter, i_dag, ..
+    } = &las_forslag(&setup, villkor).await.andringar[0]
+    else {
+        panic!("betalningsvillkoret");
+    };
+    assert_eq!(
+        [fore, i_dag, efter].map(|varde| varde.as_ref().unwrap().visat.clone()),
+        ["30", "20", "60"]
+    );
+
+    // Användaren gör det andra kontot till förvalt: det går inte att ta bort, och förslagen om
+    // att byta det förvalda utgår från ett annat.
+    l.set_forvalt(ANNA, id, 1, andra).await.unwrap();
+    let hinder = blocked(&setup, ta_bort).await;
+    assert_eq!(
+        hinder[0].orsak(),
+        "betalkontot plusgiro 28 65 43-4 är förvalt, och leverantören har fler betalkonton"
+    );
+    assert_eq!(blocked(&setup, gor_forvalt).await, [Hinder::ForvaltAndrat]);
+    assert_eq!(blocked(&setup, nytt_forvalt).await, [Hinder::ForvaltAndrat]);
+    assert_eq!(
+        Hinder::ForvaltAndrat.orsak(),
+        "det förvalda betalkontot har ändrats sedan förslaget skapades"
+    );
+
+    // Kontot är borta: varken namnet eller något annat i förslaget ändras.
+    l.set_forvalt(ANNA, id, 1, forsta).await.unwrap();
+    l.remove_betalkonto(ANNA, id, 1, andra).await.unwrap();
+    for forslag in [ta_bort, gor_forvalt] {
+        let hinder = blocked(&setup, forslag).await;
+        assert_eq!(hinder.len(), 1);
+        assert_eq!(
+            hinder[0].orsak(),
+            "betalkontot plusgiro 28 65 43-4 finns inte längre"
+        );
+    }
+    assert_eq!(las(&setup, 1).await.namn, "Kontorsgrossisten AB");
+
+    // Användaren lägger själv till kontot som ett förslag har.
+    l.add_betalkonto(ANNA, id, 1, &konto(Sort::Bankgiro, "5555-5551"), false)
+        .await
+        .unwrap();
+    let hinder = blocked(&setup, lagg_till_konto).await;
+    assert_eq!(
+        hinder[0].orsak(),
+        "leverantören har redan betalkontot bankgiro 5555-5551"
+    );
+}
+
+/// Krav G14: ett betalkonto blir inte förvalt i stället för ett som förslaget inte kände till.
+#[tokio::test]
+async fn forslag_approve_first_konto() {
+    let setup = Setup::new().await;
+    registrera(&setup, &bara("A", "SE"), &inget()).await;
+    let forslag = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[],
+            vec![lagg_till(Sort::Bankgiro, "5555-5551", false)],
+        ),
+    )
+    .await;
+    let (_, handelse) = changed(
+        leverantorer(&setup)
+            .add_betalkonto(
+                ANNA,
+                &setup.id,
+                1,
+                &konto(Sort::Bankgiro, "991-2346"),
+                false,
+            )
+            .await,
+    );
+    assert_eq!(handelse.id, 2);
+    assert_eq!(blocked(&setup, forslag).await, [Hinder::ForvaltAndrat]);
+}
+
+/// Krav G14 och V8: det andra förslaget med samma organisationsnummer går inte att godkänna, och
+/// landet och numren prövas på nytt mot varandra.
+#[tokio::test]
+async fn forslag_approve_unique_number() {
+    let setup = Setup::new().await;
+    let (l, id) = (leverantorer(&setup), &setup.id);
+    let mut forslag = Vec::new();
+    for namn in ["Första AB", "Andra AB"] {
+        forslag.push(
+            foresla(
+                &setup,
+                &nytt(
+                    None,
+                    &[
+                        (Uppgift::Namn, namn),
+                        (Uppgift::Land, "SE"),
+                        (Uppgift::Organisationsnummer, "556677-8899"),
+                    ],
+                ),
+            )
+            .await,
+        );
+    }
+    godkann(&setup, forslag[0]).await;
+    let hinder = blocked(&setup, forslag[1]).await;
+    assert_eq!(
+        hinder,
+        [Hinder::HarRedan {
+            uppgift: Uppgift::Organisationsnummer,
+            nummer: 1,
+            namn: "Första AB".to_owned(),
+        }]
+    );
+    assert_eq!(hinder[0].orsak(), "Första AB har redan organisationsnumret");
+
+    // Förslaget har ett svenskt momsregistreringsnummer, men landet byts innan det godkänns.
+    registrera(&setup, &bara("Tredje", "SE"), &inget()).await;
+    let moms = [(Uppgift::Momsregistreringsnummer, "SE556677889901")];
+    let forslag = foresla(&setup, &nytt(Some(2), &moms)).await;
+    let handelse = senaste(&setup, 2).await;
+    l.change(ANNA, id, 2, handelse, &bara("Tredje", "DE"))
+        .await
+        .unwrap();
+    assert_eq!(
+        blocked(&setup, forslag).await,
+        [Hinder::UppgiftAndrad(Uppgift::Land)]
+    );
+    // Förslaget byter landet, men momsregistreringsnumret är ifyllt sedan dess.
+    let forslag = foresla(&setup, &nytt(Some(2), &[(Uppgift::Land, "FR")])).await;
+    let nya = Uppgifter {
+        momsregistreringsnummer: "DE123456789".to_owned(),
+        ..bara("Tredje", "DE")
+    };
+    let handelse = senaste(&setup, 2).await;
+    l.change(ANNA, id, 2, handelse, &nya).await.unwrap();
+    assert_eq!(
+        blocked(&setup, forslag).await,
+        [Hinder::UppgiftAndrad(Uppgift::Momsregistreringsnummer)]
+    );
+}
+
+/// Krav G14 och V21: två samtidiga godkännanden av samma förslag ger en leverantör.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn forslag_approve_concurrently() {
+    let setup = Setup::new().await;
+    let ny = nytt(None, &[(Uppgift::Namn, "X"), (Uppgift::Land, "SE")]);
+    let forslag = foresla(&setup, &ny).await;
+    let mut tasks = JoinSet::new();
+    for _ in 0..8 {
+        let (f, id) = (forslagen(&setup), setup.id.clone());
+        tasks.spawn(async move { f.approve(ANNA, &id, forslag).await });
+    }
+    let (mut approved, mut decided) = (0, 0);
+    while let Some(result) = tasks.join_next().await {
+        match result.unwrap() {
+            Ok(_) => approved += 1,
+            Err(super::forslag::Error::Changed) => decided += 1,
+            Err(error) => panic!("{error}"),
+        }
+    }
+    assert_eq!((approved, decided), (1, 7));
+    assert_eq!(setup.count("leverantor").await, 1);
+}
+
+/// Krav G15: avvisa ändrar inget i registret, och ångra sätter tillbaka värdena före.
+#[tokio::test]
+async fn forslag_undo() {
+    let setup = grossisten().await;
+    let (l, f, id) = (leverantorer(&setup), forslagen(&setup), &setup.id);
+    for (sort, nummer) in [
+        (Sort::Plusgiro, "28 65 43-4"),
+        (Sort::Iban, "DE89 3704 0044 0532 0130 00"),
+    ] {
+        let input = BetalkontoInput {
+            bic: if sort == Sort::Iban { "DEUTDEFF" } else { "" }.to_owned(),
+            ..konto(sort, nummer)
+        };
+        l.add_betalkonto(ANNA, id, 1, &input, false).await.unwrap();
+    }
+    let fore = las(&setup, 1).await;
+    let [bankgiro, plusgiro, iban] = [0, 1, 2].map(|plats| fore.betalkonton[plats].id);
+
+    // Avvisa.
+    let forslag = foresla(&setup, &nytt(Some(1), &[(Uppgift::Namn, "X")])).await;
+    let antal = setup.count("leverantorhandelse").await;
+    let avvisat = f.reject(ANNA, id, forslag).await.unwrap();
+    assert_eq!(avvisat.status, Status::Avvisat);
+    assert_eq!(avvisat.beslut.unwrap().user_name, "Anna Andersson");
+    assert_eq!(las(&setup, 1).await, fore);
+    assert_eq!(setup.count("leverantorhandelse").await, antal);
+    for svar in [
+        f.approve(ANNA, id, forslag).await,
+        f.undo(ANNA, id, forslag).await,
+    ] {
+        assert!(matches!(svar, Err(super::forslag::Error::Changed)));
+    }
+
+    // Ångra en ändring av uppgifterna och alla betalkonton. Kontona får sina id och sin ordning.
+    let forslag = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[(Uppgift::Namn, "X"), (Uppgift::Epost, "")],
+            vec![
+                NyKontoandring::TaBort(bankgiro),
+                NyKontoandring::TaBort(iban),
+                lagg_till(Sort::Bankgiro, "5555-5551", true),
+            ],
+        ),
+    )
+    .await;
+    godkann(&setup, forslag).await;
+    assert_eq!(las(&setup, 1).await.betalkonton.len(), 2);
+    let angrat = f.undo(ANNA, id, forslag).await.unwrap();
+    assert_eq!(angrat.status, Status::Angrat);
+    assert_eq!(angrat.angrat.unwrap().user_name, "Anna Andersson");
+    assert!(angrat.beslut.is_some());
+    assert_eq!(las(&setup, 1).await, fore);
+    let rader = handelser(&setup).await;
+    assert_eq!(
+        rader[rader.len() - 2..],
+        [
+            format!("andrad 1 {AT} 1 Anna Andersson {forslag}"),
+            format!("andrad 1 {AT} 1 Anna Andersson {forslag}"),
+        ]
+    );
+    let sista = senaste(&setup, 1).await;
+    assert_eq!(replay(&setup, sista).await, registret(&setup).await);
+    assert!(matches!(
+        f.undo(ANNA, id, forslag).await,
+        Err(super::forslag::Error::Changed)
+    ));
+
+    // Alla betalkonton bort på en gång, det förvalda sist, och tillbaka.
+    let forslag = foresla(
+        &setup,
+        &med_konton(
+            Some(1),
+            &[],
+            [bankgiro, plusgiro, iban]
+                .map(NyKontoandring::TaBort)
+                .to_vec(),
+        ),
+    )
+    .await;
+    godkann(&setup, forslag).await;
+    assert!(las(&setup, 1).await.betalkonton.is_empty());
+    f.undo(ANNA, id, forslag).await.unwrap();
+    assert_eq!(las(&setup, 1).await, fore);
+
+    // Ångra en registrering tar bort leverantören, och numret används inte igen.
+    let ny = med_konton(
+        None,
+        &[(Uppgift::Namn, "Snabbfrakt AB"), (Uppgift::Land, "SE")],
+        vec![lagg_till(Sort::Bankgiro, "991-2346", false)],
+    );
+    let forslag = foresla(&setup, &ny).await;
+    assert_eq!(godkann(&setup, forslag).await.nummer, Some(2));
+    let angrat = f.undo(ANNA, id, forslag).await.unwrap();
+    assert_eq!((angrat.status, angrat.nummer), (Status::Angrat, Some(2)));
+    assert!(matches!(l.leverantor(ANNA, id, 2).await, Err(Error::Gone)));
+    let rader = handelser(&setup).await;
+    assert_eq!(
+        rader.last().unwrap(),
+        &format!("borttagen 2 {AT} 1 Anna Andersson {forslag}")
+    );
+    let forslag = foresla(&setup, &ny).await;
+    assert_eq!(godkann(&setup, forslag).await.nummer, Some(3));
+}
+
+/// Krav G15: när ett godkänt förslag inte går att ångra, och varför.
+#[tokio::test]
+async fn forslag_undo_blocked() {
+    let setup = grossisten().await;
+    let (l, f, id) = (leverantorer(&setup), forslagen(&setup), &setup.id);
+    let byt = async |namn: &str| {
+        let forslag = foresla(&setup, &nytt(Some(1), &[(Uppgift::Namn, namn)])).await;
+        godkann(&setup, forslag).await;
+        forslag
+    };
+
+    // En ändring i webben, även en som sätter tillbaka värdet.
+    let forslag = byt("A").await;
+    for namn in ["B", "A"] {
+        let handelse = senaste(&setup, 1).await;
+        let nya = Uppgifter {
+            namn: namn.to_owned(),
+            ..alla_uppgifter()
+        };
+        l.change(ANNA, id, 1, handelse, &nya).await.unwrap();
+    }
+    let hinder = not_undoable(&setup, forslag).await;
+    assert_eq!(hinder, AngraHinder::Andrad);
+    assert_eq!(
+        hinder.orsak(),
+        "leverantören har ändrats efter godkännandet"
+    );
+
+    // Inaktiverad och aktiverad igen.
+    let forslag = byt("C").await;
+    for aktiv in [false, true] {
+        l.set_aktiv(ANNA, id, 1, aktiv).await.unwrap();
+    }
+    assert_eq!(not_undoable(&setup, forslag).await, AngraHinder::Andrad);
+
+    // Ett annat förslag som väntar, och sedan är godkänt.
+    let forslag = byt("D").await;
+    let annat = foresla(&setup, &nytt(Some(1), &[(Uppgift::Ort, "Lund")])).await;
+    let hinder = not_undoable(&setup, forslag).await;
+    assert_eq!(hinder, AngraHinder::AnnatForslag);
+    assert_eq!(hinder.orsak(), "ett annat förslag om leverantören väntar");
+    godkann(&setup, annat).await;
+    assert_eq!(not_undoable(&setup, forslag).await, AngraHinder::Andrad);
+    assert!(las_forslag(&setup, annat).await.angrabart());
+
+    // En annan leverantör har fått organisationsnumret.
+    let forslag = foresla(
+        &setup,
+        &nytt(
+            Some(1),
+            &[
+                (Uppgift::Organisationsnummer, ""),
+                (Uppgift::Betalningsvillkor, "5"),
+            ],
+        ),
+    )
+    .await;
+    godkann(&setup, forslag).await;
+    assert!(las_forslag(&setup, forslag).await.angrabart());
+    registrera(&setup, &med_nummer("Tagaren", "SE", "5566778899"), &inget()).await;
+    let hinder = not_undoable(&setup, forslag).await;
+    assert_eq!(hinder.orsak(), "Tagaren har fått organisationsnumret");
+
+    // En registrering som har ändrats, och en vars leverantör är borttagen.
+    let forslag = foresla(
+        &setup,
+        &nytt(None, &[(Uppgift::Namn, "Ny"), (Uppgift::Land, "SE")]),
+    )
+    .await;
+    let nummer = godkann(&setup, forslag).await.nummer.unwrap();
+    l.set_aktiv(ANNA, id, nummer, false).await.unwrap();
+    assert_eq!(not_undoable(&setup, forslag).await, AngraHinder::Andrad);
+    l.remove(ANNA, id, nummer).await.unwrap();
+    assert_eq!(not_undoable(&setup, forslag).await, AngraHinder::Borttagen);
+
+    // De tio senast beslutade.
+    for _ in 0..8 {
+        let forslag = foresla(&setup, &nytt(Some(1), &[(Uppgift::Namn, "Y")])).await;
+        f.reject(ANNA, id, forslag).await.unwrap();
+    }
+    let vy = f.read(ANNA, id).await.unwrap();
+    assert!(vy.vantar.is_empty() && vy.leverantorer.is_empty());
+    let beslutade: Vec<_> = vy.beslutade.iter().map(|forslag| forslag.id).collect();
+    assert_eq!(beslutade, (5..=14).rev().collect::<Vec<_>>());
+}
+
+/// Krav G17, V17 och D34: innehållet i förslagen raderas med leverantören, och finns varken i
+/// tabellerna eller i filens bytes.
+#[tokio::test]
+async fn forslag_content_is_deleted() {
+    let setup = grossisten().await;
+    let (l, f, id) = (leverantorer(&setup), forslagen(&setup), &setup.id);
+    let hemligt = |nummer: Option<i64>, land: &[(Uppgift, &str)]| {
+        let mut uppgifter = vec![
+            (Uppgift::Namn, "Hemlighuset Unikum"),
+            (Uppgift::Organisationsnummer, PERSONNUMMER),
+            (Uppgift::Adress, "Gömstället 7"),
+            (Uppgift::Epost, "unik@hemlig.example"),
+        ];
+        uppgifter.extend(land);
+        NyttForslag {
+            motivering: format!("Lönnliga skäl {}", "z".repeat(1500)),
+            ..med_konton(
+                nummer,
+                &uppgifter,
+                vec![lagg_till(Sort::Iban, "DE89 3704 0044 0532 0130 00", true)],
+            )
+        }
+    };
+    let varden = [
+        "Hemlighuset",
+        "8112189876",
+        "Gömstället 7",
+        "unik@hemlig.example",
+        "DE89370400440532013000",
+        "Lönnliga skäl",
+    ];
+    let finns = async |vantat: bool| {
+        let text = dump(&setup).await;
+        let bytes = std::fs::read(setup.path()).unwrap();
+        for varde in varden {
+            assert_eq!(text.contains(varde), vantat, "{varde} i tabellerna");
+            assert_eq!(contains(&bytes, varde), vantat, "{varde} i filens bytes");
+        }
+    };
+    let ny = [(Uppgift::Land, "SE")];
+
+    // En avvisad registrering.
+    let avvisat = foresla(&setup, &hemligt(None, &ny)).await;
+    finns(true).await;
+    let svar = f.reject(ANNA, id, avvisat).await.unwrap();
+    assert!(svar.raderat() && svar.andringar.is_empty());
+    finns(false).await;
+
+    // En ångrad registrering.
+    let angrat = foresla(&setup, &hemligt(None, &ny)).await;
+    godkann(&setup, angrat).await;
+    finns(true).await;
+    f.undo(ANNA, id, angrat).await.unwrap();
+    finns(false).await;
+
+    // En borttagen leverantör med tre beslutade förslag: ett godkänt, ett ångrat och ett avvisat.
+    let nummer = registrera(&setup, &bara("Tillfällig", "SE"), &inget()).await;
+    let mut beslutade = Vec::new();
+    for _ in 0..3 {
+        let forslag = foresla(&setup, &hemligt(Some(nummer), &[])).await;
+        match beslutade.len() {
+            0 => drop(f.reject(ANNA, id, forslag).await.unwrap()),
+            1 => {
+                godkann(&setup, forslag).await;
+                f.undo(ANNA, id, forslag).await.unwrap();
+            }
+            _ => drop(godkann(&setup, forslag).await),
+        }
+        beslutade.push(forslag);
+    }
+    // Innehållet i en avvisad ändring finns kvar så länge leverantören finns.
+    let avvisad = las_forslag(&setup, beslutade[0]).await;
+    assert!(!avvisad.raderat() && avvisad.andringar.len() == 5);
+
+    // En leverantör med ett förslag som väntar går inte att ta bort.
+    let vantar = foresla(&setup, &nytt(Some(nummer), &[(Uppgift::Ort, "Lund")])).await;
+    let fore = dump(&setup).await;
+    assert!(matches!(
+        l.remove(ANNA, id, nummer).await,
+        Err(Error::ForslagVantar)
+    ));
+    assert_eq!(dump(&setup).await, fore);
+    f.reject(ANNA, id, vantar).await.unwrap();
+    // Ett förslag om en annan leverantör hindrar inte, och dess innehåll står kvar.
+    let annans = foresla(&setup, &nytt(Some(1), &[(Uppgift::Ort, "Kiruna")])).await;
+    l.remove(ANNA, id, nummer).await.unwrap();
+    finns(false).await;
+
+    assert_eq!(
+        setup
+            .rows("SELECT DISTINCT CAST(forslag_id AS TEXT) FROM leverantorforslag_falt")
+            .await,
+        [annans.to_string()]
+    );
+    assert_eq!(
+        setup
+            .rows(
+                "SELECT typ || ' ' || status || ' ' || coalesce(nummer, '-') || ' '
+                        || coalesce(motivering, '-') || ' ' || user_name || ' ' || client_name
+                        || ' ' || coalesce(beslut_user_name, '-') || ' '
+                        || coalesce(angrat_user_name, '-')
+                 FROM leverantorforslag ORDER BY id"
+            )
+            .await,
+        [
+            ("registrera avvisat - -", "Anna Andersson -"),
+            ("registrera angrat 2 -", "Anna Andersson Anna Andersson"),
+            ("andra avvisat 3 -", "Anna Andersson -"),
+            ("andra angrat 3 -", "Anna Andersson Anna Andersson"),
+            ("andra godkant 3 -", "Anna Andersson -"),
+            ("andra avvisat 3 -", "Anna Andersson -"),
+            ("andra vantar 1 Står på fakturan.", "- -"),
+        ]
+        .map(|(forst, sist)| format!("{forst} Anna Andersson Claude Code (maya) {sist}"))
+    );
+    assert!(las_forslag(&setup, beslutade[2]).await.raderat());
+}
+
+/// Krav M35: ett personnummer som redan finns sparas med samma svar som ett nytt, och hindret
+/// visas bara för användaren i webben.
+#[tokio::test]
+async fn forslag_personnummer() {
+    let setup = Setup::new().await;
+    let anna = Uppgifter {
+        momsregistreringsnummer: "SE811218987601".to_owned(),
+        ..med_nummer("Anna Snickare", "SE", PERSONNUMMER)
+    };
+    registrera(
+        &setup,
+        &anna,
+        &BetalkontoInput {
+            clearingnummer: "3300".to_owned(),
+            ..konto(Sort::Bankkonto, "8112189876")
+        },
+    )
+    .await;
+    leverantorer(&setup)
+        .add_betalkonto(
+            ANNA,
+            &setup.id,
+            1,
+            &konto(Sort::Iban, PERSONKONTO_IBAN),
+            false,
+        )
+        .await
+        .unwrap();
+    let har_redan = |uppgift| Hinder::HarRedan {
+        uppgift,
+        nummer: 1,
+        namn: "Anna Snickare".to_owned(),
+    };
+
+    // En ny leverantör med hennes nummer, och en med ett som inte finns.
+    let ny = |nummer| {
+        nytt(
+            None,
+            &[
+                (Uppgift::Namn, "Snickaren"),
+                (Uppgift::Land, "SE"),
+                (Uppgift::Organisationsnummer, nummer),
+            ],
+        )
+    };
+    let finns = foresla(&setup, &ny(PERSONNUMMER)).await;
+    let finns_inte = foresla(&setup, &ny("640823-3234")).await;
+    assert_eq!(
+        blocked(&setup, finns).await,
+        [har_redan(Uppgift::Organisationsnummer)]
+    );
+    assert!(las_forslag(&setup, finns_inte).await.godkannbart());
+
+    // Det nummer hon redan har.
+    for (uppgift, varde) in [
+        (Uppgift::Organisationsnummer, "19811218-9876"),
+        (Uppgift::Momsregistreringsnummer, "SE 811218-9876 01"),
+    ] {
+        let forslag = foresla(&setup, &nytt(Some(1), &[(uppgift, varde)])).await;
+        assert_eq!(blocked(&setup, forslag).await, [har_redan(uppgift)]);
+    }
+    // Tillsammans med en annan ändring hör det inte till förslaget, som går att godkänna.
+    let forslag = foresla(
+        &setup,
+        &nytt(
+            Some(1),
+            &[
+                (Uppgift::Organisationsnummer, PERSONNUMMER),
+                (Uppgift::Ort, "Lund"),
+            ],
+        ),
+    )
+    .await;
+    let last = las_forslag(&setup, forslag).await;
+    assert!(last.godkannbart() && last.andringar.len() == 1);
+
+    // En utländsk leverantör med samma siffror byter land, så att numret blir personnumret.
+    registrera(&setup, &med_nummer("B", "DE", "8112189876"), &inget()).await;
+    let forslag = foresla(&setup, &nytt(Some(2), &[(Uppgift::Land, "SE")])).await;
+    assert_eq!(
+        blocked(&setup, forslag).await,
+        [har_redan(Uppgift::Organisationsnummer)]
+    );
+
+    // Betalkontona med personnumret, som hon redan har.
+    for (andring, visat) in [
+        (personkonto(), "bankkonto 3300 8112189876"),
+        (
+            lagg_till(Sort::Iban, PERSONKONTO_IBAN, true),
+            "IBAN SE25 3000 0000 0081 1218 9876",
+        ),
+    ] {
+        let forslag = foresla(&setup, &med_konton(Some(1), &[], vec![andring])).await;
+        let hinder = blocked(&setup, forslag).await;
+        assert_eq!(
+            hinder[0].orsak(),
+            format!("leverantören har redan betalkontot {visat}")
+        );
+    }
+    // Två gånger i samma förslag är ett fel som inte säger något om registret.
+    let ogiltigt = ogiltigt(
+        &setup,
+        &med_konton(Some(1), &[], vec![personkonto(), personkonto()]),
+    )
+    .await;
+    assert_eq!(ogiltigt.betalkonton.len(), 1);
+    assert_eq!(ogiltigt.betalkonton[0].0, 2);
+
+    // Ett fel om ett annat fält säger inget om personnumret.
+    let fel = async |nummer| {
+        let mut forslag = ny(nummer);
+        forslag
+            .uppgifter
+            .insert(Uppgift::Betalningsvillkor, "400".to_owned());
+        super::tests::ogiltigt(&setup, &forslag).await
+    };
+    let med = fel(PERSONNUMMER).await;
+    assert_eq!(med, fel("640823-3234").await);
+    assert!(med.uppgifter.organisationsnummer.is_none());
+}
+
+/// Krav M29 och M35: vilka betalkonton som är personnummer.
+#[test]
+fn forslag_personnummer_konton() {
+    for (sort, clearingnummer, nummer, vantat) in [
+        (Sort::Bankkonto, "3300", "8112189876", true),
+        (Sort::Bankkonto, "3782", "8112189876", true),
+        (Sort::Bankkonto, "3301", "8112189876", false),
+        (Sort::Bankkonto, "3300", "8152189876", false),
+        (Sort::Bankkonto, "3300", "112189876", false),
+        (Sort::Iban, "", "SE2530000000008112189876", true),
+        (Sort::Iban, "", "SE2550000000008112189876", false),
+        (Sort::Iban, "", "DE2530000000008112189876", false),
+        (Sort::Bankgiro, "", "9912346", false),
+    ] {
+        let konto = super::Betalkonto {
+            id: 1,
+            sort,
+            nummer: nummer.to_owned(),
+            clearingnummer: (!clearingnummer.is_empty()).then(|| clearingnummer.to_owned()),
+            bic: None,
+            forvalt: true,
+        };
+        assert_eq!(konto.is_personnummer(), vantat, "{sort:?} {nummer}");
+    }
+}
+
+/// Krav V21: förslagen nås bara genom användarens koppling, och filen är oförändrad.
+#[tokio::test]
+async fn forslag_access() {
+    let setup = grossisten().await;
+    let f = forslagen(&setup);
+    let andring = nytt(Some(1), &[(Uppgift::Namn, "X")]);
+    let vantar = foresla(&setup, &andring).await;
+    let godkant = foresla(&setup, &nytt(Some(1), &[(Uppgift::Ort, "Lund")])).await;
+    godkann(&setup, godkant).await;
+    let okant = OrganisationId::parse("V1StGXR8_Z5jdHi6B-myT").unwrap();
+    let fore = std::fs::read(setup.path()).unwrap();
+    for (user, id) in [(BERTIL, &setup.id), (BERTIL, &okant), (ANNA, &okant)] {
+        for error in [
+            f.create(user, id, &andring, &avsandare()).await.err(),
+            f.create(user, id, &nytt(None, &[]), &avsandare())
+                .await
+                .err(),
+            f.read(user, id).await.err(),
+            f.approve(user, id, vantar).await.err(),
+            f.reject(user, id, vantar).await.err(),
+            f.undo(user, id, godkant).await.err(),
+            f.approve(user, id, 99).await.err(),
+        ] {
+            assert!(
+                matches!(error, Some(super::forslag::Error::NotFound)),
+                "{error:?}"
+            );
+        }
+    }
+    assert_eq!(std::fs::read(setup.path()).unwrap(), fore);
+    f.reject(ANNA, &setup.id, vantar).await.unwrap();
+    let wal = std::path::PathBuf::from(format!("{}-wal", setup.path().display()));
+    assert!(!wal.exists());
 }

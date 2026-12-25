@@ -390,8 +390,8 @@
 <script type="application/json" id="state">
 {
   "phase": "building",
-  "now": "Etapp 2 är klar.",
-  "updated": "2026-12-25 18:19",
+  "now": "Etapp 3 är klar.",
+  "updated": "2026-12-25 18:35",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -408,7 +408,13 @@
     "2.3": "done",
     "2.4": "done",
     "2.5": "done",
-    "2.6": "done"
+    "2.6": "done",
+    "3.1": "done",
+    "3.2": "done",
+    "3.3": "done",
+    "3.4": "done",
+    "3.5": "done",
+    "3.6": "done"
   },
   "proofs": {
     "P8.1": {
@@ -603,8 +609,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core leverantor::tests::sql_checks\ntest leverantor::tests::sql_checks_betalkonto ... ok\ntest leverantor::tests::sql_checks_falt ... ok\ntest leverantor::tests::sql_checks_leverantor ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 0.07s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::sql_checks\ntest leverantor::tests::sql_checks_betalkonto ... ok\ntest leverantor::tests::sql_checks_falt ... ok\ntest leverantor::tests::sql_checks_leverantor ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.08s\nfelkod 0"
       }
     },
     "P1.4": {
@@ -615,8 +621,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core leverantor::tests::sql_history_is_permanent\ntest leverantor::tests::sql_history_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.03s\nfelkod 0\n$ grep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/org_migrations\nfelkod 1"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::sql_history_is_permanent\ntest leverantor::tests::sql_history_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.04s\nfelkod 0\n$ grep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/org_migrations\nfelkod 1"
       }
     },
     "P1.5": {
@@ -627,8 +633,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core leverantor::tests::sql_forslag_is_permanent\ntest leverantor::tests::sql_forslag_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.03s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::sql_forslag_is_permanent\ntest leverantor::tests::sql_forslag_is_permanent ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.04s\nfelkod 0"
       }
     },
     "P1.6": {
@@ -639,8 +645,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core organisation::file::tests::deleted_values_are_overwritten\ntest organisation::file::tests::deleted_values_are_overwritten ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.03s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core organisation::file::tests::deleted_values_are_overwritten\ntest organisation::file::tests::deleted_values_are_overwritten ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.04s\nfelkod 0"
       }
     },
     "P1.7": {
@@ -651,8 +657,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core organisation::tests::file_is_created\ntest organisation::tests::file_is_created ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.03s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core organisation::tests::file_is_created\ntest organisation::tests::file_is_created ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.03s\nfelkod 0"
       }
     },
     "P1.8": {
@@ -663,8 +669,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:04",
-        "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file db::tests::unwritable_copy_stops_the_migration\ntest db::tests::copy_matches_the_file ... ok\ntest db::tests::start_runs_new_org_migrations ... ok\ntest db::tests::unwritable_copy_stops_the_migration ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 188 filtered out; finished in 0.13s\nfelkod 0\n$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ntest step_4_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.12s\nfelkod 0\n$ cargo test -p maya-server --test kontoplan step_5_file_is_migrated\ntest step_5_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.14s\nfelkod 0\n$ cargo test -p maya-server --test leverantorer step_6_file_is_migrated\ntest step_6_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file db::tests::unwritable_copy_stops_the_migration\ntest db::tests::copy_matches_the_file ... ok\ntest db::tests::start_runs_new_org_migrations ... ok\ntest db::tests::unwritable_copy_stops_the_migration ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.14s\nfelkod 0\n$ cargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ntest step_4_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.11s\nfelkod 0\n$ cargo test -p maya-server --test kontoplan step_5_file_is_migrated\ntest step_5_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.18s\nfelkod 0\n$ cargo test -p maya-server --test leverantorer step_6_file_is_migrated\ntest step_6_file_is_migrated ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s\nfelkod 0"
       }
     },
     "P2.1": {
@@ -675,8 +681,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::register\ntest leverantor::tests::register_errors ... ok\ntest leverantor::tests::register_in_two_organisations ... ok\ntest leverantor::tests::register ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 205 filtered out; finished in 0.17s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::register\ntest leverantor::tests::register_errors ... ok\ntest leverantor::tests::register_in_two_organisations ... ok\ntest leverantor::tests::register ... ok\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 220 filtered out; finished in 0.16s\nfelkod 0"
       }
     },
     "P2.2": {
@@ -687,8 +693,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::unique_number\ntest leverantor::tests::unique_number_concurrently ... ok\ntest leverantor::tests::unique_number ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.15s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::unique_number\ntest leverantor::tests::unique_number_concurrently ... ok\ntest leverantor::tests::unique_number ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.19s\nfelkod 0"
       }
     },
     "P2.3": {
@@ -699,8 +705,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::change\ntest leverantor::tests::change_concurrently ... ok\ntest leverantor::tests::change_from_an_old_tab ... ok\ntest leverantor::tests::change_land ... ok\ntest leverantor::tests::change ... ok\ntest leverantor::tests::change_with_other_events ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 203 filtered out; finished in 0.35s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::change\ntest leverantor::tests::change_concurrently ... ok\ntest leverantor::tests::change_from_an_old_tab ... ok\ntest leverantor::tests::change_land ... ok\ntest leverantor::tests::change ... ok\ntest leverantor::tests::change_with_other_events ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 218 filtered out; finished in 0.37s\nfelkod 0"
       }
     },
     "P2.4": {
@@ -711,8 +717,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::remove\ntest leverantor::tests::remove ... ok\ntest leverantor::tests::remove_or_inactivate ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 1.88s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::remove\ntest leverantor::tests::remove ... ok\ntest leverantor::tests::remove_or_inactivate ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 2.20s\nfelkod 0"
       }
     },
     "P2.5": {
@@ -723,8 +729,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::betalkonton\ntest leverantor::tests::betalkonton_errors ... ok\ntest leverantor::tests::betalkonton ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.23s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::betalkonton\ntest leverantor::tests::betalkonton_errors ... ok\ntest leverantor::tests::betalkonton ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.24s\nfelkod 0"
       }
     },
     "P2.6": {
@@ -735,8 +741,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::search\ntest leverantor::tests::search ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.14s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::search\ntest leverantor::tests::search ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.16s\nfelkod 0"
       }
     },
     "P2.7": {
@@ -747,8 +753,8 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::access\ntest leverantor::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.07s\nfelkod 0\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::access\ntest leverantor::tests::access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.07s\nfelkod 0\n$ grep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor\nfelkod 1"
       }
     },
     "P2.8": {
@@ -759,8 +765,92 @@
       },
       "after": {
         "ok": true,
-        "at": "2026-12-25 18:19",
-        "out": "$ cargo test -p maya-core leverantor::tests::history\ntest leverantor::tests::history ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.14s\nfelkod 0"
+        "at": "2026-12-25 18:35",
+        "out": "$ cargo test -p maya-core leverantor::tests::history\ntest leverantor::tests::history ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.14s\nfelkod 0"
+      }
+    },
+    "P3.1": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_create\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_create\ntest leverantor::tests::forslag_create_errors ... ok\ntest leverantor::tests::forslag_create ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.18s\nfelkod 0"
+      }
+    },
+    "P3.2": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_limit\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_limit\ntest leverantor::tests::forslag_limit_concurrently ... ok\ntest leverantor::tests::forslag_limit ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 0.47s\nfelkod 0"
+      }
+    },
+    "P3.3": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_approve\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_approve\ntest leverantor::tests::forslag_approve_blocked ... ok\ntest leverantor::tests::forslag_approve_concurrently ... ok\ntest leverantor::tests::forslag_approve_first_konto ... ok\ntest leverantor::tests::forslag_approve ... ok\ntest leverantor::tests::forslag_approve_unique_number ... ok\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 218 filtered out; finished in 2.74s\nfelkod 0"
+      }
+    },
+    "P3.4": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_undo\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_undo\ntest leverantor::tests::forslag_undo_blocked ... ok\ntest leverantor::tests::forslag_undo ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 2.26s\nfelkod 0"
+      }
+    },
+    "P3.5": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_content_is_deleted\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_content_is_deleted\ntest leverantor::tests::forslag_content_is_deleted ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 1.14s\nfelkod 0"
+      }
+    },
+    "P3.6": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_personnummer\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_personnummer\ntest leverantor::tests::forslag_personnummer_konton ... ok\ntest leverantor::tests::forslag_personnummer ... ok\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 221 filtered out; finished in 1.76s\nfelkod 0"
+      }
+    },
+    "P3.7": {
+      "before": {
+        "ok": true,
+        "at": "2026-12-25 18:25",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_access\nerror: could not compile `maya-core` (lib test) due to 15 previous errors\nerror[E0432]: unresolved import `super::forslag`\nerror[E0433]: cannot find `forslag` in `super`\nerror[E0599]: no method named `is_personnummer` found for struct `Betalkonto` in the current scope\nerror[E0599]: no variant, associated function, or constant named `ForslagVantar` found for enum `leverantor::Error` in the current scope\nfelkod 101"
+      },
+      "after": {
+        "ok": true,
+        "at": "2026-12-25 18:32",
+        "out": "$ cargo test -p maya-core leverantor::tests::forslag_access\ntest leverantor::tests::forslag_access ... ok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.07s\nfelkod 0"
       }
     }
   },
@@ -818,6 +908,36 @@
       "stage": 2,
       "kind": "Händelse",
       "text": "Hela cargo test: 374 tester går igenom, 1 ignorerat, mot 357 före etappen. Inga befintliga tester är ändrade. cargo fmt och clippy går igenom utan anmärkningar."
+    },
+    {
+      "at": "2026-12-25 18:35",
+      "stage": 3,
+      "kind": "Avvikelse",
+      "text": "Schemat från etapp 1 gick inte att använda när ett nytt betalkonto ska bli förvalt i ett förslag: raden betalkonto_forvalt krävde det nya kontots id, som inte finns än. Då sparades inte vilket betalkonto som var förvalt före (G12), och ett byte som användaren gör under tiden hade inte hindrat godkännandet (G14). Löst: efter_id får vara NULL på den raden i leverantorforslag_falt i 0004, men inte i händelserna. sql_checks_falt prövar båda, och P1.3–P1.8 och P2.1–P2.8 är omkörda."
+    },
+    {
+      "at": "2026-12-25 18:35",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Tolkning av G14 och W103: utöver planens orsaker finns att det förvalda betalkontot har ändrats, att betalkontot som ska tas bort är förvalt medan det finns fler, och att leverantören själv redan har personnumret (M35). W104 får också \"leverantören är borttagen.\" Texterna är inskrivna i fyndet om öppna texter, så att specen får dem i slutprovet."
+    },
+    {
+      "at": "2026-12-25 18:35",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Tolkning av M35: ett personnummer som leverantören redan har sparas i förslaget bara när inget annat ändras. Föreslås det tillsammans med en annan ändring räknas det som oförändrat, och förslaget går att godkänna. Programmet får samma svar i båda fallen."
+    },
+    {
+      "at": "2026-12-25 18:35",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Utöver bevisen: 500 slumpade förslag om betalkonton med ett tillfälligt test. De 92 som sparades gick alla att godkänna, registret gick att återskapa ur händelserna, och varje ångrande gav samma uppgifter, id och ordning som före."
+    },
+    {
+      "at": "2026-12-25 18:35",
+      "stage": 3,
+      "kind": "Händelse",
+      "text": "Hela cargo test: 389 tester går igenom, 1 ignorerat, mot 374 före etappen. Inga tester från före planen är ändrade. cargo fmt och clippy går igenom utan anmärkningar."
     }
   ]
 }
@@ -861,7 +981,7 @@ const FINDINGS = [
   ['Avsnitt 7', 'Alla ställen som läser schemaversion, antal tools och `LEAD_PROPOSE` är genomsökta. De finns bara i de tester som specen listar. Testerna för företagets sida letar i sina egna kort och påverkas inte av ett kort till.', 'Inga andra befintliga tester ändras. P8.2 jämför med listan.'],
   ['Avsnitt 5', 'Projektstrukturen saknar några filer som måste ändras.', 'Även `maya-core/src/organisation/file.rs` (`secure_delete`), `organisation/mod.rs` (sorteringen), `db.rs` och `organisation/tests.rs` (testerna i avsnitt 7), `maya-app/src/pages/mod.rs`, `maya-server/src/main.rs` (modulen), `tests/rakenskapsar.rs` och `tests/kontoplan.rs` (avsnitt 7) ändras. Specen rättas i slutprovet.'],
   ['A11', 'En trigger körs bara för rader som satsen träffar. På en tom tabell lyckas `DELETE FROM leverantorhandelse`.', 'Punkt 11 körs när punkterna 2–10 har gett händelser, och beviset visar antalet rader före och efter.'],
-  ['Öppna texter', 'Specen lämnar några texter och fall öppna: felet för ett utländskt momsregistreringsnummer med fel längd (V9), ett ogiltigt land (V5), styrtecken i ett fält (V7, V14), räkneorden i W98, vart knapparna skickar sina POST (S36, W104, W106), vad som händer med ett ifyllt fält som döljs i W105, felen för motiveringen och för betalkonton i M34, och orsakerna i W103 och W104.', 'Planen bygger så här: "Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter <landskod>." "Välj ett land i listan." "<Fältet> får inte ha radbrytningar eller andra styrtecken." Räkneord med bokstäver till tolv, sedan siffror. Besluten om förslag skickas till `…/leverantorer`, och inaktivera, aktivera, "Gör till förvalt" och "Ta bort" för betalkonton till `…/<nummer>`, med fältet `handling`. Ett fält som JavaScript döljer skickas inte. Motiveringen får texterna i M23 i spec 006. Fel för betalkonton i ett förslag: "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.", "Betalkonto: bara ett konto kan vara förvalt." och "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns." Orsaker i W103: "<uppgiften> har ändrats sedan förslaget skapades", "betalkontot <sort nummer> finns inte längre", "leverantören har redan betalkontot <sort nummer>" och "<Namn> har redan organisationsnumret". Orsaker i W104 efter "Går inte att ångra, eftersom": "leverantören har ändrats efter godkännandet.", "ett annat förslag om leverantören väntar." och "<Namn> har fått organisationsnumret." Specen rättas i slutprovet.'],
+  ['Öppna texter', 'Specen lämnar några texter och fall öppna: felet för ett utländskt momsregistreringsnummer med fel längd (V9), ett ogiltigt land (V5), styrtecken i ett fält (V7, V14), räkneorden i W98, vart knapparna skickar sina POST (S36, W104, W106), vad som händer med ett ifyllt fält som döljs i W105, felen för motiveringen och för betalkonton i M34, och orsakerna i W103 och W104.', 'Planen bygger så här: "Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter <landskod>." "Välj ett land i listan." "<Fältet> får inte ha radbrytningar eller andra styrtecken." Räkneord med bokstäver till tolv, sedan siffror. Besluten om förslag skickas till `…/leverantorer`, och inaktivera, aktivera, "Gör till förvalt" och "Ta bort" för betalkonton till `…/<nummer>`, med fältet `handling`. Ett fält som JavaScript döljer skickas inte. Motiveringen får texterna i M23 i spec 006. Fel för betalkonton i ett förslag: "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.", "Betalkonto: bara ett konto kan vara förvalt." och "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns." Orsaker i W103: "<uppgiften> har ändrats sedan förslaget skapades", "betalkontot <sort nummer> finns inte längre", "leverantören har redan betalkontot <sort nummer>" "<Namn> har redan organisationsnumret", "<Namn> har redan momsregistreringsnumret" (bara ett personnummer enligt M35), "det förvalda betalkontot har ändrats sedan förslaget skapades" och "betalkontot <sort nummer> är förvalt, och leverantören har fler betalkonton". Orsaker i W104 efter "Går inte att ångra, eftersom": "leverantören har ändrats efter godkännandet.", "ett annat förslag om leverantören väntar." "<Namn> har fått organisationsnumret." och "leverantören är borttagen." Specen rättas i slutprovet.'],
   ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0. `cargo test --workspace` slår på både `hydrate` och `ssr` och fallerar, vilket plan 006 visade.', 'Ett eftervillkor räknas bara när utdatan visar att testerna kördes, och antalet skrivs in. Testerna körs utan `--workspace`.'],
   ['Slutprovet', 'Chromium 159, ffmpeg 9.1, sqlite3 3.54.1, cargo-leptos 0.3.13, Node 26.13.1 och Claude Code 2.1.358 finns. Plan 006 använde Claude Code 2.1.353 och visade att prompten ska stå före `--allowedTools`.', 'Inget behöver installeras. Kommandona har prompten först.'],
 ];
@@ -967,6 +1087,7 @@ const STAGES = [
       COMMIT ],
     files: [
       ['Ny', 'crates/maya-core/src/leverantor/forslag.rs', 'G11–G17'],
+      ['Ändras', 'crates/maya-core/org_migrations/0004_leverantor.sql', 'Ett nytt betalkonto utan id får stå som det nya förvalda i ett förslag (G12 och G14)'],
       ['Ändras', 'crates/maya-core/src/leverantor/mod.rs', 'Ändringarna tar emot ett förslags id, och borttagningen raderar förslagens innehåll'],
       ['Ändras', 'crates/maya-core/src/leverantor/betalkonto.rs', 'Ett betalkonto kan sättas tillbaka med sitt id'],
       ['Ändras', 'crates/maya-core/src/leverantor/tests.rs', 'Q3 för förslagen'] ],

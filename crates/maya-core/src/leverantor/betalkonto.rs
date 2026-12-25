@@ -7,8 +7,8 @@ use super::{
     Andrat, Andring, Error, FieldErrors, Leverantor, Leverantorer, find, finish, log_andrat,
     nummer::{
         GiroError, IbanError, format_bankgiro, format_bankkonto, format_iban, format_plusgiro,
-        parse_bankgiro, parse_bankkontonummer, parse_bic, parse_clearingnummer, parse_iban,
-        parse_plusgiro,
+        is_personnummer, parse_bankgiro, parse_bankkontonummer, parse_bic, parse_clearingnummer,
+        parse_iban, parse_plusgiro,
     },
 };
 use crate::{auth::UserId, organisation::OrganisationId};
@@ -35,6 +35,14 @@ impl Sort {
         }
     }
 
+    /// Sorten i löpande text.
+    pub fn namn(self) -> &'static str {
+        match self {
+            Self::Iban => "IBAN",
+            _ => self.as_str(),
+        }
+    }
+
     pub fn parse(text: &str) -> Option<Self> {
         Self::ALLA.into_iter().find(|sort| sort.as_str() == text)
     }
@@ -57,14 +65,25 @@ impl Betalkonto {
     /// Numret som det visas: `991-2346`, `28 65 43-4`, `6789 1234567` eller i grupper om fyra
     /// (krav V10–V13).
     pub fn visat(&self) -> String {
-        match self.sort {
-            Sort::Bankgiro => format_bankgiro(&self.nummer),
-            Sort::Plusgiro => format_plusgiro(&self.nummer),
-            Sort::Bankkonto => format_bankkonto(
-                self.clearingnummer.as_deref().unwrap_or_default(),
-                &self.nummer,
-            ),
-            Sort::Iban => format_iban(&self.nummer),
+        self.uppgifter().visat()
+    }
+
+    /// Sorten och numret i löpande text: `bankgiro 991-2346`.
+    pub fn beskrivning(&self) -> String {
+        self.uppgifter().beskrivning()
+    }
+
+    /// Om numret är ett personnummer, som [`NyttBetalkonto::is_personnummer`].
+    pub fn is_personnummer(&self) -> bool {
+        self.uppgifter().is_personnummer()
+    }
+
+    pub(super) fn uppgifter(&self) -> NyttBetalkonto {
+        NyttBetalkonto {
+            sort: self.sort,
+            nummer: self.nummer.clone(),
+            clearingnummer: self.clearingnummer.clone(),
+            bic: self.bic.clone(),
         }
     }
 }
@@ -138,27 +157,68 @@ pub enum BetalkontoHinder {
     Forvalt,
 }
 
-/// Ett betalkonto som är läst och prövat men inte sparat.
+/// Ett betalkonto som är läst och prövat men som inte har något id, med numren som de sparas.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Nytt {
-    sort: Sort,
-    nummer: String,
-    clearingnummer: Option<String>,
-    bic: Option<String>,
+pub struct NyttBetalkonto {
+    pub sort: Sort,
+    pub nummer: String,
+    /// Bara för ett bankkonto.
+    pub clearingnummer: Option<String>,
+    /// Bara för IBAN.
+    pub bic: Option<String>,
 }
 
-impl Nytt {
+impl NyttBetalkonto {
     /// Om det är samma betalkonto, som det unika indexet i filen räknar det (krav V22). BIC
     /// skiljer inte två konton åt.
-    fn is(&self, konto: &Betalkonto) -> bool {
-        self.sort == konto.sort
-            && self.nummer == konto.nummer
-            && self.clearingnummer == konto.clearingnummer
+    pub(super) fn is(&self, konto: &Betalkonto) -> bool {
+        self.is_same(&konto.uppgifter())
+    }
+
+    pub(super) fn is_same(&self, annat: &Self) -> bool {
+        self.sort == annat.sort
+            && self.nummer == annat.nummer
+            && self.clearingnummer == annat.clearingnummer
+    }
+
+    /// Numret som det visas, som [`Betalkonto::visat`].
+    pub fn visat(&self) -> String {
+        match self.sort {
+            Sort::Bankgiro => format_bankgiro(&self.nummer),
+            Sort::Plusgiro => format_plusgiro(&self.nummer),
+            Sort::Bankkonto => format_bankkonto(
+                self.clearingnummer.as_deref().unwrap_or_default(),
+                &self.nummer,
+            ),
+            Sort::Iban => format_iban(&self.nummer),
+        }
+    }
+
+    /// Sorten och numret i löpande text: `bankgiro 991-2346`.
+    pub fn beskrivning(&self) -> String {
+        format!("{} {}", self.sort.namn(), self.visat())
+    }
+
+    /// Om numret är ett personnummer: Nordeas personkonto, som bankkonto med clearingnummer 3300
+    /// eller 3782 eller som svenskt IBAN med bankkod 300 (krav M29 och M35).
+    pub fn is_personnummer(&self) -> bool {
+        match self.sort {
+            Sort::Bankgiro | Sort::Plusgiro => false,
+            Sort::Bankkonto => {
+                matches!(self.clearingnummer.as_deref(), Some("3300" | "3782"))
+                    && is_personnummer(&self.nummer)
+            }
+            Sort::Iban => {
+                self.nummer.starts_with("SE")
+                    && self.nummer.get(4..7) == Some("300")
+                    && self.nummer.get(14..).is_some_and(is_personnummer)
+            }
+        }
     }
 }
 
 /// Läser och prövar alla fält på en gång (krav V10–V13 och W91).
-pub(super) fn parse(input: &BetalkontoInput) -> Result<Nytt, BetalkontoErrors> {
+pub(super) fn parse(input: &BetalkontoInput) -> Result<NyttBetalkonto, BetalkontoErrors> {
     let mut errors = BetalkontoErrors::default();
     let Some(sort) = input.sort else {
         errors.sort_missing = true;
@@ -189,7 +249,7 @@ pub(super) fn parse(input: &BetalkontoInput) -> Result<Nytt, BetalkontoErrors> {
         _ => Err(BicError::OnlyIban),
     };
     match (nummer, clearingnummer, bic) {
-        (Ok(nummer), Ok(clearingnummer), Ok(bic)) => Ok(Nytt {
+        (Ok(nummer), Ok(clearingnummer), Ok(bic)) => Ok(NyttBetalkonto {
             sort,
             nummer,
             clearingnummer,
@@ -232,7 +292,7 @@ impl Leverantorer {
                     }));
                 }
                 let andringar =
-                    insert(conn, nummer, &leverantor.betalkonton, &nytt, forvalt).await?;
+                    insert(conn, nummer, &leverantor.betalkonton, None, &nytt, forvalt).await?;
                 finish(conn, leverantor, andringar, utfor).await
             })
             .await?;
@@ -295,12 +355,14 @@ fn konto(leverantor: &Leverantor, id: i64) -> Result<&Betalkonto, Error> {
 }
 
 /// Sparar betalkontot bredvid `befintliga` och svarar med ändringarna, utan händelsen. Blir det
-/// förvalt i stället för ett annat är det två ändringar.
+/// förvalt i stället för ett annat är det två ändringar. `id` är satt när ett borttaget betalkonto
+/// sätts tillbaka (krav G15).
 pub(super) async fn insert(
     conn: &mut SqliteConnection,
     leverantor: i64,
     befintliga: &[Betalkonto],
-    nytt: &Nytt,
+    id: Option<i64>,
+    nytt: &NyttBetalkonto,
     forvalt: bool,
 ) -> Result<Vec<Andring>, Error> {
     let forra = befintliga.iter().find(|konto| konto.forvalt);
@@ -310,9 +372,11 @@ pub(super) async fn insert(
         store_forvalt(conn, forra.id, false).await?;
     }
     let id = sqlx::query(
-        "INSERT INTO leverantor_betalkonto (leverantor, sort, nummer, clearingnummer, bic, forvalt)
-         VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO leverantor_betalkonto
+             (id, leverantor, sort, nummer, clearingnummer, bic, forvalt)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
+    .bind(id)
     .bind(leverantor)
     .bind(nytt.sort.as_str())
     .bind(&nytt.nummer)

@@ -242,7 +242,8 @@ END;
 --   betalkonto_tillagt     efter, och i forvalt om betalkontot blev förvalt
 --   betalkonto_borttaget   fore, och i forvalt om betalkontot var förvalt
 --   betalkonto_forvalt     fore är det förra förvalda och efter det nya
--- Ett nytt betalkonto får sitt id när förslaget godkänns, så efter_id är NULL i ett tillägg.
+-- Ett nytt betalkonto får sitt id när förslaget godkänns, så efter_id är NULL i ett tillägg, och i
+-- betalkonto_forvalt när det nya betalkontot ska vara förvalt.
 CREATE TABLE leverantorforslag_falt (
     forslag_id           INTEGER NOT NULL REFERENCES leverantorforslag (id),
     ordning              INTEGER NOT NULL CHECK (ordning >= 1),
@@ -278,7 +279,7 @@ CREATE TABLE leverantorforslag_falt (
                    AND forvalt IS NOT NULL
                WHEN 'betalkonto_forvalt' THEN
                    fore IS NOT NULL AND fore_id IS NOT NULL AND fore_sort IS NOT NULL
-                   AND efter IS NOT NULL AND efter_id IS NOT NULL AND efter_sort IS NOT NULL
+                   AND efter IS NOT NULL AND efter_sort IS NOT NULL
                    AND forvalt IS NULL
                ELSE
                    (fore IS NOT NULL OR efter IS NOT NULL)

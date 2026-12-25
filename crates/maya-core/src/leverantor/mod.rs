@@ -13,6 +13,7 @@
 //! (krav H8). Texten i [`Error`] innehåller dem därför inte heller.
 
 pub mod betalkonto;
+pub mod forslag;
 pub mod land;
 pub mod nummer;
 #[cfg(test)]
@@ -32,11 +33,13 @@ use crate::{
 };
 use nummer::{
     MomsregistreringsnummerError, OrganisationsnummerError, format_organisationsnummer,
-    parse_momsregistreringsnummer, parse_organisationsnummer,
+    is_personnummer, parse_momsregistreringsnummer, parse_organisationsnummer,
 };
 
 pub use crate::kontoplan::{FranForslag, NamnError, parse_namn};
-pub use betalkonto::{Betalkonto, BetalkontoErrors, BetalkontoHinder, BetalkontoInput, Sort};
+pub use betalkonto::{
+    Betalkonto, BetalkontoErrors, BetalkontoHinder, BetalkontoInput, NyttBetalkonto, Sort,
+};
 
 /// Den längsta adressen, med radbrytningar (krav V14).
 pub const ADRESS_MAX: usize = 200;
@@ -140,12 +143,29 @@ impl Leverantor {
         Some(visa(uppgift, &self.land, &self.sparat(uppgift)?))
     }
 
+    /// Om uppgiften är ett personnummer (krav M29).
+    pub fn is_personnummer(&self, uppgift: Uppgift) -> bool {
+        self.sparat(uppgift)
+            .is_some_and(|sparat| har_personnummer(uppgift, &self.land, &sparat))
+    }
+
     fn varden(&self) -> Varden {
         Uppgift::ALLA
             .into_iter()
             .filter_map(|uppgift| Some((uppgift, self.sparat(uppgift)?)))
             .collect()
     }
+}
+
+/// Om en sparad uppgift är ett personnummer enligt V6: det svenska organisationsnumret, eller
+/// siffrorna i det svenska momsregistreringsnumret (krav M29 och M35).
+fn har_personnummer(uppgift: Uppgift, land: &str, sparat: &str) -> bool {
+    land == "SE"
+        && match uppgift {
+            Uppgift::Organisationsnummer => is_personnummer(sparat),
+            Uppgift::Momsregistreringsnummer => sparat.get(2..12).is_some_and(is_personnummer),
+            _ => false,
+        }
 }
 
 /// En sparad uppgift så som den visas för en leverantör i `land`.
@@ -418,6 +438,9 @@ pub enum Error {
     Fields(Box<FieldErrors>),
     #[error("uppgifterna har ändrats sedan sidan öppnades")]
     Konflikt(Box<Konflikt>),
+    /// Ett förslag om leverantören väntar, så den går inte att ta bort (krav V17).
+    #[error("ett förslag om leverantören väntar")]
+    ForslagVantar,
     #[error("betalkontot går inte att ändra: {0:?}")]
     Betalkonto(BetalkontoHinder),
     #[error("företagets fil: {0}")]
@@ -492,7 +515,7 @@ impl Leverantorer {
                 if !errors.is_empty() {
                     return Err(Error::Fields(Box::new(errors)));
                 }
-                insert(conn, &varden, nytt.as_ref(), utfor).await
+                insert(conn, &varden, nytt.as_slice(), utfor).await
             })
             .await?;
         log(
@@ -629,7 +652,7 @@ impl Leverantorer {
     }
 
     /// Tar bort leverantören med betalkontona och historiken, och svarar med den som den var. Kvar
-    /// blir händelsen "borttagen" (krav V17).
+    /// blir händelsen "borttagen" (krav V17). Väntar ett förslag om den tas den inte bort.
     pub async fn remove(
         &self,
         user: UserId,
@@ -639,6 +662,9 @@ impl Leverantorer {
         let leverantor = self
             .write(user, id, async |conn, utfor| {
                 let leverantor = find(conn, nummer).await?.ok_or(Error::Gone)?;
+                if forslag::vantar(conn, nummer).await? {
+                    return Err(Error::ForslagVantar);
+                }
                 delete(conn, nummer, utfor).await?;
                 Ok(leverantor)
             })
@@ -655,19 +681,35 @@ impl Leverantorer {
         id: &OrganisationId,
         f: impl AsyncFnOnce(&mut SqliteConnection, &Utfor<'_>) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        let user_name = kontoplan::user_name(&self.db, user).await?;
+        self.write_from(user, id, None, f).await
+    }
+
+    /// Som [`Self::write`], för en ändring som kommer från ett förslag, med förslagets egna fel.
+    async fn write_from<T, E: From<Error>>(
+        &self,
+        user: UserId,
+        id: &OrganisationId,
+        forslag_id: Option<i64>,
+        f: impl AsyncFnOnce(&mut SqliteConnection, &Utfor<'_>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let user_name = kontoplan::user_name(&self.db, user)
+            .await
+            .map_err(Error::from)?;
         let (_, mut conn) = self.open(user, id).await?;
         let result = async {
-            let mut tx = conn.begin_with("BEGIN IMMEDIATE").await?;
+            let mut tx = conn
+                .begin_with("BEGIN IMMEDIATE")
+                .await
+                .map_err(Error::from)?;
             let at = db_time(self.clock.now_seconds());
             let utfor = Utfor {
                 at: &at,
                 user,
                 user_name: &user_name,
-                forslag_id: None,
+                forslag_id,
             };
             let svar = f(&mut tx, &utfor).await?;
-            tx.commit().await?;
+            tx.commit().await.map_err(Error::from)?;
             Ok(svar)
         }
         .await;
@@ -946,11 +988,12 @@ fn konflikt(
     Ok(Some(konflikt(Some(av), falt)))
 }
 
-/// Registrerar leverantören och skriver händelsen med alla ifyllda uppgifter och betalkontot.
+/// Registrerar leverantören och skriver händelsen med alla ifyllda uppgifter och betalkontona, där
+/// det första blir förvalt.
 async fn insert(
     conn: &mut SqliteConnection,
     varden: &Varden,
-    betalkonto: Option<&betalkonto::Nytt>,
+    betalkonton: &[NyttBetalkonto],
     utfor: &Utfor<'_>,
 ) -> Result<Registrerad, Error> {
     // Händelserna har alla nummer som har använts, också de borttagnas (krav V3).
@@ -977,8 +1020,9 @@ async fn insert(
     .execute(&mut *conn)
     .await?;
     let mut andringar = diff(&Varden::new(), varden);
-    if let Some(nytt) = betalkonto {
-        andringar.extend(betalkonto::insert(conn, nummer, &[], nytt, true).await?);
+    for nytt in betalkonton {
+        let befintliga = lasta_konton(conn, nummer).await?;
+        andringar.extend(betalkonto::insert(conn, nummer, &befintliga, None, nytt, false).await?);
     }
     insert_event(conn, HandelseTyp::Registrerad, nummer, &andringar, utfor).await?;
     let (leverantor, handelse) = read_latest(conn, nummer).await?;
@@ -1028,8 +1072,8 @@ async fn update(
     Ok(andringar)
 }
 
-/// Raderar leverantören i den ordning som triggrarna i 0004 kräver, och skriver "borttagen" sist
-/// (krav V17 och D32).
+/// Raderar leverantören och innehållet i förslagen om den, i den ordning som triggrarna i 0004
+/// kräver, och skriver "borttagen" sist (krav V17, G17 och D32). Inget av förslagen får vänta.
 async fn delete(conn: &mut SqliteConnection, nummer: i64, utfor: &Utfor<'_>) -> Result<(), Error> {
     for statement in [
         "DELETE FROM leverantor_betalkonto WHERE leverantor = ?",
@@ -1037,6 +1081,10 @@ async fn delete(conn: &mut SqliteConnection, nummer: i64, utfor: &Utfor<'_>) -> 
         "DELETE FROM leverantorhandelse_falt
          WHERE handelse_id IN (SELECT id FROM leverantorhandelse WHERE nummer = ?)",
         "DELETE FROM leverantorhandelse WHERE nummer = ?",
+        // Innehållet i förslagen om leverantören (krav G17).
+        "DELETE FROM leverantorforslag_falt
+         WHERE forslag_id IN (SELECT id FROM leverantorforslag WHERE nummer = ?)",
+        "UPDATE leverantorforslag SET motivering = NULL WHERE nummer = ?",
     ] {
         sqlx::query(statement)
             .bind(nummer)
@@ -1186,10 +1234,13 @@ async fn find(conn: &mut SqliteConnection, nummer: i64) -> Result<Option<Leveran
     .fetch_optional(&mut *conn)
     .await?;
     let Some(row) = row else { return Ok(None) };
-    let betalkonton = betalkonto::read(conn, Some(nummer)).await?;
-    Ok(Some(row.with(
-        betalkonton.into_iter().map(|(_, konto)| konto).collect(),
-    )))
+    Ok(Some(row.with(lasta_konton(conn, nummer).await?)))
+}
+
+/// Leverantörens betalkonton som de är nu, det förvalda först.
+async fn lasta_konton(conn: &mut SqliteConnection, nummer: i64) -> Result<Vec<Betalkonto>, Error> {
+    let konton = betalkonto::read(conn, Some(nummer)).await?;
+    Ok(konton.into_iter().map(|(_, konto)| konto).collect())
 }
 
 /// Alla leverantörer, sorterade på nummer.
