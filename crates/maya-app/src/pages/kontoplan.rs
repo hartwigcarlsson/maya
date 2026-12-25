@@ -9,7 +9,7 @@ use lucide_leptos::{ArrowLeft, Check, CircleAlert, Plus};
 
 use super::{
     NotFoundPage,
-    common::{NoticeView, hydrated, redirect},
+    common::{NoticeView, hydrated, input_in, redirect, title_text},
 };
 use crate::{
     auth::{
@@ -257,7 +257,7 @@ fn Kontoplan(view: KontoplanView) -> impl IntoView {
     };
 
     view! {
-        <Title text=title />
+        <Title text=title_text(title) />
         <a class="app-back app-break" href=format!("/foretag/{}", id.get_value())>
             <ArrowLeft size=16 attr:aria-hidden="true" />
             {name}
@@ -530,17 +530,10 @@ fn KontoKort(view: KontoplanView, base: String) -> impl IntoView {
             let Some(form) = form.get_untracked() else {
                 return;
             };
-            let value = |name: &str| {
-                form.query_selector(&format!("[name={name}]"))
-                    .ok()
-                    .flatten()
-                    .and_then(|element| {
-                        use leptos::wasm_bindgen::JsCast;
-                        element.dyn_into::<leptos::web_sys::HtmlInputElement>().ok()
-                    })
-            };
-            let sok = value("sok").map(|input| input.value()).unwrap_or_default();
-            let inaktiva = value("inaktiva").is_some_and(|input| input.checked());
+            let sok = input_in(&form, "sok")
+                .map(|input| input.value())
+                .unwrap_or_default();
+            let inaktiva = input_in(&form, "inaktiva").is_some_and(|input| input.checked());
             let mut query = url::form_urlencoded::Serializer::new(String::new());
             if !klass.is_empty() {
                 query.append_pair("klass", &klass);

@@ -5,7 +5,7 @@ use lucide_leptos::ArrowLeft;
 
 use super::{
     NotFoundPage,
-    common::{FieldErrorText, NoticeView, hydrated, notice_view, redirect},
+    common::{FieldErrorText, NoticeView, hydrated, notice_view, redirect, title_text},
 };
 use crate::{
     auth::{
@@ -133,7 +133,7 @@ fn Konto(view: KontoView, posted: Option<PostedKonto>) -> impl IntoView {
     let described = error.is_some().then_some("namn-error");
 
     view! {
-        <Title text=title />
+        <Title text=title_text(title) />
         <a class="app-back" href=base.clone()>
             <ArrowLeft size=16 attr:aria-hidden="true" />
             "Kontoplan"

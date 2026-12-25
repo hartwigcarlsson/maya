@@ -1,6 +1,6 @@
 //! Delar som flera sidor använder.
 
-use leptos::prelude::*;
+use leptos::{prelude::*, wasm_bindgen::JsCast, web_sys};
 use lucide_leptos::CircleAlert;
 
 use crate::auth::messages::Notice;
@@ -77,7 +77,7 @@ pub fn redirect(location: &str) {
 /// en länk.
 #[component]
 pub fn FieldErrorText(
-    id: &'static str,
+    #[prop(into)] id: String,
     text: String,
     #[prop(optional)] children: Option<Children>,
 ) -> impl IntoView {
@@ -86,5 +86,59 @@ pub fn FieldErrorText(
             <CircleAlert size=16 attr:aria-hidden="true" />
             <span>{text} {children.map(|children| children())}</span>
         </p>
+    }
+}
+
+/// Text som ska stå i ett element vars innehåll Leptos skriver utan escaping på servern.
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;")
+}
+
+/// Sidans titel, när den har ett namn i sig. `leptos_meta` skriver texten rakt i `<title>` på
+/// servern, så där escapas den. I webbläsaren sätts titeln som text.
+pub fn title_text(text: String) -> String {
+    if cfg!(feature = "ssr") {
+        escape(&text)
+    } else {
+        text
+    }
+}
+
+/// Innehållet i en `<textarea>`, för `inner_html` (krav W101). Leptos escapar inte det som står i
+/// en `<textarea>`, och `prop:value` skrivs inte ut av servern. När sidan läses tar webbläsaren
+/// bort en radbrytning först i fältet, så servern lägger till en. När fältet skapas i webbläsaren
+/// tas den inte bort. Radbrytningar som ett formulär skickade som CR LF blir LF.
+pub fn textarea_html(text: &str) -> String {
+    let start = if cfg!(feature = "ssr") { "\n" } else { "" };
+    let text = text.replace("\r\n", "\n").replace('\r', "\n");
+    format!("{start}{}", escape(&text))
+}
+
+/// Fältet med namnet `name` i ett formulär i webbläsaren.
+pub fn input_in(form: &web_sys::HtmlFormElement, name: &str) -> Option<web_sys::HtmlInputElement> {
+    form.query_selector(&format!("[name={name}]"))
+        .ok()
+        .flatten()
+        .and_then(|element| element.dyn_into().ok())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Titeln och adressen kan inte bli HTML (krav G16 och W101).
+    #[test]
+    fn text_is_escaped() {
+        assert_eq!(
+            escape("</title><b> & &lt;"),
+            "&lt;/title>&lt;b> &amp; &amp;lt;"
+        );
+        if cfg!(feature = "ssr") {
+            assert_eq!(title_text("A & B".to_owned()), "A &amp; B");
+            assert_eq!(textarea_html("\r\n</textarea>"), "\n\n&lt;/textarea>");
+        } else {
+            assert_eq!(title_text("A & B".to_owned()), "A & B");
+            assert_eq!(textarea_html("\r\n</textarea>"), "\n&lt;/textarea>");
+        }
     }
 }

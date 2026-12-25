@@ -135,7 +135,7 @@
 }
 
 /* === Kontoplanen (krav W70–W76 och W81) === */
-.app-kontoplan-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-section-gap); }
+.app-kontoplan-card, .app-leverantorer-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-section-gap); }
 .app-kontoplan-meta { margin-top: calc(-1 * var(--primitive-space-8)); }
 .app-kontoplan-urval { display: flex; flex-direction: column; gap: var(--space-section-gap); }
 .app-kontoplan-urval summary { cursor: pointer; color: var(--color-link); font-weight: var(--primitive-fontWeight-semibold); }
@@ -194,3 +194,21 @@
 .app-beslutat__program { margin: 0; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
 .app-beslutat__angra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-4) var(--primitive-space-12); }
 .app-beslutat__angra .m-button { margin-left: calc(-1 * var(--button-padding-x-sm)); }
+
+/* === Leverantörerna (krav W86–W89 och W96) === */
+.app-leverantor-form { display: flex; flex-direction: column; gap: var(--space-section-gap); margin: 0; }
+.app-leverantor-filter { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--card-padding); }
+.app-leverantor-table thead th { border-top: 1px solid var(--color-border-subtle); }
+/* Länken fyller rubrikcellens höjd, så att klickytan är minst 36 px. */
+.app-leverantor-table th[scope="row"] { padding-block: var(--primitive-space-6); }
+.app-leverantor-link { display: flex; align-items: center; min-height: var(--button-height-sm); font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
+/* Ett IBAN är för långt för en smal skärm och bryts mellan sina grupper. */
+.app-leverantor-table td .m-num { white-space: normal; }
+.app-leverantor-table th .m-table__note { margin-top: 0; }
+/* Under 560 px står chipet till höger om namnet utan etikett, och en tom statuscell tar ingen
+   plats (krav W87). */
+@media (max-width: 560px) {
+  .app-leverantor-table.m-table--stack td.app-leverantor-status { grid-row: 1; align-self: start; padding-top: var(--primitive-space-12); }
+  .app-leverantor-table.m-table--stack td.app-leverantor-status:empty { display: none; }
+  .app-leverantor-table.m-table--stack td[data-label] { grid-column: 1 / -1; }
+}

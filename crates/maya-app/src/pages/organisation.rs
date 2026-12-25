@@ -9,14 +9,15 @@ use lucide_leptos::{ArrowLeft, Lock, Plus};
 
 use super::{
     NotFoundPage,
-    common::{NoticeView, hydrated, notice_view},
+    common::{NoticeView, hydrated, notice_view, title_text},
 };
 use crate::{
     auth::{
         Problem, browser,
         messages::{Notice, UNREACHABLE},
     },
-    kontoplan::Konton,
+    kontoplan::{Konton, tal},
+    leverantor::{AntalLeverantorer, LeverantorerKort, inaktiva_ord},
     organisation::{KontoplanKort, OrganisationView, organisation},
     rakenskapsar::{
         ArView, Change, CloseButton, NastaAr, RakenskapsarView, add_next_rakenskapsar,
@@ -76,7 +77,7 @@ fn Details(view: OrganisationView, years: RakenskapsarView) -> impl IntoView {
     }
     let years = RwSignal::new(years);
     view! {
-        <Title text=title />
+        <Title text=title_text(title) />
         <a class="app-back" href="/foretag">
             <ArrowLeft size=16 attr:aria-hidden="true" />
             "Alla företag"
@@ -126,7 +127,8 @@ fn Details(view: OrganisationView, years: RakenskapsarView) -> impl IntoView {
             </dl>
         </section>
         <Years id=view.id.clone() years />
-        <KontoplanCard id=view.id kontoplan=view.kontoplan />
+        <KontoplanCard id=view.id.clone() kontoplan=view.kontoplan />
+        <LeverantorerCard id=view.id leverantorer=view.leverantorer />
         <p class="page-text">"Bokföring kommer i en senare version av Maya."</p>
     }
 }
@@ -154,7 +156,7 @@ fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView 
                     .then(|| {
                         view! {
                             ", varav "
-                            <span class="m-num">{crate::kontoplan::tal(kontoplan.inaktiva)}</span>
+                            <span class="m-num">{tal(kontoplan.inaktiva)}</span>
                             " inaktiva"
                         }
                     })}
@@ -171,7 +173,7 @@ fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView 
                     view! {
                         <p class="page-text">
                             <a href=format!("/foretag/{id}/kontoplan#forslag")>
-                                <span class="m-num">{crate::kontoplan::tal(kontoplan.forslag)}</span>
+                                <span class="m-num">{tal(kontoplan.forslag)}</span>
                                 " förslag väntar på ditt godkännande."
                             </a>
                         </p>
@@ -188,6 +190,56 @@ fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView 
             {body}
         </section>
     }
+}
+
+/// Kortet "Leverantörer" under "Kontoplan" (krav W86).
+#[component]
+fn LeverantorerCard(id: String, leverantorer: LeverantorerKort) -> impl IntoView {
+    let LeverantorerKort { antal, inaktiva } = leverantorer;
+    let body = if antal == 0 {
+        view! {
+            <p class="page-text">"Företaget har inga leverantörer i Maya än."</p>
+            <a
+                class="m-button m-button--md m-button--primary"
+                href=format!("/foretag/{id}/leverantorer/ny")
+            >
+                <Plus size=18 attr:aria-hidden="true" />
+                "Registrera leverantör"
+            </a>
+        }
+        .into_any()
+    } else {
+        view! {
+            <p class="page-text">
+                <AntalLeverantorer n=antal />
+                {(inaktiva > 0)
+                    .then(|| {
+                        view! {
+                            ", varav "
+                            <span class="m-num">{tal(inaktiva)}</span>
+                            " "
+                            {inaktiva_ord(inaktiva)}
+                        }
+                    })}
+            </p>
+            <a
+                class="m-button m-button--md m-button--secondary"
+                href=format!("/foretag/{id}/leverantorer")
+            >
+                "Visa leverantörer"
+            </a>
+        }
+        .into_any()
+    };
+    view! {
+        <section class="m-card app-leverantorer-card" aria-labelledby="leverantorer-heading">
+            <h2 class="m-heading-card" id="leverantorer-heading">
+                "Leverantörer"
+            </h2>
+            {body}
+        </section>
+    }
+    .into_any()
 }
 
 /// Det som dialogen frågar om.

@@ -4,7 +4,16 @@ mod common;
 
 use std::path::Path;
 
-use common::{Server, file_names, schema_version, step_6_data_dir};
+use common::{
+    Server, client_with, file_names, schema_version, session, session_for, step_6_data_dir,
+};
+use maya_core::{
+    Database,
+    auth::{Clock, UserId},
+    leverantor::{BetalkontoInput, Leverantorer, Sort, Uppgifter},
+    organisation::OrganisationId,
+};
+use reqwest::{StatusCode, header};
 use sqlx::{Column, Connection, Row, SqliteConnection, ValueRef};
 
 /// Tabellerna i företagets fil från steg 3 till 6.
@@ -95,4 +104,1037 @@ async fn step_6_file_is_migrated() {
         "leverantorhandelse_falt",
     ];
     assert_eq!(all_rows(&path, &new).await, Vec::<String>::new());
+}
+
+// Sidorna, formulären utan JavaScript och loggen (krav Q4).
+
+/// En server med användaren 1 med en session och Exempelbolaget AB, utan leverantörer.
+struct Setup {
+    server: Server,
+    token: String,
+    id: String,
+}
+
+impl Setup {
+    async fn new() -> Self {
+        Self::on(Server::start()).await
+    }
+
+    /// En server som loggar allt den kan.
+    async fn traced() -> Self {
+        let data_dir = tempfile::tempdir().unwrap();
+        Self::on(Server::start_in(data_dir, &["--log-level", "trace"])).await
+    }
+
+    async fn on(server: Server) -> Self {
+        let token = session(&server).await;
+        let fields = [
+            ("organisationsnummer", "556677-8899"),
+            ("namn", "Exempelbolaget AB"),
+        ];
+        let response = post_form(&server, Some(&token), "/foretag/nytt", &fields, None).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+        let id = location(&response)
+            .trim_start_matches("/foretag/")
+            .to_owned();
+        Self { server, token, id }
+    }
+
+    /// `/foretag/<id>` följt av `rest`.
+    fn path(&self, rest: &str) -> String {
+        format!("/foretag/{}{rest}", self.id)
+    }
+
+    async fn get(&self, rest: &str) -> reqwest::Response {
+        get(&self.server, Some(&self.token), &self.path(rest)).await
+    }
+
+    /// Sidan som HTML, med 200.
+    async fn page(&self, rest: &str) -> String {
+        let response = self.get(rest).await;
+        assert_eq!(response.status(), StatusCode::OK, "{rest}");
+        response.text().await.unwrap()
+    }
+
+    /// POST till "Registrera leverantör".
+    async fn register(&self, fields: &[(&str, &str)]) -> reqwest::Response {
+        post_form(
+            &self.server,
+            Some(&self.token),
+            &self.path(NY),
+            fields,
+            None,
+        )
+        .await
+    }
+
+    /// Formuläret som kommer tillbaka med fel.
+    async fn rejected(&self, fields: &[(&str, &str)]) -> String {
+        let response = self.register(fields).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        response.text().await.unwrap()
+    }
+
+    async fn leverantorer(&self) -> Vec<String> {
+        let path = self
+            .server
+            .data_dir
+            .path()
+            .join(format!("org/{}.db", self.id));
+        all_rows(&path, &["leverantor"]).await
+    }
+
+    /// Kärnan mot samma datakatalog, för det som sidorna inte kan än.
+    async fn core(&self) -> (Leverantorer, UserId, OrganisationId) {
+        let db = Database::open(self.server.data_dir.path()).await.unwrap();
+        (
+            Leverantorer::new(&db, Clock::default()),
+            UserId(1),
+            OrganisationId::parse(&self.id).unwrap(),
+        )
+    }
+}
+
+const LISTA: &str = "/leverantorer";
+const NY: &str = "/leverantorer/ny";
+
+async fn get(server: &Server, token: Option<&str>, path: &str) -> reqwest::Response {
+    client_with(token)
+        .get(server.url(path))
+        .send()
+        .await
+        .unwrap()
+}
+
+async fn post_form(
+    server: &Server,
+    token: Option<&str>,
+    path: &str,
+    fields: &[(&str, &str)],
+    origin: Option<&str>,
+) -> reqwest::Response {
+    let body = url::form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(fields)
+        .finish();
+    let origin = origin.map_or_else(|| server.url(""), str::to_owned);
+    client_with(token)
+        .post(server.url(path))
+        .header(header::ORIGIN, origin)
+        .header(header::ACCEPT, "text/html")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(body)
+        .send()
+        .await
+        .unwrap()
+}
+
+fn location(response: &reqwest::Response) -> String {
+    response.headers()[header::LOCATION]
+        .to_str()
+        .unwrap()
+        .to_owned()
+}
+
+/// Värdet i `Set-Cookie: maya_leverantor=…`.
+fn notice_cookie(response: &reqwest::Response) -> Option<String> {
+    response
+        .headers()
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .find(|value| value.starts_with("maya_leverantor="))
+        .map(str::to_owned)
+}
+
+fn decode(html: &str) -> String {
+    html.replace("&quot;", "\"")
+        .replace("&#x27;", "'")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+        .replace('\u{a0}', " ")
+        .replace("&amp;", "&")
+}
+
+/// Texten utan taggar och kommentarer, med blanksteg i följd som ett.
+fn plain(html: &str) -> String {
+    let mut out = String::new();
+    let mut in_tag = false;
+    for c in html.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag => out.push(c),
+            _ => {}
+        }
+    }
+    decode(&out)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Sidans innehåll i `<main>` som text.
+fn main_text(html: &str) -> String {
+    let start = html.find("<main").expect("sidan har <main>");
+    let end = html.find("</main>").expect("sidan har </main>");
+    plain(&html[start..end])
+}
+
+/// Det som står mellan `<tag … id="id" …>` och `</tag>`.
+fn inner<'a>(html: &'a str, id: &str, tag: &str) -> Option<&'a str> {
+    let at = html.find(&format!("id=\"{id}\""))?;
+    let rest = &html[at..];
+    let start = rest.find('>')? + 1;
+    let end = rest.find(&format!("</{tag}>"))?;
+    Some(&rest[start..end])
+}
+
+/// Felet under fältet.
+fn field_error(html: &str, field: &str) -> Option<String> {
+    inner(html, &format!("{field}-error"), "p").map(plain)
+}
+
+/// Alla fel under fälten, i sidans ordning.
+fn field_errors(html: &str) -> Vec<String> {
+    html.split("class=\"m-field__error\"")
+        .skip(1)
+        .map(|rest| plain(&rest[rest.find('>').unwrap() + 1..rest.find("</p>").unwrap()]))
+        .collect()
+}
+
+/// Taggen `<tag ...>` som innehåller `marker`.
+fn tag<'a>(html: &'a str, marker: &str) -> &'a str {
+    let at = html
+        .find(marker)
+        .unwrap_or_else(|| panic!("{marker} finns inte:\n{html}"));
+    let start = html[..=at].rfind('<').unwrap();
+    let end = at + html[at..].find('>').unwrap();
+    &html[start..=end]
+}
+
+/// Attributet i taggen med `id`.
+fn attribute(html: &str, id: &str, name: &str) -> Option<String> {
+    let tag = tag(html, &format!(" id=\"{id}\""));
+    let start = tag.find(&format!(" {name}=\""))? + name.len() + 3;
+    let end = start + tag[start..].find('"')?;
+    Some(decode(&tag[start..end]))
+}
+
+/// Värdet i det valda alternativet i listan med `id`.
+fn selected(html: &str, id: &str) -> Vec<String> {
+    inner(html, id, "select")
+        .unwrap()
+        .split("<option")
+        .skip(1)
+        .map(|rest| &rest[..rest.find('>').unwrap()])
+        .filter(|option| option.contains(" selected"))
+        .map(|option| {
+            let start = option.find("value=\"").unwrap() + 7;
+            option[start..start + option[start..].find('"').unwrap()].to_owned()
+        })
+        .collect()
+}
+
+/// Sidan utan den nonce som varje svar får slumpad.
+fn without_nonce(html: &str) -> String {
+    let mut out = String::new();
+    let mut rest = html;
+    while let Some(at) = ["nonce=\"", "crossorigin=\""]
+        .iter()
+        .filter_map(|key| rest.find(key).map(|at| at + key.len()))
+        .min()
+    {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        rest = &rest[rest.find('"').unwrap()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Raderna i tabellen, med cellernas text.
+fn rows(html: &str) -> Vec<Vec<String>> {
+    let Some(start) = html.find("<tbody") else {
+        return Vec::new();
+    };
+    let body = &html[start..html.find("</tbody>").unwrap()];
+    body.split("<tr")
+        .skip(1)
+        .map(|row| {
+            row.replace("</th>", "</td>")
+                .split("</td>")
+                .filter(|cell| cell.contains("<td") || cell.contains("<th"))
+                .map(|cell| {
+                    let at = cell.find("<td").or_else(|| cell.find("<th")).unwrap();
+                    plain(&cell[at..])
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn names(html: &str) -> Vec<String> {
+    rows(html)
+        .into_iter()
+        .map(|row| {
+            let at = row[0].rfind(" Leverantör ").unwrap();
+            row[0][..at].to_owned()
+        })
+        .collect()
+}
+
+/// Krav S34 och S35: vägarna kräver inloggning och koppling.
+#[tokio::test]
+async fn routes() {
+    let setup = Setup::new().await;
+    let server = &setup.server;
+    let fields = [("namn", "Testleverantören AB"), ("land", "SE")];
+    let pages = [LISTA, NY];
+
+    for rest in pages {
+        let response = get(server, None, &setup.path(rest)).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{rest}");
+        assert!(location(&response).starts_with("/logga-in"), "{rest}");
+        let response = post_form(server, None, &setup.path(rest), &fields, None).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{rest}");
+        assert!(location(&response).starts_with("/logga-in"), "{rest}");
+    }
+    for rest in pages {
+        assert_eq!(setup.get(rest).await.status(), StatusCode::OK, "{rest}");
+    }
+
+    // En annan användares företag, ett okänt id och ett som inte är ett id ger samma sida med 404.
+    let other = session_for(server, 2).await;
+    let paths = |rest: &str| {
+        [
+            setup.path(rest),
+            format!("/foretag/V1StGXR8_Z5jdHi6B-myT{rest}"),
+            format!("/foretag/inte-ett-id{rest}"),
+        ]
+    };
+    for rest in pages {
+        let mut seen = Vec::new();
+        for path in paths(rest) {
+            let response = get(server, Some(&other), &path).await;
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+            let html = response.text().await.unwrap();
+            assert!(html.contains("Sidan finns inte"), "{path}: {html}");
+            assert!(!html.contains("Exempelbolaget"), "{path}: {html}");
+            seen.push(without_nonce(&html.replace(&path, "")));
+        }
+        assert_eq!(seen[0], seen[1], "{rest}");
+        assert_eq!(seen[0], seen[2], "{rest}");
+    }
+    for path in paths(NY) {
+        let response = post_form(server, Some(&other), &path, &fields, None).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+        let html = response.text().await.unwrap();
+        assert!(html.contains("Sidan finns inte"), "{path}: {html}");
+    }
+
+    let response = post_form(
+        server,
+        Some(&setup.token),
+        &setup.path(NY),
+        &fields,
+        Some("https://annan.example"),
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(setup.leverantorer().await, Vec::<String>::new());
+
+    // Samma formulär från Maya sparas.
+    let response = setup.register(&fields).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(setup.leverantorer().await.len(), 1);
+}
+
+/// Krav S36, W90 och W91: formuläret registrerar utan JavaScript, och felen står vid sina fält med
+/// värdena kvar.
+#[tokio::test]
+async fn register_form() {
+    let setup = Setup::new().await;
+
+    let html = setup.page(NY).await;
+    assert!(
+        html.contains("<title>Registrera leverantör – Maya</title>"),
+        "{html}"
+    );
+    assert_eq!(selected(&html, "land"), ["SE"]);
+    assert_eq!(selected(&html, "sort"), [""]);
+    assert_eq!(field_errors(&html), Vec::<String>::new());
+    assert_eq!(
+        attribute(&html, "namn", "aria-invalid").as_deref(),
+        Some("false")
+    );
+
+    // Bara namn och land.
+    let response = setup
+        .register(&[("namn", "Kontorsgrossisten AB"), ("land", "SE")])
+        .await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(location(&response), setup.path("/leverantorer/1"));
+    let cookie = notice_cookie(&response).expect("svaret har cookien");
+    assert!(
+        cookie.starts_with(&format!("maya_leverantor={}.", setup.id)),
+        "{cookie}"
+    );
+    assert!(
+        cookie.contains("; HttpOnly; SameSite=Lax; Path=/; Max-Age=60"),
+        "{cookie}"
+    );
+
+    // Allt ifyllt. Cookien har varken namnet eller numren.
+    let response = setup
+        .register(&[
+            ("namn", "Anna Snickare"),
+            ("land", "SE"),
+            ("organisationsnummer", "811218-9876"),
+            ("momsregistreringsnummer", "se 811218-9876 01"),
+            ("betalningsvillkor", "45"),
+            ("sort", "bankkonto"),
+            ("clearingnummer", "6789"),
+            ("nummer", "123 456 7"),
+            ("bic", ""),
+            ("epost", "anna@example.se"),
+            ("adress", "Storgatan 1\r\nPort B"),
+            ("postnummer", "111 22"),
+            ("ort", "Stockholm"),
+        ])
+        .await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(location(&response), setup.path("/leverantorer/2"));
+    let cookie = notice_cookie(&response).expect("svaret har cookien");
+    let value = cookie
+        .strip_prefix(&format!("maya_leverantor={}.", setup.id))
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap();
+    for part in [
+        "Anna", "Snickare", "811218", "9876", "1234567", "6789", "45",
+    ] {
+        assert!(!value.contains(part), "{part}: {value}");
+    }
+    let sparade = setup.leverantorer().await;
+    assert!(
+        sparade[1].contains("SE811218987601") && sparade[1].contains("Storgatan 1\nPort B"),
+        "{sparade:?}"
+    );
+
+    // Alla fel på en gång, med värdena, landet och sorten kvar.
+    let lang = "x".repeat(201);
+    let fields = [
+        ("namn", "  "),
+        ("land", "DE"),
+        ("organisationsnummer", "1234567890123456789012345678901"),
+        ("momsregistreringsnummer", "FR123"),
+        ("betalningsvillkor", "366"),
+        ("sort", "iban"),
+        ("clearingnummer", "6789"),
+        ("nummer", "DE89 3704 0044 0532 0130 01"),
+        ("bic", "ABC"),
+        ("epost", "inte en adress"),
+        ("adress", lang.as_str()),
+        ("postnummer", "123456789012345678901"),
+        ("ort", &lang[..101]),
+    ];
+    let html = setup.rejected(&fields).await;
+    let expected = [
+        ("namn", "Skriv leverantörens namn."),
+        (
+            "organisationsnummer",
+            "Organisationsnumret får vara högst 30 tecken.",
+        ),
+        (
+            "momsregistreringsnummer",
+            "Momsregistreringsnumret ska börja med DE.",
+        ),
+        (
+            "betalningsvillkor",
+            "Betalningsvillkoret ska vara 0–365 dagar.",
+        ),
+        ("clearingnummer", "Clearingnummer hör bara till bankkonto."),
+        (
+            "nummer",
+            "IBAN stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        ("bic", "BIC ska ha 8 eller 11 bokstäver och siffror."),
+        (
+            "epost",
+            "Skriv en e-postadress, till exempel anna@example.se.",
+        ),
+        ("adress", "Adressen får vara högst 200 tecken."),
+        ("postnummer", "Postnumret får vara högst 20 tecken."),
+        ("ort", "Orten får vara högst 100 tecken."),
+    ];
+    // Felen står i fältens ordning på sidan.
+    assert_eq!(field_errors(&html), expected.map(|(_, text)| text));
+    for (field, text) in expected {
+        assert_eq!(field_error(&html, field).as_deref(), Some(text), "{field}");
+        assert_eq!(
+            attribute(&html, field, "aria-invalid").as_deref(),
+            Some("true"),
+            "{field}"
+        );
+        let described = attribute(&html, field, "aria-describedby").unwrap();
+        assert!(
+            described
+                .split(' ')
+                .any(|id| id == format!("{field}-error")),
+            "{field}: {described}"
+        );
+    }
+    for (field, value) in fields {
+        match field {
+            "land" | "sort" => assert_eq!(selected(&html, field), [value]),
+            "adress" => assert_eq!(
+                decode(inner(&html, field, "textarea").unwrap()).trim(),
+                value
+            ),
+            _ => assert_eq!(attribute(&html, field, "value").as_deref(), Some(value)),
+        }
+    }
+    // Sammanfattningen, med en länk till varje fält, och fokus på det första.
+    assert!(
+        main_text(&html).contains(
+            "Elva uppgifter behöver rättas: Namn, Organisationsnummer, Momsregistreringsnummer, \
+             Betalningsvillkor, Clearingnummer, Betalkontots nummer, BIC, E-postadress, Adress, \
+             Postnummer och Ort."
+        ),
+        "{}",
+        main_text(&html)
+    );
+    for (field, _) in expected {
+        assert!(html.contains(&format!("href=\"#{field}\"")), "{field}");
+    }
+    assert!(tag(&html, " id=\"namn\"").contains(" autofocus"));
+    assert_eq!(html.matches(" autofocus").count(), 1);
+
+    // Ett enda fel ger ingen sammanfattning.
+    let html = setup.rejected(&[("namn", ""), ("land", "SE")]).await;
+    assert_eq!(field_errors(&html), ["Skriv leverantörens namn."]);
+    assert!(!html.contains("behöver rättas"), "{html}");
+
+    // Varje annat fel, ett i taget.
+    let one = [
+        (
+            vec![("namn", lang.as_str())],
+            "namn",
+            "Namnet får vara högst 200 tecken.",
+        ),
+        (vec![("land", "XX")], "land", "Välj ett land i listan."),
+        (
+            vec![("organisationsnummer", "556677")],
+            "organisationsnummer",
+            "Organisationsnumret ska ha tio siffror.",
+        ),
+        (
+            vec![("organisationsnummer", "556677-8898")],
+            "organisationsnummer",
+            "Organisationsnumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            vec![("momsregistreringsnummer", "SE5566778899")],
+            "momsregistreringsnummer",
+            "Ett svenskt momsregistreringsnummer är SE följt av tolv siffror och slutar på 01.",
+        ),
+        (
+            vec![("momsregistreringsnummer", "SE556677889801")],
+            "momsregistreringsnummer",
+            "Momsregistreringsnumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            vec![("nummer", "991-2346")],
+            "sort",
+            "Välj sort för betalkontot.",
+        ),
+        (vec![("sort", "bankgiro")], "nummer", "Skriv numret."),
+        (
+            vec![("sort", "bankgiro"), ("nummer", "123")],
+            "nummer",
+            "Bankgironumret ska ha sju eller åtta siffror.",
+        ),
+        (
+            vec![("sort", "bankgiro"), ("nummer", "991-2345")],
+            "nummer",
+            "Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            vec![("sort", "plusgiro"), ("nummer", "1")],
+            "nummer",
+            "Plusgironumret ska ha två till åtta siffror.",
+        ),
+        (
+            vec![("sort", "plusgiro"), ("nummer", "28 65 43-5")],
+            "nummer",
+            "Plusgironumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+        (
+            vec![("sort", "bankkonto"), ("nummer", "1234567")],
+            "clearingnummer",
+            "Skriv clearingnumret.",
+        ),
+        (
+            vec![
+                ("sort", "bankkonto"),
+                ("clearingnummer", "123"),
+                ("nummer", "1234567"),
+            ],
+            "clearingnummer",
+            "Clearingnumret ska ha fyra siffror, eller fem om det börjar på 8.",
+        ),
+        (
+            vec![
+                ("sort", "bankkonto"),
+                ("clearingnummer", "6789"),
+                ("nummer", "1"),
+            ],
+            "nummer",
+            "Bankkontonumret ska ha 2–10 siffror.",
+        ),
+        (
+            vec![("sort", "iban"), ("nummer", "1234")],
+            "nummer",
+            "IBAN ska börja med två bokstäver och ha högst 34 tecken.",
+        ),
+        (
+            vec![("sort", "iban"), ("nummer", "SE12 3456")],
+            "nummer",
+            "Ett svenskt IBAN har 24 tecken.",
+        ),
+        (
+            vec![
+                ("sort", "bankgiro"),
+                ("nummer", "991-2346"),
+                ("bic", "NDEASESS"),
+            ],
+            "bic",
+            "BIC hör bara till IBAN.",
+        ),
+    ];
+    for (fields, field, text) in one {
+        let mut all = fields.clone();
+        for (name, value) in [("namn", "Provet AB"), ("land", "SE")] {
+            if !all.iter().any(|(key, _)| *key == name) {
+                all.push((name, value));
+            }
+        }
+        let html = setup.rejected(&all).await;
+        assert_eq!(field_errors(&html), [text], "{fields:?}");
+        assert_eq!(
+            field_error(&html, field).as_deref(),
+            Some(text),
+            "{fields:?}"
+        );
+        assert!(
+            tag(&html, &format!(" id=\"{field}\"")).contains(" autofocus"),
+            "{field}"
+        );
+    }
+
+    // Ett organisationsnummer som finns, först för en aktiv och sedan för en inaktiv leverantör.
+    let anna = [
+        ("namn", "Annas Snickeri"),
+        ("land", "SE"),
+        ("organisationsnummer", "8112189876"),
+    ];
+    let html = setup.rejected(&anna).await;
+    assert_eq!(
+        field_errors(&html),
+        ["Anna Snickare har redan det organisationsnumret. Öppna leverantören"]
+    );
+    let error = inner(&html, "organisationsnummer-error", "p").unwrap();
+    let href = format!("href=\"{}\"", setup.path("/leverantorer/2"));
+    assert!(error.contains(&href), "{error}");
+    let (core, user, id) = setup.core().await;
+    core.set_aktiv(user, &id, 2, false).await.unwrap();
+    let html = setup.rejected(&anna).await;
+    assert_eq!(
+        field_errors(&html),
+        ["Anna Snickare har redan det organisationsnumret och är inaktiv. Öppna leverantören"]
+    );
+    assert!(
+        inner(&html, "organisationsnummer-error", "p")
+            .unwrap()
+            .contains(&href)
+    );
+
+    // Inget av formulären med fel har sparat något.
+    assert_eq!(setup.leverantorer().await.len(), 2);
+}
+
+/// Krav W101 och G16: `<textarea>` skrivs med escaping, så att adressen inte kan bli HTML, och
+/// radbrytningarna är kvar.
+#[tokio::test]
+async fn address_is_escaped() {
+    let setup = Setup::new().await;
+    let scripts = |html: &str| html.matches("<script").count();
+    let clean = setup.rejected(&[("namn", ""), ("land", "SE")]).await;
+
+    let adress = "\r\n</textarea><script>alert(1)</script> & Co\r\n  &lt;b&gt; \"rad\" 3";
+    let html = setup
+        .rejected(&[("namn", ""), ("land", "SE"), ("adress", adress)])
+        .await;
+
+    assert_eq!(field_errors(&html), ["Skriv leverantörens namn."]);
+    assert_eq!(html.matches("</textarea>").count(), 1, "{html}");
+    assert_eq!(scripts(&html), scripts(&clean), "{html}");
+    assert!(!html.contains("<script>alert"), "{html}");
+    // Webbläsaren tar bort den första radbrytningen i `<textarea>`.
+    let content = inner(&html, "adress", "textarea").unwrap();
+    let value = decode(content.strip_prefix('\n').expect("en radbrytning först"));
+    assert_eq!(value, adress.replace("\r\n", "\n"));
+}
+
+/// Tolv leverantörer, varav två inaktiva, registrerade med samma funktioner som formuläret.
+async fn twelve(setup: &Setup) {
+    let (core, user, id) = setup.core().await;
+    let konto = |sort, nummer: &str| BetalkontoInput {
+        sort: Some(sort),
+        nummer: nummer.to_owned(),
+        ..BetalkontoInput::default()
+    };
+    let bankgiro = || konto(Sort::Bankgiro, "991-2346");
+    let all = [
+        ("Östra Åkeriet AB", "SE", "", bankgiro()),
+        (
+            "Molnbolaget GmbH",
+            "DE",
+            "HRB 123456",
+            konto(Sort::Iban, "DE89370400440532013000"),
+        ),
+        (
+            "Anna Snickare",
+            "SE",
+            "811218-9876",
+            konto(Sort::Plusgiro, "286543-4"),
+        ),
+        ("Åkes Bygg AB", "SE", "", BetalkontoInput::default()),
+        ("Kontorsgrossisten AB", "SE", "556677-8899", bankgiro()),
+        ("Ärlig Reklam AB", "SE", "", BetalkontoInput::default()),
+        ("Moln & Regn AB", "SE", "", BetalkontoInput::default()),
+        ("Zätas Zoo AB", "SE", "", BetalkontoInput::default()),
+        ("Regnmoln AB", "SE", "", BetalkontoInput::default()),
+        ("Byggtjänst AB", "SE", "", BetalkontoInput::default()),
+        ("Molnfri Himmel AB", "SE", "", BetalkontoInput::default()),
+        ("Cykelbud AB", "SE", "", BetalkontoInput::default()),
+    ];
+    for (namn, land, organisationsnummer, konto) in &all {
+        let uppgifter = Uppgifter {
+            namn: (*namn).to_owned(),
+            land: (*land).to_owned(),
+            organisationsnummer: (*organisationsnummer).to_owned(),
+            ..Uppgifter::default()
+        };
+        core.register(user, &id, &uppgifter, konto).await.unwrap();
+    }
+    core.add_betalkonto(user, &id, 5, &konto(Sort::Bankgiro, "5555-5551"), true)
+        .await
+        .unwrap();
+    // Leverantör 1 har två konton utöver det förvalda.
+    for konto in [
+        konto(Sort::Bankgiro, "5555-5551"),
+        konto(Sort::Plusgiro, "28 65 43-4"),
+    ] {
+        core.add_betalkonto(user, &id, 1, &konto, false)
+            .await
+            .unwrap();
+    }
+    for nummer in [11, 12] {
+        core.set_aktiv(user, &id, nummer, false).await.unwrap();
+    }
+}
+
+/// Krav S37, W87 och W88: sökningen och "Visa inaktiva" i queryn.
+#[tokio::test]
+async fn filter_in_query() {
+    let setup = Setup::new().await;
+    let status = |html: &str| inner(html, "leverantorer-status", "p").map(plain);
+
+    // Utan leverantörer: kortet i W88, utan sökning och tabell.
+    let html = setup.page(LISTA).await;
+    assert!(
+        main_text(&html).contains(
+            "Företaget har inga leverantörer i Maya än. Registrera den första för att ha den på \
+             plats när leverantörsfakturor kommer i en senare version av Maya."
+        ),
+        "{html}"
+    );
+    assert!(
+        !html.contains("role=\"search\"") && !html.contains("<table"),
+        "{html}"
+    );
+    assert_eq!(status(&html), None);
+
+    // En leverantör böjs, och ensam inaktiv likaså.
+    let (core, user, id) = setup.core().await;
+    let ensam = Uppgifter {
+        namn: "Ensam AB".to_owned(),
+        land: "SE".to_owned(),
+        ..Uppgifter::default()
+    };
+    core.register(user, &id, &ensam, &BetalkontoInput::default())
+        .await
+        .unwrap();
+    let html = setup.page(LISTA).await;
+    assert_eq!(status(&html).as_deref(), Some("Visar 1 leverantör"));
+    assert_eq!(rows(&html), [["Ensam AB Leverantör 1", "–", "–", ""]]);
+    core.set_aktiv(user, &id, 1, false).await.unwrap();
+    let html = setup.page(LISTA).await;
+    assert_eq!(status(&html).as_deref(), Some("Visar 0 av 1 leverantör"));
+    assert!(
+        main_text(&html).contains("Den enda leverantören är inaktiv. Visa inaktiva"),
+        "{html}"
+    );
+
+    // Bara inaktiva.
+    core.register(
+        user,
+        &id,
+        &Uppgifter {
+            namn: "Andra AB".to_owned(),
+            ..ensam
+        },
+        &BetalkontoInput::default(),
+    )
+    .await
+    .unwrap();
+    core.set_aktiv(user, &id, 2, false).await.unwrap();
+    let html = setup.page(LISTA).await;
+    assert!(
+        main_text(&html).contains("Alla 2 leverantörer är inaktiva. Visa inaktiva"),
+        "{html}"
+    );
+    let inaktiva = format!("href=\"{}\"", setup.path("/leverantorer?inaktiva=1"));
+    assert!(html.contains(&inaktiva), "{html}");
+    assert!(
+        html.contains("role=\"search\"") && !html.contains("<table"),
+        "{html}"
+    );
+    for nummer in [1, 2] {
+        core.remove(user, &id, nummer).await.unwrap();
+    }
+
+    let setup = Setup::new().await;
+    twelve(&setup).await;
+    let html = setup.page("/leverantorer?inaktiva=1").await;
+    assert!(
+        html.contains("<title>Leverantörer – Exempelbolaget AB – Maya</title>"),
+        "{html}"
+    );
+    assert_eq!(status(&html).as_deref(), Some("Visar 12 leverantörer"));
+    // Svensk ordning: å, ä och ö sist.
+    assert_eq!(
+        names(&html),
+        [
+            "Anna Snickare",
+            "Byggtjänst AB",
+            "Cykelbud AB",
+            "Kontorsgrossisten AB",
+            "Moln & Regn AB",
+            "Molnbolaget GmbH",
+            "Molnfri Himmel AB",
+            "Regnmoln AB",
+            "Zätas Zoo AB",
+            "Åkes Bygg AB",
+            "Ärlig Reklam AB",
+            "Östra Åkeriet AB"
+        ]
+    );
+    let rader = rows(&html);
+    assert_eq!(
+        rader[0],
+        [
+            "Anna Snickare Leverantör 3",
+            "811218-9876",
+            "Plusgiro 28 65 43-4",
+            ""
+        ]
+    );
+    assert_eq!(rader[2], ["Cykelbud AB Leverantör 12", "–", "–", "Inaktiv"]);
+    assert_eq!(
+        rader[3],
+        [
+            "Kontorsgrossisten AB Leverantör 5",
+            "556677-8899",
+            "Bankgiro 5555-5551 1 konto till",
+            ""
+        ]
+    );
+    assert_eq!(
+        rader[5],
+        [
+            "Molnbolaget GmbH Leverantör 2 · Tyskland",
+            "HRB 123456",
+            "IBAN DE89 3704 0044 0532 0130 00",
+            ""
+        ]
+    );
+    assert_eq!(rader[11][2], "Bankgiro 991-2346 2 konton till");
+    assert!(
+        html.contains(&format!("href=\"{}\"", setup.path("/leverantorer/12"))),
+        "{html}"
+    );
+
+    // Sökningens fält, och filtret som visas i det.
+    let html = setup.page("/leverantorer?sok=moln").await;
+    assert_eq!(
+        status(&html).as_deref(),
+        Some("Visar 3 av 12 leverantörer Rensa sökningen")
+    );
+    assert_eq!(
+        names(&html),
+        ["Moln & Regn AB", "Molnbolaget GmbH", "Regnmoln AB"]
+    );
+    assert!(tag(&html, " id=\"leverantorer-status\"").contains("role=\"status\""));
+    assert!(tag(&html, "role=\"search\"").starts_with("<form"));
+    assert!(html.contains(">Sök leverantör</label>"), "{html}");
+    let sok = tag(&html, " id=\"sok\"");
+    for part in [
+        "type=\"search\"",
+        "placeholder=\"Namn eller nummer\"",
+        "value=\"moln\"",
+        "m-input--compact",
+    ] {
+        assert!(sok.contains(part), "{part}: {sok}");
+    }
+    assert!(!tag(&html, " id=\"inaktiva\"").contains(" checked"));
+    // Med inaktiva följer valet med i "Rensa sökningen".
+    let html = setup.page("/leverantorer?sok=moln&inaktiva=1").await;
+    assert_eq!(
+        status(&html).as_deref(),
+        Some("Visar 4 av 12 leverantörer Rensa sökningen")
+    );
+    assert!(tag(&html, " id=\"inaktiva\"").contains(" checked"));
+    assert!(html.contains(&inaktiva_link(&setup)), "{html}");
+    // Skiftläget spelar ingen roll, och ett nummer går att skriva med eller utan skiljetecken.
+    for (sok, antal) in [
+        ("%C3%96STRA", 1),
+        ("5566778899", 1),
+        ("5555-5551", 2),
+        ("de89+3704", 1),
+    ] {
+        let html = setup.page(&format!("/leverantorer?sok={sok}")).await;
+        assert_eq!(rows(&html).len(), antal, "{sok}");
+    }
+
+    // Utan träffar.
+    let html = setup.page("/leverantorer?sok=saknas&inaktiva=1").await;
+    assert_eq!(
+        status(&html).as_deref(),
+        Some("Visar 0 av 12 leverantörer Rensa sökningen")
+    );
+    assert!(
+        main_text(&html).contains("Inga leverantörer matchar sökningen. Visa alla leverantörer"),
+        "{html}"
+    );
+    assert!(!html.contains("<table"), "{html}");
+}
+
+fn inaktiva_link(setup: &Setup) -> String {
+    format!("href=\"{}\"", setup.path("/leverantorer?inaktiva=1"))
+}
+
+/// Krav W86: kortet "Leverantörer" på företagets sida.
+#[tokio::test]
+async fn card() {
+    let setup = Setup::new().await;
+    let card = |html: &str| {
+        let at = html
+            .find("aria-labelledby=\"leverantorer-heading\"")
+            .expect("kortet finns");
+        html[at..at + html[at..].find("</section>").unwrap()].to_owned()
+    };
+
+    // Rubriken, texten och knappen är egna block.
+    let text = |card: &str| plain(&card[card.find('>').unwrap() + 1..].replace("</", " </"));
+
+    let html = setup.page("").await;
+    let kontoplan = html.find("aria-labelledby=\"kontoplan-heading\"").unwrap();
+    let leverantorer = html
+        .find("aria-labelledby=\"leverantorer-heading\"")
+        .unwrap();
+    assert!(kontoplan < leverantorer, "kortet står under Kontoplan");
+    let tomt = card(&html);
+    assert_eq!(
+        text(&tomt),
+        "Leverantörer Företaget har inga leverantörer i Maya än. Registrera leverantör"
+    );
+    let href = format!("href=\"{}\"", setup.path(NY));
+    let knapp = tag(&tomt, &href);
+    assert!(
+        knapp.contains("class=\"m-button m-button--md m-button--primary\""),
+        "{knapp}"
+    );
+    assert!(tomt.contains("width=\"18\""), "{tomt}");
+
+    twelve(&setup).await;
+    let kort = card(&setup.page("").await);
+    assert_eq!(
+        text(&kort),
+        "Leverantörer 12 leverantörer, varav 2 inaktiva Visa leverantörer"
+    );
+    let knapp = tag(&kort, &format!("href=\"{}\"", setup.path(LISTA)));
+    assert!(
+        knapp.contains("class=\"m-button m-button--md m-button--secondary\""),
+        "{knapp}"
+    );
+
+    // En inaktiv böjs, och utan inaktiva står bara antalet.
+    let (core, user, id) = setup.core().await;
+    core.set_aktiv(user, &id, 11, true).await.unwrap();
+    assert!(text(&card(&setup.page("").await)).contains("12 leverantörer, varav 1 inaktiv Visa"));
+    core.set_aktiv(user, &id, 12, true).await.unwrap();
+    assert!(text(&card(&setup.page("").await)).contains("12 leverantörer Visa"));
+}
+
+/// Krav H8: registreringen loggas utan uppgifter om leverantören, också på nivån trace.
+#[tokio::test]
+async fn register_is_logged() {
+    let mut setup = Setup::traced().await;
+    let fields = [
+        ("namn", "Namnet Qwertzu AB"),
+        ("land", "SE"),
+        ("organisationsnummer", "640823-3234"),
+        ("momsregistreringsnummer", "SE640823323401"),
+        ("betalningsvillkor", "273"),
+        ("sort", "bankgiro"),
+        ("nummer", "991-2346"),
+        ("epost", "lkjhgf@example.se"),
+        ("adress", "Gatan Asdfghj 1"),
+        ("postnummer", "987 65"),
+        ("ort", "Orten Poiuyt"),
+    ];
+    // Ett formulär med fel, ett som sparas, en dubblett och en sökning.
+    let mut wrong = fields;
+    wrong[7].1 = "lkjhgf";
+    setup.rejected(&wrong).await;
+    let response = setup.register(&fields).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let html = setup.rejected(&fields).await;
+    assert!(html.contains("har redan det organisationsnumret"), "{html}");
+    let html = setup.page("/leverantorer?sok=Qwertzu").await;
+    assert_eq!(rows(&html).len(), 1);
+
+    let line = setup.server.wait_for_log("typ=\"registrerad\"");
+    for part in [
+        "user_id=1".to_owned(),
+        format!("organisation_id={}", setup.id),
+        "nummer=1".to_owned(),
+    ] {
+        assert!(line.contains(&part), "{part}: {line}");
+    }
+    let log = setup.server.log();
+    assert!(log.contains("TRACE"), "ingen rad på nivån trace");
+    for secret in [
+        "Qwertzu", "640823", "991-2346", "9912346", "lkjhgf", "Asdfghj", "987 65", "987+65",
+        "Poiuyt",
+    ] {
+        let lines: Vec<_> = log.lines().filter(|line| line.contains(secret)).collect();
+        assert!(lines.is_empty(), "{secret}: {lines:#?}");
+    }
+    println!("{line}");
 }

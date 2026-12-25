@@ -28,7 +28,8 @@ use tower_http::{
 use tracing::{Level, error, info_span};
 
 use crate::{
-    assets, bearer, gate, kontoplan_form, mcp, oauth, organisation_form, rakenskapsar_form,
+    assets, bearer, gate, kontoplan_form, leverantor_form, mcp, oauth, organisation_form,
+    rakenskapsar_form,
 };
 
 #[derive(Clone, FromRef)]
@@ -129,6 +130,10 @@ pub fn router(
         .route(
             "/foretag/{id}/kontoplan/konto/{nummer}",
             post(kontoplan_form::change_post),
+        )
+        .route(
+            "/foretag/{id}/leverantorer/ny",
+            post(leverantor_form::register_post),
         )
         // "Avbryt" på sidan "Ge tillgång" (O19). Leptos svarar på GET för samma väg.
         .route("/oauth/authorize", post(oauth::cancel))

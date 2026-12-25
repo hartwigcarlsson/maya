@@ -97,6 +97,14 @@ Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `
 
 **Lista** (*tillägg*): `<select>` med klassen `.m-input` och webbläsarens egen pil. Det första valet är tomt och säger vad som ska väljas, till exempel "Välj företagsform". Används i formuläret för det första räkenskapsåret.
 
+**Flerradigt fält** (*tillägg*): `<textarea>` med klassen `.m-input` (`textarea.m-input`) och `rows="3"`. Samma kant, text och fel som andra fält, och användaren kan dra det högre. Används för adressen på `/foretag/<id>/leverantorer/ny`. Leptos skriver innehållet i en `<textarea>` utan escaping, så sätt det alltid med `inner_html=textarea_html(…)`, aldrig som barn eller med `prop:value`. Annars kan en text som någon annan har skrivit bli HTML på sidan.
+
+**Valfria fält** (*tillägg*): i ett formulär där de flesta fält är valfria har de "(valfritt)" i etiketten, som `.m-label__optional` i vikt 400 och `--color-foreground-muted`. De som krävs har ingen märkning i etiketten, bara `aria-required="true"`.
+
+**Fält i par** (*tillägg*): `.m-field-pair` ställer två korta fält som hör ihop på en rad med halva bredden var: Postnummer och Ort. Fälten står i linje också när en etikett bryts eller bara det ena har ett fel. Under 340 px står de under varandra.
+
+**Fält som bara gäller ibland** (*tillägg*): Clearingnummer gäller bara bankkonto och BIC bara IBAN. Utan JavaScript syns båda alltid, med hjälptexterna "Bara för bankkonto." och "Bara för IBAN.". Med JavaScript visas de bara för sin sort. Ett dolt fält har `hidden` på `.m-field` och `disabled` på fältet, så att det inte skickas. Ett fält med fel döljs inte förrän användaren byter sort.
+
 **Radiogrupp** (*tillägg*): `<fieldset>` utan ram och luft, med frågan som `<legend>` i `.m-label`, radioknapparna som `.m-check` på en rad med 24 px mellan, och hjälptexten under dem. Ett fel kopplas till gruppen med `aria-describedby` på `<fieldset>`, och fokus går till den första radioknappen. Exempel: frågan om kalenderår för handelsbolag på `/foretag/<id>/rakenskapsar/nytt`.
 
 ## Kort `.m-card`
@@ -356,6 +364,26 @@ Ett formulär som skapar något, när det redan finns annat i listan. Används p
 - Knapparna är aktiva även när fälten är tomma. Medan servern svarar är primärknappen inaktiv och säger vad som pågår, till exempel "Registrerar …".
 - Fel som inte hör till ett fält visas som `.m-notice--danger` ovanför knapparna.
 - Utan JavaScript skickas formuläret som ett vanligt POST, och felen visas på en ny rendering med värdena kvar.
+
+## Formulär med grupper
+
+Ett formulär med många fält (*tillägg*). Används på `/foretag/<id>/leverantorer/ny`. Det skiljer sig från "Formulär på egen sida" genom att det har hela sidans bredd.
+
+| Del | Utseende |
+|---|---|
+| Rubrik | `.m-heading-page` med dubbellinje och en mening under som säger vad som krävs: "Bara namn och land krävs. Resten kan du lägga till senare." |
+| Grupper | `.m-form-groups`, ett rutnät med `repeat(auto-fit, minmax(min(300px, 100%), 1fr))`. Tre grupper står bredvid varandra vid 1 280 px och under varandra på en smal skärm |
+| Grupp | `<fieldset class="m-card m-fieldset">` med rubriken som `<legend class="m-heading-card">` och 16 px mellan fälten. En hjälptext som gäller hela gruppen står överst som `.m-field__hint` |
+| Knappar | Under grupperna: mellanstor primärknapp först och textknappen "Avbryt" som en länk tillbaka |
+
+I övrigt gäller reglerna för "Formulär på egen sida".
+
+**Sammanfattning av fel.** Har fler än ett fält fel står `.m-notice--danger` över den första gruppen: "Två uppgifter behöver rättas: Organisationsnummer och Betalkontots nummer."
+
+- Antalet skrivs med bokstäver till tolv och sedan med siffror. Varje namn är en länk till fältet, `href="#<id>"`, som flyttar fokus dit. Länkarna har textens färg och är understrukna.
+- Felen står i samma ordning som fälten, och varje fel står dessutom under sitt fält.
+- Fokus går till det första fältet med fel, inte till sammanfattningen.
+- Med ett enda fel finns ingen sammanfattning.
 
 ## Inloggning med passkey
 

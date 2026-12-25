@@ -9,6 +9,7 @@ use maya_core::{
     auth::{Auth, Url, UserId},
     forslag::Forslag,
     kontoplan::{Filter, Kontoplan},
+    leverantor::{self, Leverantorer},
     organisation::{
         self as core, FieldErrors, NumberProblem, OrganisationId, Organisations, RegisterError,
     },
@@ -21,6 +22,7 @@ use super::{
 };
 use crate::{
     auth::{Problem, current_session},
+    leverantor::LeverantorerKort,
     time,
 };
 
@@ -174,7 +176,7 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         Some(kontoplan) => Some(KontoplanKort {
             konton: kontoplan.totalt,
             inaktiva: kontoplan.inaktiva,
-            forslag: Forslag::new(&db, clock)
+            forslag: Forslag::new(&db, clock.clone())
                 .read(user, &id)
                 .await
                 .map_err(failed)?
@@ -183,6 +185,10 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         }),
         None => None,
     };
+    let leverantorer = Leverantorer::new(&db, clock)
+        .list(user, &id, &leverantor::Filter::default())
+        .await
+        .map_err(failed)?;
     let just_registered = notice_id().as_deref() == Some(id.as_str());
     if just_registered {
         set_cookie(&notice_cookie(None, secure()));
@@ -195,6 +201,10 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         registered_by: organisation.registered_by_name,
         just_registered,
         kontoplan,
+        leverantorer: LeverantorerKort {
+            antal: leverantorer.totalt,
+            inaktiva: leverantorer.inaktiva,
+        },
     }))
 }
 

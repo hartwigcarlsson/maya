@@ -4,6 +4,8 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::leverantor::LeverantorerKort;
+
 #[cfg(feature = "ssr")]
 mod server;
 #[cfg(feature = "ssr")]
@@ -136,6 +138,8 @@ pub struct OrganisationView {
     pub just_registered: bool,
     /// Kontoplanens antal just nu, `None` utan kontoplan (krav W70).
     pub kontoplan: Option<KontoplanKort>,
+    /// Leverantörernas antal just nu (krav W86).
+    pub leverantorer: LeverantorerKort,
 }
 
 /// Kortet "Kontoplan" på företagets sida (krav W70).
