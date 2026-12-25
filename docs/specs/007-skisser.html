@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – skisser till spec 007: Leverantörer</title>
+<style>
+/* Typsnitten läses från datorn eller från repot om de finns. Annars används systemets typsnitt. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: local("Inter"), url("../../public/fonts/inter-latin.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 300 700; font-display: swap; src: local("Space Grotesk"), url("../../public/fonts/space-grotesk-latin.woff2") format("woff2"); }
+
+/* === Kopia av docs/design-system/tokens.css === */
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-white: #FFFFFF;
+  --primitive-color-slate-50: #F7F9FA;
+  --primitive-color-slate-100: #F4F6F7;
+  --primitive-color-slate-150: #EDF0F2;
+  --primitive-color-slate-200: #E4E9EC;
+  --primitive-color-slate-300: #D5DDE1;
+  --primitive-color-slate-400: #B9C4CA;
+  --primitive-color-slate-450: #7C8B94;
+  --primitive-color-slate-500: #5F6E77;
+  --primitive-color-slate-600: #51616B;
+  --primitive-color-slate-700: #33454F;
+  --primitive-color-slate-900: #12222E;
+  --primitive-color-green-100: #E3F1EC;
+  --primitive-color-green-600: #1F6F5F;
+  --primitive-color-green-700: #134A3F;
+  --primitive-color-amber-100: #FBEBD9;
+  --primitive-color-amber-800: #7A3F0C;
+  --primitive-color-red-100: #F9DDE0;
+  --primitive-color-red-600: #B91C3C;
+  --primitive-color-red-800: #86132B;
+  --primitive-color-data-teal: #0B8F78;
+  --primitive-color-data-orange: #C96A1B;
+  --primitive-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --primitive-font-body: Inter, system-ui, sans-serif;
+  --primitive-fontSize-11: 11px;
+  --primitive-fontSize-12: 12px;
+  --primitive-fontSize-13: 13px;
+  --primitive-fontSize-14: 14px;
+  --primitive-fontSize-15: 15px;
+  --primitive-fontSize-16: 16px;
+  --primitive-fontSize-18: 18px;
+  --primitive-fontSize-24: 24px;
+  --primitive-fontSize-26: 26px;
+  --primitive-fontSize-28: 28px;
+  --primitive-fontSize-32: 32px;
+  --primitive-fontWeight-regular: 400;
+  --primitive-fontWeight-medium: 500;
+  --primitive-fontWeight-semibold: 600;
+  --primitive-fontWeight-bold: 700;
+  --primitive-lineHeight-tight: 1.1;
+  --primitive-lineHeight-snug: 1.2;
+  --primitive-lineHeight-normal: 1.45;
+  --primitive-lineHeight-relaxed: 1.5;
+  --primitive-letterSpacing-display: -0.02em;
+  --primitive-space-2: 2px;
+  --primitive-space-4: 4px;
+  --primitive-space-6: 6px;
+  --primitive-space-8: 8px;
+  --primitive-space-10: 10px;
+  --primitive-space-12: 12px;
+  --primitive-space-14: 14px;
+  --primitive-space-16: 16px;
+  --primitive-space-20: 20px;
+  --primitive-space-24: 24px;
+  --primitive-space-28: 28px;
+  --primitive-space-32: 32px;
+  --primitive-space-40: 40px;
+  --primitive-radius-3: 3px;
+  --primitive-radius-4: 4px;
+  --primitive-radius-6: 6px;
+  --primitive-radius-8: 8px;
+  --primitive-radius-12: 12px;
+  --primitive-radius-full: 999px;
+  --primitive-size-30: 30px;
+  --primitive-size-36: 36px;
+  --primitive-size-38: 38px;
+  --primitive-size-46: 46px;
+  --primitive-size-48: 48px;
+  --primitive-size-52: 52px;
+  --primitive-size-420: 420px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #F4F6F7;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F7F9FA;
+  --color-foreground: #12222E;
+  --color-foreground-secondary: #33454F;
+  --color-foreground-muted: #51616B;
+  --color-placeholder: #5F6E77;
+  --color-border: #D5DDE1;
+  --color-border-subtle: #E4E9EC;
+  --color-border-strong: #B9C4CA;
+  --color-border-field: #7C8B94;
+  --color-border-emphasis: #12222E;
+  --color-primary: #1F6F5F;
+  --color-primary-hover: #134A3F;
+  --color-primary-foreground: #FFFFFF;
+  --color-link: #1F6F5F;
+  --color-link-hover: #134A3F;
+  --color-ring: #1F6F5F;
+  --color-selected: #12222E;
+  --color-selected-foreground: #FFFFFF;
+  --color-success-bg: #E3F1EC;
+  --color-success-fg: #134A3F;
+  --color-warning-bg: #FBEBD9;
+  --color-warning-fg: #7A3F0C;
+  --color-danger: #B91C3C;
+  --color-danger-bg: #F9DDE0;
+  --color-danger-fg: #86132B;
+  --color-neutral-bg: #EDF0F2;
+  --color-neutral-fg: #33454F;
+  --color-overlay: rgba(18, 34, 46, 0.55);
+  --color-chart-income: #0B8F78;
+  --color-chart-cost: #C96A1B;
+  --color-chart-grid: #E4E9EC;
+  --color-chart-axis: #B9C4CA;
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-figure: 'Space Grotesk', system-ui, sans-serif;
+  --font-text: Inter, system-ui, sans-serif;
+  --text-caption: 11px;
+  --text-label: 12px;
+  --text-meta: 13px;
+  --text-body: 14px;
+  --text-form: 15px;
+  --text-heading-card: 18px;
+  --text-heading-section: 26px;
+  --text-heading-page: 32px;
+  --text-figure: 28px;
+  --text-wordmark: 24px;
+  --space-page-x: 32px;
+  --space-page-top: 28px;
+  --space-page-bottom: 40px;
+  --space-section-gap: 16px;
+  --space-stack: 8px;
+  --space-inline: 8px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-bar: 4px;
+  --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --shadow-primary: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --shadow-nav-active: inset 0 -2px 0 #1F6F5F;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --opacity-disabled: 0.35;
+}
+
+/* === COMPONENTS === */
+:root {
+  --button-radius: 8px;
+  --button-font-weight: 600;
+  --button-height-sm: 36px;
+  --button-height-md: 46px;
+  --button-height-lg: 52px;
+  --button-font-size-sm: 13px;
+  --button-font-size-md: 14px;
+  --button-font-size-lg: 16px;
+  --button-padding-x-sm: 12px;
+  --button-padding-x-md: 18px;
+  --button-primary-bg: #1F6F5F;
+  --button-primary-bg-hover: #134A3F;
+  --button-primary-fg: #FFFFFF;
+  --button-primary-shadow: 0 1px 2px rgba(18, 34, 46, 0.16), 0 2px 6px rgba(31, 111, 95, 0.18);
+  --button-secondary-bg: #FFFFFF;
+  --button-secondary-bg-hover: #F7F9FA;
+  --button-secondary-fg: #12222E;
+  --button-secondary-border: #B9C4CA;
+  --button-secondary-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --button-emphasis-border: #12222E;
+  --button-ghost-fg: #1F6F5F;
+  --button-ghost-bg-hover: #E3F1EC;
+  --input-height: 46px;
+  --input-height-compact: 38px;
+  --input-padding-x: 14px;
+  --input-radius: 8px;
+  --input-bg: #FFFFFF;
+  --input-bg-compact: #F7F9FA;
+  --input-border: #7C8B94;
+  --input-border-error: #B91C3C;
+  --input-bg-disabled: #EDF0F2;
+  --input-border-disabled: #D5DDE1;
+  --input-fg-disabled: #51616B;
+  --input-fg: #12222E;
+  --input-placeholder: #5F6E77;
+  --input-font-size: 15px;
+  --card-bg: #FFFFFF;
+  --card-border: #E4E9EC;
+  --card-shadow: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+  --card-radius: 12px;
+  --card-padding: 24px;
+  --card-padding-compact: 20px;
+  --card-padding-form: 40px;
+  --card-width-form: 420px;
+  --card-shadow-raised: 0 12px 32px rgba(18, 34, 46, 0.06);
+  --nav-bg: #FFFFFF;
+  --nav-border: #D5DDE1;
+  --nav-shadow: 0 1px 3px rgba(18, 34, 46, 0.05);
+  --nav-padding-x: 32px;
+  --nav-link-padding: 20px 10px;
+  --nav-link-fg: #33454F;
+  --nav-link-fg-active: #12222E;
+  --nav-link-indicator: inset 0 -2px 0 #1F6F5F;
+  --nav-badge-bg: #1F6F5F;
+  --nav-badge-fg: #FFFFFF;
+  --table-cell-padding: 12px 16px;
+  --table-font-size: 14px;
+  --table-head-font-size: 12px;
+  --table-head-fg: #51616B;
+  --table-head-bg: #F7F9FA;
+  --table-row-border: #E4E9EC;
+  --table-row-bg-hover: #F7F9FA;
+  --chip-padding: 3px 10px;
+  --chip-radius: 999px;
+  --chip-font-size: 12px;
+  --chip-font-weight: 600;
+  --segmented-padding: 3px;
+  --segmented-gap: 2px;
+  --segmented-radius: 8px;
+  --segmented-shadow: 0 1px 2px rgba(18, 34, 46, 0.06);
+  --segmented-item-height: 30px;
+  --segmented-item-radius: 6px;
+  --segmented-item-padding-x: 14px;
+  --segmented-item-fg: #33454F;
+  --segmented-item-bg-selected: #12222E;
+  --segmented-item-fg-selected: #FFFFFF;
+  --chart-plot-height: 240px;
+  --chart-bar-radius: 4px 4px 0 0;
+  --chart-bar-gap: 2px;
+  --chart-line-width: 2px;
+  --chart-label-font-size: 12px;
+  --chart-label-fg: #51616B;
+}
+
+/* === Kopia av docs/design-system/components.css === */
+/* Maya – Nordisk ljus. Referens-CSS för komponenterna.
+   Kräver tokens.css. Alla värden kommer från tokens, inga hårdkodade färger. */
+
+/* === Bas === */
+.m-root {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: var(--text-body);
+  line-height: var(--primitive-lineHeight-normal);
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+.m-root a { color: var(--color-link); text-decoration: none; }
+.m-root a:hover { color: var(--color-link-hover); }
+.m-root :is(a, button, input, select, textarea):focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.m-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* === Rubriker och siffror === */
+.m-heading-page,
+.m-heading-section,
+.m-heading-card,
+.m-figure {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--primitive-fontWeight-semibold);
+}
+.m-heading-page { font-size: var(--text-heading-page); line-height: var(--primitive-lineHeight-tight); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-section { font-size: var(--text-heading-section); line-height: var(--primitive-lineHeight-snug); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-heading-card { font-size: var(--text-heading-card); }
+.m-figure { font-size: var(--text-figure); letter-spacing: var(--primitive-letterSpacing-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m-wordmark { font-family: var(--font-heading); font-weight: var(--primitive-fontWeight-bold); font-size: var(--text-wordmark); letter-spacing: var(--primitive-letterSpacing-display); }
+.m-rule-double { height: 3px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+
+/* === Knappar === */
+.m-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--primitive-space-8);
+  height: var(--button-height-sm);
+  padding: 0 var(--button-padding-x-sm);
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  font: inherit;
+  font-size: var(--button-font-size-sm);
+  font-weight: var(--button-font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Ikonen behåller sin storlek när knappen är smal (tillägg). */
+.m-button svg { flex: none; }
+.m-button--md { min-height: var(--button-height-md); height: auto; padding: var(--primitive-space-8) var(--button-padding-x-md); font-size: var(--button-font-size-md); }
+.m-button--lg { height: var(--button-height-lg); padding: 0 var(--button-padding-x-md); font-size: var(--button-font-size-lg); }
+.m-button--block { display: flex; width: 100%; }
+
+.m-button--primary { background: var(--button-primary-bg); border-color: var(--button-primary-bg); color: var(--button-primary-fg); box-shadow: var(--button-primary-shadow); }
+.m-button--primary:hover:where(:not(:disabled)) { background: var(--button-primary-bg-hover); border-color: var(--button-primary-bg-hover); }
+
+.m-button--secondary { background: var(--button-secondary-bg); border-color: var(--button-secondary-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--secondary:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--emphasis { background: var(--button-secondary-bg); border-color: var(--button-emphasis-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button--emphasis:hover:where(:not(:disabled)) { background: var(--button-secondary-bg-hover); }
+
+.m-button--ghost { background: transparent; color: var(--button-ghost-fg); }
+.m-button--ghost:hover:where(:not(:disabled)) { background: var(--button-ghost-bg-hover); }
+
+.m-button--icon { width: var(--button-height-sm); padding: 0; background: var(--button-secondary-bg); border-color: var(--color-border); color: var(--button-secondary-fg); box-shadow: var(--button-secondary-shadow); }
+.m-button:disabled { opacity: var(--opacity-disabled); cursor: default; }
+
+/* En knapp som leder till en annan sida är en länk. Den behåller knappens färger i stället för
+   länkfärgen, också vid hover. box-sizing ovan ger den samma höjd som en button, som
+   webbläsaren redan ger border-box. */
+.m-root a.m-button--primary,
+.m-root a.m-button--primary:hover { color: var(--button-primary-fg); }
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon),
+.m-root a:is(.m-button--secondary, .m-button--emphasis, .m-button--icon):hover { color: var(--button-secondary-fg); }
+.m-root a.m-button--ghost,
+.m-root a.m-button--ghost:hover { color: var(--button-ghost-fg); }
+
+/* === Formulär === */
+.m-field { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-label { font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); }
+.m-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 var(--input-padding-x);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-fg);
+  font: inherit;
+  font-size: var(--input-font-size);
+}
+.m-input::placeholder { color: var(--input-placeholder); }
+.m-input[aria-invalid="true"] { border-color: var(--input-border-error); }
+.m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
+.m-field__error svg { flex: none; margin-top: 1px; }
+.m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+.m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
+.m-check { display: flex; align-items: center; gap: var(--primitive-space-10); min-height: 24px; font-size: var(--text-body); color: var(--color-foreground-secondary); }
+.m-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }
+
+/* Inaktivt fält: värdet ska gå att läsa, därför egna färger i stället för opacitet. */
+.m-input:disabled { background: var(--input-bg-disabled); border-color: var(--input-border-disabled); color: var(--input-fg-disabled); -webkit-text-fill-color: var(--input-fg-disabled); opacity: 1; cursor: default; }
+.m-input:disabled::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.m-field:has(.m-input:disabled) .m-label,
+.m-check:has(input:disabled) { color: var(--color-foreground-muted); }
+
+/* === Kort === */
+.m-card { box-sizing: border-box; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--card-radius); padding: var(--card-padding); box-shadow: var(--card-shadow); }
+.m-card--compact { padding: var(--card-padding-compact); }
+.m-card--form { max-width: var(--card-width-form); padding: var(--card-padding-form); box-shadow: var(--card-shadow-raised); }
+.m-card--flush { padding: 0; overflow: hidden; }
+
+/* === Nyckeltal === */
+.m-kpi { display: flex; flex-direction: column; gap: var(--space-stack); }
+.m-kpi__label { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.m-kpi__row { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-16); }
+.m-kpi__spark { display: flex; flex-direction: column; align-items: flex-end; gap: var(--primitive-space-2); font-size: var(--text-caption); color: var(--color-foreground-muted); }
+.m-kpi__note { font-size: var(--text-meta); color: var(--color-foreground-secondary); }
+
+/* === Toppmeny === */
+.m-nav { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: var(--primitive-space-4) var(--primitive-space-28); padding: 0 var(--nav-padding-x); background: var(--nav-bg); border-bottom: 1px solid var(--nav-border); box-shadow: var(--nav-shadow); }
+.m-nav__links { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-4); flex-grow: 1; }
+.m-root .m-nav__link { display: flex; align-items: center; gap: var(--primitive-space-8); padding: var(--nav-link-padding); font-size: var(--text-body); font-weight: var(--primitive-fontWeight-medium); color: var(--nav-link-fg); }
+.m-root .m-nav__link:hover { color: var(--nav-link-fg-active); }
+.m-root .m-nav__link[aria-current="page"] { font-weight: var(--primitive-fontWeight-semibold); color: var(--nav-link-fg-active); box-shadow: var(--nav-link-indicator); }
+.m-nav__badge { padding: 1px var(--primitive-space-8); border-radius: var(--radius-pill); background: var(--nav-badge-bg); color: var(--nav-badge-fg); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); }
+.m-avatar { width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--color-selected); color: var(--color-selected-foreground); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+
+/* === Chips och status === */
+.m-chip { display: inline-flex; align-items: center; gap: var(--primitive-space-6); padding: var(--chip-padding); border-radius: var(--chip-radius); font-size: var(--chip-font-size); font-weight: var(--chip-font-weight); background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+.m-chip--success { background: var(--color-success-bg); color: var(--color-success-fg); }
+.m-chip--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-chip--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-count { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-control); background: var(--color-success-bg); color: var(--color-success-fg); font-size: var(--text-form); font-weight: var(--primitive-fontWeight-semibold); }
+.m-count--warning { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+.m-count--danger { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+.m-text-danger { color: var(--color-danger-fg); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence { display: inline-flex; align-items: center; gap: var(--primitive-space-8); font-weight: var(--primitive-fontWeight-medium); }
+.m-confidence__dots { font-size: 9px; letter-spacing: 2px; color: var(--color-primary); }
+.m-notice { display: flex; align-items: flex-start; gap: var(--primitive-space-10); padding: var(--primitive-space-12) var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-neutral-bg); font-size: var(--text-body); }
+.m-notice svg { flex: none; margin-top: 1px; }
+.m-notice--danger { background: var(--color-danger-bg); border-color: var(--color-danger); color: var(--color-danger-fg); }
+
+/* === Segmentväljare och filterflikar === */
+.m-segmented { display: inline-flex; gap: var(--segmented-gap); padding: var(--segmented-padding); border: 1px solid var(--color-border); border-radius: var(--segmented-radius); background: var(--color-surface); box-shadow: var(--segmented-shadow); }
+.m-segmented__item { height: var(--segmented-item-height); padding: 0 var(--segmented-item-padding-x); border: 0; border-radius: var(--segmented-item-radius); background: transparent; color: var(--segmented-item-fg); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-segmented__item:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-segmented__item[aria-pressed="true"] { background: var(--segmented-item-bg-selected); color: var(--segmented-item-fg-selected); }
+.m-tabs { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.m-tab { display: inline-flex; align-items: center; gap: var(--primitive-space-8); height: var(--button-height-sm); padding: 0 var(--primitive-space-14); border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); box-shadow: var(--shadow-control); color: var(--color-foreground-secondary); font: inherit; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); cursor: pointer; }
+.m-tab:hover:where(:not(:disabled)) { background: var(--color-surface-subtle); }
+.m-tab[aria-pressed="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-tab__count { font-weight: var(--primitive-fontWeight-medium); }
+/* Variant: flikar som länkar, när filtret står i adressen. Den valda har aria-current="true". */
+.m-root a.m-tab,
+.m-root a.m-tab:hover { color: var(--color-foreground-secondary); white-space: nowrap; }
+.m-root a.m-tab[aria-current="true"] { background: var(--color-selected); border-color: var(--color-selected); color: var(--color-selected-foreground); }
+.m-segmented__item:disabled,
+.m-tab:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.m-stepper { display: inline-flex; align-items: center; gap: var(--primitive-space-4); }
+.m-stepper__label { min-width: 132px; text-align: center; font-size: var(--text-body); font-weight: var(--primitive-fontWeight-semibold); }
+
+/* === Tabell === */
+.m-table-scroll { overflow-x: auto; }
+.m-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-variant-numeric: tabular-nums; }
+.m-table th,
+.m-table td { padding: var(--table-cell-padding); text-align: left; font-size: var(--table-font-size); font-weight: var(--primitive-fontWeight-regular); border-bottom: 1px solid var(--table-row-border); white-space: nowrap; vertical-align: middle; }
+.m-table thead th { font-size: var(--table-head-font-size); font-weight: var(--primitive-fontWeight-semibold); color: var(--table-head-fg); background: var(--table-head-bg); }
+.m-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.m-table tbody tr:hover :is(th, td) { background: var(--table-row-bg-hover); }
+.m-table .m-table__amount { text-align: right; }
+.m-table .m-table__wrap { white-space: normal; }
+.m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
+.m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+/* Grupprader: en <tbody> per grupp, som börjar med <th scope="rowgroup" colspan="…">. */
+.m-table th[scope="rowgroup"] { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); background: var(--table-head-bg); white-space: normal; }
+.m-table tbody + tbody th[scope="rowgroup"] { border-top: 1px solid var(--table-row-border); }
+
+/* Variant --stack: under 560 px blir varje rad ett block. Rubrikcellen står överst, övriga celler
+   under med sin kolumnrubrik från data-label, och en sista cell utan data-label (åtgärden) till höger.
+   Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+@media (max-width: 560px) {
+  .m-table--stack,
+  .m-table--stack tbody { display: block; }
+  .m-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .m-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .m-table--stack tbody tr:last-child { border-bottom: 0; }
+  .m-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .m-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .m-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  .m-table--stack td:last-child:not([data-label]) { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  /* Variant --actions-below: åtgärden står under radens övriga celler, vänsterställd, för rader
+     med flera knappar som inte ryms bredvid rubrikcellen. */
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]) { grid-column: 1; grid-row: auto; align-self: start; margin-top: var(--primitive-space-8); text-align: left; }
+  .m-table--stack.m-table--actions-below td:last-child:not([data-label]):not(:has(a, button)) { display: none; }
+  /* Grupprader står över hela bredden. */
+  .m-table--stack tr:has(> th[scope="rowgroup"]) { display: block; padding: 0; }
+  .m-table--stack th[scope="rowgroup"] { display: block; padding: var(--primitive-space-8) var(--primitive-space-16); }
+}
+
+/* === Diagram === */
+.m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }
+.m-legend__item { display: flex; align-items: center; gap: var(--primitive-space-8); }
+.m-legend__item strong { color: var(--color-foreground); font-weight: var(--primitive-fontWeight-semibold); }
+.m-legend__swatch { width: 10px; height: 10px; border-radius: var(--primitive-radius-3); }
+.m-legend__swatch--income, .m-bar--income { background: var(--color-chart-income); }
+.m-legend__swatch--cost, .m-bar--cost { background: var(--color-chart-cost); }
+.m-chart { display: flex; gap: var(--primitive-space-12); }
+.m-chart__axis { display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--chart-plot-height) + 16px); margin-top: -8px; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); text-align: right; font-variant-numeric: tabular-nums; }
+.m-chart__body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--primitive-space-8); }
+.m-chart__plot { height: var(--chart-plot-height); display: flex; align-items: flex-end; justify-content: space-around; border-bottom: 1px solid var(--color-chart-axis); background-image: repeating-linear-gradient(to bottom, var(--color-chart-grid) 0, var(--color-chart-grid) 1px, transparent 1px, transparent calc(var(--chart-plot-height) / 3)); }
+.m-chart__group { display: flex; align-items: flex-end; gap: var(--chart-bar-gap); }
+.m-bar { width: 14px; border-radius: var(--chart-bar-radius); }
+.m-chart__labels { display: flex; justify-content: space-around; font-size: var(--chart-label-font-size); color: var(--chart-label-fg); }
+.m-chart__labels span { width: 44px; text-align: center; }
+.m-spark__line { fill: none; stroke: var(--color-chart-income); stroke-width: var(--chart-line-width); stroke-linejoin: round; stroke-linecap: round; }
+.m-spark__dot { fill: var(--color-chart-income); stroke: var(--color-surface); stroke-width: 2px; }
+
+/* === Dialog === */
+.m-overlay { position: fixed; inset: 0; display: flex; align-items: safe center; justify-content: center; overflow-y: auto; padding: var(--primitive-space-24); background: var(--color-overlay); }
+
+/* === Sidlayout === */
+.m-page { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: var(--space-page-top) var(--space-page-x) var(--space-page-bottom); }
+.m-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--space-section-gap); }
+.m-ledger-lines { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--color-border-subtle) 39px, var(--color-border-subtle) 40px); }
+
+/* === Bara för skissfilen: dokumentet runt skisserna === */
+.sk-doc { box-sizing: border-box; max-width: 1360px; margin: 0 auto; padding: var(--primitive-space-40) var(--space-page-x) var(--primitive-space-40); display: flex; flex-direction: column; gap: var(--primitive-space-40); }
+.sk-intro { display: flex; flex-direction: column; gap: var(--primitive-space-14); max-width: 760px; }
+.sk-intro p, .sk-alt__lead { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); }
+.sk-meta { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-alt { display: flex; flex-direction: column; gap: var(--primitive-space-16); padding-top: var(--primitive-space-32); border-top: 1px solid var(--color-border); }
+.sk-alt__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-alt__lead { max-width: 760px; }
+.sk-pros { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); }
+.sk-pros h3 { margin: 0 0 var(--primitive-space-8); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-pros ul { margin: 0; padding-left: var(--primitive-space-20); display: flex; flex-direction: column; gap: var(--primitive-space-6); color: var(--color-foreground-secondary); }
+.sk-frames { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: var(--space-section-gap); align-items: start; }
+.sk-frame { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--color-border-strong); border-radius: var(--radius-card); overflow: hidden; background: var(--color-background); }
+.sk-frame--wide { grid-column: 1 / -1; }
+.sk-frame--phone { max-width: 360px; }
+.sk-frame__cap { padding: var(--primitive-space-8) var(--primitive-space-16); border-bottom: 1px solid var(--color-border); background: var(--color-surface-subtle); font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-toc { display: flex; flex-wrap: wrap; gap: var(--primitive-space-6); }
+.sk-stack { display: flex; flex-direction: column; gap: var(--primitive-space-14); }
+
+/* === Bara för skissfilen: sidornas egen layout, det som i appen hamnar i style/main.css === */
+.sk-frame .m-page { flex-grow: 1; }
+.sk-nav--full { padding-block: 0; }
+.sk-nav__account { display: flex; align-items: center; gap: var(--primitive-space-12); margin-left: auto; padding: var(--primitive-space-10) 0; }
+.sk-avatar { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
+.sk-text { margin: 0; font-size: var(--text-form); line-height: var(--primitive-lineHeight-relaxed); color: var(--color-foreground-secondary); max-width: 68ch; }
+.sk-back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--primitive-space-6); min-height: var(--button-height-sm); }
+.sk-stack16 { display: flex; flex-direction: column; gap: var(--space-section-gap); }
+.sk-stack8 { display: flex; flex-direction: column; gap: var(--space-stack); }
+.sk-ic { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sk-page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); }
+.sk-page-head .m-heading-page { min-width: 0; }
+.sk-break { min-width: 0; overflow-wrap: anywhere; }
+.sk-meta-line { margin: 0; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+.sk-label { margin: 0; font-size: var(--text-label); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-muted); }
+.sk-muted-text { color: var(--color-foreground-muted); }
+.m-root .m-notice a { text-decoration: underline; }
+
+/* Kort med tabell */
+.sk-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--primitive-space-12); padding: var(--card-padding); }
+.sk-cardrow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--primitive-space-8) var(--primitive-space-12); }
+.sk-toolbar { display: flex; flex-direction: column; gap: var(--space-section-gap); padding: 0 var(--card-padding) var(--primitive-space-16); }
+.sk-toolbar--top { padding-top: var(--card-padding); }
+.sk-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--primitive-space-12) var(--primitive-space-16); margin: 0; }
+.sk-filter .m-field { flex: 1 1 200px; max-width: 320px; }
+.sk-filter .m-check { min-height: var(--input-height-compact); }
+.sk-filter .m-button { height: var(--input-height-compact); }
+.sk-status-row { margin: 0; color: var(--color-foreground-secondary); }
+.sk-table { min-width: 560px; }
+.sk-table .m-table__note { white-space: normal; }
+.sk-table--topline thead th { border-top: 1px solid var(--color-border-subtle); }
+/* Länken fyller rubrikcellens höjd, så att klickytan är minst 36 px. */
+.sk-table th[scope="row"]:has(.sk-rowlink) { padding-block: var(--primitive-space-6); }
+.m-root .sk-rowlink { display: flex; align-items: center; min-height: var(--primitive-space-28); font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
+.sk-line { display: block; }
+.sk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); }
+
+/* Formulär */
+.sk-formcard { width: 100%; max-width: var(--card-width-form); }
+.sk-form { display: flex; flex-direction: column; gap: var(--space-section-gap); margin: 0; }
+.sk-form--groups { gap: var(--primitive-space-32); }
+.sk-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sk-fieldset legend { padding: 0; margin-bottom: var(--space-section-gap); }
+.sk-opt { font-weight: var(--primitive-fontWeight-regular); color: var(--color-foreground-muted); }
+.sk-row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--primitive-space-12); align-items: end; }
+.sk-half { max-width: 220px; }
+.sk-textarea { height: auto; padding-block: var(--primitive-space-10); line-height: var(--primitive-lineHeight-normal); resize: vertical; }
+.sk-check-hint { padding-left: var(--primitive-space-28); }
+.sk-more { margin: 0; font-size: var(--text-meta); font-style: italic; color: var(--color-foreground-muted); }
+.sk-saved { color: var(--color-foreground); font-weight: var(--primitive-fontWeight-medium); }
+select.m-input { appearance: auto; }
+
+/* B: uppgifterna som text i tre kort, och formuläret i tre kort i bredd */
+.sk-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--space-section-gap); align-items: start; }
+.sk-dl { display: flex; flex-direction: column; gap: var(--primitive-space-12); margin: 0; }
+.sk-dl dt { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-medium); color: var(--color-foreground-muted); }
+.sk-dl dd { margin: var(--primitive-space-2) 0 0; font-size: var(--text-form); overflow-wrap: anywhere; }
+.sk-dl dd .m-num { white-space: normal; }
+
+/* C: lista med detaljpanel */
+.sk-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-section-gap); align-items: start; }
+.sk-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--table-row-border); }
+.m-root .sk-list a { box-sizing: border-box; display: flex; align-items: center; gap: var(--primitive-space-12); min-height: var(--button-height-sm); padding: var(--primitive-space-10) var(--card-padding); border-bottom: 1px solid var(--table-row-border); color: var(--color-foreground); }
+.m-root .sk-list li:last-child a { border-bottom: 0; }
+.m-root .sk-list a:hover { background: var(--color-surface-subtle); }
+.m-root .sk-list a[aria-current="true"] { background: var(--color-success-bg); box-shadow: inset 3px 0 0 var(--color-primary); }
+.sk-list__main { min-width: 0; flex: 1; }
+.sk-list__name { display: block; font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
+.sk-panel { display: flex; flex-direction: column; gap: var(--primitive-space-20); }
+.sk-panel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--primitive-space-20); align-items: start; }
+.sk-topline { border-top: 1px solid var(--color-border-subtle); padding-top: var(--primitive-space-16); }
+.sk-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--primitive-space-10); }
+.sk-history li { display: flex; flex-wrap: wrap; gap: 0 var(--primitive-space-12); font-size: var(--text-body); }
+.sk-history .m-num { color: var(--color-foreground-muted); }
+
+/* D: snabbregistrering */
+.sk-quick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--primitive-space-12) var(--primitive-space-16); margin: 0; }
+.sk-quick__name { flex: 2 1 260px; max-width: 480px; }
+.sk-quick__land { flex: 1 1 180px; max-width: 260px; }
+.sk-editing { border-color: var(--color-primary); }
+
+/* Smal skärm. Ramarna är containers, så att en smal ram visar sidan som på en telefon. */
+@container (max-width: 700px) {
+  .sk-split { grid-template-columns: 1fr; }
+}
+@container (max-width: 560px) {
+  .sk-table--stack { min-width: 0; }
+  .sk-table--stack, .sk-table--stack tbody { display: block; }
+  .sk-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sk-table--stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--primitive-space-4) var(--primitive-space-12); padding: var(--table-cell-padding); border-bottom: 1px solid var(--table-row-border); }
+  .sk-table--stack tbody:last-child tr:last-child { border-bottom: 0; }
+  .sk-table--stack :is(th, td) { grid-column: 1; padding: 0; border-bottom: 0; white-space: normal; }
+  .sk-table--stack td[data-label] { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--primitive-space-6); }
+  .sk-table--stack td[data-label]:empty { display: none; }
+  .sk-table--stack td[data-label]::before { content: attr(data-label); color: var(--color-foreground-muted); font-size: var(--text-meta); }
+  /* Leverantörslistan: statusen står till höger om namnet, utan etikett. */
+  .sk-table--stack td[data-label]:not(.sk-status) { grid-column: 1 / -1; }
+  .sk-table--stack td.sk-status { grid-column: 2; grid-row: 1; align-self: start; }
+  .sk-table--stack td.sk-status::before { content: none; }
+  .sk-table--stack .sk-line + .sk-line { margin-top: var(--primitive-space-2); }
+  .sk-table--stack td[data-label="Händelse"] { display: block; }
+  .sk-table--stack td[data-label="Händelse"]::before { content: none; }
+}
+@container (max-width: 480px) {
+  .m-nav { padding-inline: var(--primitive-space-16); column-gap: var(--primitive-space-12); }
+  .m-page { padding: var(--primitive-space-16); }
+  .sk-card-head { padding: var(--primitive-space-16); }
+  .sk-toolbar { padding-inline: var(--primitive-space-16); }
+  .sk-toolbar--top { padding-top: var(--primitive-space-16); }
+  .sk-frame .m-card:not(.m-card--flush) { padding: var(--primitive-space-16); }
+  .m-root .sk-list a { padding-inline: var(--primitive-space-16); }
+}
+@container (max-width: 340px) {
+  .sk-row2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .sk-doc { padding-inline: var(--primitive-space-16); }
+}
+</style>
+</head>
+<body class="m-root">
+
+<!-- Ikoner från Lucide: arrow-left, plus, check, circle-alert. -->
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+</svg>
+
+<main class="sk-doc">
+
+  <div class="sk-intro" id="top">
+    <span class="sk-meta">Skisser till spec 007 · 2026-12-25</span>
+    <h1 class="m-heading-page">Leverantörer</h1>
+    <div class="m-rule-double" aria-hidden="true"></div>
+    <p>Spec 007 inför tre saker som inte är skissade förut: listan med leverantörer, ett formulär med femton fält och leverantörens egen sida med uppgifter och historik. Här är fem sätt att lägga upp dem.</p>
+    <p>Skisserna använder granskningens förslag till texter. I dag är 2026-12-25. Företaget, leverantörerna, namnen och numren är påhittade. Bankgironumren 991-2346 och 5555-5551, plusgironumret 28 65 43-4 och det tyska IBAN-numret är exemplen ur specen.</p>
+    <nav class="sk-toc" aria-label="Alternativ">
+      <a class="m-tab" href="#a">A · Formulär i en kolumn</a>
+      <a class="m-tab" href="#b">B · Läsvy först</a>
+      <a class="m-tab" href="#c">C · Lista med detaljpanel</a>
+      <a class="m-tab" href="#d">D · Snabbregistrering</a>
+      <a class="m-tab" href="#e">E · Registrering i steg</a>
+    </nav>
+  </div>
+
+  <section class="m-card sk-stack" aria-labelledby="rek">
+    <h2 class="m-heading-card" id="rek">Rekommendation: B · Läsvy först, formuläret i full bredd</h2>
+    <p class="sk-text">Det man oftast gör med en leverantör är att slå upp en uppgift, inte att ändra den. I B visar leverantörens sida uppgifterna som text, och ”Ändra uppgifter” öppnar formuläret. Ett bankgironummer kan då inte ändras av misstag av den som bara tittar, och sidan har plats för leverantörens fakturor när de kommer i ett senare steg.</p>
+    <p class="sk-text">Formuläret lägger de tre grupperna bredvid varandra i var sitt kort. På en bred skärm blir det hälften så högt som i A, omkring 900 px i stället för 1 800, och på en smal skärm står korten under varandra. Listan är densamma som i A.</p>
+    <p class="sk-text">Mot specen har B två sidor till, en för att ändra och en för att bekräfta borttagningen. ”Inaktivera leverantör” är en knapp på leverantörens sida i stället för en kryssruta i formuläret. Alla sidor är vanliga formulär och fungerar utan JavaScript. A är valet om steget ska hållas så litet som möjligt. C och D kräver JavaScript för att bli bra, och E gör registreringen långsammare för den som har många leverantörer att lägga in.</p>
+  </section>
+
+  <!-- ================= A ================= -->
+  <section class="sk-alt" id="a" aria-labelledby="a-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="a-h">A · Formulär i en kolumn, leverantören öppnas som formulär</h2></div><p class="sk-alt__lead">Specens upplägg med granskningens texter. Listan har sökning och en tabell. ”Registrera leverantör” leder till ett formulär i ett smalt kort, med de tre grupperna under varandra. Leverantörens sida är samma formulär med värdena ifyllda, och under det historiken och ”Ta bort leverantör”.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Samma mönster som kontot i steg 6: lista, formulär på egen sida, historik under.</li><li>Minst att bygga: tre sidor och ett formulär som används på två ställen.</li><li>Fungerar utan JavaScript.</li></ul></div><div><h3>Talar emot</h3><ul><li>Formuläret blir ungefär 1 800 px högt. Ett fel längre ner syns inte utan att rulla, och knapparna står längst ner.</li><li>Den som bara vill slå upp ett bankgironummer hamnar i ett formulär där numret kan ändras av misstag.</li><li>Formuläret använder en tredjedel av bredden på en vanlig skärm.</li><li>Sidan har ingen naturlig plats för leverantörens fakturor i ett senare steg.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · /foretag/&lt;id&gt;/leverantorer – listan, med inaktiva</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 1"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Leverantörer</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera leverantör</a></div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card m-card--flush"><div class="sk-toolbar sk-toolbar--top"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f1">Sök leverantör</label><input class="m-input m-input--compact" id="f1" type="search" placeholder="Namn eller nummer" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-status-row" role="status">Visar 8 leverantörer</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Leverantörer, skiss 1"><thead><tr><th scope="col" style="width: 40%">Leverantör</th><th scope="col" style="width: 20%">Organisationsnummer</th><th scope="col" style="width: 28%">Betalas till</th><th scope="col" style="width: 12%">Status</th></tr></thead><tbody><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Anna Snickare</a><span class="m-table__note">Leverantör 3</span></th><td data-label="Organisationsnummer"><span class="m-num">811218-9876</span></td><td data-label="Betalas till" class="m-table__wrap">Plusgiro <span class="m-num">28 65 43-4</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Designverktyg Ireland Ltd</a><span class="m-table__note">Leverantör 7 · Irland</span></th><td data-label="Organisationsnummer"><span class="m-num">IE 612345</span></td><td data-label="Betalas till" class="m-table__wrap">–</td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Fastighets AB Kvarnen</a><span class="m-table__note">Leverantör 5</span></th><td data-label="Organisationsnummer"><span class="m-num">556123-4567</span></td><td data-label="Betalas till" class="m-table__wrap">Bankkonto <span class="m-num">6789 1234567</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Gamla Tryckeriet AB</a><span class="m-table__note">Leverantör 4</span></th><td data-label="Organisationsnummer"><span class="m-num">556234-5677</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">502-3452</span></td><td data-label="Status" class="sk-status"><span class="m-chip ">Inaktiv</span></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Kontorsgrossisten AB</a><span class="m-table__note">Leverantör 1</span></th><td data-label="Organisationsnummer"><span class="m-num">556677-8899</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">5555-5551</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Molnbolaget GmbH</a><span class="m-table__note">Leverantör 2 · Tyskland</span></th><td data-label="Organisationsnummer"><span class="m-num">HRB 123456</span></td><td data-label="Betalas till" class="m-table__wrap">IBAN <span class="m-num">DE89 3704 0044 0532 0130 00</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Städhjälpen i Solna AB</a><span class="m-table__note">Leverantör 6</span></th><td data-label="Organisationsnummer"><span class="m-num">559012-3450</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">5092-3457</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Telebolaget Sverige AB</a><span class="m-table__note">Leverantör 8</span></th><td data-label="Organisationsnummer"><span class="m-num">556345-6788</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">7702-3455</span></td><td data-label="Status" class="sk-status"></td></tr></tbody></table></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">2 · …/leverantorer/ny – två nummer med fel kontrollsiffra</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 2"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Registrera leverantör</div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-text">Bara namn och land krävs. Resten kan du lägga till senare.</p><div class="m-card sk-formcard"><div class="sk-form sk-form--groups"><fieldset class="sk-fieldset "><legend class="m-heading-card">Leverantör</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f2">Namn</label><input class="m-input" id="f2" type="text" value="Kontorsgrossisten AB" autocomplete="off" aria-required="true"></div><div class="m-field "><label class="m-label" for="f3">Land</label><select class="m-input" id="f3" aria-required="true"><option>Sverige</option></select></div><div class="m-field "><label class="m-label" for="f4">Organisationsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f4" type="text" value="556677-8898" autocomplete="off" aria-invalid="true" aria-describedby="f4-e f4-h"><p class="m-field__error" id="f4-e"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Organisationsnumret stämmer inte. Kontrollera siffrorna mot fakturan.</span></p><p class="m-field__hint" id="f4-h">Svensk leverantör: tio siffror. En enskild firma har ägarens personnummer. Utländsk leverantör: numret som det står på fakturan.</p></div><div class="m-field "><label class="m-label" for="f5">Momsregistreringsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f5" type="text" value="" autocomplete="off" aria-describedby="f5-h"><p class="m-field__hint" id="f5-h">Börjar med landskoden, till exempel SE556677889901.</p></div></div></fieldset><fieldset class="sk-fieldset "><legend class="m-heading-card">Betalning</legend><div class="sk-form"><p class="m-field__hint">Fyll i det som står på leverantörens fakturor. Maya kontrollerar att numren är rätt skrivna, inte att de tillhör leverantören.</p><div class="m-field "><label class="m-label" for="f6">Bankgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f6" type="text" value="991-2345" autocomplete="off" aria-invalid="true" aria-describedby="f6-e"><p class="m-field__error" id="f6-e"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan.</span></p></div><div class="m-field "><label class="m-label" for="f7">Plusgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f7" type="text" value="" autocomplete="off"></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f8">Clearingnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f8" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f9">Bankkontonummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f9" type="text" value="" autocomplete="off"></div></div><div class="m-field "><label class="m-label" for="f10">IBAN <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f10" type="text" value="" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f11">BIC <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f11" type="text" value="" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f12">Betalningsvillkor, dagar <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f12" type="text" value="" autocomplete="off" aria-describedby="f12-h"><p class="m-field__hint" id="f12-h">Antal dagar från fakturadatum. Blir förslaget till förfallodag när leverantörsfakturor finns i Maya.</p></div></div></fieldset><fieldset class="sk-fieldset "><legend class="m-heading-card">Kontakt</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f13">E-postadress <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f13" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f14">Adress <span class="sk-opt">(valfritt)</span></label><textarea class="m-input sk-textarea" id="f14" rows="3"></textarea></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f15">Postnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f15" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f16">Ort <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f16" type="text" value="" autocomplete="off"></div></div></div></fieldset><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera leverantör</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">3 · …/leverantorer/1 – leverantören öppnas som formulär</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 3"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Kontorsgrossisten AB</div><p class="sk-meta-line">Leverantör 1</p><div class="m-rule-double" aria-hidden="true"></div><div class="m-card sk-formcard"><div class="sk-form"><div class="m-field "><label class="m-label" for="f18">Namn</label><input class="m-input" id="f18" type="text" value="Kontorsgrossisten AB" autocomplete="off" aria-required="true"></div><div class="m-field "><label class="m-label" for="f19">Land</label><select class="m-input" id="f19" aria-required="true"><option>Sverige</option></select></div><p class="sk-more">… och de tretton andra fälten, som i formuläret bredvid …</p><div class="m-field"><label class="m-check"><input type="checkbox" checked aria-describedby="f17">Leverantören är aktiv</label><p class="m-field__hint sk-check-hint" id="f17">En inaktiv leverantör visas bara när du väljer Visa inaktiva. När leverantörsfakturor finns i Maya går den inte att välja på en ny faktura.</p></div><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Spara</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Historik</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Historik, skiss 2"><thead><tr><th scope="col" style="width: 22%">Tidpunkt</th><th scope="col" style="width: 54%">Händelse</th><th scope="col" style="width: 24%">Av</th></tr></thead><tbody><tr><th scope="row" class="m-num">2026-12-25 10:14</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Bankgiro ändrat från 991-2346 till 5555-5551</span></td><td data-label="Av" class="m-table__wrap">Karl Berg</td></tr><tr><th scope="row" class="m-num">2026-12-22 09:02</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Betalningsvillkor tillagt: 30 dagar</span><span class="sk-line">E-postadress tillagd: faktura@kontorsgrossisten.example</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr><tr><th scope="row" class="m-num">2026-12-20 16:40</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Registrerad</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr></tbody></table></div></div><div class="sk-actions"><a class="m-button m-button--md m-button--secondary" href="#top">Ta bort leverantör</a></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">4 · Listan på en smal skärm</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 4"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Leverantörer</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera leverantör</a></div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card m-card--flush"><div class="sk-toolbar sk-toolbar--top"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f20">Sök leverantör</label><input class="m-input m-input--compact" id="f20" type="search" placeholder="Namn eller nummer" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-status-row" role="status">Visar 8 leverantörer</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Leverantörer, skiss 3"><thead><tr><th scope="col" style="width: 40%">Leverantör</th><th scope="col" style="width: 20%">Organisationsnummer</th><th scope="col" style="width: 28%">Betalas till</th><th scope="col" style="width: 12%">Status</th></tr></thead><tbody><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Anna Snickare</a><span class="m-table__note">Leverantör 3</span></th><td data-label="Organisationsnummer"><span class="m-num">811218-9876</span></td><td data-label="Betalas till" class="m-table__wrap">Plusgiro <span class="m-num">28 65 43-4</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Designverktyg Ireland Ltd</a><span class="m-table__note">Leverantör 7 · Irland</span></th><td data-label="Organisationsnummer"><span class="m-num">IE 612345</span></td><td data-label="Betalas till" class="m-table__wrap">–</td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Fastighets AB Kvarnen</a><span class="m-table__note">Leverantör 5</span></th><td data-label="Organisationsnummer"><span class="m-num">556123-4567</span></td><td data-label="Betalas till" class="m-table__wrap">Bankkonto <span class="m-num">6789 1234567</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Gamla Tryckeriet AB</a><span class="m-table__note">Leverantör 4</span></th><td data-label="Organisationsnummer"><span class="m-num">556234-5677</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">502-3452</span></td><td data-label="Status" class="sk-status"><span class="m-chip ">Inaktiv</span></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Kontorsgrossisten AB</a><span class="m-table__note">Leverantör 1</span></th><td data-label="Organisationsnummer"><span class="m-num">556677-8899</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">5555-5551</span></td><td data-label="Status" class="sk-status"></td></tr></tbody></table></div></div></div></div></div></section>
+
+  <!-- ================= B ================= -->
+  <section class="sk-alt" id="b" aria-labelledby="b-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="b-h">B · Läsvy först, formuläret i full bredd</h2><span class="m-chip m-chip--success"><svg class="sk-ic " width="12" height="12" aria-hidden="true"><use href="#i-check"/></svg>Rekommenderas</span></div><p class="sk-alt__lead">Leverantörens sida visar uppgifterna som text i tre kort, med historiken under. ”Ändra uppgifter” leder till formuläret på en egen sida, där grupperna står bredvid varandra. ”Inaktivera leverantör” och ”Ta bort leverantör” är knappar på leverantörens sida, och borttagningen bekräftas på en egen sida. Listan är som i A.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Att titta och att ändra är skilda åt, så betaluppgifter ändras inte av misstag.</li><li>Formuläret blir hälften så högt på en bred skärm, så färre fel hamnar utanför det som syns.</li><li>Efter registreringen visar sidan det som sparades, med numren som Maya skriver dem.</li><li>Leverantörens sida kan ta emot fakturor och reskontra senare utan att göras om.</li><li>Fungerar utan JavaScript.</li></ul></div><div><h3>Talar emot</h3><ul><li>Två sidor till att bygga och testa: ändra och bekräfta borttagning.</li><li>Ett klick mer för att ändra en uppgift.</li><li>Formulär i tre kort i bredd är ett nytt mönster i designsystemet.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · …/leverantorer/1 – leverantörens sida visar uppgifterna, direkt efter en ändring</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 5"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="sk-page-head"><div class="m-heading-page sk-break">Kontorsgrossisten AB</div><a class="m-button m-button--md m-button--primary" href="#top">Ändra uppgifter</a></div><p class="sk-meta-line">Leverantör 1 · registrerad <span class="m-num">2026-12-20</span> av Anna Andersson</p><div class="m-rule-double" aria-hidden="true"></div><div class="m-notice" role="status"><span>Leverantören är sparad. Bankgiro ändrat från 991-2346 till 5555-5551.</span></div><div class="sk-groups"><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Leverantör</div></div><dl class="sk-dl"><div><dt>Land</dt><dd>Sverige</dd></div><div><dt>Organisationsnummer</dt><dd><span class="m-num">556677-8899</span></dd></div><div><dt>Momsregistreringsnummer</dt><dd><span class="m-num">SE556677889901</span></dd></div></dl></div><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Betalning</div></div><dl class="sk-dl"><div><dt>Bankgiro</dt><dd><span class="m-num">5555-5551</span></dd></div><div><dt>Betalningsvillkor</dt><dd><span class="m-num">30</span> dagar</dd></div></dl><p class="m-field__hint">Numren är kontrollerade som rätt skrivna, inte mot banken. Jämför med fakturan före en betalning.</p></div><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Kontakt</div></div><dl class="sk-dl"><div><dt>E-postadress</dt><dd>faktura@kontorsgrossisten.example</dd></div><div><dt>Adress</dt><dd>Industrigatan 4<br><span class="m-num">123 45</span> Storstad</dd></div></dl></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Historik</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Historik, skiss 4"><thead><tr><th scope="col" style="width: 22%">Tidpunkt</th><th scope="col" style="width: 54%">Händelse</th><th scope="col" style="width: 24%">Av</th></tr></thead><tbody><tr><th scope="row" class="m-num">2026-12-25 10:14</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Bankgiro ändrat från 991-2346 till 5555-5551</span></td><td data-label="Av" class="m-table__wrap">Karl Berg</td></tr><tr><th scope="row" class="m-num">2026-12-22 09:02</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Betalningsvillkor tillagt: 30 dagar</span><span class="sk-line">E-postadress tillagd: faktura@kontorsgrossisten.example</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr><tr><th scope="row" class="m-num">2026-12-20 16:40</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Registrerad</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr></tbody></table></div></div><div class="sk-stack8"><div class="sk-actions"><button class="m-button m-button--md m-button--secondary" type="button">Inaktivera leverantör</button><a class="m-button m-button--md m-button--secondary" href="#top">Ta bort leverantör</a></div><p class="m-field__hint">En inaktiv leverantör visas bara när du väljer Visa inaktiva. När leverantörsfakturor finns i Maya går den inte att välja på en ny faktura.</p></div></div></div><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">2 · …/leverantorer/1/andra – formuläret i full bredd, när någon annan har sparat under tiden</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 6"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Kontorsgrossisten AB</a><div class="m-heading-page">Ändra leverantör</div><p class="sk-meta-line">Kontorsgrossisten AB · leverantör 1</p><div class="m-rule-double" aria-hidden="true"></div><div class="m-notice m-notice--danger" role="alert"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-circle-alert"/></svg><span>Karl Berg ändrade leverantören medan du hade sidan öppen, så inget sparades. Två fält är märkta nedan. Kontrollera dem och spara igen.</span></div><div class="sk-stack16"><div class="sk-groups"><div class="m-card"><fieldset class="sk-fieldset "><legend class="m-heading-card">Leverantör</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f21">Namn</label><input class="m-input" id="f21" type="text" value="Kontorsgrossisten Sverige AB" autocomplete="off" aria-required="true"></div><div class="m-field "><label class="m-label" for="f22">Land</label><select class="m-input" id="f22" aria-required="true"><option>Sverige</option></select></div><div class="m-field "><label class="m-label" for="f23">Organisationsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f23" type="text" value="556677-8899" autocomplete="off" aria-describedby="f23-h"><p class="m-field__hint" id="f23-h">Svensk leverantör: tio siffror. En enskild firma har ägarens personnummer. Utländsk leverantör: numret som det står på fakturan.</p></div><div class="m-field "><label class="m-label" for="f24">Momsregistreringsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f24" type="text" value="SE556677889901" autocomplete="off" aria-describedby="f24-h"><p class="m-field__hint" id="f24-h">Börjar med landskoden, till exempel SE556677889901.</p></div></div></fieldset></div><div class="m-card"><fieldset class="sk-fieldset "><legend class="m-heading-card">Betalning</legend><div class="sk-form"><p class="m-field__hint">Fyll i det som står på leverantörens fakturor. Maya kontrollerar att numren är rätt skrivna, inte att de tillhör leverantören.</p><div class="m-field "><label class="m-label" for="f25">Bankgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f25" type="text" value="5555-5551" autocomplete="off" aria-describedby="f25-n"><p class="m-field__hint sk-saved" id="f25-n">Ändrat av Karl Berg från 991-2346 till 5555-5551 medan du hade sidan öppen. Fältet har det sparade värdet.</p></div><div class="m-field "><label class="m-label" for="f26">Plusgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f26" type="text" value="" autocomplete="off"></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f27">Clearingnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f27" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f28">Bankkontonummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f28" type="text" value="" autocomplete="off"></div></div><div class="m-field "><label class="m-label" for="f29">IBAN <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f29" type="text" value="" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f30">BIC <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f30" type="text" value="" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f31">Betalningsvillkor, dagar <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f31" type="text" value="45" autocomplete="off" aria-describedby="f31-n f31-h"><p class="m-field__hint sk-saved" id="f31-n">Du skrev 45. Karl Berg ändrade samtidigt från 30 till 60, som är det sparade värdet.</p><p class="m-field__hint" id="f31-h">Antal dagar från fakturadatum. Blir förslaget till förfallodag när leverantörsfakturor finns i Maya.</p></div></div></fieldset></div><div class="m-card"><fieldset class="sk-fieldset "><legend class="m-heading-card">Kontakt</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f32">E-postadress <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f32" type="text" value="faktura@kontorsgrossisten.example" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f33">Adress <span class="sk-opt">(valfritt)</span></label><textarea class="m-input sk-textarea" id="f33" rows="3">Industrigatan 4</textarea></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f34">Postnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f34" type="text" value="123 45" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f35">Ort <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f35" type="text" value="Storstad" autocomplete="off"></div></div></div></fieldset></div></div><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Spara</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">3 · …/leverantorer/2/ta-bort – bekräftelsen är en egen sida och fungerar utan JavaScript</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 7"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Molnbolaget GmbH</a><div class="m-heading-page sk-break">Ta bort Molnbolaget GmbH?</div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card sk-formcard sk-stack16"><p class="sk-text">Uppgifterna och historiken raderas och går inte att få tillbaka. Kvar blir att leverantör 2 fanns och togs bort av dig.</p><p class="sk-text">Vill du bara slippa se leverantören räcker det att inaktivera den.</p><div class="sk-actions"><a class="m-button m-button--md m-button--secondary" href="#top">Avbryt</a><button class="m-button m-button--md m-button--primary" type="button">Ta bort leverantör</button></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">4 · Leverantörens sida på en smal skärm</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 8"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="sk-page-head"><div class="m-heading-page sk-break">Kontorsgrossisten AB</div><a class="m-button m-button--md m-button--primary" href="#top">Ändra uppgifter</a></div><p class="sk-meta-line">Leverantör 1 · registrerad <span class="m-num">2026-12-20</span> av Anna Andersson</p><div class="m-rule-double" aria-hidden="true"></div><div class="m-notice" role="status"><span>Leverantören är sparad. Bankgiro ändrat från 991-2346 till 5555-5551.</span></div><div class="sk-groups"><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Leverantör</div></div><dl class="sk-dl"><div><dt>Land</dt><dd>Sverige</dd></div><div><dt>Organisationsnummer</dt><dd><span class="m-num">556677-8899</span></dd></div><div><dt>Momsregistreringsnummer</dt><dd><span class="m-num">SE556677889901</span></dd></div></dl></div><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Betalning</div></div><dl class="sk-dl"><div><dt>Bankgiro</dt><dd><span class="m-num">5555-5551</span></dd></div><div><dt>Betalningsvillkor</dt><dd><span class="m-num">30</span> dagar</dd></div></dl><p class="m-field__hint">Numren är kontrollerade som rätt skrivna, inte mot banken. Jämför med fakturan före en betalning.</p></div><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Kontakt</div></div><dl class="sk-dl"><div><dt>E-postadress</dt><dd>faktura@kontorsgrossisten.example</dd></div><div><dt>Adress</dt><dd>Industrigatan 4<br><span class="m-num">123 45</span> Storstad</dd></div></dl></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Historik</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Historik, skiss 5"><thead><tr><th scope="col" style="width: 22%">Tidpunkt</th><th scope="col" style="width: 54%">Händelse</th><th scope="col" style="width: 24%">Av</th></tr></thead><tbody><tr><th scope="row" class="m-num">2026-12-25 10:14</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Bankgiro ändrat från 991-2346 till 5555-5551</span></td><td data-label="Av" class="m-table__wrap">Karl Berg</td></tr><tr><th scope="row" class="m-num">2026-12-22 09:02</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Betalningsvillkor tillagt: 30 dagar</span><span class="sk-line">E-postadress tillagd: faktura@kontorsgrossisten.example</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr><tr><th scope="row" class="m-num">2026-12-20 16:40</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Registrerad</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr></tbody></table></div></div><div class="sk-stack8"><div class="sk-actions"><button class="m-button m-button--md m-button--secondary" type="button">Inaktivera leverantör</button><a class="m-button m-button--md m-button--secondary" href="#top">Ta bort leverantör</a></div><p class="m-field__hint">En inaktiv leverantör visas bara när du väljer Visa inaktiva. När leverantörsfakturor finns i Maya går den inte att välja på en ny faktura.</p></div></div></div></div></section>
+
+  <!-- ================= C ================= -->
+  <section class="sk-alt" id="c" aria-labelledby="c-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="c-h">C · Lista med detaljpanel</h2></div><p class="sk-alt__lead">Listan står till vänster och den valda leverantören till höger på samma sida. Man bläddrar mellan leverantörer utan att lämna listan. På en smal skärm finns bara listan, och leverantören öppnas på en egen sida som i B.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Snabbt att gå igenom många leverantörer, till exempel för att jämföra betaluppgifter.</li><li>Sökningen och den valda leverantören syns samtidigt.</li></ul></div><div><h3>Talar emot</h3><ul><li>Listan får halva bredden och rymmer bara namn och en rad till.</li><li>Två upplägg att bygga, ett för bred och ett för smal skärm.</li><li>Utan JavaScript laddas hela sidan om för varje leverantör, och listan tappar sitt läge.</li><li>Samma upplägg valdes bort för kontoplanen i steg 6.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · /foretag/&lt;id&gt;/leverantorer?visa=1 – listan till vänster, den valda leverantören till höger</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 9"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Leverantörer</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera leverantör</a></div><div class="m-rule-double" aria-hidden="true"></div><div class="sk-split"><div class="m-card m-card--flush"><div class="sk-toolbar sk-toolbar--top"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f36">Sök leverantör</label><input class="m-input m-input--compact" id="f36" type="search" placeholder="Namn eller nummer" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-status-row" role="status">Visar 8 leverantörer</p></div><ul class="sk-list"><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Anna Snickare</span><span class="m-table__note">Plusgiro <span class="m-num">28 65 43-4</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Designverktyg Ireland Ltd</span><span class="m-table__note">Inga betaluppgifter</span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Fastighets AB Kvarnen</span><span class="m-table__note">Bankkonto <span class="m-num">6789 1234567</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Gamla Tryckeriet AB</span><span class="m-table__note">Bankgiro <span class="m-num">502-3452</span></span></span><span class="m-chip ">Inaktiv</span></a></li><li><a href="#top" aria-current="true"><span class="sk-list__main"><span class="sk-list__name">Kontorsgrossisten AB</span><span class="m-table__note">Bankgiro <span class="m-num">5555-5551</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Molnbolaget GmbH</span><span class="m-table__note">IBAN <span class="m-num">DE89 3704 0044 0532 0130 00</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Städhjälpen i Solna AB</span><span class="m-table__note">Bankgiro <span class="m-num">5092-3457</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Telebolaget Sverige AB</span><span class="m-table__note">Bankgiro <span class="m-num">7702-3455</span></span></span></a></li></ul></div><div class="m-card sk-panel"><div class="sk-cardrow"><div><div class="m-heading-section sk-break">Kontorsgrossisten AB</div><p class="sk-meta-line">Leverantör 1</p></div><a class="m-button m-button--md m-button--secondary" href="#top">Ändra uppgifter</a></div><div class="sk-panel-grid"><div class="sk-stack8"><p class="sk-label">Leverantör</p><dl class="sk-dl"><div><dt>Land</dt><dd>Sverige</dd></div><div><dt>Organisationsnummer</dt><dd><span class="m-num">556677-8899</span></dd></div><div><dt>Momsregistreringsnummer</dt><dd><span class="m-num">SE556677889901</span></dd></div></dl></div><div class="sk-stack8"><p class="sk-label">Betalning</p><dl class="sk-dl"><div><dt>Bankgiro</dt><dd><span class="m-num">5555-5551</span></dd></div><div><dt>Betalningsvillkor</dt><dd><span class="m-num">30</span> dagar</dd></div></dl></div><div class="sk-stack8"><p class="sk-label">Kontakt</p><dl class="sk-dl"><div><dt>E-postadress</dt><dd>faktura@kontorsgrossisten.example</dd></div><div><dt>Adress</dt><dd>Industrigatan 4<br><span class="m-num">123 45</span> Storstad</dd></div></dl></div></div><div class="sk-topline sk-stack8"><p class="sk-label">Historik</p><ul class="sk-history"><li><span class="m-num">2026-12-25 10:14</span><span>Bankgiro ändrat från 991-2346 till 5555-5551</span><span class="sk-muted-text">Karl Berg</span></li><li><span class="m-num">2026-12-22 09:02</span><span>Betalningsvillkor tillagt: 30 dagar · E-postadress tillagd: faktura@kontorsgrossisten.example</span><span class="sk-muted-text">Anna Andersson</span></li><li><span class="m-num">2026-12-20 16:40</span><span>Registrerad</span><span class="sk-muted-text">Anna Andersson</span></li></ul></div><div class="sk-topline sk-actions"><button class="m-button m-button--secondary" type="button">Inaktivera leverantör</button><a class="m-button m-button--secondary" href="#top">Ta bort leverantör</a></div></div></div></div></div><div class="sk-frame sk-frame--phone"><div class="sk-frame__cap">2 · På en smal skärm finns bara listan, och leverantören öppnas på en egen sida</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 10"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="sk-page-head"><div class="m-heading-page">Leverantörer</div><a class="m-button m-button--md m-button--primary" href="#top"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera leverantör</a></div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card m-card--flush"><div class="sk-toolbar sk-toolbar--top"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f37">Sök leverantör</label><input class="m-input m-input--compact" id="f37" type="search" placeholder="Namn eller nummer" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-status-row" role="status">Visar 8 leverantörer</p></div><ul class="sk-list"><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Anna Snickare</span><span class="m-table__note">Plusgiro <span class="m-num">28 65 43-4</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Designverktyg Ireland Ltd</span><span class="m-table__note">Inga betaluppgifter</span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Fastighets AB Kvarnen</span><span class="m-table__note">Bankkonto <span class="m-num">6789 1234567</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Gamla Tryckeriet AB</span><span class="m-table__note">Bankgiro <span class="m-num">502-3452</span></span></span><span class="m-chip ">Inaktiv</span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Kontorsgrossisten AB</span><span class="m-table__note">Bankgiro <span class="m-num">5555-5551</span></span></span></a></li><li><a href="#top"><span class="sk-list__main"><span class="sk-list__name">Molnbolaget GmbH</span><span class="m-table__note">IBAN <span class="m-num">DE89 3704 0044 0532 0130 00</span></span></span></a></li></ul></div></div></div></div></section>
+
+  <!-- ================= D ================= -->
+  <section class="sk-alt" id="d" aria-labelledby="d-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="d-h">D · Snabbregistrering och en del i taget</h2></div><p class="sk-alt__lead">En leverantör registreras med namn och land direkt på listans sida. Resten läggs till på leverantörens sida, där Leverantör, Betalning och Kontakt ändras och sparas var för sig.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Kortaste vägen till en registrerad leverantör, vilket passar när många ska in på en gång.</li><li>Varje del har få fält, och ett fel i betaluppgifterna hindrar inte att adressen sparas.</li><li>En ändring gäller en del, så två personer skriver mer sällan över varandra.</li></ul></div><div><h3>Talar emot</h3><ul><li>Många leverantörer blir kvar med bara ett namn, och det syns först när fakturan kommer.</li><li>Organisationsnumret anges efteråt, så en dubblett upptäcks efter registreringen i stället för före.</li><li>Tre formulär på en sida, och att bara ett är öppet i taget kräver JavaScript eller fler sidor.</li><li>Fältet för registrering tar plats på listans sida också när man bara ska slå upp något.</li></ul></div></div><div class="sk-frames"><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">1 · /foretag/&lt;id&gt;/leverantorer – registrering med namn och land direkt i listan</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 11"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Exempelbolaget AB</a><div class="m-heading-page">Leverantörer</div><div class="m-rule-double" aria-hidden="true"></div><div class="m-card sk-stack16"><div class="m-heading-card">Registrera leverantör</div><div class="sk-quick"><div class="m-field sk-quick__name"><label class="m-label" for="f38">Namn</label><input class="m-input" id="f38" type="text" autocomplete="off" aria-required="true"></div><div class="m-field sk-quick__land"><label class="m-label" for="f39">Land</label><select class="m-input" id="f39" aria-required="true"><option>Sverige</option></select></div><button class="m-button m-button--md m-button--primary" type="button"><svg class="sk-ic " width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>Registrera</button></div><p class="m-field__hint">Organisationsnummer, betaluppgifter och kontakt lägger du till på leverantörens sida.</p></div><div class="m-notice" role="status"><span>Molnbolaget GmbH är registrerad som leverantör 2. <a href="#top">Lägg till uppgifter</a></span></div><div class="m-card m-card--flush"><div class="sk-toolbar sk-toolbar--top"><div class="sk-filter" role="search"><div class="m-field"><label class="m-label" for="f40">Sök leverantör</label><input class="m-input m-input--compact" id="f40" type="search" placeholder="Namn eller nummer" value=""></div><label class="m-check"><input type="checkbox" checked>Visa inaktiva</label><button class="m-button m-button--secondary" type="button">Sök</button></div><p class="sk-status-row" role="status">Visar 8 leverantörer</p></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Leverantörer, skiss 6"><thead><tr><th scope="col" style="width: 40%">Leverantör</th><th scope="col" style="width: 20%">Organisationsnummer</th><th scope="col" style="width: 28%">Betalas till</th><th scope="col" style="width: 12%">Status</th></tr></thead><tbody><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Anna Snickare</a><span class="m-table__note">Leverantör 3</span></th><td data-label="Organisationsnummer"><span class="m-num">811218-9876</span></td><td data-label="Betalas till" class="m-table__wrap">Plusgiro <span class="m-num">28 65 43-4</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Designverktyg Ireland Ltd</a><span class="m-table__note">Leverantör 7 · Irland</span></th><td data-label="Organisationsnummer"><span class="m-num">IE 612345</span></td><td data-label="Betalas till" class="m-table__wrap">–</td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Fastighets AB Kvarnen</a><span class="m-table__note">Leverantör 5</span></th><td data-label="Organisationsnummer"><span class="m-num">556123-4567</span></td><td data-label="Betalas till" class="m-table__wrap">Bankkonto <span class="m-num">6789 1234567</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Gamla Tryckeriet AB</a><span class="m-table__note">Leverantör 4</span></th><td data-label="Organisationsnummer"><span class="m-num">556234-5677</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">502-3452</span></td><td data-label="Status" class="sk-status"><span class="m-chip ">Inaktiv</span></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Kontorsgrossisten AB</a><span class="m-table__note">Leverantör 1</span></th><td data-label="Organisationsnummer"><span class="m-num">556677-8899</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">5555-5551</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Molnbolaget GmbH</a><span class="m-table__note">Leverantör 2 · Tyskland · saknar betaluppgifter</span></th><td data-label="Organisationsnummer"><span class="m-num">–</span></td><td data-label="Betalas till" class="m-table__wrap">–</td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Städhjälpen i Solna AB</a><span class="m-table__note">Leverantör 6</span></th><td data-label="Organisationsnummer"><span class="m-num">559012-3450</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">5092-3457</span></td><td data-label="Status" class="sk-status"></td></tr><tr><th scope="row" class="m-table__wrap"><a class="sk-rowlink" href="#top">Telebolaget Sverige AB</a><span class="m-table__note">Leverantör 8</span></th><td data-label="Organisationsnummer"><span class="m-num">556345-6788</span></td><td data-label="Betalas till" class="m-table__wrap">Bankgiro <span class="m-num">7702-3455</span></td><td data-label="Status" class="sk-status"></td></tr></tbody></table></div></div></div></div><div class="sk-frame sk-frame--wide"><div class="sk-frame__cap">2 · …/leverantorer/2 – varje del ändras och sparas för sig, här Betalning</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 12"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Molnbolaget GmbH</div><p class="sk-meta-line">Leverantör 2</p><div class="m-rule-double" aria-hidden="true"></div><div class="sk-groups"><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Leverantör</div><a class="m-button m-button--secondary" href="#top" aria-label="Ändra leverantör">Ändra</a></div><dl class="sk-dl"><div><dt>Land</dt><dd>Tyskland</dd></div><div><dt>Organisationsnummer</dt><dd><span class="m-num">–</span></dd></div><div><dt>Momsregistreringsnummer</dt><dd><span class="m-num">–</span></dd></div></dl></div><div class="m-card sk-stack16 sk-editing"><div class="sk-stack16"><fieldset class="sk-fieldset "><legend class="m-heading-card">Betalning</legend><div class="sk-form"><p class="m-field__hint">Fyll i det som står på leverantörens fakturor. Maya kontrollerar att numren är rätt skrivna, inte att de tillhör leverantören.</p><div class="m-field "><label class="m-label" for="f41">Bankgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f41" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f42">Plusgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f42" type="text" value="" autocomplete="off"></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f43">Clearingnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f43" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f44">Bankkontonummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f44" type="text" value="" autocomplete="off"></div></div><div class="m-field "><label class="m-label" for="f45">IBAN <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f45" type="text" value="DE89 3704 0044 0532 0130 00" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f46">BIC <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f46" type="text" value="COBADEFFXXX" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f47">Betalningsvillkor, dagar <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f47" type="text" value="" autocomplete="off" aria-describedby="f47-h"><p class="m-field__hint" id="f47-h">Antal dagar från fakturadatum. Blir förslaget till förfallodag när leverantörsfakturor finns i Maya.</p></div></div></fieldset><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Spara betalning</button><button class="m-button m-button--md m-button--ghost" type="button">Avbryt</button></div></div></div><div class="m-card sk-stack16"><div class="sk-cardrow"><div class="m-heading-card">Kontakt</div><a class="m-button m-button--secondary" href="#top" aria-label="Lägg till kontakt">Lägg till</a></div><p class="sk-text">Inga kontaktuppgifter.</p></div></div><div class="m-card m-card--flush"><div class="sk-card-head"><div class="m-heading-card">Historik</div></div><div class="m-table-scroll"><table class="m-table sk-table sk-table--stack sk-table--topline" aria-label="Historik, skiss 7"><thead><tr><th scope="col" style="width: 22%">Tidpunkt</th><th scope="col" style="width: 54%">Händelse</th><th scope="col" style="width: 24%">Av</th></tr></thead><tbody><tr><th scope="row" class="m-num">2026-12-25 11:02</th><td data-label="Händelse" class="m-table__wrap sk-break"><span class="sk-line">Registrerad</span></td><td data-label="Av" class="m-table__wrap">Anna Andersson</td></tr></tbody></table></div></div></div></div></div></section>
+
+  <!-- ================= E ================= -->
+  <section class="sk-alt" id="e" aria-labelledby="e-h"><div class="sk-alt__head"><h2 class="m-heading-section" id="e-h">E · Registrering i tre steg</h2></div><p class="sk-alt__lead">Registreringen delas i tre steg, Leverantör, Betalning och Kontakt, med en sida per steg. Efter första steget går det att registrera utan fler uppgifter. Leverantörens sida är som i A eller B.</p><div class="sk-pros"><div><h3>Talar för</h3><ul><li>Varje steg är kort och ryms på en smal skärm utan att rulla långt.</li><li>Felen gäller bara det steg man står i.</li></ul></div><div><h3>Talar emot</h3><ul><li>Tre sidbyten för det som oftast är namn, organisationsnummer och ett bankgiro.</li><li>Det som är ifyllt måste bäras mellan stegen utan JavaScript, med dolda fält eller ett sparat utkast.</li><li>Inget steg visar helheten, så en sammanfattning behövs före eller efter.</li><li>Ändringsformuläret blir ändå ett annat, så formulären blir två.</li></ul></div></div><div class="sk-frames"><div class="sk-frame "><div class="sk-frame__cap">1 · …/leverantorer/ny – steg 1, Leverantör</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 13"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Registrera leverantör</div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">Steg 1 av 3</p><div class="m-card sk-formcard"><div class="sk-form"><fieldset class="sk-fieldset "><legend class="m-heading-card">Leverantör</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f48">Namn</label><input class="m-input" id="f48" type="text" value="Molnbolaget GmbH" autocomplete="off" aria-required="true"></div><div class="m-field "><label class="m-label" for="f49">Land</label><select class="m-input" id="f49" aria-required="true"><option>Tyskland</option></select></div><div class="m-field "><label class="m-label" for="f50">Organisationsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f50" type="text" value="HRB 123456" autocomplete="off" aria-describedby="f50-h"><p class="m-field__hint" id="f50-h">Svensk leverantör: tio siffror. En enskild firma har ägarens personnummer. Utländsk leverantör: numret som det står på fakturan.</p></div><div class="m-field "><label class="m-label" for="f51">Momsregistreringsnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f51" type="text" value="DE123456789" autocomplete="off" aria-describedby="f51-h"><p class="m-field__hint" id="f51-h">Börjar med landskoden, till exempel SE556677889901.</p></div></div></fieldset><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Fortsätt</button><button class="m-button m-button--md m-button--secondary" type="button">Registrera utan fler uppgifter</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">2 · …/leverantorer/ny?steg=2 – steg 2, Betalning</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 14"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Registrera leverantör</div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">Steg 2 av 3 · Molnbolaget GmbH</p><div class="m-card sk-formcard"><div class="sk-form"><fieldset class="sk-fieldset "><legend class="m-heading-card">Betalning</legend><div class="sk-form"><p class="m-field__hint">Fyll i det som står på leverantörens fakturor. Maya kontrollerar att numren är rätt skrivna, inte att de tillhör leverantören.</p><div class="m-field "><label class="m-label" for="f52">Bankgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f52" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f53">Plusgiro <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f53" type="text" value="" autocomplete="off"></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f54">Clearingnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f54" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f55">Bankkontonummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f55" type="text" value="" autocomplete="off"></div></div><div class="m-field "><label class="m-label" for="f56">IBAN <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f56" type="text" value="DE89 3704 0044 0532 0130 00" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f57">BIC <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f57" type="text" value="COBADEFFXXX" autocomplete="off"></div><div class="m-field sk-half"><label class="m-label" for="f58">Betalningsvillkor, dagar <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f58" type="text" value="14" autocomplete="off" aria-describedby="f58-h"><p class="m-field__hint" id="f58-h">Antal dagar från fakturadatum. Blir förslaget till förfallodag när leverantörsfakturor finns i Maya.</p></div></div></fieldset><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Fortsätt</button><button class="m-button m-button--md m-button--secondary" type="button">Tillbaka</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div><div class="sk-frame "><div class="sk-frame__cap">3 · …/leverantorer/ny?steg=3 – steg 3, Kontakt</div><header class="m-nav sk-nav--full"><span class="m-wordmark">maya</span><nav class="m-nav__links" aria-label="Huvudmeny, skiss 15"><a class="m-nav__link" href="#top">Systemstatus</a><a class="m-nav__link" href="#top" aria-current="page">Företag</a></nav><div class="sk-nav__account"><button class="m-button m-button--ghost" type="button">Logga ut</button><span class="m-avatar sk-avatar" role="img" aria-label="Konto, Anna Andersson">AA</span></div></header><div class="m-page"><a class="sk-back" href="#top"><svg class="sk-ic " width="16" height="16" aria-hidden="true"><use href="#i-arrow-left"/></svg>Leverantörer</a><div class="m-heading-page">Registrera leverantör</div><div class="m-rule-double" aria-hidden="true"></div><p class="sk-meta-line">Steg 3 av 3 · Molnbolaget GmbH</p><div class="m-card sk-formcard"><div class="sk-form"><fieldset class="sk-fieldset "><legend class="m-heading-card">Kontakt</legend><div class="sk-form"><div class="m-field "><label class="m-label" for="f59">E-postadress <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f59" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f60">Adress <span class="sk-opt">(valfritt)</span></label><textarea class="m-input sk-textarea" id="f60" rows="3"></textarea></div><div class="sk-row2"><div class="m-field "><label class="m-label" for="f61">Postnummer <span class="sk-opt">(valfritt)</span></label><input class="m-input m-num" id="f61" type="text" value="" autocomplete="off"></div><div class="m-field "><label class="m-label" for="f62">Ort <span class="sk-opt">(valfritt)</span></label><input class="m-input" id="f62" type="text" value="" autocomplete="off"></div></div></div></fieldset><div class="sk-actions"><button class="m-button m-button--md m-button--primary" type="button">Registrera leverantör</button><button class="m-button m-button--md m-button--secondary" type="button">Tillbaka</button><a class="m-button m-button--md m-button--ghost" href="#top">Avbryt</a></div></div></div></div></div></div></section>
+
+</main>
+</body>
+</html>
