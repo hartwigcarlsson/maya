@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use crate::luhn::luhn;
+
 /// Ett organisationsnummer med tio siffror, där tredje siffran är minst 2 och den sista
 /// stämmer med Luhn-algoritmen.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -56,25 +58,6 @@ impl Organisationsnummer {
     pub fn digits(&self) -> &str {
         &self.0
     }
-}
-
-/// Luhn-algoritmen över alla siffror, med kontrollsiffran sist (krav N1 och risk R2).
-fn luhn(digits: &str) -> bool {
-    let sum: u32 = digits
-        .bytes()
-        .rev()
-        .enumerate()
-        .map(|(index, byte)| {
-            let digit = u32::from(byte - b'0');
-            if index % 2 == 1 {
-                let doubled = digit * 2;
-                doubled / 10 + doubled % 10
-            } else {
-                digit
-            }
-        })
-        .sum();
-    sum.is_multiple_of(10)
 }
 
 /// Som `556677-8899` (krav N4).
