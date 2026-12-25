@@ -12,7 +12,7 @@ use maya_core::{
     auth::{Clock, UserId},
     leverantor::{
         BetalkontoInput, Leverantorer, Sort, Uppgift, Uppgifter,
-        forslag::{Avsandare, Forslag, NyttForslag},
+        forslag::{Avsandare, Forslag, NyKontoandring, NyttForslag},
     },
     organisation::OrganisationId,
 };
@@ -2190,4 +2190,794 @@ async fn history_texts() {
         println!("{} UTC visas som {rad}", &utc[..16]);
     }
     assert!(main_text(&html).contains("Leverantör 1 · registrerad 2026-07-20 av Anna Andersson"));
+}
+
+// Förslagen från AI-klienter (krav W86, W87, W92, W102–W104 och S38).
+
+/// Programmet i förslagen, och tillgångens id.
+const PROGRAM: &str = "Claude Code (maya)";
+const GRANT_ID: i64 = 77;
+const REDAN_BESLUTAT: &str = "Förslaget har redan beslutats. Sidan är uppdaterad.";
+
+impl Setup {
+    /// Sparar ett förslag, som `propose_leverantor` gör, och svarar med id:t.
+    async fn foresla(&self, nytt: NyttForslag) -> i64 {
+        let (_, user, id) = self.core().await;
+        let db = Database::open(self.server.data_dir.path()).await.unwrap();
+        let avsandare = Avsandare {
+            grant_id: GRANT_ID,
+            client_id: "testklient".to_owned(),
+            client_name: Some(PROGRAM.to_owned()),
+        };
+        Forslag::new(&db, Clock::default())
+            .create(user, &id, &nytt, &avsandare)
+            .await
+            .unwrap()
+            .id
+    }
+
+    /// Skickar beslutet och svarar med listan och beskedet på den.
+    async fn besluta(&self, handling: &str, forslag: i64) -> (String, String) {
+        let forslag = forslag.to_string();
+        let fields = [("handling", handling), ("forslag", forslag.as_str())];
+        let (to, html) = self.follow("", &fields).await;
+        assert_eq!(to, self.path(LISTA));
+        let besked = notice(&html).expect("listan har beskedet");
+        (html, besked)
+    }
+
+    /// Alla rader om leverantörerna och förslagen.
+    async fn allt(&self) -> Vec<String> {
+        let path = self
+            .server
+            .data_dir
+            .path()
+            .join(format!("org/{}.db", self.id));
+        let tables = [
+            "leverantor",
+            "leverantor_betalkonto",
+            "leverantorforslag",
+            "leverantorforslag_falt",
+            "leverantorhandelse",
+        ];
+        all_rows(&path, &tables).await
+    }
+}
+
+/// Ett förslag om en ny leverantör, eller om att ändra leverantören `nummer`.
+fn forslag<const N: usize>(
+    nummer: Option<i64>,
+    uppgifter: [(Uppgift, &str); N],
+    betalkonton: Vec<NyKontoandring>,
+) -> NyttForslag {
+    NyttForslag {
+        motivering: "Uppgifterna står på fakturan.".to_owned(),
+        nummer,
+        uppgifter: uppgifter
+            .into_iter()
+            .map(|(uppgift, text)| (uppgift, text.to_owned()))
+            .collect(),
+        betalkonton,
+    }
+}
+
+fn konto(sort: Sort, nummer: &str) -> BetalkontoInput {
+    BetalkontoInput {
+        sort: Some(sort),
+        nummer: nummer.to_owned(),
+        ..BetalkontoInput::default()
+    }
+}
+
+fn lagg_till(sort: Sort, nummer: &str, forvalt: bool) -> NyKontoandring {
+    NyKontoandring::LaggTill {
+        konto: konto(sort, nummer),
+        forvalt,
+    }
+}
+
+/// Elementet med `id` som HTML, till och med sluttaggen.
+fn element<'a>(html: &'a str, id: &str, end: &str) -> &'a str {
+    let at = html
+        .find(&format!(" id=\"{id}\""))
+        .unwrap_or_else(|| panic!("{id} finns inte:\n{html}"));
+    let start = html[..at].rfind('<').unwrap();
+    &html[start..at + html[at..].find(end).unwrap()]
+}
+
+/// Kortet för ett förslag som väntar.
+fn kort(html: &str, id: i64) -> &str {
+    element(html, &format!("forslag-{id}"), "</article>")
+}
+
+/// Raden för ett förslag under "Beslutade förslag".
+fn beslutat(html: &str, id: i64) -> &str {
+    element(html, &format!("beslutat-{id}"), "</li>")
+}
+
+/// Om elementet med `id` är inaktivt, och texten som `aria-describedby` pekar på.
+fn knapp(html: &str, id: &str) -> (bool, Option<String>) {
+    let tag = tag(html, &format!(" id=\"{id}\""));
+    let hint = attribute(html, id, "aria-describedby")
+        .map(|hint| plain(element(html, &hint, "</").rsplit_once('>').unwrap().1));
+    (tag.contains(" disabled"), hint)
+}
+
+/// Krav S36, S38, G16, H8 och W102–W104: besluten är vanliga POST med bara förslagets id.
+#[tokio::test]
+async fn forslag_forms() {
+    let mut setup = Setup::traced().await;
+    setup.grossisten().await;
+
+    let id = setup
+        .foresla(NyttForslag {
+            motivering: "Zyxwvut <b>fet</b>\nFakturan 4711.".to_owned(),
+            ..forslag(
+                None,
+                [
+                    (Uppgift::Namn, "Snabbfrakt Qwertzu AB"),
+                    (Uppgift::Land, "SE"),
+                    (Uppgift::Organisationsnummer, "640823-3234"),
+                    (Uppgift::Adress, "Asdfghj <b>fet</b> 1\nPort B"),
+                    (Uppgift::Betalningsvillkor, "30"),
+                ],
+                vec![lagg_till(Sort::Bankgiro, "5555-5551", false)],
+            )
+        })
+        .await;
+    let html = setup.page(LISTA).await;
+    assert_eq!(
+        inner(&html, "forslag-heading", "h2").map(plain).as_deref(),
+        Some("1 förslag väntar på ditt godkännande")
+    );
+    let text = main_text(&html);
+    assert!(
+        text.contains(
+            "Förslagen kommer från AI-klienter. Inget i leverantörsregistret ändras förrän du \
+             har godkänt."
+        ),
+        "{text}"
+    );
+    let card = kort(&html, id);
+    let text = plain(&card.replace("</", " </"));
+    for part in [
+        "Förslag från Claude Code (maya)",
+        "genom din tillgång",
+        "Programmets motivering",
+        "Zyxwvut <b>fet</b> Fakturan 4711.",
+        "Registrera ny leverantör",
+        "Förslaget ändrar vart pengar kan betalas. Jämför numret med fakturan, och kontakta \
+         leverantören på ett sätt du redan känner till om det är nytt.",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    assert!(!html.contains("<b>"), "programmets text är HTML");
+    assert_eq!(
+        table(&html, &format!("forslag-{id}-rubrik")),
+        [
+            ["Namn", "Snabbfrakt Qwertzu AB"],
+            ["Land", "Sverige"],
+            ["Organisationsnummer", "640823-3234"],
+            ["Adress", "Asdfghj <b>fet</b> 1 Port B"],
+            ["Betalningsvillkor", "30 dagar"],
+            ["Nytt betalkonto", "Bankgiro 5555-5551Blir förvalt"],
+        ]
+    );
+    assert!(!text.contains("I dag"), "{text}");
+    assert_eq!(knapp(card, &format!("forslag-{id}-godkann")), (false, None));
+    // Kortet skickar bara förslagets id.
+    let fields: Vec<_> = card
+        .match_indices(" name=\"")
+        .map(|(at, marker)| card[at + marker.len()..].split('"').next().unwrap())
+        .collect();
+    assert_eq!(fields, ["forslag", "handling", "handling"]);
+
+    // Extra fält ändrar inget i utfallet, och cookien har inga uppgifter.
+    let forslag_id = id.to_string();
+    let fields = [
+        ("handling", "godkann"),
+        ("forslag", forslag_id.as_str()),
+        ("namn", "Annat namn AB"),
+        ("nummer", "9"),
+        ("organisationsnummer", "556677-8899"),
+    ];
+    let response = setup.post("", &fields).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert_eq!(location(&response), setup.path(LISTA));
+    let cookie = notice_cookie(&response).unwrap();
+    assert!(
+        cookie.starts_with(&format!(
+            "maya_leverantor={}.forslag-godkant.{id};",
+            setup.id
+        )),
+        "{cookie}"
+    );
+    let html = setup.with_notice(&setup.path(LISTA), &cookie).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "Förslaget från Claude Code (maya) är godkänt. Snabbfrakt Qwertzu AB är registrerad \
+             som leverantör 2. Ångra"
+        )
+    );
+    // Beskedet får fokus, också utan JavaScript.
+    let besked = tag(&html, " id=\"forslag-besked\"");
+    assert!(
+        besked.contains("autofocus") && besked.contains("tabindex=\"-1\""),
+        "{besked}"
+    );
+    assert!(!html.contains(" id=\"forslag\""), "sektionen finns kvar");
+    let li = plain(&beslutat(&html, id).replace("</", " </"));
+    for part in [
+        "Claude Code (maya)",
+        "Godkänt",
+        "Anna Andersson",
+        "Ångra tar bort leverantören.",
+    ] {
+        assert!(li.contains(part), "{part}: {li}");
+    }
+    let saved = setup.leverantorer().await;
+    assert_eq!(saved.len(), 2);
+    assert!(
+        saved[1].contains("nummer=2 namn=Snabbfrakt Qwertzu AB"),
+        "{saved:?}"
+    );
+    let html = setup.page("/leverantorer/2").await;
+    assert_eq!(
+        history(&html),
+        [(
+            vec!["Registrerad".to_owned()],
+            "Anna Andersson från förslag av Claude Code (maya)".to_owned()
+        )]
+    );
+
+    // Ett förslag som redan är beslutat.
+    let before = setup.allt().await;
+    for handling in ["godkann", "avvisa"] {
+        let (_, besked) = setup.besluta(handling, id).await;
+        assert_eq!(besked, REDAN_BESLUTAT, "{handling}");
+    }
+    assert_eq!(setup.allt().await, before);
+
+    let (html, besked) = setup.besluta("angra", id).await;
+    assert_eq!(besked, "Förslaget från Claude Code (maya) är ångrat.");
+    let li = plain(&beslutat(&html, id).replace("</", " </"));
+    assert!(li.contains("Uppgifterna är raderade."), "{li}");
+    assert!(li.contains("Ångrat"), "{li}");
+    assert!(!html.contains("Qwertzu"), "uppgifterna finns kvar");
+    assert_eq!(setup.leverantorer().await.len(), 1);
+    let (_, besked) = setup.besluta("angra", id).await;
+    assert_eq!(besked, REDAN_BESLUTAT);
+
+    // Avvisa en registrering, och godkänn och ångra en ändring med ett nytt förvalt betalkonto.
+    let avvisat = setup
+        .foresla(forslag(
+            None,
+            [
+                (Uppgift::Namn, "Avvisade Qwertzu AB"),
+                (Uppgift::Land, "DE"),
+            ],
+            Vec::new(),
+        ))
+        .await;
+    let html = setup.page(LISTA).await;
+    assert!(!main_text(&html).contains("vart pengar kan betalas"));
+    let (html, besked) = setup.besluta("avvisa", avvisat).await;
+    assert_eq!(
+        besked,
+        "Förslaget från Claude Code (maya) är avvisat. Inget har ändrats."
+    );
+    let li = plain(&beslutat(&html, avvisat).replace("</", " </"));
+    assert!(
+        li.contains("Avvisat") && li.contains("Uppgifterna är raderade."),
+        "{li}"
+    );
+    assert!(!html.contains("beslutat-2-angra"), "{html}");
+
+    let original = setup.leverantorer().await;
+    let andring = setup
+        .foresla(forslag(
+            Some(1),
+            [(Uppgift::Betalningsvillkor, "60"), (Uppgift::Epost, "")],
+            vec![
+                lagg_till(Sort::Bankgiro, "5555-5551", true),
+                NyKontoandring::TaBort(1),
+            ],
+        ))
+        .await;
+    let html = setup.page(LISTA).await;
+    let card = kort(&html, andring);
+    assert!(
+        plain(card).contains("Ändra leverantör 1 Kontorsgrossisten AB"),
+        "{card}"
+    );
+    assert!(card.contains(&format!("href=\"{}\"", setup.path("/leverantorer/1"))));
+    assert!(plain(card).contains("vart pengar kan betalas"));
+    let rader = [
+        ["E-postadress", "info@exempel.se", "Tas bort"],
+        ["Betalningsvillkor", "30 dagar", "60 dagar"],
+        ["Nytt betalkonto", "–", "Bankgiro 5555-5551"],
+        [
+            "Förvalt betalkonto",
+            "Bankgiro 991-2346",
+            "Bankgiro 5555-5551",
+        ],
+        ["Betalkonto", "Bankgiro 991-2346", "Tas bort"],
+    ];
+    assert_eq!(table(&html, &format!("forslag-{andring}-rubrik")), rader);
+    assert!(plain(&card.replace("</", " </")).contains("Uppgift I dag Förslag"));
+    let (html, besked) = setup.besluta("godkann", andring).await;
+    assert_eq!(
+        besked,
+        "Förslaget från Claude Code (maya) är godkänt. Leverantör 1 Kontorsgrossisten AB är \
+         ändrad. Ångra"
+    );
+    assert_eq!(table(&html, &format!("beslutat-{andring}-rubrik")), rader);
+    assert!(
+        plain(&beslutat(&html, andring).replace("</", " </")).contains("Uppgift Före Förslag"),
+        "ett beslutat förslag visar värdet före"
+    );
+    assert_ne!(setup.leverantorer().await, original);
+    setup.besluta("angra", andring).await;
+    assert_eq!(setup.leverantorer().await, original);
+
+    // Ett beslut kräver ett förslag och en handling som finns.
+    let before = setup.allt().await;
+    for fields in [
+        [("handling", "godkann"), ("forslag", "999")],
+        [("handling", "godkann"), ("forslag", "abc")],
+        [("handling", "ta_bort"), ("forslag", "1")],
+    ] {
+        let response = setup.post("", &fields).await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{fields:?}");
+    }
+
+    // En annan användares företag, en annan webbplats och en Bearer-token.
+    let vantar = setup
+        .foresla(forslag(Some(1), [(Uppgift::Ort, "Poiuyt")], Vec::new()))
+        .await
+        .to_string();
+    let fields = [("handling", "godkann"), ("forslag", vantar.as_str())];
+    let other = session_for(&setup.server, 2).await;
+    let path = setup.path(LISTA);
+    let response = post_form(&setup.server, Some(&other), &path, &fields, None).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    assert!(response.text().await.unwrap().contains("Sidan finns inte"));
+    let response = post_form(
+        &setup.server,
+        Some(&setup.token),
+        &path,
+        &fields,
+        Some("https://annan.example"),
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let access = common::oauth_grant_for(&setup.server, 1, "read propose")
+        .await
+        .access;
+    let response = client_with(None)
+        .post(setup.server.url(&path))
+        .bearer_auth(&access)
+        .header(header::ORIGIN, setup.server.url(""))
+        .header(header::ACCEPT, "text/html")
+        .header(header::CONTENT_TYPE, "application/x-www-form-urlencoded")
+        .body(format!("handling=godkann&forslag={vantar}"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    assert!(location(&response).starts_with("/logga-in"));
+    let after = setup.allt().await;
+    assert_eq!(after.len(), before.len() + 2, "förslaget och dess rad");
+    assert!(
+        after.iter().any(|row| row.contains("status=vantar")),
+        "{after:#?}"
+    );
+
+    // Loggen har en rad per beslut, utan innehåll (krav H8).
+    let mut lines = Vec::new();
+    for (typ, antal) in [
+        ("forslag_godkant", 2),
+        ("forslag_angrat", 2),
+        ("forslag_avvisat", 1),
+    ] {
+        let marker = format!("typ=\"{typ}\"");
+        setup.server.wait_for_log(&marker);
+        let log = setup.server.log();
+        let found: Vec<_> = log.lines().filter(|line| line.contains(&marker)).collect();
+        assert_eq!(found.len(), antal, "{typ}: {found:#?}");
+        for line in found {
+            for part in [
+                "user_id=1".to_owned(),
+                format!("organisation_id={}", setup.id),
+                "forslag_id=".to_owned(),
+                format!("grant_id={GRANT_ID}"),
+            ] {
+                assert!(line.contains(&part), "{part}: {line}");
+            }
+            lines.push(line.to_owned());
+        }
+    }
+    let log = setup.server.log();
+    assert!(log.contains("TRACE"), "ingen rad på nivån trace");
+    for secret in [
+        "Qwertzu",
+        "640823",
+        "Zyxwvut",
+        "Asdfghj",
+        "5555-5551",
+        "55555551",
+        "Poiuyt",
+    ] {
+        let lines: Vec<_> = log.lines().filter(|line| line.contains(secret)).collect();
+        assert!(lines.is_empty(), "{secret}: {lines:#?}");
+    }
+    println!("{}", lines.join("\n"));
+}
+
+/// Krav G14, G15, W103 och W104: varje orsak till att ett förslag inte går att godkänna eller ångra,
+/// och de tio senaste beslutade.
+#[tokio::test]
+async fn forslag_forms_orsaker() {
+    let setup = Setup::new().await;
+    let (core, user, id) = setup.core().await;
+    // Leverantörerna A1, A2 och så vidare, med två betalkonton var. Det första är förvalt.
+    let uppgifter = |namn: &str| Uppgifter {
+        namn: namn.to_owned(),
+        land: "SE".to_owned(),
+        betalningsvillkor: "30".to_owned(),
+        ..Uppgifter::default()
+    };
+    let mut konton = vec![(0, 0)];
+    for nummer in 1..=10 {
+        core.register(
+            user,
+            &id,
+            &uppgifter(&format!("A{nummer}")),
+            &konto(Sort::Bankgiro, "991-2346"),
+        )
+        .await
+        .unwrap();
+        core.add_betalkonto(
+            user,
+            &id,
+            nummer,
+            &konto(Sort::Bankgiro, "5555-5551"),
+            false,
+        )
+        .await
+        .unwrap();
+        let sparade = core.leverantor(user, &id, nummer).await.unwrap();
+        let sparade = sparade.leverantor.betalkonton;
+        konton.push((sparade[0].id, sparade[1].id));
+    }
+    let andra = async |nummer: i64, ny: Uppgifter| {
+        let handelse = core.leverantor(user, &id, nummer).await.unwrap().historik[0].id;
+        core.change(user, &id, nummer, handelse, &ny).await.unwrap();
+    };
+    let anna = Uppgifter {
+        organisationsnummer: "811218-9876".to_owned(),
+        momsregistreringsnummer: "SE811218987601".to_owned(),
+        ..uppgifter("Anna Snickare")
+    };
+    andra(1, anna).await;
+    let villkor = [(Uppgift::Betalningsvillkor, "60")];
+
+    // Förslagen sparas, sedan ändras leverantörerna, och orsaken jämförs ordagrant.
+    let mut vantade = Vec::new();
+    let mut foresla = async |nytt, orsak: &str| {
+        let id = setup.foresla(nytt).await;
+        vantade.push((id, orsak.to_owned()));
+    };
+    let ny = |orgnr| {
+        forslag(
+            None,
+            [
+                (Uppgift::Namn, "Ny AB"),
+                (Uppgift::Land, "SE"),
+                (Uppgift::Organisationsnummer, orgnr),
+            ],
+            Vec::new(),
+        )
+    };
+    foresla(
+        ny("811218-9876"),
+        "Anna Snickare har redan organisationsnumret",
+    )
+    .await;
+    foresla(
+        forslag(
+            Some(1),
+            [(Uppgift::Momsregistreringsnummer, "SE811218987601")],
+            Vec::new(),
+        ),
+        "Anna Snickare har redan momsregistreringsnumret",
+    )
+    .await;
+    foresla(
+        forslag(Some(2), villkor, Vec::new()),
+        "betalningsvillkoret har ändrats sedan förslaget skapades",
+    )
+    .await;
+    foresla(
+        forslag(Some(3), [], vec![NyKontoandring::TaBort(konton[3].1)]),
+        "betalkontot bankgiro 5555-5551 finns inte längre",
+    )
+    .await;
+    foresla(
+        forslag(
+            Some(4),
+            [],
+            vec![lagg_till(Sort::Plusgiro, "28 65 43-4", false)],
+        ),
+        "leverantören har redan betalkontot plusgiro 28 65 43-4",
+    )
+    .await;
+    foresla(
+        forslag(
+            Some(5),
+            villkor,
+            vec![lagg_till(Sort::Plusgiro, "28 65 43-4", true)],
+        ),
+        "betalningsvillkoret har ändrats sedan förslaget skapades och det förvalda betalkontot \
+         har ändrats sedan förslaget skapades",
+    )
+    .await;
+    foresla(
+        forslag(Some(6), [], vec![NyKontoandring::TaBort(konton[6].1)]),
+        "betalkontot bankgiro 5555-5551 är förvalt, och leverantören har fler betalkonton",
+    )
+    .await;
+    let html = setup.page(LISTA).await;
+    for (forslag, _) in &vantade[2..] {
+        let godkann = format!("forslag-{forslag}-godkann");
+        assert_eq!(knapp(&html, &godkann), (false, None), "{forslag}");
+    }
+
+    let fyrtiofem = |namn| Uppgifter {
+        betalningsvillkor: "45".to_owned(),
+        ..uppgifter(namn)
+    };
+    andra(2, fyrtiofem("A2")).await;
+    core.remove_betalkonto(user, &id, 3, konton[3].1)
+        .await
+        .unwrap();
+    core.add_betalkonto(user, &id, 4, &konto(Sort::Plusgiro, "28 65 43-4"), false)
+        .await
+        .unwrap();
+    andra(5, fyrtiofem("A5")).await;
+    core.set_forvalt(user, &id, 5, konton[5].1).await.unwrap();
+    core.set_forvalt(user, &id, 6, konton[6].1).await.unwrap();
+
+    let html = setup.page(LISTA).await;
+    let before = setup.allt().await;
+    for (forslag, orsak) in &vantade {
+        let text = format!(
+            "Förslaget går inte att godkänna: {orsak}. Avvisa det och be programmet föreslå på nytt."
+        );
+        let godkann = format!("forslag-{forslag}-godkann");
+        assert_eq!(knapp(&html, &godkann), (true, Some(text.clone())));
+        // "Godkänn" är inaktiv, men servern prövar också ett eget POST.
+        let (_, besked) = setup.besluta("godkann", *forslag).await;
+        assert_eq!(
+            besked,
+            "Förslaget gick inte att godkänna, eftersom leverantörsregistret har ändrats. \
+             Orsaken står i förslaget."
+        );
+        println!("{text}");
+    }
+    assert_eq!(setup.allt().await, before);
+    // Kolumnen "I dag" har värdet nu, också för det förvalda betalkontot.
+    assert_eq!(
+        table(&html, &format!("forslag-{}-rubrik", vantade[5].0)),
+        [
+            ["Betalningsvillkor", "45 dagar", "60 dagar"],
+            ["Nytt betalkonto", "–", "Plusgiro 28 65 43-4"],
+            [
+                "Förvalt betalkonto",
+                "Bankgiro 5555-5551",
+                "Plusgiro 28 65 43-4"
+            ],
+        ]
+    );
+    for (forslag, _) in &vantade {
+        let (_, besked) = setup.besluta("avvisa", *forslag).await;
+        assert!(
+            besked.ends_with("är avvisat. Inget har ändrats."),
+            "{besked}"
+        );
+    }
+
+    // Godkända förslag som inte går att ångra.
+    let med_orgnr = Uppgifter {
+        organisationsnummer: "556677-8899".to_owned(),
+        ..uppgifter("A9")
+    };
+    andra(9, med_orgnr.clone()).await;
+    let mut godkanda = Vec::new();
+    for (nummer, orsak) in [
+        (7, "leverantören har ändrats efter godkännandet."),
+        (8, "ett annat förslag om leverantören väntar."),
+        (9, "Kontorsgrossisten AB har fått organisationsnumret."),
+        (10, "leverantören är borttagen."),
+    ] {
+        let uppgift = if nummer == 9 {
+            (Uppgift::Organisationsnummer, "")
+        } else {
+            villkor[0]
+        };
+        let forslag = setup
+            .foresla(forslag(Some(nummer), [uppgift], Vec::new()))
+            .await;
+        let (_, besked) = setup.besluta("godkann", forslag).await;
+        assert!(besked.ends_with("är ändrad. Ångra"), "{besked}");
+        godkanda.push((forslag, orsak));
+    }
+    core.set_aktiv(user, &id, 7, false).await.unwrap();
+    setup
+        .foresla(forslag(Some(8), [(Uppgift::Ort, "Umeå")], Vec::new()))
+        .await;
+    core.register(
+        user,
+        &id,
+        &Uppgifter {
+            namn: "Kontorsgrossisten AB".to_owned(),
+            ..med_orgnr
+        },
+        &BetalkontoInput::default(),
+    )
+    .await
+    .unwrap();
+    core.remove(user, &id, 10).await.unwrap();
+
+    let html = setup.page(LISTA).await;
+    let before = setup.allt().await;
+    for (forslag, orsak) in &godkanda {
+        let text = format!("Går inte att ångra, eftersom {orsak}");
+        let angra = format!("beslutat-{forslag}-angra");
+        assert_eq!(knapp(&html, &angra), (true, Some(text.clone())));
+        let (_, besked) = setup.besluta("angra", *forslag).await;
+        assert_eq!(
+            besked,
+            "Förslaget gick inte att ångra, eftersom leverantörsregistret har ändrats. Orsaken \
+             står under Beslutade förslag."
+        );
+        println!("{text}");
+    }
+    assert_eq!(setup.allt().await, before);
+    let li = plain(beslutat(&html, godkanda[3].0));
+    assert!(li.contains("Uppgifterna är raderade."), "{li}");
+
+    // Elva är beslutade, och de tio senaste visas, det senaste först.
+    let alla: Vec<i64> = vantade
+        .iter()
+        .map(|(id, _)| *id)
+        .chain(godkanda.iter().map(|(id, _)| *id))
+        .rev()
+        .collect();
+    assert_eq!(alla.len(), 11);
+    let visade: Vec<i64> = html
+        .match_indices(" id=\"beslutat-")
+        .filter_map(|(at, marker)| {
+            let id = html[at + marker.len()..].split('"').next()?;
+            id.parse().ok()
+        })
+        .collect();
+    assert_eq!(visade, alla[..10]);
+}
+
+/// Krav V17, W86, W87 och W92: ett förslag som väntar syns på de andra sidorna, och leverantören
+/// går inte att ta bort.
+#[tokio::test]
+async fn waiting_forslag_is_shown() {
+    let setup = Setup::new().await;
+    let card = async || {
+        let html = setup.page("").await;
+        let at = html
+            .find("aria-labelledby=\"leverantorer-heading\"")
+            .unwrap();
+        let card = &html[at..at + html[at..].find("</section>").unwrap()];
+        let link = format!("href=\"{}\"", setup.path("/leverantorer#forslag"));
+        (
+            plain(&card[card.find('>').unwrap() + 1..].replace("</", " </")),
+            card.contains(&link),
+        )
+    };
+    let (text, link) = card().await;
+    assert!(!text.contains("förslag") && !link, "{text}");
+
+    // Utan leverantörer.
+    setup
+        .foresla(forslag(
+            None,
+            [(Uppgift::Namn, "Ny AB"), (Uppgift::Land, "SE")],
+            Vec::new(),
+        ))
+        .await;
+    let (text, link) = card().await;
+    assert_eq!(
+        text,
+        "Leverantörer Företaget har inga leverantörer i Maya än. Registrera leverantör 1 förslag \
+         väntar på ditt godkännande."
+    );
+    assert!(link);
+    let html = setup.page(LISTA).await;
+    let text = main_text(&html);
+    let (forslaget, tomt) = (
+        text.find("1 förslag väntar på ditt godkännande").unwrap(),
+        text.find("Företaget har inga leverantörer i Maya än.")
+            .unwrap(),
+    );
+    assert!(forslaget < tomt, "förslagen står först");
+
+    setup.grossisten().await;
+    setup
+        .register(&[("namn", "Åkes Bygg AB"), ("land", "SE")])
+        .await;
+    let id = setup
+        .foresla(forslag(
+            Some(1),
+            [(Uppgift::Betalningsvillkor, "60")],
+            Vec::new(),
+        ))
+        .await;
+    let (text, link) = card().await;
+    assert_eq!(
+        text,
+        "Leverantörer 2 leverantörer Visa leverantörer 2 förslag väntar på ditt godkännande."
+    );
+    assert!(link);
+    let html = setup.page(LISTA).await;
+    let lista = table(&html, "Leverantörer");
+    assert_eq!(
+        lista[0][0],
+        "Kontorsgrossisten AB Leverantör 1I ett förslag som väntar"
+    );
+    assert_eq!(lista[1][0], "Åkes Bygg AB Leverantör 2");
+
+    const I_STALLET: &str = "Leverantören kan tas bort när förslaget är godkänt eller avvisat.";
+    let ta_bort = format!("href=\"{}\"", setup.path("/leverantorer/1/ta-bort"));
+    let html = setup.page("/leverantorer/1").await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Ett förslag från Claude Code (maya) vill ändra leverantören. Visa förslaget")
+    );
+    let link = format!(
+        "href=\"{}\"",
+        setup.path(&format!("/leverantorer#forslag-{id}"))
+    );
+    assert!(html.contains(&link), "{link}");
+    assert!(
+        html.find("vill ändra leverantören.").unwrap() < html.find("m-form-groups").unwrap(),
+        "rutan står över korten"
+    );
+    assert!(main_text(&html).contains(I_STALLET));
+    assert!(!html.contains(&ta_bort), "knappen finns kvar");
+    // Leverantören utan förslag är som förut.
+    let html = setup.page("/leverantorer/2").await;
+    assert_eq!(notice(&html), None);
+    assert!(!main_text(&html).contains(I_STALLET));
+
+    // Ett eget POST, till exempel från en flik som öppnades före förslaget, tar inte bort den.
+    let before = setup.allt().await;
+    let (to, html) = setup.follow("/1/ta-bort", &[]).await;
+    assert_eq!(to, setup.path("/leverantorer/1"));
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantören är inte borttagen, eftersom ett förslag om den väntar.")
+    );
+    assert_eq!(setup.allt().await, before);
+
+    // Efter beslutet går det.
+    setup.besluta("avvisa", id).await;
+    let html = setup.page("/leverantorer/1").await;
+    assert_eq!(notice(&html), None);
+    assert!(html.contains(&ta_bort), "{html}");
+    let (_, html) = setup.follow("/1/ta-bort", &[]).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Kontorsgrossisten AB är borttagen.")
+    );
+    let li = plain(&beslutat(&html, id).replace("</", " </"));
+    assert!(li.contains("Uppgifterna är raderade."), "{li}");
 }

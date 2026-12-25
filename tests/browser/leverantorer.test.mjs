@@ -1,4 +1,4 @@
-// Acceptanstesten 2–9 i spec 007, leverantörer, som regressionstester.
+// Acceptanstesten 2–9 och 13–15 i spec 007, leverantörer, som regressionstester.
 //
 //   cargo leptos build && node --test 'tests/browser/*.test.mjs'
 //
@@ -6,11 +6,15 @@
 // det förra.
 
 import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 
-import { startBrowser, startMaya, until } from './cdp.mjs';
+import { oauthClient, startBrowser, startMaya, until } from './cdp.mjs';
 
 let maya, first;
+// En AI-klient med scope `read propose`, i stället för Claude Code.
+let claude, access;
 // Exempelbolaget AB.
 let exempelId;
 
@@ -22,6 +26,7 @@ before(async () => {
 });
 
 after(async () => {
+  await claude?.close();
   await first?.close();
   await maya?.stop();
 });
@@ -343,5 +348,122 @@ test('namnet står tecken för tecken i titeln', async () => {
   } finally {
     await first.javascript(true);
   }
+  assert.deepEqual(first.errors, []);
+});
+
+/** Ger klienten i testet tillgång med passkeyn, och anropar propose_leverantor. */
+async function propose(args) {
+  if (!access) {
+    claude = await oauthClient(maya, { name: 'Claude Code (maya)' });
+    assert.equal(claude.scope, 'read propose');
+    await first.goto(claude.start());
+    await first.click('.app-grant__buttons .m-button--primary');
+    access = (await claude.exchange((await claude.answer()).code)).access_token;
+  }
+  const saved = await claude.callTool(access, 'propose_leverantor', { organisation_id: exempelId, ...args });
+  assert.equal(saved.status, 200);
+  return saved;
+}
+/** Ett förslag som sparas. Svarar med id:t. */
+async function proposed(args) {
+  const saved = await propose(args);
+  assert.equal(saved.isError, false, saved.text);
+  assert.equal(saved.structured.status, 'vantar');
+  return saved.structured.id;
+}
+/** Raderna i ett förslags tabell. */
+const uppgifter = (page, selector) => page.eval(`[...document.querySelectorAll(${JSON.stringify(selector)} + " tbody tr")].map(tr => [...tr.children].map(c => c.innerText.replace(/\\s+/g, " ").trim()))`);
+/** Ett beslutat förslag: statusen och texten på raden. */
+const beslutat = (page, id) => page.eval(`(() => { const li = document.querySelector("#beslutat-${id}"); return [li.querySelector(".m-chip").textContent.trim(), li.innerText.replace(/\\s+/g, " ")]; })()`);
+const fil = query => {
+  const file = new DatabaseSync(join(maya.dataDir, 'org', `${exempelId}.db`));
+  try { return file.prepare(query).all(); } finally { file.close(); }
+};
+const BETALNING = 'Förslaget ändrar vart pengar kan betalas. Jämför numret med fakturan, och kontakta leverantören på ett sätt du redan känner till om det är nytt.';
+
+test('A13: godkänn och ångra ett förslag om en ny leverantör', async () => {
+  const motivering = 'Snabbfrakt AB står på en faktura för frakt.';
+  const id = await proposed({ motivering, namn: 'Snabbfrakt AB', land: 'SE', betalkonton: [{ typ: 'lagg_till', sort: 'bankgiro', nummer: '991-2346' }] });
+  await first.goto(`${maya.url}${leverantorer()}`);
+  assert.equal(await first.text('#forslag h2'), '1 förslag väntar på ditt godkännande');
+  assert.equal(await first.text('#forslag > p'), 'Förslagen kommer från AI-klienter. Inget i leverantörsregistret ändras förrän du har godkänt.');
+  assert.equal(await first.text(`#forslag-${id} h3`), 'Förslag från Claude Code (maya)');
+  assert.match(await first.text(`#forslag-${id} .app-forslag__meta`), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} · genom din tillgång$/);
+  assert.equal(await first.text(`#forslag-${id} blockquote`), motivering);
+  assert.deepEqual(await uppgifter(first, `#forslag-${id}`), [['Namn', 'Snabbfrakt AB'], ['Land', 'Sverige'], ['Nytt betalkonto', 'Bankgiro 991-2346 Blir förvalt']]);
+  assert.equal(await first.text(`#forslag-${id} .m-notice`), BETALNING);
+  // Beskedet står över knapparna.
+  assert.ok(await first.eval(`document.querySelector("#forslag-${id} .m-notice").compareDocumentPosition(document.querySelector("#forslag-${id}-godkann")) & Node.DOCUMENT_POSITION_FOLLOWING`));
+
+  await submit(first, `#forslag-${id}-godkann`);
+  assert.equal(await first.path(), leverantorer());
+  assert.equal(await notice(first), 'Förslaget från Claude Code (maya) är godkänt. Snabbfrakt AB är registrerad som leverantör 5. Ångra');
+  await until('fokus står inte på beskedet', async () => (await first.focused()) === 'forslag-besked');
+  assert.equal(await first.eval('document.querySelector("#forslag")'), null);
+  await first.click('.app-leverantor-table a[href$="/leverantorer/5"]');
+  await first.waitForPath(leverantorer('/5'));
+  await until('leverantörens sida visas inte', async () => (await first.text('h1')) === 'Snabbfrakt AB');
+  assert.deepEqual(await historik(first), [['Registrerad', 'Anna Anderssonfrån förslag av Claude Code (maya)']]);
+  assert.ok(fil(`SELECT count(*) AS n FROM leverantorforslag_falt WHERE forslag_id = ${id}`)[0].n >= 3);
+
+  await first.click('.app-back');
+  await first.waitForPath(leverantorer());
+  await until('förslaget visas inte', () => first.eval(`!!document.querySelector("#beslutat-${id}-angra")`));
+  assert.match((await beslutat(first, id))[1], /Ångra tar bort leverantören\./);
+  await submit(first, `#beslutat-${id}-angra`);
+  assert.equal(await notice(first), 'Förslaget från Claude Code (maya) är ångrat.');
+  const [status, text] = await beslutat(first, id);
+  assert.equal(status, 'Ångrat');
+  assert.match(text, /Uppgifterna är raderade\./);
+  assert.equal(await first.eval(`fetch(${JSON.stringify(leverantorer('/5'))}).then(r => r.status)`), 404);
+  assert.deepEqual(fil(`SELECT * FROM leverantorforslag_falt WHERE forslag_id = ${id}`), []);
+});
+
+test('A14: ett förslag som inte längre går att godkänna', async () => {
+  const id = await proposed({ motivering: 'Fakturan har 60 dagar.', nummer: 1, betalningsvillkor: '60' });
+  assert.deepEqual(await otherTab(first, leverantorer('/1/andra'), 'betalningsvillkor', '20'), [200, leverantorer('/1')]);
+
+  // Leverantören går inte att ta bort, och länken leder till förslagets kort.
+  await first.goto(`${maya.url}${leverantorer('/1')}`);
+  assert.equal(await notice(first), 'Ett förslag från Claude Code (maya) vill ändra leverantören. Visa förslaget');
+  assert.equal(await first.eval('document.querySelector(\'a[href$="/ta-bort"]\')'), null);
+  assert.match(await first.text('.app-konto-remove'), /Leverantören kan tas bort när förslaget är godkänt eller avvisat\./);
+  await first.eval('window.scrollTo(0, 0)');
+  await first.click('.m-notice a');
+  await first.waitForPath(leverantorer());
+  await until('förslaget syns inte', () => first.eval(`(() => { const r = document.querySelector("#forslag-${id}")?.getBoundingClientRect(); return !!r && r.top >= 0 && r.top < innerHeight / 2; })()`));
+  await first.hydrated();
+
+  assert.deepEqual(await uppgifter(first, `#forslag-${id}`), [['Betalningsvillkor', '20 dagar', '60 dagar']]);
+  assert.equal(await first.text(`#forslag-${id}-hinder`), 'Förslaget går inte att godkänna: betalningsvillkoret har ändrats sedan förslaget skapades. Avvisa det och be programmet föreslå på nytt.');
+  assert.deepEqual(await first.eval(`(() => { const b = document.querySelector("#forslag-${id}-godkann"); return [b.disabled, b.getAttribute("aria-describedby")]; })()`), [true, `forslag-${id}-hinder`]);
+  assert.match((await rows(first)).find(rad => rad[0].includes('Leverantör 1 '))[0], /I ett förslag som väntar$/);
+  await submit(first, `#forslag-${id}-avvisa`);
+  assert.equal(await notice(first), 'Förslaget från Claude Code (maya) är avvisat. Inget har ändrats.');
+  assert.equal((await beslutat(first, id))[0], 'Avvisat');
+  assert.equal(fil('SELECT betalningsvillkor FROM leverantor WHERE nummer = 1')[0].betalningsvillkor, 20);
+});
+
+test('A15: dubbletter i förslag', async () => {
+  await first.goto(`${maya.url}${leverantorer('/ny')}`);
+  await first.fill('#namn', 'Anna Snickare');
+  await first.fill('#organisationsnummer', '811218-9876');
+  await first.click(SUBMIT);
+  await first.waitForPath(leverantorer('/6'));
+
+  const motivering = 'Från en faktura.';
+  const nekat = await propose({ motivering, namn: 'Kontorsgrossen AB', land: 'SE', organisationsnummer: '556677-8899' });
+  assert.equal(nekat.isError, true);
+  assert.match(nekat.text, /^Förslaget är inte sparat\./);
+  assert.match(nekat.text, /leverantör 1 .* har redan numret/);
+  const sparat = await propose({ motivering, namn: 'Annas Snickeri', land: 'SE', organisationsnummer: '811218-9876' });
+  assert.equal(sparat.isError, false, sparat.text);
+  assert.doesNotMatch(JSON.stringify(sparat).replace(/[-\s]/g, ''), /811218|harredan|finnsredan/);
+
+  const { id } = sparat.structured;
+  await first.goto(`${maya.url}${leverantorer('#forslag')}`);
+  assert.equal(await first.text('#forslag h2'), '1 förslag väntar på ditt godkännande');
+  assert.equal(await first.text(`#forslag-${id}-hinder`), 'Förslaget går inte att godkänna: Anna Snickare har redan organisationsnumret. Avvisa det och be programmet föreslå på nytt.');
+  assert.equal(await first.eval(`document.querySelector("#forslag-${id}-godkann").disabled`), true);
   assert.deepEqual(first.errors, []);
 });

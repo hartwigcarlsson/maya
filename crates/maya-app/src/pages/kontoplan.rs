@@ -5,11 +5,11 @@ use leptos::{
 };
 use leptos_meta::Title;
 use leptos_router::hooks::{use_location, use_navigate, use_params_map};
-use lucide_leptos::{ArrowLeft, Check, CircleAlert, Plus};
+use lucide_leptos::{ArrowLeft, CircleAlert, Plus};
 
 use super::{
     NotFoundPage,
-    common::{NoticeView, hydrated, input_in, redirect, title_text},
+    common::{NoticeView, StatusChip, hydrated, input_in, redirect, title_text},
 };
 use crate::{
     auth::{
@@ -460,17 +460,6 @@ fn BeslutatItem(forslag: BeslutatKort, beslut: Beslut) -> impl IntoView {
     let rubrik_id = format!("beslutat-{id}-rubrik");
     let angra_id = format!("beslutat-{id}-angra");
     let hint_id = format!("beslutat-{id}-angra-hint");
-    let chip = match forslag.status {
-        BeslutStatus::Godkant => view! {
-            <span class="m-chip m-chip--success">
-                <Check size=12 attr:aria-hidden="true" />
-                "Godkänt"
-            </span>
-        }
-        .into_any(),
-        BeslutStatus::Avvisat => view! { <span class="m-chip">"Avvisat"</span> }.into_any(),
-        BeslutStatus::Angrat => view! { <span class="m-chip">"Ångrat"</span> }.into_any(),
-    };
     let angra = (forslag.status == BeslutStatus::Godkant).then(|| {
         let angrabart = forslag.angrabart;
         let disabled = beslut.disabled();
@@ -503,7 +492,7 @@ fn BeslutatItem(forslag: BeslutatKort, beslut: Beslut) -> impl IntoView {
                 <h3 class="app-beslutat__program app-break" id=rubrik_id.clone()>
                     {forslag.program}
                 </h3>
-                {chip}
+                <StatusChip status=forslag.status />
             </div>
             <p class="app-forslag__meta">{forslag.tid} " · " {forslag.av}</p>
             <details class="app-forslag__more">

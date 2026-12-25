@@ -332,6 +332,15 @@ impl Handling {
     }
 }
 
+/// "a", "a och b", "a, b och c".
+pub fn lista(delar: &[String]) -> String {
+    match delar {
+        [] => String::new(),
+        [ensam] => ensam.clone(),
+        [forsta @ .., sista] => format!("{} och {sista}", forsta.join(", ")),
+    }
+}
+
 /// "genom din tillgång" eller "genom <namn>s tillgång", där ett namn som slutar på s, x eller
 /// z inte får något s (krav W77).
 pub fn genom(egen: bool, namn: &str) -> String {

@@ -11,6 +11,7 @@ use maya_core::{
         AndradUppgift, Andrat, Andring, BetalkontoHinder, BetalkontoInput, Error, FieldErrors,
         Filter, Handelse, HandelseTyp, Konflikt, Leverantor, LeverantorVy, Leverantorer,
         OrganisationsnummerProblem, Samtidigt as Fran, Sort, Uppgift, Uppgifter, Varde,
+        forslag::{self, Forslag, ForslagVy, Forslaget, Forslagsandring, Status, Typ},
         land::{land, lander},
     },
     organisation::{OrganisationId, Organisations},
@@ -18,12 +19,14 @@ use maya_core::{
 use tracing::error;
 
 use super::{
-    BeskedView, BetalasTill, BetalkontoRad, EditLeverantorView, Falt, FaltFel, Handling,
-    HistorikRad, LeverantorRad, LeverantorView, LeverantorerView, NewBetalkontoView,
+    AngraView, BeskedView, Beslut, BeslutatForslag, BetalasTill, BetalkontoRad, EditLeverantorView,
+    Falt, FaltFel, ForslagBesked, ForslagInnehall, ForslagRad, Handling, HistorikRad,
+    LeverantorForslag, LeverantorRad, LeverantorView, LeverantorerView, NewBetalkontoView,
     NewLeverantorView, RemoveLeverantorView, Samtidigt, Tomt, filter_query, parse_nummer, raknord,
 };
 use crate::{
     auth::{Problem, current_session},
+    kontoplan::{BeslutStatus, genom, lista},
     time,
 };
 
@@ -79,6 +82,21 @@ pub enum Besked {
     Saknas {
         nummer: i64,
     },
+    /// På listan: förslaget är godkänt, avvisat eller ångrat (krav W104).
+    Beslutat {
+        beslut: Beslut,
+        forslag: i64,
+    },
+    /// På listan: förslaget var redan beslutat (krav S38).
+    RedanBeslutat {
+        forslag: i64,
+    },
+    /// På listan: förslaget gick inte att godkänna eller ångra, eftersom registret har ändrats
+    /// (krav G14 och G15).
+    Hindrat {
+        beslut: Beslut,
+        forslag: i64,
+    },
 }
 
 impl Besked {
@@ -95,6 +113,22 @@ impl Besked {
             Self::BetalkontoForvalt { nummer } => ("betalkonto-forvalt", nummer),
             Self::ForslagVantar { nummer } => ("forslag-vantar", nummer),
             Self::Saknas { nummer } => ("saknas", nummer),
+            Self::Beslutat { beslut, forslag } => (
+                match beslut {
+                    Beslut::Godkann => "forslag-godkant",
+                    Beslut::Avvisa => "forslag-avvisat",
+                    Beslut::Angra => "forslag-angrat",
+                },
+                forslag,
+            ),
+            Self::RedanBeslutat { forslag } => ("forslag-redan-beslutat", forslag),
+            Self::Hindrat { beslut, forslag } => (
+                match beslut {
+                    Beslut::Angra => "forslag-angra-hindrat",
+                    _ => "forslag-godkann-hindrat",
+                },
+                forslag,
+            ),
             Self::Borttagen { namn } => {
                 let namn = url::form_urlencoded::byte_serialize(namn.as_bytes()).collect();
                 return ("borttagen", namn);
@@ -111,6 +145,14 @@ impl Besked {
             });
         }
         let tal: i64 = varde.parse().ok()?;
+        let beslutat = |beslut| Self::Beslutat {
+            beslut,
+            forslag: tal,
+        };
+        let hindrat = |beslut| Self::Hindrat {
+            beslut,
+            forslag: tal,
+        };
         Some(match sort {
             "registrerad" => Self::Registrerad { handelse: tal },
             "andrad" => Self::Andrad { handelse: tal },
@@ -122,6 +164,12 @@ impl Besked {
             "betalkonto-forvalt" => Self::BetalkontoForvalt { nummer: tal },
             "forslag-vantar" => Self::ForslagVantar { nummer: tal },
             "saknas" => Self::Saknas { nummer: tal },
+            "forslag-godkant" => beslutat(Beslut::Godkann),
+            "forslag-avvisat" => beslutat(Beslut::Avvisa),
+            "forslag-angrat" => beslutat(Beslut::Angra),
+            "forslag-redan-beslutat" => Self::RedanBeslutat { forslag: tal },
+            "forslag-godkann-hindrat" => hindrat(Beslut::Godkann),
+            "forslag-angra-hindrat" => hindrat(Beslut::Angra),
             _ => return None,
         })
     }
@@ -147,7 +195,7 @@ pub enum Outcome {
     Failed,
 }
 
-/// Hur en knapp på leverantörens sida gick.
+/// Hur en knapp på leverantörens sida eller på listan gick.
 #[derive(Debug)]
 pub enum HandlingOutcome {
     Done {
@@ -155,6 +203,8 @@ pub enum HandlingOutcome {
         cookie: String,
     },
     NotFound,
+    /// Formuläret kommer inte från någon av Mayas sidor.
+    Ogiltig,
     /// Orsaken står i serverns logg.
     Failed,
 }
@@ -516,6 +566,46 @@ fn not_done(
     }
 }
 
+/// Godkänner, avvisar eller ångrar förslaget. Webbläsaren skickar bara förslagets id, och reglerna
+/// prövas i `maya-core` med registret som det är nu (krav S38, G14 och G15).
+pub async fn beslut(
+    db: &Database,
+    auth: &Auth,
+    user: UserId,
+    id: &str,
+    beslut: Beslut,
+    forslag: &str,
+    secure: bool,
+) -> HandlingOutcome {
+    let Some(id) = OrganisationId::parse(id) else {
+        return HandlingOutcome::NotFound;
+    };
+    // Inget förslag har id 0.
+    let forslag = forslag.parse().unwrap_or(0);
+    let service = Forslag::new(db, auth.clock().clone());
+    let svar = match beslut {
+        Beslut::Godkann => service.approve(user, &id, forslag).await,
+        Beslut::Avvisa => service.reject(user, &id, forslag).await,
+        Beslut::Angra => service.undo(user, &id, forslag).await,
+    };
+    let besked = match svar {
+        Ok(_) => Besked::Beslutat { beslut, forslag },
+        Err(forslag::Error::Changed) => Besked::RedanBeslutat { forslag },
+        Err(forslag::Error::Blocked(_) | forslag::Error::NotUndoable(_)) => {
+            Besked::Hindrat { beslut, forslag }
+        }
+        Err(forslag::Error::NotFound) => return HandlingOutcome::NotFound,
+        Err(forslag::Error::Gone) => return HandlingOutcome::Ogiltig,
+        Err(other) => {
+            // `Display` har inga uppgifter ur förslaget (krav H8).
+            error!(user_id = user.0, organisation_id = %id, forslag_id = forslag, "beslutet gick inte att spara: {other}");
+            return HandlingOutcome::Failed;
+        }
+    };
+    let (location, cookie) = done(&id, "", besked, secure);
+    HandlingOutcome::Done { location, cookie }
+}
+
 /// Uppgifternas ordning i formuläret.
 const PA_SIDAN: [Uppgift; 9] = [
     Uppgift::Namn,
@@ -708,12 +798,10 @@ fn historik_rad(handelse: &Handelse) -> HistorikRad {
             HandelseTyp::Borttagen => vec!["Borttagen".to_owned()],
         },
         av: handelse.av.namn.clone(),
-        forslag: handelse.forslag.as_ref().map(|forslag| {
-            format!(
-                "från förslag av {}",
-                forslag.program.as_deref().unwrap_or("ett namnlöst program")
-            )
-        }),
+        forslag: handelse
+            .forslag
+            .as_ref()
+            .map(|forslag| format!("från förslag av {}", program(forslag.program.as_deref()))),
     }
 }
 
@@ -773,8 +861,208 @@ fn besked_text(besked: &Besked, vy: &LeverantorVy) -> Option<String> {
         Besked::ForslagVantar { .. } => {
             Some("Leverantören är inte borttagen, eftersom ett förslag om den väntar.".to_owned())
         }
-        Besked::Registrerad { .. } | Besked::Borttagen { .. } | Besked::Saknas { .. } => None,
+        // Registreringen har en egen ruta, och de andra står på listan.
+        Besked::Registrerad { .. }
+        | Besked::Borttagen { .. }
+        | Besked::Saknas { .. }
+        | Besked::Beslutat { .. }
+        | Besked::RedanBeslutat { .. }
+        | Besked::Hindrat { .. } => None,
     }
+}
+
+/// Programmets namn i texterna.
+fn program(namn: Option<&str>) -> &str {
+    namn.unwrap_or("ett namnlöst program")
+}
+
+/// Beskedet på listan efter ett beslut (krav S38 och W104). `None` när förslaget inte är bland de
+/// senast beslutade.
+fn forslag_besked(besked: &Besked, vy: &ForslagVy) -> Option<ForslagBesked> {
+    let text = |text: &str| {
+        Some(ForslagBesked {
+            text: text.to_owned(),
+            angra: None,
+        })
+    };
+    let (beslut, id) = match besked {
+        Besked::Beslutat { beslut, forslag } => (*beslut, *forslag),
+        Besked::RedanBeslutat { .. } => {
+            return text("Förslaget har redan beslutats. Sidan är uppdaterad.");
+        }
+        Besked::Hindrat {
+            beslut: Beslut::Angra,
+            ..
+        } => {
+            return text(
+                "Förslaget gick inte att ångra, eftersom leverantörsregistret har ändrats. Orsaken står under Beslutade förslag.",
+            );
+        }
+        Besked::Hindrat { .. } => {
+            return text(
+                "Förslaget gick inte att godkänna, eftersom leverantörsregistret har ändrats. Orsaken står i förslaget.",
+            );
+        }
+        _ => return None,
+    };
+    let forslaget = vy.beslutade.iter().find(|forslaget| forslaget.id == id)?;
+    let fran = format!("Förslaget från {}", program(forslaget.program.as_deref()));
+    match beslut {
+        Beslut::Avvisa => text(&format!("{fran} är avvisat. Inget har ändrats.")),
+        Beslut::Angra => text(&format!("{fran} är ångrat.")),
+        Beslut::Godkann => {
+            let (nummer, namn) = forslaget.nummer.zip(forslaget.namn.as_deref())?;
+            let gjort = match forslaget.typ {
+                Typ::Registrera => format!("{namn} är registrerad som leverantör {nummer}."),
+                Typ::Andra => format!("Leverantör {nummer} {namn} är ändrad."),
+            };
+            Some(ForslagBesked {
+                text: format!("{fran} är godkänt. {gjort}"),
+                angra: forslaget.angrabart().then_some(id),
+            })
+        }
+    }
+}
+
+/// Det som förslaget vill (krav W102). `i_dag` är leverantören nu, för ett förslag som väntar.
+fn innehall(forslaget: &Forslaget, i_dag: Option<&Leverantor>) -> ForslagInnehall {
+    let byter_forvalt = forslaget
+        .andringar
+        .iter()
+        .any(|andring| matches!(andring, Forslagsandring::ForvaltBetalkonto { .. }));
+    let vantar = forslaget.status == Status::Vantar;
+    let konton = i_dag.map_or(&[][..], |leverantor| &leverantor.betalkonton);
+    let med_sort = |sort: Sort, nummer: String| format!("{} {nummer}", sort.rubrik());
+    let rader = forslaget
+        .andringar
+        .iter()
+        .map(|andring| match andring {
+            Forslagsandring::Uppgift {
+                uppgift,
+                fore,
+                efter,
+                i_dag,
+            } => {
+                let text = |varde: &Varde| match uppgift {
+                    Uppgift::Betalningsvillkor => dagar(&varde.visat),
+                    _ => varde.visat.clone(),
+                };
+                ForslagRad {
+                    uppgift: uppgift.rubrik().to_owned(),
+                    fore: if vantar { i_dag } else { fore }.as_ref().map(text),
+                    efter: efter.as_ref().map_or_else(|| "Tas bort".to_owned(), text),
+                    note: None,
+                    num: matches!(
+                        uppgift,
+                        Uppgift::Organisationsnummer | Uppgift::Momsregistreringsnummer
+                    ),
+                }
+            }
+            Forslagsandring::BetalkontoTillagt { konto, forvalt } => {
+                // Byts det förvalda har bytet en egen rad.
+                let forvalt = (*forvalt && !byter_forvalt).then(|| "Blir förvalt".to_owned());
+                let bic = konto.bic.as_ref().map(|bic| format!("BIC {bic}"));
+                let note: Vec<String> = bic.into_iter().chain(forvalt).collect();
+                ForslagRad {
+                    uppgift: "Nytt betalkonto".to_owned(),
+                    fore: None,
+                    efter: med_sort(konto.sort, konto.visat()),
+                    note: (!note.is_empty()).then(|| note.join(" · ")),
+                    num: true,
+                }
+            }
+            Forslagsandring::BetalkontoBorttaget(konto) => ForslagRad {
+                uppgift: "Betalkonto".to_owned(),
+                fore: (!vantar || konton.iter().any(|annat| annat.id == konto.id))
+                    .then(|| med_sort(konto.sort, konto.visat())),
+                efter: "Tas bort".to_owned(),
+                note: None,
+                num: true,
+            },
+            Forslagsandring::ForvaltBetalkonto { fore, efter, .. } => ForslagRad {
+                uppgift: "Förvalt betalkonto".to_owned(),
+                fore: if vantar {
+                    konton.iter().find(|konto| konto.forvalt)
+                } else {
+                    Some(fore)
+                }
+                .map(|konto| med_sort(konto.sort, konto.visat())),
+                efter: med_sort(efter.sort, efter.visat()),
+                note: None,
+                num: true,
+            },
+        })
+        .collect();
+    ForslagInnehall {
+        ny: forslaget.typ == Typ::Registrera,
+        nummer: forslaget.nummer,
+        namn: forslaget.namn.clone(),
+        rader,
+    }
+}
+
+/// Kortet för ett förslag som väntar (krav W102 och W103).
+fn vantande(user: UserId, forslaget: &Forslaget, leverantorer: &[Leverantor]) -> LeverantorForslag {
+    let i_dag = leverantorer
+        .iter()
+        .find(|leverantor| Some(leverantor.nummer) == forslaget.nummer);
+    let orsaker: Vec<String> = forslaget
+        .hinder
+        .iter()
+        .map(forslag::Hinder::orsak)
+        .collect();
+    LeverantorForslag {
+        id: forslaget.id,
+        program: program(forslaget.program.as_deref()).to_owned(),
+        tid: time::to_minute(forslaget.at),
+        genom: genom(forslaget.user_id == user, &forslaget.user_name),
+        motivering: forslaget.motivering.clone().unwrap_or_default(),
+        innehall: innehall(forslaget, i_dag),
+        andrar_betalning: forslaget.andrar_betalning(),
+        hinder: (!orsaker.is_empty()).then(|| {
+            format!(
+                "Förslaget går inte att godkänna: {}. Avvisa det och be programmet föreslå på nytt.",
+                lista(&orsaker)
+            )
+        }),
+    }
+}
+
+/// Raden under "Beslutade förslag" (krav W104). Ett ångrat förslag visar ångrandet.
+fn beslutat(forslaget: &Forslaget) -> Option<BeslutatForslag> {
+    let (status, beslut) = match forslaget.status {
+        Status::Vantar => return None,
+        Status::Godkant => (BeslutStatus::Godkant, forslaget.beslut.as_ref()?),
+        Status::Avvisat => (BeslutStatus::Avvisat, forslaget.beslut.as_ref()?),
+        Status::Angrat => (BeslutStatus::Angrat, forslaget.angrat.as_ref()?),
+    };
+    let angra = (status == BeslutStatus::Godkant).then(|| AngraView {
+        gar: forslaget.angrabart(),
+        hint: match &forslaget.angra_hinder {
+            Some(hinder) => Some(format!("Går inte att ångra, eftersom {}.", hinder.orsak())),
+            None => (forslaget.typ == Typ::Registrera)
+                .then(|| "Ångra tar bort leverantören.".to_owned()),
+        },
+    });
+    Some(BeslutatForslag {
+        id: forslaget.id,
+        program: program(forslaget.program.as_deref()).to_owned(),
+        tid: time::to_minute(beslut.at),
+        av: beslut.user_name.clone(),
+        status,
+        innehall: innehall(forslaget, None),
+        raderat: forslaget.raderat(),
+        angra,
+    })
+}
+
+/// Förslagen i företaget, som användaren är kopplad till.
+async fn las_forslag(user: UserId, id: &OrganisationId) -> Result<ForslagVy, ServerFnError> {
+    let clock = expect_context::<Auth>().clock().clone();
+    Forslag::new(&expect_context::<Database>(), clock)
+        .read(user, id)
+        .await
+        .map_err(failed)
 }
 
 /// Filtret i queryn (krav S37).
@@ -795,7 +1083,7 @@ fn filter_path(id: &OrganisationId, sok: &str, inaktiva: bool) -> String {
     path(id, &filter_query(sok, inaktiva))
 }
 
-fn rad(leverantor: &Leverantor) -> LeverantorRad {
+fn rad(leverantor: &Leverantor, forslag: &ForslagVy) -> LeverantorRad {
     let forvalt = leverantor.betalkonton.iter().find(|konto| konto.forvalt);
     LeverantorRad {
         nummer: leverantor.nummer,
@@ -811,6 +1099,7 @@ fn rad(leverantor: &Leverantor) -> LeverantorRad {
             fler: leverantor.betalkonton.len() - 1,
         }),
         aktiv: leverantor.aktiv,
+        i_forslag: forslag.leverantorer.contains(&leverantor.nummer),
     }
 }
 
@@ -824,20 +1113,36 @@ pub async fn leverantorer_page(
     };
     let filter = filter(&query);
     let service = service(&expect_context::<Database>(), &expect_context::<Auth>());
-    let lista = match service.list(user, &id, &filter).await {
-        Ok(lista) => lista,
+    let hittade = match service.list(user, &id, &filter).await {
+        Ok(hittade) => hittade,
         Err(Error::NotFound) => return Ok(None),
         Err(other) => return Err(failed(other)),
     };
-    let besked = match read_besked(&id) {
+    let forslag = las_forslag(user, &id).await?;
+    // Leverantörerna som förslagen vill ändra kan vara utanför filtret.
+    let i_forslag = if forslag.leverantorer.is_empty() {
+        Vec::new()
+    } else {
+        let alla = Filter {
+            inaktiva: true,
+            ..Filter::default()
+        };
+        let alla = service.list(user, &id, &alla).await.map_err(failed)?;
+        alla.leverantorer
+    };
+    let cookie = read_besked(&id);
+    let forslag_besked = cookie
+        .as_ref()
+        .and_then(|besked| forslag_besked(besked, &forslag));
+    let besked = match cookie {
         Some(Besked::Borttagen { namn }) => Some(format!("{namn} är borttagen.")),
         Some(Besked::Saknas { nummer }) => Some(format!("Leverantör {nummer} finns inte längre.")),
         _ => None,
     };
-    if besked.is_some() {
+    if besked.is_some() || forslag_besked.is_some() {
         clear_besked();
     }
-    let tomt = lista.leverantorer.is_empty().then(|| {
+    let tomt = hittade.leverantorer.is_empty().then(|| {
         if filter.sok.is_empty() {
             Tomt::AllaInaktiva {
                 href: filter_path(&id, "", true),
@@ -850,14 +1155,25 @@ pub async fn leverantorer_page(
     });
     Ok(Some(LeverantorerView {
         id: id.to_string(),
-        name: lista.organisation.name,
+        name: hittade.organisation.name,
         rensa: (!filter.sok.is_empty()).then(|| filter_path(&id, "", filter.inaktiva)),
         sok: filter.sok,
         inaktiva: filter.inaktiva,
-        totalt: lista.totalt,
-        leverantorer: lista.leverantorer.iter().map(rad).collect(),
+        totalt: hittade.totalt,
+        leverantorer: hittade
+            .leverantorer
+            .iter()
+            .map(|leverantor| rad(leverantor, &forslag))
+            .collect(),
         tomt,
         besked,
+        forslag_besked,
+        forslag: forslag
+            .vantar
+            .iter()
+            .map(|forslaget| vantande(user, forslaget, &i_forslag))
+            .collect(),
+        beslutade: forslag.beslutade.iter().filter_map(beslutat).collect(),
     }))
 }
 
@@ -987,6 +1303,16 @@ pub async fn leverantor_page(
         adress,
         historik: vy.historik.iter().map(historik_rad).collect(),
         besked,
+        forslag: las_forslag(user()?, &id)
+            .await?
+            .vantar
+            .iter()
+            .filter(|forslaget| forslaget.nummer == Some(nummer))
+            .map(|forslaget| {
+                let program = program(forslaget.program.as_deref()).to_owned();
+                (forslaget.id, program)
+            })
+            .collect(),
     }))
 }
 

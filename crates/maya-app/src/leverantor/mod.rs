@@ -4,19 +4,21 @@
 use leptos::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::kontoplan::tal;
+use crate::kontoplan::{BeslutStatus, tal};
 
 #[cfg(feature = "ssr")]
 mod server;
 #[cfg(feature = "ssr")]
 pub use server::{
-    Besked, HandlingOutcome, NOTICE_COOKIE, Outcome, add_betalkonto, change, handla, notice_cookie,
-    register, remove,
+    Besked, HandlingOutcome, NOTICE_COOKIE, Outcome, add_betalkonto, beslut, change, handla,
+    notice_cookie, register, remove,
 };
 
 /// Fältet som säger vad en knapp på leverantörens sida gör, och betalkontot som den gäller.
 pub const HANDLING_FIELD: &str = "handling";
 pub const BETALKONTO_FIELD: &str = "betalkonto";
+/// Id:t för förslaget som en knapp på listan gäller (krav S38).
+pub const FORSLAG_FIELD: &str = "forslag";
 /// Kryssrutan "Gör till förvalt" i "Lägg till betalkonto".
 pub const FORVALT_FIELD: &str = "forvalt";
 /// Id:t för leverantörens senaste händelse när formuläret öppnades (krav V19).
@@ -122,6 +124,33 @@ impl Handling {
     }
 }
 
+/// Vad användaren beslutar om ett förslag på listan (krav S38, W102 och W104).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Beslut {
+    Godkann,
+    Avvisa,
+    Angra,
+}
+
+impl Beslut {
+    const ALLA: [Self; 3] = [Self::Godkann, Self::Avvisa, Self::Angra];
+
+    /// Värdet i fältet `handling`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Godkann => "godkann",
+            Self::Avvisa => "avvisa",
+            Self::Angra => "angra",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALLA
+            .into_iter()
+            .find(|beslut| beslut.as_str() == text)
+    }
+}
+
 /// Leverantörsnumret i adressen. `01` och `+1` är inte leverantör 1.
 pub fn parse_nummer(text: &str) -> Option<i64> {
     text.parse()
@@ -184,6 +213,8 @@ pub struct LeverantorerKort {
     /// Alla leverantörer, även inaktiva.
     pub antal: usize,
     pub inaktiva: usize,
+    /// Förslagen som väntar på godkännande.
+    pub forslag: usize,
 }
 
 /// Det förvalda betalkontot i kolumnen "Betalas till" (krav W87).
@@ -206,6 +237,85 @@ pub struct LeverantorRad {
     pub organisationsnummer: Option<String>,
     pub betalas_till: Option<BetalasTill>,
     pub aktiv: bool,
+    /// Ett förslag som väntar vill ändra leverantören.
+    pub i_forslag: bool,
+}
+
+/// En rad i ett förslags tabell (krav W102).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForslagRad {
+    /// "Betalningsvillkor" eller "Nytt betalkonto".
+    pub uppgift: String,
+    /// Värdet i dag i ett förslag som väntar, annars värdet före förslaget. `None` när det är tomt.
+    pub fore: Option<String>,
+    pub efter: String,
+    /// "Blir förvalt" och BIC.
+    pub note: Option<String>,
+    /// Värdena är nummer.
+    pub num: bool,
+}
+
+/// Leverantören som ett förslag gäller, och det som förslaget vill (krav W102).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForslagInnehall {
+    /// Förslaget gäller en ny leverantör.
+    pub ny: bool,
+    /// Leverantörsnumret, som en ny leverantör får när förslaget godkänns.
+    pub nummer: Option<i64>,
+    /// Leverantörens namn nu, när den finns.
+    pub namn: Option<String>,
+    pub rader: Vec<ForslagRad>,
+}
+
+/// Ett förslag som väntar (krav W102 och W103).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeverantorForslag {
+    pub id: i64,
+    /// Programmets namn, eller "ett namnlöst program".
+    pub program: String,
+    /// När förslaget kom, i svensk tid.
+    pub tid: String,
+    /// "genom din tillgång" eller "genom <namn>s tillgång".
+    pub genom: String,
+    pub motivering: String,
+    pub innehall: ForslagInnehall,
+    /// Förslaget lägger till ett betalkonto eller byter det förvalda.
+    pub andrar_betalning: bool,
+    /// "Förslaget går inte att godkänna: <orsak>. …"
+    pub hinder: Option<String>,
+}
+
+/// "Ångra" för ett godkänt förslag (krav G15 och W104).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AngraView {
+    pub gar: bool,
+    /// Varför det inte går, eller att leverantören tas bort.
+    pub hint: Option<String>,
+}
+
+/// Ett förslag under "Beslutade förslag" (krav W104).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BeslutatForslag {
+    pub id: i64,
+    pub program: String,
+    /// När beslutet togs, eller när förslaget ångrades, i svensk tid.
+    pub tid: String,
+    /// Vem som beslutade eller ångrade.
+    pub av: String,
+    pub status: BeslutStatus,
+    pub innehall: ForslagInnehall,
+    /// Innehållet är raderat (krav G17).
+    pub raderat: bool,
+    /// `None` för ett förslag som inte är godkänt.
+    pub angra: Option<AngraView>,
+}
+
+/// Beskedet efter ett beslut, som får fokus (krav W104).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForslagBesked {
+    pub text: String,
+    /// Förslaget som går att ångra direkt.
+    pub angra: Option<i64>,
 }
 
 /// Texten när filtret inte visar några leverantörer (krav W88).
@@ -233,6 +343,12 @@ pub struct LeverantorerView {
     pub tomt: Option<Tomt>,
     /// Beskedet efter en borttagning, från cookien (krav W93 och W95).
     pub besked: Option<String>,
+    /// Beskedet efter ett beslut om ett förslag, från cookien.
+    pub forslag_besked: Option<ForslagBesked>,
+    /// Förslagen som väntar, det äldsta först.
+    pub forslag: Vec<LeverantorForslag>,
+    /// De tio senast beslutade förslagen, det senaste först.
+    pub beslutade: Vec<BeslutatForslag>,
 }
 
 /// Ett betalkonto på leverantörens sida (krav W106).
@@ -294,6 +410,8 @@ pub struct LeverantorView {
     /// Den senaste händelsen först.
     pub historik: Vec<HistorikRad>,
     pub besked: Option<BeskedView>,
+    /// Förslagen som väntar och vill ändra leverantören: id:t och programmets namn.
+    pub forslag: Vec<(i64, String)>,
 }
 
 /// "Ändra leverantör" (krav W99).
@@ -413,6 +531,10 @@ mod tests {
             assert_eq!(Handling::parse(handling.as_str()), Some(handling));
         }
         assert_eq!(Handling::parse(""), None);
+        for beslut in Beslut::ALLA {
+            assert_eq!(Beslut::parse(beslut.as_str()), Some(beslut));
+        }
+        assert_eq!(Beslut::parse("ta_bort"), None);
     }
 
     /// Krav S37: tomma värden står inte i adressen.

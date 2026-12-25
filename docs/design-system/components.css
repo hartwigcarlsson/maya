@@ -206,6 +206,10 @@ textarea.m-input { display: block; height: auto; padding-block: var(--primitive-
 .m-table .m-table__wrap { white-space: normal; }
 .m-table__title { display: block; font-weight: var(--primitive-fontWeight-semibold); }
 .m-table__note { display: block; margin-top: 3px; font-size: var(--text-meta); color: var(--color-foreground-muted); }
+/* Ett värde på flera rader, som en adress, med radbrytningarna kvar. */
+.m-table__lines { white-space: pre-line; }
+/* Variant --top: cellerna börjar överst, när ett värde på raden kan ha flera rader. */
+.m-table--top tbody :is(th, td) { vertical-align: top; }
 /* Grupprader: en <tbody> per grupp, som börjar med <th scope="rowgroup" colspan="…">. */
 .m-table th[scope="rowgroup"] { font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); color: var(--color-foreground-secondary); background: var(--table-head-bg); white-space: normal; }
 .m-table tbody + tbody th[scope="rowgroup"] { border-top: 1px solid var(--table-row-border); }

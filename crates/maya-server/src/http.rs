@@ -132,6 +132,10 @@ pub fn router(
             post(kontoplan_form::change_post),
         )
         .route(
+            "/foretag/{id}/leverantorer",
+            post(leverantor_form::beslut_post),
+        )
+        .route(
             "/foretag/{id}/leverantorer/ny",
             post(leverantor_form::register_post),
         )

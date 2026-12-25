@@ -53,6 +53,7 @@ pub fn LeverantorSida() -> impl IntoView {
 fn Leverantor(view: LeverantorView, posted: Option<PostedHandling>) -> impl IntoView {
     let lista = format!("/foretag/{}/leverantorer", view.id);
     let base = format!("{lista}/{}", view.nummer);
+    let forslagen = lista.clone();
     let title = title_text(format!("Leverantör {} {} – Maya", view.nummer, view.namn));
     // Efter registreringen får rubriken fokus, så att en skärmläsare läser namnet och beskedet
     // (krav W90). Efter ett sidbyte väntar effekten tills rubriken står på sidan.
@@ -106,6 +107,20 @@ fn Leverantor(view: LeverantorView, posted: Option<PostedHandling>) -> impl Into
         <div class="m-rule-double" aria-hidden="true"></div>
         {posted.filter(|posted| posted.failed).map(|_| view! { <NoticeView notice=Notice::danger(FAILED) /> })}
         {besked}
+        {view
+            .forslag
+            .iter()
+            .map(|(forslag, program)| {
+                view! {
+                    <div class="m-notice app-leverantor-besked app-break" role="status">
+                        <span>
+                            {format!("Ett förslag från {program} vill ändra leverantören. ")}
+                            <a href=format!("{forslagen}#forslag-{forslag}")>"Visa förslaget"</a>
+                        </span>
+                    </div>
+                }
+            })
+            .collect_view()}
         <div class="m-form-groups">
             <section class="m-card app-leverantor-card" aria-labelledby="leverantor-heading">
                 <h2 class="m-heading-card" id="leverantor-heading">
@@ -146,13 +161,32 @@ fn Leverantor(view: LeverantorView, posted: Option<PostedHandling>) -> impl Into
                         {text}
                     </button>
                 </form>
-                <a class="m-button m-button--md m-button--secondary" href=format!("{base}/ta-bort")>
-                    "Ta bort leverantör"
-                </a>
+                {view
+                    .forslag
+                    .is_empty()
+                    .then(|| {
+                        view! {
+                            <a
+                                class="m-button m-button--md m-button--secondary"
+                                href=format!("{base}/ta-bort")
+                            >
+                                "Ta bort leverantör"
+                            </a>
+                        }
+                    })}
             </div>
             <p class="m-field__hint" id="aktiv-hint">
                 "En inaktiv leverantör visas bara när du väljer Visa inaktiva. När leverantörsfakturor finns i Maya går den inte att välja på en ny faktura."
             </p>
+            // En leverantör med ett förslag som väntar går inte att ta bort (krav V17).
+            {(!view.forslag.is_empty())
+                .then(|| {
+                    view! {
+                        <p class="page-text">
+                            "Leverantören kan tas bort när förslaget är godkänt eller avvisat."
+                        </p>
+                    }
+                })}
         </div>
     }
     .into_any()

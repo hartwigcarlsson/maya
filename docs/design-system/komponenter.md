@@ -266,6 +266,8 @@ Variant `.m-table--card` (*tillägg*), tillsammans med `.m-table--stack`, för e
 - Tabellen har ingen sidluft, eftersom kortet har den, och raderna ingen hover.
 - Kolumnrubrikerna finns kvar för skärmläsare men syns inte.
 
+Variant `.m-table--top` (*tillägg*), för rader där ett värde kan ha flera rader: cellerna börjar överst i stället för att centreras. Ett värde med egna radbrytningar, som en adress, står i `.m-table__lines`.
+
 Grupprader (*tillägg*), för en lista som är indelad i grupper:
 
 - Varje grupp är en egen `<tbody>`, som börjar med en rad med `<th scope="rowgroup" colspan="…">` över hela bredden, till exempel "19 Kassa och bank".
@@ -282,6 +284,17 @@ Grupprader (*tillägg*), för en lista som är indelad i grupper:
 | Åtgärd, 16 % | "Ändra", liten sekundär länk med `aria-label="Ändra konto <nummer> <namn>"` |
 
 Varje rad har `id="konto-<nummer>"`, så att en adress med `#konto-<nummer>` visar raden. Under 560 px står numret och namnet på samma rad, statusen under namnet utan etikett, och en tom statuscell tar ingen plats.
+
+**Exempel: leverantörslistan** på `/foretag/<id>/leverantorer` (*tillägg*). `.m-card--flush` med sökningen och raden "Visar 3 av 12 leverantörer" (`role="status"`), och en tabell med `.m-table--stack` och `aria-label="Leverantörer"`, sorterad på namn i svensk ordning.
+
+| Kolumn | Innehåll |
+|---|---|
+| Leverantör, 40 % | `<th scope="row">` med namnet som länk, som fyller cellens höjd, och under det "Leverantör <nummer>" som `.m-table__note`, med " · <land>" utanför Sverige. Vill ett förslag som väntar ändra leverantören står "I ett förslag som väntar" på en egen rad |
+| Organisationsnummer, 20 % | Numret som `.m-num`, eller "–" |
+| Betalas till, 28 % | Det förvalda betalkontot, "Bankgiro 991-2346", och under det "1 konto till" när det finns fler. "–" utan betalkonto |
+| Status, 12 % | Det neutrala `.m-chip` "Inaktiv", tom för en aktiv leverantör |
+
+Under 560 px står chipet till höger om namnet utan etikett, och en tom statuscell tar ingen plats.
 
 **Exempel: betalkontona** i kortet "Betalning" på `/foretag/<id>/leverantorer/<nummer>` (*tillägg*). En tabell med `.m-table--stack .m-table--card` och `aria-label="Betalkonton"`, det förvalda först och sedan i den ordning de lades till.
 
@@ -344,7 +357,7 @@ Mönstret som bär hela produkten: Maya föreslår, användaren godkänner.
 
 Regler:
 
-- Ett godkännande går alltid att ångra direkt. Undantaget är förslag till kontoplanen, se nedan.
+- Ett godkännande går alltid att ångra direkt. Undantagen är förslag till kontoplanen och leverantörsregistret, se nedan.
 - "Ångra" tar bara tillbaka det som inte är bokfört. Ett godkänt verifikat är bokfört och rättas med ett nytt verifikat, inte genom att det gamla ändras eller tas bort (BFL 5 kap. 5 §).
 - Räknaren i toppmenyn och antalen i filterflikarna följer med när något godkänns.
 - Förslag som saknar underlag eller har låg säkerhet säger det i klartext.
@@ -366,6 +379,26 @@ Efter ett beslut står ett `.m-notice` där kortet stod och får fokus: "Försla
 "Beslutade förslag" står sist, efter kontona, i ett `.m-card--flush` med de tio senaste: programmets namn, tidpunkten och vem som beslutade, och statusen som `.m-chip--success` "Godkänt" med ikonen `check` på 12 px, eller det neutrala "Avvisat" eller "Ångrat". Ändringarna står i ett `<details>` med texten "Visa ändringarna".
 
 Villkoret för "Ångra" på ett förslag till kontoplanen: det går så länge inget av förslagets konton har ändrats efter godkännandet, i webben eller av ett annat förslag. Annars är "Ångra" inaktiv, med texten "Går inte att ångra, eftersom kontona har ändrats efter godkännandet." kopplad med `aria-describedby`. Det är en avvikelse från regeln att ett godkännande alltid går att ångra, eftersom ångrandet annars skulle skriva över en senare ändring.
+
+**Exempel: förslag till leverantörsregistret** på `/foretag/<id>/leverantorer` (*tillägg*). Sektionen, kortets rubrik, motiveringen och knapparna är desamma som för kontoplanen. Sektionen står först på sidan, före listan, och meningen är "Förslagen kommer från AI-klienter. Inget i leverantörsregistret ändras förrän du har godkänt." Det här skiljer sig:
+
+| Del | Utseende |
+|---|---|
+| Meta | "<tidpunkt> · genom din tillgång", utan antal |
+| Vad det gäller | Under motiveringen, i vikt 600: "Registrera ny leverantör" eller "Ändra leverantör <nummer> <namn>" med leverantören som länk |
+| Uppgifter | Tabell med `.m-table--stack .m-table--top` och kolumnerna Uppgift, I dag och Förslag. En ny leverantör har ingen kolumn "I dag". Bara det som är ifyllt eller ändras visas. Ett tomt värde är "–", och det som töms eller tas bort "Tas bort" |
+| Betalkonton | Raderna "Nytt betalkonto", "Förvalt betalkonto" och "Betalkonto", med sort och nummer. BIC och "Blir förvalt" står under numret som `.m-table__note` |
+| Betalning | Lägger förslaget till ett betalkonto eller byter det förvalda står det neutrala `.m-notice` "Förslaget ändrar vart pengar kan betalas. Jämför numret med fakturan, och kontakta leverantören på ett sätt du redan känner till om det är nytt." över knapparna, också för en ny leverantör |
+| Hinder | `.m-notice` som för kontoplanen, men utan texter på raderna |
+| Knappar | Ett vanligt POST med bara förslagets id. De fungerar utan JavaScript och är aktiva från början |
+
+Efter ett beslut laddas sidan om, och beskedet står överst och får fokus med `autofocus`: "Förslaget från <program> är godkänt. <Namn> är registrerad som leverantör <nummer>." eller "… Leverantör <nummer> <namn> är ändrad.", båda med "Ångra", "… är avvisat. Inget har ändrats." eller "… är ångrat."
+
+Under "Beslutade förslag" står uppgifterna i ett `<details>` med texten "Visa uppgifterna", med kolumnen "Före" i stället för "I dag". Är innehållet raderat står "Uppgifterna är raderade." i stället. Bredvid "Ångra" står en text, kopplad med `aria-describedby`, i två fall: "Ångra tar bort leverantören." för en registrering, eller "Går inte att ångra, eftersom <orsak>." när knappen är inaktiv. Det går så länge leverantören inte har ändrats efter godkännandet.
+
+På leverantörens sida står `.m-notice` "Ett förslag från <program> vill ändra leverantören." med länken "Visa förslaget" över korten så länge förslaget väntar. "Ta bort leverantör" är då ersatt av texten "Leverantören kan tas bort när förslaget är godkänt eller avvisat."
+
+**Text från andra i sidans titel.** Leptos skriver `<title>` utan escaping på servern. En titel med ett namn i sätts därför alltid med `title_text(…)`.
 
 ## Välkomstläge
 
@@ -470,7 +503,7 @@ Sidan `/oauth/authorize`, där användaren ger en AI-klient tillgång till Maya.
 | Del | Utseende |
 |---|---|
 | Rubrik | `.m-heading-page` "Ge <namn> tillgång till Maya?" med dubbellinjen. Har namnet fler än 40 tecken, eller saknas det, är rubriken "Ge ett program tillgång till Maya?", och hela namnet står bara under Program |
-| Ingress | Vad programmet får läsa, att det inte kan ändra något och att det som läses kan skickas till programmets AI-tjänst, i 15 px. Ber programmet om scope `propose` säger ingressen också att det kan föreslå ändringar, som användaren godkänner eller avvisar i Maya, och att det inte själv kan ändra något. Har användaren redan gett samma program tillgång att bara läsa börjar ingressen med "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar." |
+| Ingress | Vad programmet får läsa, att det inte kan ändra något och att det som läses kan skickas till programmets AI-tjänst, i 15 px. Ber programmet om scope `propose` säger ingressen också att det kan föreslå ändringar, som användaren godkänner eller avvisar i Maya, och att det inte själv kan ändra något. Den säger också vad förslagen kan gälla: "I den här versionen gäller det kontoplanen och leverantörerna." Har användaren redan gett samma program tillgång att bara läsa börjar ingressen med "Programmet har redan tillgång att läsa. Nu ber det om att också få föreslå ändringar." |
 | Uppgifter | `<dl>` som i steget "Ny passkey" på `/skapa-konto`: Inloggad som (namn och e-postadress, med textknappen "Byt konto", `.m-button--ghost`), Program (namnet med hjälptexten "Namnet anges av programmet självt.", eller "Programmet har inte uppgett något namn.") och Svaret skickas till |
 | Besked om adressen | `.m-notice` ovanför knapparna. Loopback-adress: "Programmet körs på den här datorn. Ge bara tillgång om du själv just bad det ansluta till Maya." Annars: "Programmet tar emot svaret på <värd>. Ge bara tillgång om du känner igen adressen och själv just bad programmet ansluta till Maya." Värden skrivs i ASCII-form (punycode) |
 | Huvudknapp | Stor primärknapp i full bredd, "Ge tillgång med passkey" med ikonen `fingerprint-pattern`, 20 px |

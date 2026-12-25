@@ -228,3 +228,10 @@
 .app-leverantor-actions form { margin: 0; }
 .app-leverantor-confirm { margin: 0; }
 .m-root .app-leverantor-besked a { text-decoration: underline; }
+
+/* === Förslagen på leverantörernas sida (krav W102–W104) === */
+/* Tabellen, beskedet och knapparna delar klasser med förslagen på kontoplanens sida. */
+.app-forslag__galler { margin: 0; font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
+.app-forslag__more .app-forslag__galler { margin-bottom: var(--space-stack); }
+.m-root .app-forslag__galler a { text-decoration: underline; }
+.app-forslag-besked form, .app-beslutat form { margin: 0; }

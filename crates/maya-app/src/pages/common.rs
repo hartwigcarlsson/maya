@@ -2,9 +2,9 @@
 
 use leptos::{prelude::*, wasm_bindgen::JsCast, web_sys};
 use leptos_router::hooks::use_params_map;
-use lucide_leptos::CircleAlert;
+use lucide_leptos::{Check, CircleAlert};
 
-use crate::{auth::messages::Notice, leverantor::parse_nummer};
+use crate::{auth::messages::Notice, kontoplan::BeslutStatus, leverantor::parse_nummer};
 
 /// Ett meddelande, `.m-notice` eller `.m-notice--danger` med ikonen `circle-alert`.
 #[component]
@@ -30,6 +30,22 @@ pub fn NoticeView(notice: Notice) -> impl IntoView {
 /// Meddelandet i `notice`, om det finns något.
 pub fn notice_view(notice: RwSignal<Option<Notice>>) -> impl IntoView {
     move || notice.get().map(|notice| view! { <NoticeView notice /> })
+}
+
+/// Statusen för ett beslutat förslag (krav W78 i spec 006 och W104 i spec 007).
+#[component]
+pub fn StatusChip(status: BeslutStatus) -> impl IntoView {
+    match status {
+        BeslutStatus::Godkant => view! {
+            <span class="m-chip m-chip--success">
+                <Check size=12 attr:aria-hidden="true" />
+                "Godkänt"
+            </span>
+        }
+        .into_any(),
+        BeslutStatus::Avvisat => view! { <span class="m-chip">"Avvisat"</span> }.into_any(),
+        BeslutStatus::Angrat => view! { <span class="m-chip">"Ångrat"</span> }.into_any(),
+    }
 }
 
 /// Layouten för `/logga-in` och `/skapa-konto`: kortet centrerat på bokföringslinjer.

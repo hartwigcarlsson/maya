@@ -21,7 +21,7 @@ use super::{
     AndringRad, BeslutStatus, BeslutatKort, Beslutssvar, Borttagning, FLIKAR, FlikView,
     ForslagKort, GruppView, Handling, HistorikRad, KontoPage, KontoRad, KontoView, KontoplanPage,
     KontoplanView, NamnFel, NewKontoPage, NewKontoView, NewKontoplanPage, NewKontoplanView,
-    NummerFel, NyttKontoFel, Tomt, andringar_gjorda, genom, konton,
+    NummerFel, NyttKontoFel, Tomt, andringar_gjorda, genom, konton, lista,
 };
 use crate::{
     auth::{Problem, current_session},
@@ -603,15 +603,6 @@ fn typ_text(typ: AndringTyp) -> &'static str {
         AndringTyp::Inaktivera => "Inaktivera",
         AndringTyp::Aktivera => "Aktivera",
         AndringTyp::TaBort => "Ta bort",
-    }
-}
-
-/// "a", "a och b", "a, b och c".
-fn lista(delar: &[String]) -> String {
-    match delar {
-        [] => String::new(),
-        [ensam] => ensam.clone(),
-        [forsta @ .., sista] => format!("{} och {sista}", forsta.join(", ")),
     }
 }
 

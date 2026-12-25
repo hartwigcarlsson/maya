@@ -195,7 +195,12 @@ fn KontoplanCard(id: String, kontoplan: Option<KontoplanKort>) -> impl IntoView 
 /// Kortet "Leverantörer" under "Kontoplan" (krav W86).
 #[component]
 fn LeverantorerCard(id: String, leverantorer: LeverantorerKort) -> impl IntoView {
-    let LeverantorerKort { antal, inaktiva } = leverantorer;
+    let LeverantorerKort {
+        antal,
+        inaktiva,
+        forslag,
+    } = leverantorer;
+    let lista = format!("/foretag/{id}/leverantorer");
     let body = if antal == 0 {
         view! {
             <p class="page-text">"Företaget har inga leverantörer i Maya än."</p>
@@ -237,6 +242,18 @@ fn LeverantorerCard(id: String, leverantorer: LeverantorerKort) -> impl IntoView
                 "Leverantörer"
             </h2>
             {body}
+            // Förslag som väntar, även utan leverantörer.
+            {(forslag > 0)
+                .then(|| {
+                    view! {
+                        <p class="page-text">
+                            <a href=format!("{lista}#forslag")>
+                                <span class="m-num">{tal(forslag)}</span>
+                                " förslag väntar på ditt godkännande."
+                            </a>
+                        </p>
+                    }
+                })}
         </section>
     }
     .into_any()

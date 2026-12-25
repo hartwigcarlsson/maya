@@ -185,6 +185,12 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         }),
         None => None,
     };
+    let leverantorforslag = leverantor::forslag::Forslag::new(&db, clock.clone())
+        .read(user, &id)
+        .await
+        .map_err(failed)?
+        .vantar
+        .len();
     let leverantorer = Leverantorer::new(&db, clock)
         .list(user, &id, &leverantor::Filter::default())
         .await
@@ -204,6 +210,7 @@ pub async fn organisation(id: String) -> Result<Option<OrganisationView>, Server
         leverantorer: LeverantorerKort {
             antal: leverantorer.totalt,
             inaktiva: leverantorer.inaktiva,
+            forslag: leverantorforslag,
         },
     }))
 }

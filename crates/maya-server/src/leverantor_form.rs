@@ -12,8 +12,8 @@ use axum::{
 use leptos::prelude::*;
 use maya_app::{
     leverantor::{
-        Falt, Handling, HandlingOutcome, Outcome, PostedHandling, PostedLeverantor, add_betalkonto,
-        change, handla, register, remove,
+        Beslut, Falt, Handling, HandlingOutcome, Outcome, PostedHandling, PostedLeverantor,
+        add_betalkonto, beslut, change, handla, register, remove,
     },
     shell,
 };
@@ -135,6 +135,33 @@ pub async fn remove_post(
     respond_handling(pages, parts, outcome).await
 }
 
+/// Knapparna för förslagen på listan. Bara förslagets id läses, allt annat bortses från (krav S38).
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub struct BeslutForm {
+    handling: String,
+    /// Förslagets id.
+    forslag: String,
+}
+
+/// `POST /foretag/<id>/leverantorer`: "Godkänn", "Avvisa" och "Ångra" (krav S38 och W104).
+pub async fn beslut_post(
+    State(pages): State<Pages>,
+    Path(id): Path<String>,
+    parts: Parts,
+    Form(form): Form<BeslutForm>,
+) -> Response {
+    let Some(user) = user(&parts) else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    let Some(handling) = Beslut::parse(&form.handling) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let (db, auth, secure) = (pages.db(), pages.auth(), pages.secure());
+    let outcome = beslut(db, auth, user, &id, handling, &form.forslag, secure).await;
+    respond_handling(pages, parts, outcome).await
+}
+
 /// Svaret på ett formulär med fält: 303, eller sidan igen med felen och värdena kvar.
 async fn respond(pages: Pages, parts: Parts, falt: Falt, outcome: Outcome) -> Response {
     let posted = match outcome {
@@ -165,6 +192,7 @@ async fn respond_handling(pages: Pages, parts: Parts, outcome: HandlingOutcome) 
     match outcome {
         HandlingOutcome::Done { location, cookie } => see_other(&location, &cookie),
         HandlingOutcome::NotFound => render(pages, parts, || {}).await,
+        HandlingOutcome::Ogiltig => StatusCode::BAD_REQUEST.into_response(),
         HandlingOutcome::Failed => {
             render(pages, parts, || {
                 provide_context(PostedHandling { failed: true })
