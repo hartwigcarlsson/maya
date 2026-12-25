@@ -102,6 +102,8 @@
 .m-field__error { display: flex; align-items: flex-start; gap: var(--primitive-space-6); margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-danger-fg); }
 .m-field__error svg { flex: none; margin-top: 1px; }
 .m-field__hint { margin: 0; font-size: var(--text-meta); line-height: var(--primitive-lineHeight-normal); color: var(--color-foreground-muted); }
+/* Texten under ett fält som någon annan ändrade medan sidan var öppen. Inget fel, därför textens färg. */
+.m-field__changed { margin: 0; font-size: var(--text-meta); font-weight: var(--primitive-fontWeight-semibold); line-height: var(--primitive-lineHeight-normal); overflow-wrap: anywhere; }
 .m-input--compact { height: var(--input-height-compact); padding: 0 var(--primitive-space-12); background: var(--input-bg-compact); font-size: var(--text-meta); }
 /* Ett fält som bara gäller ibland döljs med hidden. */
 .m-field[hidden] { display: none; }
@@ -229,6 +231,20 @@ textarea.m-input { display: block; height: auto; padding-block: var(--primitive-
   .m-table--stack tr:has(> th[scope="rowgroup"]) { display: block; padding: 0; }
   .m-table--stack th[scope="rowgroup"] { display: block; padding: var(--primitive-space-8) var(--primitive-space-16); }
 }
+
+/* Variant --card, tillsammans med --stack: en kort tabell inuti ett kort, som är smalt också på en
+   bred skärm. Varje rad är alltid ett block: rubrikcellen till vänster, chipet till höger och
+   knapparna under. Kolumnrubrikerna finns kvar för skärmläsare men syns inte. */
+.m-table--card,
+.m-table--card tbody { display: block; }
+.m-table--card thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.m-table--card tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); padding: var(--primitive-space-12) 0; border-top: 1px solid var(--table-row-border); border-bottom: 0; }
+.m-table--card tbody tr:last-child { border-bottom: 1px solid var(--table-row-border); }
+.m-table.m-table--card :is(th, td) { padding: 0; border-bottom: 0; white-space: normal; }
+.m-table.m-table--card td:nth-child(2) { grid-column: 2; }
+.m-table.m-table--card td:last-child { grid-column: 1 / -1; grid-row: auto; }
+.m-table.m-table--card td:empty { display: none; }
+.m-table.m-table--card tbody tr:hover :is(th, td) { background: transparent; }
 
 /* === Diagram === */
 .m-legend { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8) var(--primitive-space-28); font-size: var(--text-meta); color: var(--color-foreground-secondary); font-variant-numeric: tabular-nums; }

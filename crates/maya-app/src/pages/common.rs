@@ -1,9 +1,10 @@
 //! Delar som flera sidor använder.
 
 use leptos::{prelude::*, wasm_bindgen::JsCast, web_sys};
+use leptos_router::hooks::use_params_map;
 use lucide_leptos::CircleAlert;
 
-use crate::auth::messages::Notice;
+use crate::{auth::messages::Notice, leverantor::parse_nummer};
 
 /// Ett meddelande, `.m-notice` eller `.m-notice--danger` med ikonen `circle-alert`.
 #[component]
@@ -112,6 +113,19 @@ pub fn textarea_html(text: &str) -> String {
     let start = if cfg!(feature = "ssr") { "\n" } else { "" };
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     format!("{start}{}", escape(&text))
+}
+
+/// Företagets id och leverantörsnumret i adressen, för leverantörens sidor. `None` för ett nummer
+/// som inte är ett tal.
+pub fn leverantor_key() -> impl Fn() -> (String, Option<i64>) + Send + Sync + 'static {
+    let params = use_params_map();
+    move || {
+        let params = params.read();
+        (
+            params.get("id").unwrap_or_default(),
+            params.get("nummer").as_deref().and_then(parse_nummer),
+        )
+    }
 }
 
 /// Fältet med namnet `name` i ett formulär i webbläsaren.

@@ -105,6 +105,8 @@
    därför ingen fokusring. */
 .m-heading-page[tabindex="-1"]:focus { outline: none; }
 .app-back { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--primitive-space-6); min-height: var(--button-height-sm); }
+/* Pilen behåller sin storlek bredvid ett långt namn. */
+.app-back svg { flex: none; }
 /* Länken fyller rubrikcellens höjd, så att klickytan är minst 36 px. */
 .app-org-table th[scope="row"] { padding-block: 0; }
 .app-org-table th[scope="row"] a { display: flex; align-items: center; min-height: var(--button-height-sm); padding-block: var(--primitive-space-4); font-weight: var(--primitive-fontWeight-semibold); overflow-wrap: anywhere; }
@@ -212,3 +214,17 @@
   .app-leverantor-table.m-table--stack td.app-leverantor-status:empty { display: none; }
   .app-leverantor-table.m-table--stack td[data-label] { grid-column: 1 / -1; }
 }
+
+/* === Leverantörens sida (krav W92–W96 och W106) === */
+.app-leverantor-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--primitive-space-8) var(--primitive-space-12); min-width: 0; }
+.app-leverantor-card { display: flex; flex-direction: column; gap: var(--space-section-gap); min-width: 0; }
+/* Ett långt nummer, till exempel ett IBAN, bryts mellan sina grupper. */
+.m-num.app-num { white-space: normal; }
+/* Adressens rader. */
+.app-leverantor-card dd { white-space: pre-line; }
+.app-betalkonto-add { align-self: flex-start; }
+.app-betalkonto-actions { display: flex; flex-wrap: wrap; gap: var(--primitive-space-8); margin: 0; }
+.app-leverantor-actions { display: flex; flex-wrap: wrap; gap: var(--primitive-space-12); }
+.app-leverantor-actions form { margin: 0; }
+.app-leverantor-confirm { margin: 0; }
+.m-root .app-leverantor-besked a { text-decoration: underline; }

@@ -9,7 +9,18 @@ use crate::kontoplan::tal;
 #[cfg(feature = "ssr")]
 mod server;
 #[cfg(feature = "ssr")]
-pub use server::{Besked, NOTICE_COOKIE, RegisterOutcome, notice_cookie, register};
+pub use server::{
+    Besked, HandlingOutcome, NOTICE_COOKIE, Outcome, add_betalkonto, change, handla, notice_cookie,
+    register, remove,
+};
+
+/// Fältet som säger vad en knapp på leverantörens sida gör, och betalkontot som den gäller.
+pub const HANDLING_FIELD: &str = "handling";
+pub const BETALKONTO_FIELD: &str = "betalkonto";
+/// Kryssrutan "Gör till förvalt" i "Lägg till betalkonto".
+pub const FORVALT_FIELD: &str = "forvalt";
+/// Id:t för leverantörens senaste händelse när formuläret öppnades (krav V19).
+pub const HANDELSE_FIELD: &str = "handelse";
 
 /// Texterna i formulärets fält, som användaren skrev dem. Fältens namn är också deras `id` på
 /// sidan och nycklarna i ett POST. Ett fält som saknas räknas som tomt.
@@ -31,6 +42,11 @@ pub struct Falt {
     pub adress: String,
     pub postnummer: String,
     pub ort: String,
+    /// Id:t för leverantörens senaste händelse när sidan öppnades, i "Ändra leverantör" (krav
+    /// V19).
+    pub handelse: String,
+    /// `1` när "Gör till förvalt" är ikryssad i "Lägg till betalkonto" (krav W106).
+    pub forvalt: String,
 }
 
 /// Felet i ett fält (krav W91).
@@ -50,8 +66,67 @@ pub struct FaltFel {
 pub struct PostedLeverantor {
     pub falt: Falt,
     pub fel: Vec<FaltFel>,
+    /// Uppgifterna hade ändrats sedan sidan öppnades, och inget sparades (krav W93).
+    pub samtidigt: Option<Samtidigt>,
     /// Det gick inte av ett annat skäl än fälten.
     pub failed: bool,
+}
+
+/// Texterna när uppgifterna har ändrats sedan sidan öppnades (krav W93).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Samtidigt {
+    /// Rutan över formuläret.
+    pub text: String,
+    /// De märkta fältens `id` och texten under dem, i fältens ordning på sidan.
+    pub markta: Vec<(String, String)>,
+}
+
+/// En knapp som skickades från leverantörens sida eller från "Ta bort leverantör".
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PostedHandling {
+    /// Det gick inte, och orsaken står i serverns logg.
+    pub failed: bool,
+}
+
+/// Vad en knapp på leverantörens sida gör (krav W92 och W106).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Handling {
+    Inaktivera,
+    Aktivera,
+    GorForvalt,
+    TaBort,
+}
+
+impl Handling {
+    const ALLA: [Self; 4] = [
+        Self::Inaktivera,
+        Self::Aktivera,
+        Self::GorForvalt,
+        Self::TaBort,
+    ];
+
+    /// Värdet i fältet `handling`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Inaktivera => "inaktivera",
+            Self::Aktivera => "aktivera",
+            Self::GorForvalt => "gor_forvalt",
+            Self::TaBort => "ta_bort",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALLA
+            .into_iter()
+            .find(|handling| handling.as_str() == text)
+    }
+}
+
+/// Leverantörsnumret i adressen. `01` och `+1` är inte leverantör 1.
+pub fn parse_nummer(text: &str) -> Option<i64> {
+    text.parse()
+        .ok()
+        .filter(|nummer: &i64| nummer.to_string() == text)
 }
 
 /// Ett antal med bokstäver till tolv och sedan med siffror, först i en mening: "Två", "13".
@@ -156,6 +231,98 @@ pub struct LeverantorerView {
     pub rensa: Option<String>,
     pub leverantorer: Vec<LeverantorRad>,
     pub tomt: Option<Tomt>,
+    /// Beskedet efter en borttagning, från cookien (krav W93 och W95).
+    pub besked: Option<String>,
+}
+
+/// Ett betalkonto på leverantörens sida (krav W106).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BetalkontoRad {
+    pub id: i64,
+    /// "Bankgiro".
+    pub sort: String,
+    pub nummer: String,
+    pub bic: Option<String>,
+    pub forvalt: bool,
+    /// "bankgiro 991-2346", i knapparnas `aria-label`.
+    pub beskrivning: String,
+}
+
+/// En händelse i leverantörens historik (krav W94).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HistorikRad {
+    /// I svensk tid, som `2026-12-25 10:14`.
+    pub tid: String,
+    /// En rad per ändrat fält.
+    pub texter: Vec<String>,
+    pub av: String,
+    /// "från förslag av <program>".
+    pub forslag: Option<String>,
+}
+
+/// Beskedet överst på leverantörens sida, från cookien.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BeskedView {
+    Text(String),
+    /// Leverantören är just registrerad (krav W90).
+    Registrerad {
+        /// En annan leverantör med samma namn (krav V20).
+        samma_namn: Option<i64>,
+    },
+}
+
+/// Leverantörens sida (krav W92). Det som inte är ifyllt är `None`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeverantorView {
+    pub id: String,
+    pub nummer: i64,
+    pub namn: String,
+    pub aktiv: bool,
+    /// Dagen då leverantören registrerades, i svensk tid, och vem som gjorde det.
+    pub registrerad: String,
+    pub registrerad_av: String,
+    pub land: String,
+    pub organisationsnummer: Option<String>,
+    pub momsregistreringsnummer: Option<String>,
+    /// "30 dagar".
+    pub betalningsvillkor: Option<String>,
+    /// Det förvalda först.
+    pub betalkonton: Vec<BetalkontoRad>,
+    pub epost: Option<String>,
+    /// Adressens rader, och sist postnumret och orten på samma rad.
+    pub adress: Vec<String>,
+    /// Den senaste händelsen först.
+    pub historik: Vec<HistorikRad>,
+    pub besked: Option<BeskedView>,
+}
+
+/// "Ändra leverantör" (krav W99).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditLeverantorView {
+    pub id: String,
+    pub nummer: i64,
+    pub namn: String,
+    /// Uppgifterna som de visas i webben, och händelsens id.
+    pub falt: Falt,
+    pub lander: Vec<(String, String)>,
+}
+
+/// "Lägg till betalkonto" (krav W106).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewBetalkontoView {
+    pub id: String,
+    pub nummer: i64,
+    pub namn: String,
+    /// Leverantören har redan ett betalkonto, så ett till blir inte förvalt av sig självt.
+    pub har_konton: bool,
+}
+
+/// "Ta bort <namn>?" (krav W95).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoveLeverantorView {
+    pub id: String,
+    pub nummer: i64,
+    pub namn: String,
 }
 
 /// "Registrera leverantör" (krav W89).
@@ -182,6 +349,42 @@ pub async fn new_leverantor(id: String) -> Result<Option<NewLeverantorView>, Ser
     server::new_leverantor(id).await
 }
 
+/// Leverantörens sida. `None` för en leverantör som inte finns, som för företaget (krav S35).
+#[server(prefix = "/api", endpoint = "leverantor_page", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn read_leverantor_page(
+    id: String,
+    nummer: i64,
+) -> Result<Option<LeverantorView>, ServerFnError> {
+    server::leverantor_page(id, nummer).await
+}
+
+/// "Ändra leverantör".
+#[server(prefix = "/api", endpoint = "edit_leverantor", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn edit_leverantor(
+    id: String,
+    nummer: i64,
+) -> Result<Option<EditLeverantorView>, ServerFnError> {
+    server::edit_leverantor(id, nummer).await
+}
+
+/// "Lägg till betalkonto".
+#[server(prefix = "/api", endpoint = "new_betalkonto", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn new_betalkonto(
+    id: String,
+    nummer: i64,
+) -> Result<Option<NewBetalkontoView>, ServerFnError> {
+    server::new_betalkonto(id, nummer).await
+}
+
+/// "Ta bort <namn>?". Själva borttagningen är ett POST (krav S36).
+#[server(prefix = "/api", endpoint = "remove_leverantor", client = crate::auth::client::AuthClient, input = server_fn::codec::Json)]
+pub async fn remove_leverantor(
+    id: String,
+    nummer: i64,
+) -> Result<Option<RemoveLeverantorView>, ServerFnError> {
+    server::remove_leverantor_page(id, nummer).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +400,19 @@ mod tests {
         assert_eq!(leverantor_ord(0), "leverantörer");
         assert_eq!(inaktiva_ord(1), "inaktiv");
         assert_eq!(inaktiva_ord(2), "inaktiva");
+    }
+
+    /// Bara numret som det skrivs i adressen, och bara knapparnas egna värden.
+    #[test]
+    fn address_and_buttons() {
+        assert_eq!(parse_nummer("12"), Some(12));
+        for text in ["", "abc", "01", "+1", " 1", "1.0"] {
+            assert_eq!(parse_nummer(text), None, "{text}");
+        }
+        for handling in Handling::ALLA {
+            assert_eq!(Handling::parse(handling.as_str()), Some(handling));
+        }
+        assert_eq!(Handling::parse(""), None);
     }
 
     /// Krav S37: tomma värden står inte i adressen.

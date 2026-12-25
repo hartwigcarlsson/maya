@@ -65,6 +65,16 @@ fn Leverantorer(view: LeverantorerView) -> impl IntoView {
             </a>
         </div>
         <div class="m-rule-double" aria-hidden="true"></div>
+        {view
+            .besked
+            .clone()
+            .map(|text| {
+                view! {
+                    <div class="m-notice app-break" role="status">
+                        <span>{text}</span>
+                    </div>
+                }
+            })}
         {if view.totalt == 0 {
             view! {
                 <div class="m-card">

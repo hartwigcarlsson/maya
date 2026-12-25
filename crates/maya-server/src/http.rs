@@ -135,6 +135,22 @@ pub fn router(
             "/foretag/{id}/leverantorer/ny",
             post(leverantor_form::register_post),
         )
+        .route(
+            "/foretag/{id}/leverantorer/{nummer}",
+            post(leverantor_form::handling_post),
+        )
+        .route(
+            "/foretag/{id}/leverantorer/{nummer}/andra",
+            post(leverantor_form::change_post),
+        )
+        .route(
+            "/foretag/{id}/leverantorer/{nummer}/betalkonto",
+            post(leverantor_form::betalkonto_post),
+        )
+        .route(
+            "/foretag/{id}/leverantorer/{nummer}/ta-bort",
+            post(leverantor_form::remove_post),
+        )
         // "Avbryt" på sidan "Ge tillgång" (O19). Leptos svarar på GET för samma väg.
         .route("/oauth/authorize", post(oauth::cancel))
         .leptos_routes_with_context(

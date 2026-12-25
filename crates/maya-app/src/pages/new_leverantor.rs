@@ -12,7 +12,9 @@ use super::{
 use crate::{
     auth::{browser, messages::Notice},
     kontoplan::posted,
-    leverantor::{Falt, FaltFel, NewLeverantorView, PostedLeverantor, new_leverantor, raknord},
+    leverantor::{
+        Falt, FaltFel, NewLeverantorView, PostedLeverantor, Samtidigt, new_leverantor, raknord,
+    },
 };
 
 /// Sidan gick inte att hämta vid sidbyte.
@@ -115,17 +117,44 @@ fn NewLeverantor(view: NewLeverantorView, posted: Option<PostedLeverantor>) -> i
     .into_any()
 }
 
-/// Felen i ett formulär, som varje fält slår upp sitt i.
+/// Felen i ett formulär, som varje fält slår upp sitt i, och texterna under de fält som någon
+/// annan ändrade samtidigt (krav W93).
 #[derive(Clone, Copy)]
 pub struct Fel {
     fel: StoredValue<Vec<FaltFel>>,
+    markta: StoredValue<Vec<(String, String)>>,
+    /// Fältet som får fokus när inget har fel eller är märkt.
+    forst: &'static str,
 }
 
 impl Fel {
     pub fn new(fel: Vec<FaltFel>) -> Self {
         Self {
             fel: StoredValue::new(fel),
+            markta: StoredValue::new(Vec::new()),
+            forst: "namn",
         }
+    }
+
+    pub fn med_markta(self, samtidigt: Option<&Samtidigt>) -> Self {
+        Self {
+            markta: StoredValue::new(samtidigt.map(|s| s.markta.clone()).unwrap_or_default()),
+            ..self
+        }
+    }
+
+    pub fn med_forst(self, forst: &'static str) -> Self {
+        Self { forst, ..self }
+    }
+
+    /// Texten om att någon annan har ändrat fältet.
+    fn andrat(self, id: &str) -> Option<String> {
+        self.markta.with_value(|markta| {
+            markta
+                .iter()
+                .find(|(falt, _)| falt == id)
+                .map(|(_, text)| text.clone())
+        })
     }
 
     fn get(self, id: &str) -> Option<FaltFel> {
@@ -137,19 +166,26 @@ impl Fel {
         self.get(id).is_some()
     }
 
-    /// Om fältet får fokus när sidan öppnas: det första med fel, annars Namn (krav W98).
+    /// Om fältet får fokus när sidan öppnas: det första med fel, annars det första som är märkt,
+    /// annars formulärets första (krav W98).
     fn autofocus(self, id: &str) -> bool {
-        self.fel.with_value(|fel| match fel.first() {
-            Some(forsta) => forsta.falt == id,
-            None => id == "namn",
-        })
+        let fel = self
+            .fel
+            .with_value(|fel| fel.first().map(|fel| fel.falt.clone()));
+        let markt = || {
+            self.markta
+                .with_value(|markta| markta.first().map(|(falt, _)| falt.clone()))
+        };
+        fel.or_else(markt)
+            .map_or(id == self.forst, |forsta| forsta == id)
     }
 
-    /// Id:n för `aria-describedby`: hjälptexten och felet.
+    /// Id:n för `aria-describedby`: texten om en samtidig ändring, hjälptexten och felet.
     fn described(self, id: &str, hint: bool) -> Option<String> {
         let hint = hint.then(|| format!("{id}-hint"));
         let error = self.has(id).then(|| format!("{id}-error"));
-        let ids: Vec<_> = hint.into_iter().chain(error).collect();
+        let andrat = self.andrat(id).is_some().then(|| format!("{id}-andrat"));
+        let ids: Vec<_> = andrat.into_iter().chain(hint).chain(error).collect();
         (!ids.is_empty()).then(|| ids.join(" "))
     }
 }
@@ -213,10 +249,15 @@ fn Etikett(id: &'static str, text: &'static str, valfritt: bool) -> impl IntoVie
     .into_any()
 }
 
-/// Hjälptexten och felet under ett fält.
+/// Texten om en samtidig ändring, hjälptexten och felet under ett fält.
 #[component]
 fn UnderFalt(id: &'static str, hint: Option<&'static str>, fel: Fel) -> impl IntoView {
     view! {
+        {fel
+            .andrat(id)
+            .map(|text| {
+                view! { <p class="m-field__changed" id=format!("{id}-andrat")>{text}</p> }
+            })}
         {hint
             .map(|text| view! { <p class="m-field__hint" id=format!("{id}-hint")>{text}</p> })}
         {fel
@@ -270,6 +311,10 @@ fn TextFalt(
     fel: Fel,
     #[prop(default = TEXT)] typ: Typ,
     #[prop(default = true)] valfritt: bool,
+    /// Fältet är varken valfritt eller krävs alltid, till exempel clearingnumret, som bara ett
+    /// bankkonto har.
+    #[prop(optional)]
+    ibland: bool,
     #[prop(optional)] hint: Option<&'static str>,
     #[prop(optional, into)] dolt: Signal<bool>,
 ) -> impl IntoView {
@@ -285,7 +330,7 @@ fn TextFalt(
                 autocomplete="off"
                 autocapitalize=typ.versaler.then_some("characters")
                 spellcheck=typ.versaler.then_some("false")
-                aria-required=(!valfritt).then_some("true")
+                aria-required=(!valfritt && !ibland).then_some("true")
                 autofocus=fel.autofocus(id)
                 aria-invalid=fel.has(id).to_string()
                 aria-describedby=fel.described(id, hint.is_some())
@@ -379,9 +424,14 @@ pub fn BetalningsvillkorFalt(value: String, fel: Fel) -> impl IntoView {
 }
 
 /// Fälten för ett betalkonto (krav W105). Med JavaScript visas Clearingnummer och BIC bara för
-/// sin sort, eller så länge de har ett fel som användaren behöver se.
+/// sin sort, eller så länge de har ett fel som användaren behöver se. Vid registreringen är hela
+/// betalkontot `valfritt`. BIC är det alltid.
 #[component]
-pub fn BetalkontoFalt(falt: Falt, fel: Fel) -> impl IntoView {
+pub fn BetalkontoFalt(
+    falt: Falt,
+    fel: Fel,
+    #[prop(default = true)] valfritt: bool,
+) -> impl IntoView {
     let ready = hydrated();
     let skickad = StoredValue::new(falt.sort.clone());
     let sort = RwSignal::new(falt.sort.clone());
@@ -403,13 +453,14 @@ pub fn BetalkontoFalt(falt: Falt, fel: Fel) -> impl IntoView {
     };
     view! {
         <div class="m-field">
-            <Etikett id="sort" text="Sort" valfritt=true />
+            <Etikett id="sort" text="Sort" valfritt />
             <select
                 class="m-input"
                 id="sort"
                 name="sort"
                 autocomplete="off"
                 node_ref=select
+                aria-required=(!valfritt).then_some("true")
                 autofocus=fel.autofocus("sort")
                 aria-invalid=fel.has("sort").to_string()
                 aria-describedby=fel.described("sort", false)
@@ -441,10 +492,12 @@ pub fn BetalkontoFalt(falt: Falt, fel: Fel) -> impl IntoView {
             value=falt.clearingnummer
             fel
             typ=SIFFROR
+            valfritt
+            ibland=true
             hint="Bara för bankkonto."
             dolt=dolt("clearingnummer", "bankkonto")
         />
-        <TextFalt id="nummer" etikett="Nummer" value=falt.nummer fel typ=VERSALER />
+        <TextFalt id="nummer" etikett="Nummer" value=falt.nummer fel typ=VERSALER valfritt />
         <TextFalt
             id="bic"
             etikett="BIC"

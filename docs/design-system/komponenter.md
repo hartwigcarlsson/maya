@@ -97,6 +97,8 @@ Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `
 
 **Lista** (*tillägg*): `<select>` med klassen `.m-input` och webbläsarens egen pil. Det första valet är tomt och säger vad som ska väljas, till exempel "Välj företagsform". Används i formuläret för det första räkenskapsåret.
 
+Lista med förvalt värde: när ett svar nästan alltid är rätt är det valt från början, och det tomma valet saknas. Land är Sverige för en ny leverantör. Är det sparade eller skickade värdet inte ett av valen står "Välj land" först och är valt, så att listan inte visar ett värde som ingen har valt.
+
 **Flerradigt fält** (*tillägg*): `<textarea>` med klassen `.m-input` (`textarea.m-input`) och `rows="3"`. Samma kant, text och fel som andra fält, och användaren kan dra det högre. Används för adressen på `/foretag/<id>/leverantorer/ny`. Leptos skriver innehållet i en `<textarea>` utan escaping, så sätt det alltid med `inner_html=textarea_html(…)`, aldrig som barn eller med `prop:value`. Annars kan en text som någon annan har skrivit bli HTML på sidan.
 
 **Valfria fält** (*tillägg*): i ett formulär där de flesta fält är valfria har de "(valfritt)" i etiketten, som `.m-label__optional` i vikt 400 och `--color-foreground-muted`. De som krävs har ingen märkning i etiketten, bara `aria-required="true"`.
@@ -104,6 +106,20 @@ Kryssruta (`.m-check`): 18 px, `accent-color` i primärfärgen, texten 14 px i `
 **Fält i par** (*tillägg*): `.m-field-pair` ställer två korta fält som hör ihop på en rad med halva bredden var: Postnummer och Ort. Fälten står i linje också när en etikett bryts eller bara det ena har ett fel. Under 340 px står de under varandra.
 
 **Fält som bara gäller ibland** (*tillägg*): Clearingnummer gäller bara bankkonto och BIC bara IBAN. Utan JavaScript syns båda alltid, med hjälptexterna "Bara för bankkonto." och "Bara för IBAN.". Med JavaScript visas de bara för sin sort. Ett dolt fält har `hidden` på `.m-field` och `disabled` på fältet, så att det inte skickas. Ett fält med fel döljs inte förrän användaren byter sort.
+
+**Fält som någon annan har ändrat** (*tillägg*): när uppgifterna har ändrats medan sidan var öppen sparas inget, och formuläret visas igen. Används på `/foretag/<id>/leverantorer/<nummer>/andra`.
+
+| Vem har ändrat fältet | Fältet har | Texten under fältet |
+|---|---|---|
+| Bara den andra | Det sparade värdet | "Ändrat av <namn> från <före> till <efter> medan du hade sidan öppen. Fältet har det sparade värdet." |
+| Båda, till olika värden | Användarens värde | "Du skrev <värde>. <Namn> ändrade samtidigt från <före> till <efter>, som är det sparade värdet." |
+| Båda, till samma värde | Värdet | Ingen |
+| Bara användaren | Användarens värde | Ingen |
+
+- Texten är `.m-field__changed`, 13 / 600 i `--color-foreground`, över hjälptexten och kopplad med `aria-describedby`. Den är inte ett fel, så fältet har varken felkant eller `aria-invalid`.
+- Ett tomt värde skrivs "tomt", och ett fält som användaren har tömt "Du tömde fältet."
+- Över formuläret står `.m-notice--danger`: "<Namn> ändrade leverantören medan du hade sidan öppen, så inget sparades. Två fält är märkta nedan. Kontrollera dem och spara igen." Var det samma användare börjar den "Du ändrade leverantören i ett annat fönster".
+- Fokus går till det första märkta fältet.
 
 **Radiogrupp** (*tillägg*): `<fieldset>` utan ram och luft, med frågan som `<legend>` i `.m-label`, radioknapparna som `.m-check` på en rad med 24 px mellan, och hjälptexten under dem. Ett fel kopplas till gruppen med `aria-describedby` på `<fieldset>`, och fokus går till den första radioknappen. Exempel: frågan om kalenderår för handelsbolag på `/foretag/<id>/rakenskapsar/nytt`.
 
@@ -244,6 +260,12 @@ Variant `.m-table--actions-below` (*tillägg*), tillsammans med `.m-table--stack
 - Under 560 px står den sista cellen utan `data-label` under radens övriga celler, vänsterställd, med 8 px luft ovanför. Knapparna står i den ordning de har på raden.
 - En sista cell utan knapp eller länk tar ingen plats.
 
+Variant `.m-table--card` (*tillägg*), tillsammans med `.m-table--stack`, för en kort tabell inuti ett kort som är smalt också på en bred skärm:
+
+- Varje rad är alltid ett block med en linje över och under. Rubrikcellen står till vänster, den andra cellen (ett chip) till höger och den sista (knapparna) under dem. En tom cell tar ingen plats.
+- Tabellen har ingen sidluft, eftersom kortet har den, och raderna ingen hover.
+- Kolumnrubrikerna finns kvar för skärmläsare men syns inte.
+
 Grupprader (*tillägg*), för en lista som är indelad i grupper:
 
 - Varje grupp är en egen `<tbody>`, som börjar med en rad med `<th scope="rowgroup" colspan="…">` över hela bredden, till exempel "19 Kassa och bank".
@@ -260,6 +282,16 @@ Grupprader (*tillägg*), för en lista som är indelad i grupper:
 | Åtgärd, 16 % | "Ändra", liten sekundär länk med `aria-label="Ändra konto <nummer> <namn>"` |
 
 Varje rad har `id="konto-<nummer>"`, så att en adress med `#konto-<nummer>` visar raden. Under 560 px står numret och namnet på samma rad, statusen under namnet utan etikett, och en tom statuscell tar ingen plats.
+
+**Exempel: betalkontona** i kortet "Betalning" på `/foretag/<id>/leverantorer/<nummer>` (*tillägg*). En tabell med `.m-table--stack .m-table--card` och `aria-label="Betalkonton"`, det förvalda först och sedan i den ordning de lades till.
+
+| Kolumn | Innehåll |
+|---|---|
+| Betalkonto | `<th scope="row">` med sort och nummer, "Bankgiro 991-2346", och BIC som `.m-table__note`. Ett IBAN bryts mellan sina grupper |
+| Förvalt | Det neutrala `.m-chip` "Förvalt", annars tom |
+| Åtgärd | "Gör till förvalt" och "Ta bort", små sekundära knappar med sort och nummer i `aria-label`: "Gör till förvalt: bankgiro 991-2346" och "Ta bort bankgiro 991-2346" |
+
+Det förvalda har "Ta bort" bara när det är det enda. Annars står "Gör ett annat konto till förvalt för att kunna ta bort det här." som `.m-field__hint` under tabellen. "Lägg till betalkonto" är en liten sekundär länk med `plus` på 16 px. Knapparna är vanliga POST utan bekräftelse, och beskedet överst på sidan är ändringen som den står i historiken. Utan betalkonton står "Inga betalkonton."
 
 **Exempel: kortet "Räkenskapsår"** på `/foretag/<id>` (*tillägg*). `.m-card--flush` med rubriken i kortets huvud (`tabindex="-1"`, får fokus efter en ändring) och en tabell med `.m-table--stack .m-table--actions-below` och `aria-labelledby` mot rubriken.
 
@@ -367,7 +399,7 @@ Ett formulär som skapar något, när det redan finns annat i listan. Används p
 
 ## Formulär med grupper
 
-Ett formulär med många fält (*tillägg*). Används på `/foretag/<id>/leverantorer/ny`. Det skiljer sig från "Formulär på egen sida" genom att det har hela sidans bredd.
+Ett formulär med många fält (*tillägg*). Används på `/foretag/<id>/leverantorer/ny` och `/foretag/<id>/leverantorer/<nummer>/andra`. Det skiljer sig från "Formulär på egen sida" genom att det har hela sidans bredd.
 
 | Del | Utseende |
 |---|---|
@@ -384,6 +416,20 @@ I övrigt gäller reglerna för "Formulär på egen sida".
 - Felen står i samma ordning som fälten, och varje fel står dessutom under sitt fält.
 - Fokus går till det första fältet med fel, inte till sammanfattningen.
 - Med ett enda fel finns ingen sammanfattning.
+
+**Uppgifterna som text.** Leverantörens sida visar samma grupper i samma rutnät, `.m-form-groups`, med ett `<section class="m-card">` per grupp och uppgifterna i en `<dl>`. Bara det som är ifyllt visas. "Ändra uppgifter" till höger om rubriken är sidans enda primärknapp.
+
+## Bekräfta på egen sida
+
+En borttagning som ska fungera utan JavaScript bekräftas på en egen sida i stället för i en dialog (*tillägg*). Används på `/foretag/<id>/leverantorer/<nummer>/ta-bort`.
+
+| Del | Utseende |
+|---|---|
+| Rubrik | `.m-heading-page` med dubbellinje och vad som tas bort: "Ta bort Kontorsgrossisten AB?" Över den en länk tillbaka med `arrow-left` |
+| Kort | `.m-card`, högst `--card-width-form` brett, med vad som raderas, vad som blir kvar och ett alternativ som går att ångra |
+| Knappar | "Avbryt" först, sekundär och en länk tillbaka, och sedan "Ta bort leverantör", primär, som skickar ett POST |
+
+Knappen som leder till sidan heter också "Ta bort leverantör" och är sekundär. Beskedet "<Namn> är borttagen." står på listan efteråt.
 
 ## Inloggning med passkey
 

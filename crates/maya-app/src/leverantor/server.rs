@@ -1,13 +1,16 @@
 //! Serverdelen av leverantörernas server functions, och det som formulären i maya-server också
 //! använder.
 
+use http::{HeaderValue, header, request::Parts};
 use leptos::prelude::*;
+use leptos_axum::ResponseOptions;
 use maya_core::{
     Database,
-    auth::{Auth, UserId},
+    auth::{Auth, Url, UserId},
     leverantor::{
-        BetalkontoInput, Error, FieldErrors, Filter, Leverantor, Leverantorer,
-        OrganisationsnummerProblem, Sort, Uppgift, Uppgifter,
+        AndradUppgift, Andrat, Andring, BetalkontoHinder, BetalkontoInput, Error, FieldErrors,
+        Filter, Handelse, HandelseTyp, Konflikt, Leverantor, LeverantorVy, Leverantorer,
+        OrganisationsnummerProblem, Samtidigt as Fran, Sort, Uppgift, Uppgifter, Varde,
         land::{land, lander},
     },
     organisation::{OrganisationId, Organisations},
@@ -15,10 +18,14 @@ use maya_core::{
 use tracing::error;
 
 use super::{
-    BetalasTill, Falt, FaltFel, LeverantorRad, LeverantorerView, NewLeverantorView, Tomt,
-    filter_query,
+    BeskedView, BetalasTill, BetalkontoRad, EditLeverantorView, Falt, FaltFel, Handling,
+    HistorikRad, LeverantorRad, LeverantorView, LeverantorerView, NewBetalkontoView,
+    NewLeverantorView, RemoveLeverantorView, Samtidigt, Tomt, filter_query, parse_nummer, raknord,
 };
-use crate::auth::{Problem, current_session};
+use crate::{
+    auth::{Problem, current_session},
+    time,
+};
 
 /// Cookien med beskedet efter en ändring (krav S36 och W90). Den bär företagets id, vilket besked
 /// det är och id:t för det som texten läses ur, aldrig texten, som kan ha ett personnummer.
@@ -26,22 +33,127 @@ pub const NOTICE_COOKIE: &str = "maya_leverantor";
 /// Cookien gäller en minut, tiden det tar att komma fram till sidan med beskedet.
 const NOTICE_MAX_AGE: u32 = 60;
 
-/// Vilket besked cookien bär.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Vilket besked cookien bär. Texterna läses ur företagets fil när sidan visas. Undantaget är
+/// namnet på en borttagen leverantör, som inte finns kvar där.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Besked {
     /// Leverantören registrerades i händelsen (krav W90).
-    Registrerad { handelse: i64 },
+    Registrerad {
+        handelse: i64,
+    },
+    /// Uppgifterna ändrades i händelsen (krav W99).
+    Andrad {
+        handelse: i64,
+    },
+    /// Ett betalkonto ändrades i händelsen (krav W106).
+    Betalkonto {
+        handelse: i64,
+    },
+    /// Formuläret sparades utan ändringar.
+    Oforandrad {
+        nummer: i64,
+    },
+    Inaktiverad {
+        nummer: i64,
+    },
+    Aktiverad {
+        nummer: i64,
+    },
+    /// Betalkontot fanns inte längre (krav W106).
+    BetalkontoSaknas {
+        nummer: i64,
+    },
+    /// Det förvalda betalkontot togs inte bort, eftersom det finns fler (krav V24).
+    BetalkontoForvalt {
+        nummer: i64,
+    },
+    /// Leverantören togs inte bort, eftersom ett förslag väntar (krav V17).
+    ForslagVantar {
+        nummer: i64,
+    },
+    /// På listan: leverantören är borttagen (krav W95).
+    Borttagen {
+        namn: String,
+    },
+    /// På listan: leverantören finns inte längre (krav W93).
+    Saknas {
+        nummer: i64,
+    },
 }
 
-/// Hur "Registrera leverantör" gick.
+impl Besked {
+    /// Sorten och värdet i cookien.
+    fn cookie(&self) -> (&'static str, String) {
+        let (sort, tal) = match self {
+            Self::Registrerad { handelse } => ("registrerad", handelse),
+            Self::Andrad { handelse } => ("andrad", handelse),
+            Self::Betalkonto { handelse } => ("betalkonto", handelse),
+            Self::Oforandrad { nummer } => ("oforandrad", nummer),
+            Self::Inaktiverad { nummer } => ("inaktiverad", nummer),
+            Self::Aktiverad { nummer } => ("aktiverad", nummer),
+            Self::BetalkontoSaknas { nummer } => ("betalkonto-saknas", nummer),
+            Self::BetalkontoForvalt { nummer } => ("betalkonto-forvalt", nummer),
+            Self::ForslagVantar { nummer } => ("forslag-vantar", nummer),
+            Self::Saknas { nummer } => ("saknas", nummer),
+            Self::Borttagen { namn } => {
+                let namn = url::form_urlencoded::byte_serialize(namn.as_bytes()).collect();
+                return ("borttagen", namn);
+            }
+        };
+        (sort, tal.to_string())
+    }
+
+    fn parse(sort: &str, varde: &str) -> Option<Self> {
+        if sort == "borttagen" {
+            let (namn, _) = url::form_urlencoded::parse(varde.as_bytes()).next()?;
+            return Some(Self::Borttagen {
+                namn: namn.into_owned(),
+            });
+        }
+        let tal: i64 = varde.parse().ok()?;
+        Some(match sort {
+            "registrerad" => Self::Registrerad { handelse: tal },
+            "andrad" => Self::Andrad { handelse: tal },
+            "betalkonto" => Self::Betalkonto { handelse: tal },
+            "oforandrad" => Self::Oforandrad { nummer: tal },
+            "inaktiverad" => Self::Inaktiverad { nummer: tal },
+            "aktiverad" => Self::Aktiverad { nummer: tal },
+            "betalkonto-saknas" => Self::BetalkontoSaknas { nummer: tal },
+            "betalkonto-forvalt" => Self::BetalkontoForvalt { nummer: tal },
+            "forslag-vantar" => Self::ForslagVantar { nummer: tal },
+            "saknas" => Self::Saknas { nummer: tal },
+            _ => return None,
+        })
+    }
+}
+
+/// Hur ett formulär för leverantören gick.
 #[derive(Debug)]
-pub enum RegisterOutcome {
-    /// Till leverantörens sida, med beskedet.
+pub enum Outcome {
+    /// Till sidan med beskedet i cookien. Också när leverantören inte finns längre.
     Done {
         location: String,
         cookie: String,
     },
     Invalid(Vec<FaltFel>),
+    /// Uppgifterna har ändrats sedan sidan öppnades, och inget är sparat (krav W93). Fälten är de
+    /// som formuläret ska visa.
+    Samtidigt {
+        falt: Box<Falt>,
+        samtidigt: Samtidigt,
+    },
+    NotFound,
+    /// Orsaken står i serverns logg.
+    Failed,
+}
+
+/// Hur en knapp på leverantörens sida gick.
+#[derive(Debug)]
+pub enum HandlingOutcome {
+    Done {
+        location: String,
+        cookie: String,
+    },
     NotFound,
     /// Orsaken står i serverns logg.
     Failed,
@@ -57,16 +169,40 @@ fn path(id: &OrganisationId, rest: &str) -> String {
 
 /// `Set-Cookie` för beskedet.
 pub fn notice_cookie(id: &OrganisationId, besked: Besked, secure: bool) -> String {
-    let value = match besked {
-        Besked::Registrerad { handelse } => format!("registrerad.{handelse}"),
-    };
-    let mut cookie = format!(
-        "{NOTICE_COOKIE}={id}.{value}; HttpOnly; SameSite=Lax; Path=/; Max-Age={NOTICE_MAX_AGE}"
-    );
+    let (sort, varde) = besked.cookie();
+    cookie(&format!("{id}.{sort}.{varde}"), NOTICE_MAX_AGE, secure)
+}
+
+fn cookie(value: &str, max_age: u32, secure: bool) -> String {
+    let mut cookie =
+        format!("{NOTICE_COOKIE}={value}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}");
     if secure {
         cookie.push_str("; Secure");
     }
     cookie
+}
+
+/// Beskedet i cookien, om den gäller företaget.
+fn read_besked(id: &OrganisationId) -> Option<Besked> {
+    let parts = use_context::<Parts>()?;
+    let jar = axum_extra::extract::CookieJar::from_headers(&parts.headers);
+    let value = jar.get(NOTICE_COOKIE)?.value().to_owned();
+    let mut fields = value.splitn(3, '.');
+    let (cookie_id, sort, varde) = (fields.next()?, fields.next()?, fields.next()?);
+    (cookie_id == id.as_str())
+        .then(|| Besked::parse(sort, varde))
+        .flatten()
+}
+
+/// Tar bort cookien, så att beskedet visas en gång.
+fn clear_besked() {
+    let secure = use_context::<Url>().is_some_and(|url| url.scheme() == "https");
+    if let Some(response) = use_context::<ResponseOptions>() {
+        response.append_header(
+            header::SET_COOKIE,
+            HeaderValue::from_str(&cookie("", 0, secure)).expect("cookien är giltig"),
+        );
+    }
 }
 
 fn user() -> Result<UserId, ServerFnError> {
@@ -162,15 +298,15 @@ pub async fn register(
     id: &str,
     falt: &Falt,
     secure: bool,
-) -> RegisterOutcome {
+) -> Outcome {
     let Some(id) = OrganisationId::parse(id) else {
-        return RegisterOutcome::NotFound;
+        return Outcome::NotFound;
     };
     match service(db, auth)
         .register(user, &id, &uppgifter(falt), &betalkonto(falt))
         .await
     {
-        Ok(registrerad) => RegisterOutcome::Done {
+        Ok(registrerad) => Outcome::Done {
             location: path(&id, &format!("/{}", registrerad.leverantor.nummer)),
             cookie: notice_cookie(
                 &id,
@@ -180,13 +316,464 @@ pub async fn register(
                 secure,
             ),
         },
-        Err(Error::Fields(errors)) => RegisterOutcome::Invalid(falt_fel(&id, &errors, &falt.land)),
-        Err(Error::NotFound) => RegisterOutcome::NotFound,
+        Err(Error::Fields(errors)) => Outcome::Invalid(falt_fel(&id, &errors, &falt.land)),
+        Err(Error::NotFound) => Outcome::NotFound,
         Err(other) => {
             // `Display` har inga uppgifter om leverantören (krav H8).
             error!(user_id = user.0, organisation_id = %id, "leverantören gick inte att registrera: {other}");
-            RegisterOutcome::Failed
+            Outcome::Failed
         }
+    }
+}
+
+/// Sidan med beskedet, dit ett formulär leder.
+fn done(id: &OrganisationId, rest: &str, besked: Besked, secure: bool) -> (String, String) {
+    (path(id, rest), notice_cookie(id, besked, secure))
+}
+
+/// Listan med beskedet att leverantören inte finns längre (krav W93).
+fn saknas(id: &OrganisationId, nummer: i64, secure: bool) -> (String, String) {
+    done(id, "", Besked::Saknas { nummer }, secure)
+}
+
+/// Sparar formuläret i "Ändra leverantör" (krav V19, W93 och W99).
+pub async fn change(
+    db: &Database,
+    auth: &Auth,
+    user: UserId,
+    id: &str,
+    nummer: &str,
+    falt: &Falt,
+    secure: bool,
+) -> Outcome {
+    let (Some(id), Some(nummer)) = (OrganisationId::parse(id), parse_nummer(nummer)) else {
+        return Outcome::NotFound;
+    };
+    // Ett id som inte är ett tal hör inte till leverantören, och händelserna börjar på 1.
+    let handelse = falt.handelse.parse().unwrap_or(0);
+    let besked = match service(db, auth)
+        .change(user, &id, nummer, handelse, &uppgifter(falt))
+        .await
+    {
+        Ok(Andrat::Changed { handelse, .. }) => Besked::Andrad {
+            handelse: handelse.id,
+        },
+        Ok(Andrat::Unchanged(_)) => Besked::Oforandrad { nummer },
+        Err(Error::Konflikt(konflikt)) => {
+            let (falt, samtidigt) = samtidigt(user, falt, &konflikt);
+            return Outcome::Samtidigt {
+                falt: Box::new(falt),
+                samtidigt,
+            };
+        }
+        Err(other) => return not_saved(user, &id, nummer, &other, falt, secure),
+    };
+    let (location, cookie) = done(&id, &format!("/{nummer}"), besked, secure);
+    Outcome::Done { location, cookie }
+}
+
+/// Lägger till betalkontot i "Lägg till betalkonto" (krav V22, V23 och W106).
+pub async fn add_betalkonto(
+    db: &Database,
+    auth: &Auth,
+    user: UserId,
+    id: &str,
+    nummer: &str,
+    falt: &Falt,
+    secure: bool,
+) -> Outcome {
+    let (Some(id), Some(nummer)) = (OrganisationId::parse(id), parse_nummer(nummer)) else {
+        return Outcome::NotFound;
+    };
+    let forvalt = falt.forvalt == "1";
+    let besked = match service(db, auth)
+        .add_betalkonto(user, &id, nummer, &betalkonto(falt), forvalt)
+        .await
+    {
+        Ok(Andrat::Changed { handelse, .. }) => Besked::Betalkonto {
+            handelse: handelse.id,
+        },
+        Ok(Andrat::Unchanged(_)) => Besked::Oforandrad { nummer },
+        Err(other) => return not_saved(user, &id, nummer, &other, falt, secure),
+    };
+    let (location, cookie) = done(&id, &format!("/{nummer}"), besked, secure);
+    Outcome::Done { location, cookie }
+}
+
+/// Ett formulär för en leverantör som finns gick inte att spara.
+fn not_saved(
+    user: UserId,
+    id: &OrganisationId,
+    nummer: i64,
+    error: &Error,
+    falt: &Falt,
+    secure: bool,
+) -> Outcome {
+    match error {
+        Error::Fields(errors) => Outcome::Invalid(falt_fel(id, errors, &falt.land)),
+        Error::NotFound => Outcome::NotFound,
+        Error::Gone => {
+            let (location, cookie) = saknas(id, nummer, secure);
+            Outcome::Done { location, cookie }
+        }
+        other => {
+            // `Display` har inga uppgifter om leverantören (krav H8).
+            error!(user_id = user.0, organisation_id = %id, "leverantören gick inte att ändra: {other}");
+            Outcome::Failed
+        }
+    }
+}
+
+/// Knapparna på leverantörens sida: inaktivera, aktivera och betalkontona (krav W92 och W106).
+/// `betalkonto` är betalkontots id i formuläret.
+pub async fn handla(
+    db: &Database,
+    auth: &Auth,
+    user: UserId,
+    (id, nummer): (&str, &str),
+    handling: Handling,
+    betalkonto: &str,
+    secure: bool,
+) -> HandlingOutcome {
+    let (Some(id), Some(nummer)) = (OrganisationId::parse(id), parse_nummer(nummer)) else {
+        return HandlingOutcome::NotFound;
+    };
+    let service = service(db, auth);
+    // Ett id som inte är ett tal är inte ett betalkonto på leverantören.
+    let konto = betalkonto.parse().unwrap_or(0);
+    let svar = match handling {
+        Handling::Inaktivera => service.set_aktiv(user, &id, nummer, false).await,
+        Handling::Aktivera => service.set_aktiv(user, &id, nummer, true).await,
+        Handling::GorForvalt => service.set_forvalt(user, &id, nummer, konto).await,
+        Handling::TaBort => service.remove_betalkonto(user, &id, nummer, konto).await,
+    };
+    let besked = match (svar, handling) {
+        // Beskedet är detsamma när leverantören redan var det (krav W92).
+        (Ok(_), Handling::Inaktivera) => Besked::Inaktiverad { nummer },
+        (Ok(_), Handling::Aktivera) => Besked::Aktiverad { nummer },
+        (Ok(Andrat::Changed { handelse, .. }), _) => Besked::Betalkonto {
+            handelse: handelse.id,
+        },
+        (Ok(Andrat::Unchanged(_)), _) => Besked::Oforandrad { nummer },
+        (Err(Error::Betalkonto(BetalkontoHinder::Gone)), _) => Besked::BetalkontoSaknas { nummer },
+        (Err(Error::Betalkonto(BetalkontoHinder::Forvalt)), _) => {
+            Besked::BetalkontoForvalt { nummer }
+        }
+        (Err(error), _) => return not_done(user, &id, nummer, &error, secure),
+    };
+    let (location, cookie) = done(&id, &format!("/{nummer}"), besked, secure);
+    HandlingOutcome::Done { location, cookie }
+}
+
+/// Tar bort leverantören (krav V17 och W95).
+pub async fn remove(
+    db: &Database,
+    auth: &Auth,
+    user: UserId,
+    (id, nummer): (&str, &str),
+    secure: bool,
+) -> HandlingOutcome {
+    let (Some(id), Some(nummer)) = (OrganisationId::parse(id), parse_nummer(nummer)) else {
+        return HandlingOutcome::NotFound;
+    };
+    let (location, cookie) = match service(db, auth).remove(user, &id, nummer).await {
+        Ok(leverantor) => done(
+            &id,
+            "",
+            Besked::Borttagen {
+                namn: leverantor.namn,
+            },
+            secure,
+        ),
+        Err(Error::ForslagVantar) => done(
+            &id,
+            &format!("/{nummer}"),
+            Besked::ForslagVantar { nummer },
+            secure,
+        ),
+        Err(error) => return not_done(user, &id, nummer, &error, secure),
+    };
+    HandlingOutcome::Done { location, cookie }
+}
+
+fn not_done(
+    user: UserId,
+    id: &OrganisationId,
+    nummer: i64,
+    error: &Error,
+    secure: bool,
+) -> HandlingOutcome {
+    match error {
+        Error::NotFound => HandlingOutcome::NotFound,
+        Error::Gone => {
+            let (location, cookie) = saknas(id, nummer, secure);
+            HandlingOutcome::Done { location, cookie }
+        }
+        other => {
+            error!(user_id = user.0, organisation_id = %id, "leverantören gick inte att ändra: {other}");
+            HandlingOutcome::Failed
+        }
+    }
+}
+
+/// Uppgifternas ordning i formuläret.
+const PA_SIDAN: [Uppgift; 9] = [
+    Uppgift::Namn,
+    Uppgift::Land,
+    Uppgift::Organisationsnummer,
+    Uppgift::Momsregistreringsnummer,
+    Uppgift::Betalningsvillkor,
+    Uppgift::Epost,
+    Uppgift::Adress,
+    Uppgift::Postnummer,
+    Uppgift::Ort,
+];
+
+fn falt_mut(falt: &mut Falt, uppgift: Uppgift) -> &mut String {
+    match uppgift {
+        Uppgift::Namn => &mut falt.namn,
+        Uppgift::Land => &mut falt.land,
+        Uppgift::Organisationsnummer => &mut falt.organisationsnummer,
+        Uppgift::Momsregistreringsnummer => &mut falt.momsregistreringsnummer,
+        Uppgift::Adress => &mut falt.adress,
+        Uppgift::Postnummer => &mut falt.postnummer,
+        Uppgift::Ort => &mut falt.ort,
+        Uppgift::Epost => &mut falt.epost,
+        Uppgift::Betalningsvillkor => &mut falt.betalningsvillkor,
+    }
+}
+
+/// Uppgiften som den står i sitt fält: landskoden, och annars som den visas (krav W99).
+fn i_faltet(uppgift: Uppgift, varde: Option<&Varde>) -> String {
+    varde.map_or_else(String::new, |varde| {
+        if uppgift == Uppgift::Land {
+            varde.sparat.clone()
+        } else {
+            varde.visat.clone()
+        }
+    })
+}
+
+/// Radbrytningarna i en adress som kommatecken, för en text på en rad.
+fn pa_en_rad(text: &str) -> String {
+    text.lines()
+        .map(str::trim)
+        .filter(|rad| !rad.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Formuläret efter en ändring från en gammal flik (krav W93): ett fält som bara den andra har
+/// ändrat får det sparade värdet, och annars står det kvar som användaren skrev.
+fn samtidigt(user: UserId, skickat: &Falt, konflikt: &Konflikt) -> (Falt, Samtidigt) {
+    let mut falt = Falt {
+        handelse: konflikt.handelse.to_string(),
+        ..skickat.clone()
+    };
+    let mut markta = Vec::new();
+    for uppgift in PA_SIDAN {
+        let Some(andrad) = konflikt
+            .falt
+            .iter()
+            .find(|andrad| andrad.uppgift == uppgift)
+        else {
+            continue;
+        };
+        let skrivet = falt_mut(&mut falt, uppgift);
+        if let Some(text) = samtidigt_text(andrad, skrivet) {
+            markta.push((uppgift.as_str().to_owned(), text));
+        }
+        if andrad.samtidigt == Fran::BaraAndra {
+            *skrivet = i_faltet(uppgift, andrad.efter.as_ref());
+        }
+    }
+    let kontrollera = match markta.len() {
+        0 => "Kontrollera uppgifterna och spara igen.".to_owned(),
+        1 => "Ett fält är märkt nedan. Kontrollera det och spara igen.".to_owned(),
+        antal => format!(
+            "{} fält är märkta nedan. Kontrollera dem och spara igen.",
+            raknord(antal)
+        ),
+    };
+    let text = match &konflikt.av {
+        Some(av) if av.id == user => format!(
+            "Du ändrade leverantören i ett annat fönster medan du hade sidan öppen, så inget sparades. {kontrollera}"
+        ),
+        Some(av) => format!(
+            "{} ändrade leverantören medan du hade sidan öppen, så inget sparades. {kontrollera}",
+            av.namn
+        ),
+        None => format!(
+            "Leverantören har ändrats sedan du öppnade sidan, så inget sparades. {kontrollera}"
+        ),
+    };
+    (falt, Samtidigt { text, markta })
+}
+
+/// Texten under ett fält som någon annan har ändrat (krav W93). `None` när användaren skrev det
+/// som redan är sparat.
+fn samtidigt_text(andrad: &AndradUppgift, skrivet: &str) -> Option<String> {
+    let visat = |varde: &Option<Varde>| {
+        varde
+            .as_ref()
+            .map_or_else(|| "tomt".to_owned(), |varde| pa_en_rad(&varde.visat))
+    };
+    let (av, fore, efter) = (&andrad.av.namn, visat(&andrad.fore), visat(&andrad.efter));
+    match andrad.samtidigt {
+        Fran::BaraAndra => Some(format!(
+            "Ändrat av {av} från {fore} till {efter} medan du hade sidan öppen. Fältet har det sparade värdet."
+        )),
+        Fran::Samma => None,
+        Fran::Olika => {
+            let skrivet = match andrad.uppgift {
+                Uppgift::Land => land(skrivet.trim()).map_or(skrivet, |land| land.namn),
+                _ => skrivet,
+            };
+            let skrivet = pa_en_rad(skrivet);
+            let du = if skrivet.is_empty() {
+                "Du tömde fältet.".to_owned()
+            } else {
+                format!("Du skrev {skrivet}.")
+            };
+            Some(format!(
+                "{du} {av} ändrade samtidigt från {fore} till {efter}, som är det sparade värdet."
+            ))
+        }
+    }
+}
+
+/// "30 dagar" eller "1 dag".
+fn dagar(antal: &str) -> String {
+    let ord = if antal == "1" { "dag" } else { "dagar" };
+    format!("{antal} {ord}")
+}
+
+/// Texten för en ändring i historiken (krav W94).
+fn andring_text(andring: &Andring) -> String {
+    let (uppgift, fore, efter) = match andring {
+        Andring::BetalkontoTillagt(konto) => {
+            return format!("Betalkonto tillagt: {}", konto.beskrivning());
+        }
+        Andring::BetalkontoBorttaget(konto) => {
+            return format!("Betalkonto borttaget: {}", konto.beskrivning());
+        }
+        Andring::ForvaltBetalkonto { fore, efter } => {
+            return format!(
+                "Förvalt betalkonto ändrat från {} till {}",
+                fore.beskrivning(),
+                efter.beskrivning()
+            );
+        }
+        Andring::Uppgift {
+            uppgift,
+            fore,
+            efter,
+        } => (*uppgift, fore.as_ref(), efter.as_ref()),
+    };
+    let rubrik = uppgift.rubrik();
+    // Adress, ort och e-postadress är n-genus.
+    let (andrat, tillagt, borttaget) = match uppgift {
+        Uppgift::Adress | Uppgift::Ort | Uppgift::Epost => ("ändrad", "tillagd", "borttagen"),
+        _ => ("ändrat", "tillagt", "borttaget"),
+    };
+    let text = |varde: &Varde| match uppgift {
+        Uppgift::Namn => format!("\"{}\"", varde.visat),
+        Uppgift::Betalningsvillkor => dagar(&varde.visat),
+        _ => pa_en_rad(&varde.visat),
+    };
+    match (fore, efter) {
+        (Some(fore), Some(efter)) => {
+            // Enheten står en gång: "från 30 till 45 dagar".
+            let fran = match uppgift {
+                Uppgift::Betalningsvillkor => fore.visat.clone(),
+                _ => text(fore),
+            };
+            format!("{rubrik} {andrat} från {fran} till {}", text(efter))
+        }
+        (None, Some(efter)) => format!("{rubrik} {tillagt}: {}", text(efter)),
+        (Some(fore), None) => format!("{rubrik} {borttaget}, var {}", text(fore)),
+        (None, None) => format!("{rubrik} {andrat}"),
+    }
+}
+
+fn historik_rad(handelse: &Handelse) -> HistorikRad {
+    HistorikRad {
+        tid: time::to_minute(handelse.at),
+        texter: match handelse.typ {
+            // Uppgifterna från registreringen står inte i historiken.
+            HandelseTyp::Registrerad => vec!["Registrerad".to_owned()],
+            HandelseTyp::Andrad => handelse.andringar.iter().map(andring_text).collect(),
+            HandelseTyp::Inaktiverad => vec!["Inaktiverad".to_owned()],
+            HandelseTyp::Aktiverad => vec!["Aktiverad".to_owned()],
+            HandelseTyp::Borttagen => vec!["Borttagen".to_owned()],
+        },
+        av: handelse.av.namn.clone(),
+        forslag: handelse.forslag.as_ref().map(|forslag| {
+            format!(
+                "från förslag av {}",
+                forslag.program.as_deref().unwrap_or("ett namnlöst program")
+            )
+        }),
+    }
+}
+
+/// Fler ändringar än så räknas i beskedet i stället för att stå där (krav W99).
+const I_BESKEDET: usize = 3;
+
+/// Beskedet på leverantörens sida. `None` när det inte gäller leverantören.
+fn besked_text(besked: &Besked, vy: &LeverantorVy) -> Option<String> {
+    let leverantor = &vy.leverantor;
+    let texter = |id: i64| {
+        let handelse = vy.historik.iter().find(|handelse| handelse.id == id)?;
+        Some(historik_rad(handelse).texter)
+    };
+    let meningar = |texter: &[String]| {
+        texter
+            .iter()
+            .map(|text| format!("{text}."))
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    match besked {
+        Besked::Andrad { handelse } => {
+            let texter = texter(*handelse)?;
+            Some(if texter.len() > I_BESKEDET {
+                format!(
+                    "Leverantören är sparad. {} uppgifter är ändrade, se historiken.",
+                    texter.len()
+                )
+            } else {
+                format!("Leverantören är sparad. {}", meningar(&texter))
+            })
+        }
+        Besked::Betalkonto { handelse } => Some(meningar(&texter(*handelse)?)),
+        Besked::Oforandrad { nummer }
+        | Besked::Inaktiverad { nummer }
+        | Besked::Aktiverad { nummer }
+        | Besked::BetalkontoSaknas { nummer }
+        | Besked::BetalkontoForvalt { nummer }
+        | Besked::ForslagVantar { nummer }
+            if *nummer != leverantor.nummer =>
+        {
+            None
+        }
+        Besked::Oforandrad { .. } => Some("Inget ändrades.".to_owned()),
+        Besked::Inaktiverad { .. } => Some(format!(
+            "{} är inaktiverad. Den visas när du väljer Visa inaktiva.",
+            leverantor.namn
+        )),
+        Besked::Aktiverad { .. } => Some(format!("{} är aktiv igen.", leverantor.namn)),
+        Besked::BetalkontoSaknas { .. } => {
+            Some("Betalkontot finns inte längre. Sidan är uppdaterad.".to_owned())
+        }
+        Besked::BetalkontoForvalt { .. } => Some(
+            "Det förvalda betalkontot är inte borttaget. Gör ett annat konto till förvalt först."
+                .to_owned(),
+        ),
+        Besked::ForslagVantar { .. } => {
+            Some("Leverantören är inte borttagen, eftersom ett förslag om den väntar.".to_owned())
+        }
+        Besked::Registrerad { .. } | Besked::Borttagen { .. } | Besked::Saknas { .. } => None,
     }
 }
 
@@ -242,6 +829,14 @@ pub async fn leverantorer_page(
         Err(Error::NotFound) => return Ok(None),
         Err(other) => return Err(failed(other)),
     };
+    let besked = match read_besked(&id) {
+        Some(Besked::Borttagen { namn }) => Some(format!("{namn} är borttagen.")),
+        Some(Besked::Saknas { nummer }) => Some(format!("Leverantör {nummer} finns inte längre.")),
+        _ => None,
+    };
+    if besked.is_some() {
+        clear_besked();
+    }
     let tomt = lista.leverantorer.is_empty().then(|| {
         if filter.sok.is_empty() {
             Tomt::AllaInaktiva {
@@ -262,6 +857,7 @@ pub async fn leverantorer_page(
         totalt: lista.totalt,
         leverantorer: lista.leverantorer.iter().map(rad).collect(),
         tomt,
+        besked,
     }))
 }
 
@@ -276,9 +872,177 @@ pub async fn new_leverantor(id: String) -> Result<Option<NewLeverantorView>, Ser
         .map_err(failed)?;
     Ok(organisation.map(|_| NewLeverantorView {
         id: id.to_string(),
-        lander: lander()
-            .iter()
-            .map(|land| (land.kod.to_owned(), land.namn.to_owned()))
-            .collect(),
+        lander: alla_lander(),
     }))
+}
+
+/// Landskoderna och namnen i listans ordning (krav V5).
+fn alla_lander() -> Vec<(String, String)> {
+    lander()
+        .iter()
+        .map(|land| (land.kod.to_owned(), land.namn.to_owned()))
+        .collect()
+}
+
+/// Leverantören med historiken, eller `None` när företaget eller leverantören inte finns (krav
+/// S35).
+async fn las(
+    id: &str,
+    nummer: i64,
+) -> Result<Option<(OrganisationId, LeverantorVy)>, ServerFnError> {
+    let user = user()?;
+    let Some(id) = OrganisationId::parse(id) else {
+        return Ok(None);
+    };
+    let service = service(&expect_context::<Database>(), &expect_context::<Auth>());
+    match service.leverantor(user, &id, nummer).await {
+        Ok(vy) => Ok(Some((id, vy))),
+        Err(Error::NotFound | Error::Gone) => Ok(None),
+        Err(other) => Err(failed(other)),
+    }
+}
+
+/// Den första andra leverantören med samma namn, utan hänsyn till skiftläge (krav V20).
+async fn samma_namn(
+    id: &OrganisationId,
+    leverantor: &Leverantor,
+) -> Result<Option<i64>, ServerFnError> {
+    let service = service(&expect_context::<Database>(), &expect_context::<Auth>());
+    let filter = Filter {
+        inaktiva: true,
+        ..Filter::default()
+    };
+    let lista = service.list(user()?, id, &filter).await.map_err(failed)?;
+    let namn = leverantor.namn.to_lowercase();
+    Ok(lista
+        .leverantorer
+        .iter()
+        .filter(|annan| annan.nummer != leverantor.nummer && annan.namn.to_lowercase() == namn)
+        .map(|annan| annan.nummer)
+        .min())
+}
+
+pub async fn leverantor_page(
+    id: String,
+    nummer: i64,
+) -> Result<Option<LeverantorView>, ServerFnError> {
+    let Some((id, vy)) = las(&id, nummer).await? else {
+        return Ok(None);
+    };
+    let leverantor = &vy.leverantor;
+    let registrering = vy
+        .historik
+        .last()
+        .ok_or_else(|| failed("en leverantör utan händelser"))?;
+    let besked = match read_besked(&id) {
+        Some(Besked::Registrerad { handelse }) if handelse == registrering.id => {
+            Some(BeskedView::Registrerad {
+                samma_namn: samma_namn(&id, leverantor).await?,
+            })
+        }
+        Some(besked) => besked_text(&besked, &vy).map(BeskedView::Text),
+        None => None,
+    };
+    if besked.is_some() {
+        clear_besked();
+    }
+    let mut adress: Vec<String> = leverantor
+        .adress
+        .iter()
+        .flat_map(|adress| adress.lines().map(str::to_owned))
+        .collect();
+    let ort: Vec<&str> = [&leverantor.postnummer, &leverantor.ort]
+        .into_iter()
+        .filter_map(|del| del.as_deref())
+        .collect();
+    if !ort.is_empty() {
+        adress.push(ort.join(" "));
+    }
+    Ok(Some(LeverantorView {
+        id: id.to_string(),
+        nummer,
+        namn: leverantor.namn.clone(),
+        aktiv: leverantor.aktiv,
+        registrerad: time::to_day(registrering.at),
+        registrerad_av: registrering.av.namn.clone(),
+        land: leverantor.visat(Uppgift::Land).unwrap_or_default(),
+        organisationsnummer: leverantor.visat(Uppgift::Organisationsnummer),
+        momsregistreringsnummer: leverantor.visat(Uppgift::Momsregistreringsnummer),
+        betalningsvillkor: leverantor
+            .visat(Uppgift::Betalningsvillkor)
+            .map(|antal| dagar(&antal)),
+        betalkonton: leverantor
+            .betalkonton
+            .iter()
+            .map(|konto| BetalkontoRad {
+                id: konto.id,
+                sort: konto.sort.rubrik().to_owned(),
+                nummer: konto.visat(),
+                bic: konto.bic.clone(),
+                forvalt: konto.forvalt,
+                beskrivning: konto.beskrivning(),
+            })
+            .collect(),
+        epost: leverantor.epost.clone(),
+        adress,
+        historik: vy.historik.iter().map(historik_rad).collect(),
+        besked,
+    }))
+}
+
+pub async fn edit_leverantor(
+    id: String,
+    nummer: i64,
+) -> Result<Option<EditLeverantorView>, ServerFnError> {
+    let Some((id, vy)) = las(&id, nummer).await? else {
+        return Ok(None);
+    };
+    let leverantor = &vy.leverantor;
+    let mut falt = Falt {
+        handelse: vy
+            .historik
+            .first()
+            .map(|handelse| handelse.id.to_string())
+            .unwrap_or_default(),
+        ..Falt::default()
+    };
+    for uppgift in PA_SIDAN {
+        let varde = leverantor.sparat(uppgift).map(|sparat| Varde {
+            visat: leverantor.visat(uppgift).unwrap_or_else(|| sparat.clone()),
+            sparat,
+        });
+        *falt_mut(&mut falt, uppgift) = i_faltet(uppgift, varde.as_ref());
+    }
+    Ok(Some(EditLeverantorView {
+        id: id.to_string(),
+        nummer,
+        namn: leverantor.namn.clone(),
+        falt,
+        lander: alla_lander(),
+    }))
+}
+
+pub async fn new_betalkonto(
+    id: String,
+    nummer: i64,
+) -> Result<Option<NewBetalkontoView>, ServerFnError> {
+    Ok(las(&id, nummer).await?.map(|(id, vy)| NewBetalkontoView {
+        id: id.to_string(),
+        nummer,
+        namn: vy.leverantor.namn,
+        har_konton: !vy.leverantor.betalkonton.is_empty(),
+    }))
+}
+
+pub async fn remove_leverantor_page(
+    id: String,
+    nummer: i64,
+) -> Result<Option<RemoveLeverantorView>, ServerFnError> {
+    Ok(las(&id, nummer)
+        .await?
+        .map(|(id, vy)| RemoveLeverantorView {
+            id: id.to_string(),
+            nummer,
+            namn: vy.leverantor.namn,
+        }))
 }

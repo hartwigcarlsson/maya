@@ -5,12 +5,15 @@ mod common;
 use std::path::Path;
 
 use common::{
-    Server, client_with, file_names, schema_version, session, session_for, step_6_data_dir,
+    Server, client_with, file_names, schema_version, session, session_for, sql, step_6_data_dir,
 };
 use maya_core::{
     Database,
     auth::{Clock, UserId},
-    leverantor::{BetalkontoInput, Leverantorer, Sort, Uppgifter},
+    leverantor::{
+        BetalkontoInput, Leverantorer, Sort, Uppgift, Uppgifter,
+        forslag::{Avsandare, Forslag, NyttForslag},
+    },
     organisation::OrganisationId,
 };
 use reqwest::{StatusCode, header};
@@ -1137,4 +1140,1054 @@ async fn register_is_logged() {
         assert!(lines.is_empty(), "{secret}: {lines:#?}");
     }
     println!("{line}");
+}
+
+// Leverantörens sida, ändringen, betalkontona och borttagningen (krav W92–W95, W99 och W106).
+
+impl Setup {
+    /// POST till `/foretag/<id>/leverantorer<rest>`, med svaret och cookien som en webbläsare
+    /// skickar vidare till nästa sida.
+    async fn post(&self, rest: &str, fields: &[(&str, &str)]) -> reqwest::Response {
+        let path = self.path(&format!("/leverantorer{rest}"));
+        post_form(&self.server, Some(&self.token), &path, fields, None).await
+    }
+
+    /// Skickar formuläret, följer omdirigeringen med cookien och svarar med adressen och sidan.
+    async fn follow(&self, rest: &str, fields: &[(&str, &str)]) -> (String, String) {
+        let response = self.post(rest, fields).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{rest}");
+        let to = location(&response);
+        let cookie = notice_cookie(&response).expect("svaret har cookien");
+        let html = self.with_notice(&to, &cookie).await;
+        (to, html)
+    }
+
+    /// Sidan med beskedet i cookien, som sidan tar bort.
+    async fn with_notice(&self, path: &str, set_cookie: &str) -> String {
+        let pair = set_cookie.split(';').next().unwrap();
+        let response = client_with(None)
+            .get(self.server.url(path))
+            .header(
+                header::COOKIE,
+                format!("{}; {pair}", session_cookie(&self.token)),
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        let cleared = notice_cookie(&response).expect("cookien tas bort");
+        assert!(cleared.contains("Max-Age=0"), "{cleared}");
+        response.text().await.unwrap()
+    }
+
+    /// Leverantör 1, Kontorsgrossisten AB, med bankgirot 991-2346 och 30 dagar.
+    async fn grossisten(&self) {
+        let response = self.register(&GROSSISTEN).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    }
+
+    async fn events(&self) -> usize {
+        let path = self
+            .server
+            .data_dir
+            .path()
+            .join(format!("org/{}.db", self.id));
+        all_rows(&path, &["leverantorhandelse"]).await.len()
+    }
+
+    /// Fälten i "Ändra leverantör" som sidan har dem nu.
+    async fn edit_fields(&self, nummer: i64) -> Vec<(String, String)> {
+        form_fields(&self.page(&format!("/leverantorer/{nummer}/andra")).await)
+    }
+
+    /// Användare 2 blir också kopplad till företaget.
+    async fn link(&self, user: i64) {
+        let statement = format!(
+            "INSERT INTO organisation_user (organisation_id, user_id, created_at)
+             VALUES ('{}', {user}, '2026-12-20T12:00:00Z')",
+            self.id
+        );
+        sql(
+            self.server.data_dir.path(),
+            Box::leak(statement.into_boxed_str()),
+        )
+        .await;
+    }
+}
+
+const GROSSISTEN: [(&str, &str); 7] = [
+    ("namn", "Kontorsgrossisten AB"),
+    ("land", "SE"),
+    ("organisationsnummer", "556677-8899"),
+    ("betalningsvillkor", "30"),
+    ("epost", "info@exempel.se"),
+    ("sort", "bankgiro"),
+    ("nummer", "991-2346"),
+];
+
+fn session_cookie(token: &str) -> String {
+    format!("maya_session={token}")
+}
+
+/// Alla fält i formuläret för leverantören, med värdena på sidan.
+fn form_fields(html: &str) -> Vec<(String, String)> {
+    let mut fields = vec![("handelse".to_owned(), {
+        let tag = tag(html, " name=\"handelse\"");
+        let start = tag.find("value=\"").unwrap() + 7;
+        tag[start..start + tag[start..].find('"').unwrap()].to_owned()
+    })];
+    for name in [
+        "namn",
+        "organisationsnummer",
+        "momsregistreringsnummer",
+        "betalningsvillkor",
+        "epost",
+        "postnummer",
+        "ort",
+    ] {
+        let value = attribute(html, name, "value").unwrap_or_default();
+        fields.push((name.to_owned(), value));
+    }
+    fields.push(("land".to_owned(), selected(html, "land").remove(0)));
+    let adress = decode(inner(html, "adress", "textarea").unwrap());
+    let adress = adress.strip_prefix('\n').unwrap_or(&adress);
+    fields.push(("adress".to_owned(), adress.replace('\n', "\r\n")));
+    fields
+}
+
+/// Fälten med några av värdena utbytta.
+fn with<'a>(fields: &'a [(String, String)], new: &[(&'a str, &'a str)]) -> Vec<(&'a str, &'a str)> {
+    fields
+        .iter()
+        .map(|(name, value)| {
+            new.iter()
+                .find(|(key, _)| key == name)
+                .copied()
+                .unwrap_or((name, value))
+        })
+        .collect()
+}
+
+/// Beskedet överst på sidan.
+fn notice(html: &str) -> Option<String> {
+    let at = html.find("class=\"m-notice")?;
+    let rest = &html[at..];
+    let start = rest.find('>')? + 1;
+    Some(plain(&rest[start..rest.find("</div>")?]))
+}
+
+/// Raderna i tabellen med rubriken `heading`, med cellernas text.
+fn table(html: &str, heading: &str) -> Vec<Vec<String>> {
+    html.match_indices("<table")
+        .map(|(at, _)| &html[at..at + html[at..].find("</table>").unwrap()])
+        .find(|table| {
+            let tag = &table[..table.find('>').unwrap()];
+            tag.contains(&format!("aria-label=\"{heading}\""))
+                || tag.contains(&format!("aria-labelledby=\"{heading}\""))
+        })
+        .map(|table| rows(&table.replace("<br", " <br")))
+        .unwrap_or_default()
+}
+
+/// Händelserna i historiken utan tiden: raderna i "Händelse", och "Av".
+fn history(html: &str) -> Vec<(Vec<String>, String)> {
+    let at = html.find("aria-labelledby=\"historik-heading\"").unwrap();
+    let body = &html[at..];
+    let body = &body[body.find("<tbody").unwrap()..body.find("</tbody>").unwrap()];
+    body.split("<tr")
+        .skip(1)
+        .map(|row| {
+            let cells: Vec<&str> = row.split("<td").skip(1).collect();
+            let texts = cells[0]
+                .split("<div")
+                .skip(1)
+                .map(|line| plain(&line[line.find('>').unwrap() + 1..]))
+                .collect();
+            (
+                texts,
+                plain(&format!("<td{}", cells[1].replace("<span", " <span"))),
+            )
+        })
+        .collect()
+}
+
+/// Knapparna "Gör till förvalt" och "Ta bort" för betalkontona: `aria-label` och betalkontots id.
+fn konto_buttons(html: &str) -> Vec<(String, String)> {
+    html.split("<form")
+        .skip(1)
+        .map(|form| &form[..form.find("</form>").unwrap()])
+        .filter(|form| form.contains("name=\"betalkonto\""))
+        .flat_map(|form| {
+            let hidden = tag(form, "name=\"betalkonto\"");
+            let start = hidden.find("value=\"").unwrap() + 7;
+            let id = hidden[start..start + hidden[start..].find('"').unwrap()].to_owned();
+            form.match_indices("aria-label=\"")
+                .map(|(at, marker)| {
+                    let rest = &form[at + marker.len()..];
+                    (decode(&rest[..rest.find('"').unwrap()]), id.clone())
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+fn konto_id(html: &str, label: &str) -> String {
+    konto_buttons(html)
+        .into_iter()
+        .find(|(name, _)| name == label)
+        .unwrap_or_else(|| panic!("{label} finns inte: {:?}", konto_buttons(html)))
+        .1
+}
+
+fn title(html: &str) -> &str {
+    let start = html.find("<title>").unwrap() + 7;
+    &html[start..start + html[start..].find("</title>").unwrap()]
+}
+
+/// Krav S34 och S35: leverantörens fyra sidor.
+#[tokio::test]
+async fn leverantor_routes() {
+    let setup = Setup::new().await;
+    setup.grossisten().await;
+    let server = &setup.server;
+    let before = (setup.leverantorer().await, setup.events().await);
+    let other = session_for(server, 2).await;
+    let fields = [
+        ("namn", "Annat AB"),
+        ("land", "SE"),
+        ("handelse", "1"),
+        ("handling", "inaktivera"),
+        ("sort", "bankgiro"),
+        ("nummer", "5555-5551"),
+    ];
+    for rest in ["", "/andra", "/betalkonto", "/ta-bort"] {
+        let path = setup.path(&format!("/leverantorer/1{rest}"));
+        let response = get(server, Some(&setup.token), &path).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        assert!(
+            response
+                .text()
+                .await
+                .unwrap()
+                .contains("Kontorsgrossisten AB")
+        );
+
+        for (token, path) in [
+            (&other, path.clone()),
+            (&setup.token, setup.path(&format!("/leverantorer/99{rest}"))),
+            (
+                &setup.token,
+                setup.path(&format!("/leverantorer/abc{rest}")),
+            ),
+            (
+                &setup.token,
+                format!("/foretag/inte-ett-id/leverantorer/1{rest}"),
+            ),
+        ] {
+            let response = get(server, Some(token), &path).await;
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+            let html = response.text().await.unwrap();
+            assert!(html.contains("Sidan finns inte"), "{path}: {html}");
+            assert!(!html.contains("Kontorsgrossisten"), "{path}: {html}");
+        }
+
+        let response = get(server, None, &path).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        assert!(location(&response).starts_with("/logga-in"), "{path}");
+        let response = post_form(server, None, &path, &fields, None).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+        assert!(location(&response).starts_with("/logga-in"), "{path}");
+        let origin = Some("https://annan.example");
+        let response = post_form(server, Some(&setup.token), &path, &fields, origin).await;
+        assert_eq!(response.status(), StatusCode::FORBIDDEN, "{path}");
+        let response = post_form(server, Some(&other), &path, &fields, None).await;
+        assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+    }
+    assert_eq!((setup.leverantorer().await, setup.events().await), before);
+    // En handling som inte finns ändrar inget.
+    let response = setup.post("/1", &[("handling", "nagot")]).await;
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!((setup.leverantorer().await, setup.events().await), before);
+}
+
+/// Krav V19 och W93: en gammal flik skriver inte över något.
+#[tokio::test]
+async fn change_from_old_tab() {
+    let setup = Setup::new().await;
+    setup.grossisten().await;
+    let changed = |html: &str, field: &str| inner(html, &format!("{field}-andrat"), "p").map(plain);
+
+    // Användaren har sidan öppen, och en annan användare ändrar tre uppgifter.
+    let opened = setup.edit_fields(1).await;
+    let other = session_for(&setup.server, 2).await;
+    setup.link(2).await;
+    let path = setup.path("/leverantorer/1/andra");
+    let theirs = with(
+        &opened,
+        &[
+            ("betalningsvillkor", "45"),
+            ("epost", "ny@exempel.se"),
+            ("ort", "Umeå"),
+        ],
+    );
+    let response = post_form(&setup.server, Some(&other), &path, &theirs, None).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    // Under tiden inaktiveras den också, och betalkontona ändras.
+    setup.post("/1", &[("handling", "inaktivera")]).await;
+    let before = (setup.leverantorer().await, setup.events().await);
+
+    let mine = with(
+        &opened,
+        &[
+            ("namn", "Kontorsgrossisten Sverige AB"),
+            ("epost", "min@exempel.se"),
+        ],
+    );
+    let response = setup.post("/1/andra", &mine).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = response.text().await.unwrap();
+    assert_eq!((setup.leverantorer().await, setup.events().await), before);
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "Användare 2 ändrade leverantören medan du hade sidan öppen, så inget sparades. \
+             Tre fält är märkta nedan. Kontrollera dem och spara igen."
+        )
+    );
+    assert!(tag(&html, "class=\"m-notice").contains("m-notice--danger"));
+    let value = |field: &str| attribute(&html, field, "value").unwrap_or_default();
+    // Bara den andra ändrade: det sparade värdet.
+    assert_eq!(value("betalningsvillkor"), "45");
+    assert_eq!(
+        changed(&html, "betalningsvillkor").as_deref(),
+        Some(
+            "Ändrat av Användare 2 från 30 till 45 medan du hade sidan öppen. \
+             Fältet har det sparade värdet."
+        )
+    );
+    assert_eq!(value("ort"), "Umeå");
+    assert_eq!(
+        changed(&html, "ort").as_deref(),
+        Some(
+            "Ändrat av Användare 2 från tomt till Umeå medan du hade sidan öppen. \
+             Fältet har det sparade värdet."
+        )
+    );
+    // Båda ändrade: det egna värdet.
+    assert_eq!(value("epost"), "min@exempel.se");
+    assert_eq!(
+        changed(&html, "epost").as_deref(),
+        Some(
+            "Du skrev min@exempel.se. Användare 2 ändrade samtidigt från info@exempel.se till \
+             ny@exempel.se, som är det sparade värdet."
+        )
+    );
+    // Bara användaren ändrade: det egna värdet utan text.
+    assert_eq!(value("namn"), "Kontorsgrossisten Sverige AB");
+    assert_eq!(changed(&html, "namn"), None);
+    assert_eq!(html.matches("m-field__changed").count(), 3);
+    let described = attribute(&html, "ort", "aria-describedby").unwrap();
+    assert!(described.contains("ort-andrat"), "{described}");
+    assert_eq!(field_errors(&html), Vec::<String>::new());
+
+    // Nästa försök bär det nya händelse-id:t och sparar.
+    let again = form_fields(&html);
+    let again: Vec<_> = again
+        .iter()
+        .map(|(a, b)| (a.as_str(), b.as_str()))
+        .collect();
+    let (to, html) = setup.follow("/1/andra", &again).await;
+    assert_eq!(to, setup.path("/leverantorer/1"));
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "Leverantören är sparad. Namn ändrat från \"Kontorsgrossisten AB\" till \
+             \"Kontorsgrossisten Sverige AB\". E-postadress ändrad från ny@exempel.se till \
+             min@exempel.se."
+        )
+    );
+    let row = &setup.leverantorer().await[0];
+    for part in ["Umeå", "betalningsvillkor=45", "epost=min@exempel.se"] {
+        assert!(row.contains(part), "{part}: {row}");
+    }
+
+    // Samma användare i ett annat fönster, som ändrar ett fält och tömmer ett.
+    let opened = setup.edit_fields(1).await;
+    let first = with(&opened, &[("betalningsvillkor", "20"), ("ort", "")]);
+    assert_eq!(
+        setup.post("/1/andra", &first).await.status(),
+        StatusCode::SEE_OTHER
+    );
+    let second = with(&opened, &[("betalningsvillkor", ""), ("ort", "")]);
+    let html = setup.post("/1/andra", &second).await.text().await.unwrap();
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "Du ändrade leverantören i ett annat fönster medan du hade sidan öppen, så inget \
+             sparades. Ett fält är märkt nedan. Kontrollera det och spara igen."
+        )
+    );
+    assert_eq!(
+        changed(&html, "betalningsvillkor").as_deref(),
+        Some(
+            "Du tömde fältet. Anna Andersson ändrade samtidigt från 45 till 20, som är det \
+             sparade värdet."
+        )
+    );
+    // Båda tömde orten, så den har ingen text.
+    assert_eq!(changed(&html, "ort"), None);
+
+    // En inaktivering eller ett betalkonto under tiden hindrar inte.
+    let opened = setup.edit_fields(1).await;
+    setup.post("/1", &[("handling", "aktivera")]).await;
+    let konto = [("sort", "plusgiro"), ("nummer", "28 65 43-4")];
+    assert_eq!(
+        setup.post("/1/betalkonto", &konto).await.status(),
+        StatusCode::SEE_OTHER
+    );
+    let (_, html) = setup
+        .follow("/1/andra", &with(&opened, &[("ort", "Luleå")]))
+        .await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantören är sparad. Ort tillagd: Luleå.")
+    );
+
+    // Ett händelse-id som inte hör till leverantören sparar inget.
+    let events = setup.events().await;
+    let opened = setup.edit_fields(1).await;
+    for handelse in ["", "9999", "x"] {
+        let fields = with(&opened, &[("handelse", handelse), ("ort", "Boden")]);
+        let response = setup.post("/1/andra", &fields).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let html = response.text().await.unwrap();
+        assert_eq!(
+            notice(&html).as_deref(),
+            Some(
+                "Leverantören har ändrats sedan du öppnade sidan, så inget sparades. \
+                 Kontrollera uppgifterna och spara igen."
+            )
+        );
+    }
+    assert_eq!(setup.events().await, events);
+
+    // Felen i fälten står som i "Registrera leverantör", med händelse-id:t kvar.
+    let fields = with(&opened, &[("namn", ""), ("betalningsvillkor", "400")]);
+    let html = setup.post("/1/andra", &fields).await.text().await.unwrap();
+    assert_eq!(
+        field_errors(&html),
+        [
+            "Skriv leverantörens namn.",
+            "Betalningsvillkoret ska vara 0–365 dagar."
+        ]
+    );
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Två uppgifter behöver rättas: Namn och Betalningsvillkor.")
+    );
+    assert_eq!(form_fields(&html)[0], opened[0]);
+
+    // Den togs bort under tiden.
+    let response = setup.post("/1/ta-bort", &[]).await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let (to, html) = setup.follow("/1/andra", &with(&opened, &[])).await;
+    assert_eq!(to, setup.path("/leverantorer"));
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantör 1 finns inte längre.")
+    );
+}
+
+/// Krav V24, W105 och W106: betalkontona läggs till, blir förvalda och tas bort.
+#[tokio::test]
+async fn betalkonto_forms() {
+    let setup = Setup::new().await;
+    setup
+        .register(&[("namn", "Kontorsgrossisten AB"), ("land", "SE")])
+        .await;
+
+    // Det första kontot blir förvalt, så kryssrutan finns inte.
+    let html = setup.page("/leverantorer/1/betalkonto").await;
+    assert_eq!(title(&html), "Lägg till betalkonto – Maya");
+    assert!(!html.contains("name=\"forvalt\""), "{html}");
+    // Bara BIC är valfritt när betalkontot är hela formuläret.
+    assert_eq!(html.matches("(valfritt)").count(), 1, "{html}");
+    assert!(html.contains("Bara för bankkonto.") && html.contains("Bara för IBAN."));
+    let (to, html) = setup
+        .follow(
+            "/1/betalkonto",
+            &[("sort", "bankgiro"), ("nummer", "9912346")],
+        )
+        .await;
+    assert_eq!(to, setup.path("/leverantorer/1"));
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Betalkonto tillagt: bankgiro 991-2346.")
+    );
+    // Det enda kontot går att ta bort.
+    let labels = |html: &str| -> Vec<String> {
+        konto_buttons(html)
+            .into_iter()
+            .map(|(label, _)| label)
+            .collect()
+    };
+    assert_eq!(labels(&html), ["Ta bort bankgiro 991-2346"]);
+    let hint = "Gör ett annat konto till förvalt för att kunna ta bort det här.";
+    assert!(!html.contains(hint), "{html}");
+
+    // Fel vid fälten, med värdena kvar.
+    let html = setup.page("/leverantorer/1/betalkonto").await;
+    assert!(html.contains("name=\"forvalt\""), "{html}");
+    for (fields, field, text) in [
+        (
+            vec![
+                ("sort", "bankgiro"),
+                ("nummer", "991-2346"),
+                ("forvalt", "1"),
+            ],
+            "nummer",
+            "Leverantören har redan det betalkontot.",
+        ),
+        (vec![], "sort", "Välj sort för betalkontot."),
+        (
+            vec![("sort", "bankgiro"), ("nummer", "991-2345")],
+            "nummer",
+            "Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan.",
+        ),
+    ] {
+        let response = setup.post("/1/betalkonto", &fields).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        let html = response.text().await.unwrap();
+        assert_eq!(field_error(&html, field).as_deref(), Some(text), "{html}");
+        assert!(tag(&html, &format!(" id=\"{field}\"")).contains(" autofocus"));
+        let forvalt = fields.iter().any(|(name, _)| *name == "forvalt");
+        assert_eq!(tag(&html, " id=\"forvalt\"").contains(" checked"), forvalt);
+        if let Some((_, nummer)) = fields.iter().find(|(name, _)| *name == "nummer") {
+            assert_eq!(
+                attribute(&html, "nummer", "value").as_deref(),
+                Some(*nummer)
+            );
+            assert_eq!(selected(&html, "sort"), ["bankgiro"]);
+        }
+    }
+
+    let (_, html) = setup
+        .follow(
+            "/1/betalkonto",
+            &[("sort", "bankgiro"), ("nummer", "5555-5551")],
+        )
+        .await;
+    assert_eq!(
+        table(&html, "Betalkonton"),
+        [
+            ["Bankgiro 991-2346", "Förvalt", ""],
+            ["Bankgiro 5555-5551", "", "Gör till förvalt Ta bort"]
+        ]
+    );
+    assert_eq!(
+        labels(&html),
+        [
+            "Gör till förvalt: bankgiro 5555-5551",
+            "Ta bort bankgiro 5555-5551"
+        ]
+    );
+    assert!(html.contains(hint), "{html}");
+    let old = konto_id(&html, "Ta bort bankgiro 5555-5551");
+
+    // Det förvalda går inte att ta bort med en egen POST när det finns fler.
+    let events = setup.events().await;
+    let (_, html) = setup
+        .follow("/1", &[("handling", "ta_bort"), ("betalkonto", "1")])
+        .await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Det förvalda betalkontot är inte borttaget. Gör ett annat konto till förvalt först.")
+    );
+    assert_eq!(setup.events().await, events);
+
+    let (_, html) = setup
+        .follow("/1", &[("handling", "gor_forvalt"), ("betalkonto", &old)])
+        .await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Förvalt betalkonto ändrat från bankgiro 991-2346 till bankgiro 5555-5551.")
+    );
+    // Det förvalda står först.
+    assert_eq!(table(&html, "Betalkonton")[0][0], "Bankgiro 5555-5551");
+    let first = konto_id(&html, "Ta bort bankgiro 991-2346");
+    let (_, html) = setup
+        .follow("/1", &[("handling", "ta_bort"), ("betalkonto", &first)])
+        .await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Betalkonto borttaget: bankgiro 991-2346.")
+    );
+
+    // En gammal flik med kontot som är borta, också när ett nytt har kommit efteråt.
+    let gone = "Betalkontot finns inte längre. Sidan är uppdaterad.";
+    for handling in ["gor_forvalt", "ta_bort"] {
+        let (_, html) = setup
+            .follow("/1", &[("handling", handling), ("betalkonto", &first)])
+            .await;
+        assert_eq!(notice(&html).as_deref(), Some(gone));
+    }
+    let iban = [
+        ("sort", "iban"),
+        ("nummer", "DE89 3704 0044 0532 0130 00"),
+        ("bic", "cobadeffxxx"),
+        ("forvalt", "1"),
+    ];
+    let (_, html) = setup.follow("/1/betalkonto", &iban).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "Betalkonto tillagt: IBAN DE89 3704 0044 0532 0130 00. Förvalt betalkonto ändrat \
+             från bankgiro 5555-5551 till IBAN DE89 3704 0044 0532 0130 00."
+        )
+    );
+    let events = setup.events().await;
+    for id in [first.as_str(), "", "x"] {
+        let (_, html) = setup
+            .follow("/1", &[("handling", "ta_bort"), ("betalkonto", id)])
+            .await;
+        assert_eq!(notice(&html).as_deref(), Some(gone), "{id}");
+    }
+    assert_eq!(setup.events().await, events);
+    let html = setup.page("/leverantorer/1").await;
+    assert_eq!(
+        table(&html, "Betalkonton")[0],
+        [
+            "IBAN DE89 3704 0044 0532 0130 00 BIC COBADEFFXXX",
+            "Förvalt",
+            ""
+        ]
+    );
+    assert_eq!(table(&html, "Betalkonton").len(), 2);
+    assert!(html.contains(&format!(
+        "href=\"{}\"",
+        setup.path("/leverantorer/1/betalkonto")
+    )));
+
+    // Leverantören är borttagen i en annan flik.
+    setup.post("/1/ta-bort", &[]).await;
+    for (rest, fields) in [
+        ("/1/betalkonto", iban.to_vec()),
+        ("/1", vec![("handling", "ta_bort"), ("betalkonto", "1")]),
+        ("/1", vec![("handling", "inaktivera")]),
+        ("/1/ta-bort", vec![]),
+    ] {
+        let (to, html) = setup.follow(rest, &fields).await;
+        assert_eq!(to, setup.path("/leverantorer"));
+        assert_eq!(
+            notice(&html).as_deref(),
+            Some("Leverantör 1 finns inte längre.")
+        );
+    }
+}
+
+/// Krav W92, W95, W99 och H8: beskeden, inaktivera och ta bort, och loggen utan uppgifter.
+#[tokio::test]
+async fn changes_and_removal() {
+    let mut setup = Setup::traced().await;
+    setup
+        .register(&[("namn", "Namnet Qwertzu AB"), ("land", "SE")])
+        .await;
+
+    let html = setup.page("/leverantorer/1/andra").await;
+    assert_eq!(title(&html), "Ändra leverantör 1 Namnet Qwertzu AB – Maya");
+    let text = main_text(&html);
+    for part in [
+        "Namnet Qwertzu AB · leverantör 1",
+        "Betalkonton ändras på leverantörens sida.",
+    ] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    for field in ["sort", "clearingnummer", "nummer", "bic", "forvalt"] {
+        assert!(!html.contains(&format!(" name=\"{field}\"")), "{field}");
+    }
+
+    // Inget ändrat.
+    let opened = setup.edit_fields(1).await;
+    let events = setup.events().await;
+    let (to, html) = setup.follow("/1/andra", &with(&opened, &[])).await;
+    assert_eq!(to, setup.path("/leverantorer/1"));
+    assert_eq!(notice(&html).as_deref(), Some("Inget ändrades."));
+    assert_eq!(setup.events().await, events);
+
+    // Ett personnummer står i beskedet men inte i cookien.
+    let fields = with(&opened, &[("organisationsnummer", "640823-3234")]);
+    let response = setup.post("/1/andra", &fields).await;
+    let cookie = notice_cookie(&response).unwrap();
+    assert!(
+        !cookie.contains("640823") && !cookie.contains("3234"),
+        "{cookie}"
+    );
+    let html = setup
+        .with_notice(&setup.path("/leverantorer/1"), &cookie)
+        .await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantören är sparad. Organisationsnummer tillagt: 640823-3234.")
+    );
+    // Beskedet för en annan leverantör eller ett annat företag visas inte.
+    let foreign = cookie.replace(&setup.id, "V1StGXR8_Z5jdHi6B-myT");
+    let response = client_with(None)
+        .get(setup.server.url(&setup.path("/leverantorer/1")))
+        .header(
+            header::COOKIE,
+            format!(
+                "{}; {}",
+                session_cookie(&setup.token),
+                foreign.split(';').next().unwrap()
+            ),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(notice(&response.text().await.unwrap()), None);
+
+    let opened = setup.edit_fields(1).await;
+    let four = with(
+        &opened,
+        &[
+            ("betalningsvillkor", "273"),
+            ("epost", "lkjhgf@example.se"),
+            ("adress", "Gatan Asdfghj 1"),
+            ("ort", "Orten Poiuyt"),
+        ],
+    );
+    let (_, html) = setup.follow("/1/andra", &four).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantören är sparad. 4 uppgifter är ändrade, se historiken.")
+    );
+    let opened = setup.edit_fields(1).await;
+    let one = with(&opened, &[("betalningsvillkor", "45")]);
+    let (_, html) = setup.follow("/1/andra", &one).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Leverantören är sparad. Betalningsvillkor ändrat från 273 till 45 dagar.")
+    );
+
+    // Inaktivera och aktivera, två gånger var.
+    let mut events = setup.events().await;
+    for (handling, text, knapp) in [
+        (
+            "inaktivera",
+            "Namnet Qwertzu AB är inaktiverad. Den visas när du väljer Visa inaktiva.",
+            "Aktivera leverantör",
+        ),
+        (
+            "aktivera",
+            "Namnet Qwertzu AB är aktiv igen.",
+            "Inaktivera leverantör",
+        ),
+    ] {
+        events += 1;
+        for _ in 0..2 {
+            let (to, html) = setup.follow("/1", &[("handling", handling)]).await;
+            assert_eq!(to, setup.path("/leverantorer/1"));
+            assert_eq!(notice(&html).as_deref(), Some(text));
+            assert_eq!(setup.events().await, events);
+            assert!(main_text(&html).contains(knapp), "{knapp}");
+            assert_eq!(
+                html.contains("<span class=\"m-chip\">Inaktiv</span>"),
+                handling == "inaktivera"
+            );
+        }
+    }
+
+    let html = setup.page("/leverantorer/1/ta-bort").await;
+    assert_eq!(title(&html), "Ta bort Namnet Qwertzu AB? – Maya");
+    let text = main_text(&html);
+    assert!(
+        text.contains(
+            "Uppgifterna och historiken raderas och går inte att få tillbaka. Kvar blir att \
+             leverantör 1 fanns och togs bort av dig. Vill du bara slippa se leverantören räcker \
+             det att inaktivera den."
+        ),
+        "{text}"
+    );
+    let (to, html) = setup.follow("/1/ta-bort", &[]).await;
+    assert_eq!(to, setup.path("/leverantorer"));
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Namnet Qwertzu AB är borttagen.")
+    );
+    let response = setup.get("/leverantorer/1").await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+    let lines: Vec<String> = ["andrad", "inaktiverad", "aktiverad", "borttagen"]
+        .into_iter()
+        .map(|typ| setup.server.wait_for_log(&format!("typ=\"{typ}\"")))
+        .collect();
+    for line in &lines {
+        for part in ["user_id=1", "organisation_id=", "nummer=1"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+    }
+    let log = setup.server.log();
+    assert_eq!(log.matches("typ=\"andrad\"").count(), 3);
+    assert_eq!(log.matches("typ=\"inaktiverad\"").count(), 1);
+    assert_eq!(log.matches("typ=\"borttagen\"").count(), 1);
+    assert!(log.contains("TRACE"), "ingen rad på nivån trace");
+    for secret in ["Qwertzu", "640823", "lkjhgf", "Asdfghj", "Poiuyt"] {
+        let lines: Vec<_> = log.lines().filter(|line| line.contains(secret)).collect();
+        assert!(lines.is_empty(), "{secret}: {lines:#?}");
+    }
+    println!("{}", lines.join("\n"));
+}
+
+/// Krav G16, W92, W95 och W99: ett namn kan inte bli HTML i titeln.
+#[tokio::test]
+async fn title_is_escaped() {
+    const NAMN: &str = "</title><script>alert(1)</script> & Co";
+    const ESCAPED: &str = "&lt;/title>&lt;script>alert(1)&lt;/script> &amp; Co";
+    let setup = Setup::new().await;
+    let fields = [("organisationsnummer", "559999-0008"), ("namn", NAMN)];
+    let response = post_form(
+        &setup.server,
+        Some(&setup.token),
+        "/foretag/nytt",
+        &fields,
+        None,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::SEE_OTHER);
+    let foretag = location(&response);
+    let post = async |path: String, fields: &[(&str, &str)]| {
+        let response = post_form(&setup.server, Some(&setup.token), &path, fields, None).await;
+        assert_eq!(response.status(), StatusCode::SEE_OTHER, "{path}");
+    };
+    post(format!("{foretag}/kontoplan/ny"), &[]).await;
+    post(
+        format!("{foretag}/kontoplan/nytt-konto"),
+        &[("nummer", "6995"), ("namn", NAMN)],
+    )
+    .await;
+    post(
+        format!("{foretag}/leverantorer/ny"),
+        &[("namn", NAMN), ("land", "SE")],
+    )
+    .await;
+
+    for (rest, expected) in [
+        ("", format!("{ESCAPED} – Maya")),
+        ("/kontoplan", format!("Kontoplan – {ESCAPED} – Maya")),
+        (
+            "/kontoplan/konto/6995",
+            format!("Konto 6995 {ESCAPED} – Maya"),
+        ),
+        ("/leverantorer", format!("Leverantörer – {ESCAPED} – Maya")),
+        ("/leverantorer/1", format!("Leverantör 1 {ESCAPED} – Maya")),
+        (
+            "/leverantorer/1/andra",
+            format!("Ändra leverantör 1 {ESCAPED} – Maya"),
+        ),
+        (
+            "/leverantorer/1/ta-bort",
+            format!("Ta bort {ESCAPED}? – Maya"),
+        ),
+    ] {
+        let path = format!("{foretag}{rest}");
+        let response = get(&setup.server, Some(&setup.token), &path).await;
+        assert_eq!(response.status(), StatusCode::OK, "{path}");
+        let html = response.text().await.unwrap();
+        assert_eq!(title(&html), expected, "{rest}");
+        assert_eq!(html.matches("</title>").count(), 1, "{rest}");
+        assert!(!html.contains("<script>alert"), "{rest}");
+    }
+}
+
+/// Krav V20, W90 och W92: beskedet efter registreringen.
+#[tokio::test]
+async fn registered_notice() {
+    let setup = Setup::new().await;
+    let (_, html) = setup.follow("/ny", &GROSSISTEN).await;
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some("Kontorsgrossisten AB är registrerad som leverantör 1. Registrera en leverantör till")
+    );
+    let (to, html) = setup
+        .follow("/ny", &[("namn", "KONTORSGROSSISTEN ab"), ("land", "NO")])
+        .await;
+    assert_eq!(to, setup.path("/leverantorer/2"));
+    assert_eq!(title(&html), "Leverantör 2 KONTORSGROSSISTEN ab – Maya");
+    assert_eq!(
+        notice(&html).as_deref(),
+        Some(
+            "KONTORSGROSSISTEN ab är registrerad som leverantör 2. Leverantör 1 har samma namn. \
+             Registrera en leverantör till"
+        )
+    );
+    let at = html.find("class=\"m-notice").unwrap();
+    let ruta = &html[at..at + html[at..].find("</div>").unwrap()];
+    for rest in [NY, "/leverantorer/1"] {
+        let href = format!("href=\"{}\"", setup.path(rest));
+        assert!(ruta.contains(&href), "{href}: {ruta}");
+    }
+    let text = main_text(&html);
+    let day = table(&html, "historik-heading")[0][0][..10].to_owned();
+    for part in [
+        format!("Leverantör 2 · registrerad {day} av Anna Andersson"),
+        "Inga betalkonton.".to_owned(),
+        "Land Norge".to_owned(),
+    ] {
+        assert!(text.contains(&part), "{part}: {text}");
+    }
+    assert!(!text.contains("Organisationsnummer"), "{text}");
+    assert_eq!(
+        attribute(&html, "page-heading", "tabindex").as_deref(),
+        Some("-1")
+    );
+    // Utan cookien är beskedet borta.
+    let html = setup.page("/leverantorer/2").await;
+    assert_eq!(notice(&html), None);
+}
+
+/// Krav W94 och H7: varje text i historiken, och svensk tid.
+#[tokio::test]
+async fn history_texts() {
+    let setup = Setup::new().await;
+    let (_, user, id) = setup.core().await;
+    let db = Database::open(setup.server.data_dir.path()).await.unwrap();
+    // Klockan går, men dagen är flyttad.
+    let day = |day: &str| Clock::default().moved_to(day.parse().unwrap());
+    let core = Leverantorer::new(&db, day("2026-07-20"));
+    let uppgifter = Uppgifter {
+        namn: "A".to_owned(),
+        land: "SE".to_owned(),
+        betalningsvillkor: "30".to_owned(),
+        epost: "info@exempel.se".to_owned(),
+        ..Uppgifter::default()
+    };
+    let konto = |sort, nummer: &str| BetalkontoInput {
+        sort: Some(sort),
+        nummer: nummer.to_owned(),
+        ..BetalkontoInput::default()
+    };
+    let bankgiro = konto(Sort::Bankgiro, "991-2346");
+    core.register(user, &id, &uppgifter, &bankgiro)
+        .await
+        .unwrap();
+
+    let core = Leverantorer::new(&db, day("2026-12-25"));
+    let senaste = async || core.leverantor(user, &id, 1).await.unwrap().historik[0].id;
+    let ny = Uppgifter {
+        namn: "B".to_owned(),
+        land: "DE".to_owned(),
+        betalningsvillkor: "45".to_owned(),
+        adress: "Gatan 1\nPort B".to_owned(),
+        ..uppgifter.clone()
+    };
+    let ny = Uppgifter {
+        epost: String::new(),
+        ..ny
+    };
+    core.change(user, &id, 1, senaste().await, &ny)
+        .await
+        .unwrap();
+    let en_dag = Uppgifter {
+        betalningsvillkor: "1".to_owned(),
+        adress: "Gatan 2".to_owned(),
+        ..ny.clone()
+    };
+    core.change(user, &id, 1, senaste().await, &en_dag)
+        .await
+        .unwrap();
+    let tom = Uppgifter {
+        betalningsvillkor: String::new(),
+        ..en_dag.clone()
+    };
+    core.change(user, &id, 1, senaste().await, &tom)
+        .await
+        .unwrap();
+    core.add_betalkonto(user, &id, 1, &konto(Sort::Bankgiro, "5555-5551"), false)
+        .await
+        .unwrap();
+    core.set_forvalt(user, &id, 1, 2).await.unwrap();
+    core.remove_betalkonto(user, &id, 1, 1).await.unwrap();
+    core.set_aktiv(user, &id, 1, false).await.unwrap();
+    core.set_aktiv(user, &id, 1, true).await.unwrap();
+    let forslag = Forslag::new(&db, day("2026-12-26"));
+    for (program, ort) in [(Some("Claude Code (maya)"), "Berlin"), (None, "Bonn")] {
+        let avsandare = Avsandare {
+            grant_id: 1,
+            client_id: "testklient".to_owned(),
+            client_name: program.map(str::to_owned),
+        };
+        let nytt = NyttForslag {
+            motivering: "Orten står på fakturan.".to_owned(),
+            nummer: Some(1),
+            uppgifter: [(Uppgift::Ort, ort.to_owned())].into(),
+            betalkonton: Vec::new(),
+        };
+        let sparat = forslag.create(user, &id, &nytt, &avsandare).await.unwrap();
+        forslag.approve(user, &id, sparat.id).await.unwrap();
+    }
+
+    let html = setup.page("/leverantorer/1").await;
+    let anna = "Anna Andersson";
+    let rows: Vec<(Vec<String>, String)> = history(&html);
+    let expected: [(&[&str], &str); 11] = [
+        (
+            &["Ort ändrad från Berlin till Bonn"],
+            "Anna Andersson från förslag av ett namnlöst program",
+        ),
+        (
+            &["Ort tillagd: Berlin"],
+            "Anna Andersson från förslag av Claude Code (maya)",
+        ),
+        (&["Aktiverad"], anna),
+        (&["Inaktiverad"], anna),
+        (&["Betalkonto borttaget: bankgiro 991-2346"], anna),
+        (
+            &["Förvalt betalkonto ändrat från bankgiro 991-2346 till bankgiro 5555-5551"],
+            anna,
+        ),
+        (&["Betalkonto tillagt: bankgiro 5555-5551"], anna),
+        (&["Betalningsvillkor borttaget, var 1 dag"], anna),
+        (
+            &[
+                "Adress ändrad från Gatan 1, Port B till Gatan 2",
+                "Betalningsvillkor ändrat från 45 till 1 dag",
+            ],
+            anna,
+        ),
+        (
+            &[
+                "Namn ändrat från \"A\" till \"B\"",
+                "Land ändrat från Sverige till Tyskland",
+                "Adress tillagd: Gatan 1, Port B",
+                "E-postadress borttagen, var info@exempel.se",
+                "Betalningsvillkor ändrat från 30 till 45 dagar",
+            ],
+            anna,
+        ),
+        (&["Registrerad"], anna),
+    ];
+    let expected = expected.map(|(texts, av)| {
+        let texts: Vec<String> = texts.iter().map(|text| (*text).to_owned()).collect();
+        (texts, av.to_owned())
+    });
+    assert_eq!(rows, expected);
+    // Sommartid och vintertid: två timmar och en timme före UTC, som händelsen är sparad med.
+    let path = setup
+        .server
+        .data_dir
+        .path()
+        .join(format!("org/{}.db", setup.id));
+    let sparade = all_rows(&path, &["leverantorhandelse"]).await;
+    let tider = table(&html, "historik-heading");
+    for (rad, sparad, dag, timmar) in [
+        (&tider[10][0], &sparade[0], "2026-07-20", 2),
+        (&tider[9][0], &sparade[1], "2026-12-25", 1),
+    ] {
+        let utc = &sparad[sparad.find(" at=").unwrap() + 4..];
+        let utc_timme: u32 = utc[11..13].parse().unwrap();
+        let vantat = format!("{dag} {:02}:{}", (utc_timme + timmar) % 24, &utc[14..16]);
+        assert_eq!(*rad, vantat, "{utc}");
+        println!("{} UTC visas som {rad}", &utc[..16]);
+    }
+    assert!(main_text(&html).contains("Leverantör 1 · registrerad 2026-07-20 av Anna Andersson"));
 }
