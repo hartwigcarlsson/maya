@@ -391,7 +391,7 @@
 {
   "phase": "building",
   "now": "",
-  "updated": "2026-12-25 21:01",
+  "updated": "2026-12-25 21:11",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -1319,6 +1319,12 @@
       "stage": 5,
       "kind": "Händelse",
       "text": "P5.6–P5.10 är omkörda mot det färdiga bygget, och bilderna och bildrutor ur filmen är granskade. Utfallet är detsamma."
+    },
+    {
+      "at": "2026-12-25 21:11",
+      "stage": 5,
+      "kind": "Avvikelse",
+      "text": "Cargo.toml stod inte bland filerna i etapp 5. Webbläsartesterna föll när alla filer kördes samtidigt, eftersom servern i debug räknar om sha256 över hela WASM-filen vid varje sidladdning. Löst: sha2 har opt-level 3 i dev-profilen, som huvudagenten har beslutat, och filen är tillagd i listan. Sju samtidiga hämtningar tar högst 1,2 s mot 10,0 s. Planens kommando node --test 'tests/browser/*.test.mjs' ger 70 av 70 två gånger i rad, på 53 och 51 s, och P8.4 kan köras som det står. Hela cargo test: 407 godkända, 1 ignorerat."
     }
   ]
 }
@@ -1544,6 +1550,7 @@ const STAGES = [
       ['Ändras', 'docs/design-system/components.css', 'Klasserna i W97 för formuläret'],
       ['Ändras', 'docs/design-system/komponenter.md', 'Formuläret, fälten och sammanfattningen (W97)'],
       ['Ändras', 'crates/maya-server/tests/leverantorer.rs', 'Q4'],
+      ['Ändras', 'Cargo.toml', '`sha2` optimerad i dev-profilen, så att webbläsartesterna hinner'],
       ['Ny', 'tests/browser/leverantorer.test.mjs', 'Q6: punkterna 2–4 och 6'] ],
     proofs: [
       { id: 'P5.1', reqs: ['S34', 'S35', 'Q4'], title: 'Vägarna kräver inloggning och koppling', cmd: 'cargo test -p maya-server --test leverantorer routes\ncargo test -p maya-server gate::tests::open_paths_are_exactly_those_in_s10', before: RED + ' Grindens test går igenom.', after: 'Utan session ger listan och `…/ny` 303 till `/logga-in`, både GET och POST. En annan användares företag och ett okänt id ger 404 med samma sida. POST med fel Origin ger 403, och inget sparas. Grindens test går igenom oförändrat. De fyra andra sidorna prövas i P6.1.' },
