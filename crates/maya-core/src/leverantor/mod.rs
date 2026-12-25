@@ -1502,6 +1502,7 @@ impl Sokning {
 
 fn utan_skiljetecken(text: &str) -> String {
     text.chars()
+        .map(nummer::bindestreck)
         .filter(|c| !c.is_whitespace() && *c != '-')
         .flat_map(char::to_uppercase)
         .collect()

@@ -2046,6 +2046,7 @@ async fn search() {
         ("SE5566", vec![1]),
         ("se 556677-88", vec![1]),
         ("991-23", vec![1]),
+        ("991–23", vec![1]),
         ("9912", vec![1]),
         // Ett konto som inte är förvalt.
         ("28 65", vec![1]),

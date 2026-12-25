@@ -65,7 +65,8 @@ pub struct LengthError;
 /// Organisationsnumret för en leverantör i `land`, eller `None` när inget är ifyllt.
 ///
 /// I Sverige sparas tio siffror, och ett personnummer eller samordningsnummer godtas (krav V6). I
-/// andra länder sparas det som skrevs, utan blanksteg runt om (krav V7).
+/// andra länder sparas det som skrevs, utan blanksteg runt om och med bindestreck i stället för
+/// tankstreck (krav V7).
 pub fn parse_organisationsnummer(
     land: &str,
     input: &str,
@@ -84,7 +85,7 @@ pub fn parse_organisationsnummer(
         {
             return Err(OrganisationsnummerError::Styrtecken);
         }
-        return Ok(Some(input.to_owned()));
+        return Ok(Some(input.chars().map(bindestreck).collect()));
     }
     let digits = parse_digits(input).ok_or(OrganisationsnummerError::Length)?;
     let digits = match (digits.len(), digits.get(..2)) {
@@ -275,9 +276,18 @@ fn parse_digits(input: &str) -> Option<String> {
     is_digits(&digits).then_some(digits)
 }
 
+/// Tankstreck blir bindestreck. Fakturor och webbplatser skriver ofta nummer med tankstreck.
+pub(super) fn bindestreck(c: char) -> char {
+    match c {
+        '–' | '—' => '-',
+        _ => c,
+    }
+}
+
 fn without_separators(input: &str) -> String {
     input
         .chars()
+        .map(bindestreck)
         .filter(|c| !c.is_whitespace() && *c != '-')
         .collect()
 }
@@ -558,6 +568,37 @@ mod tests {
         }
         for input in ["DEUTDEFF5", "DEUTDEF", "DEUTDEFF5000", "DEUTDEF-", ""] {
             assert_eq!(parse_bic(input), Err(LengthError), "{input:?}");
+        }
+    }
+
+    /// Ett tankstreck i ett inklistrat nummer läses som ett bindestreck (krav V6, V7 och V9–V12).
+    #[test]
+    fn tankstreck() {
+        for streck in ['–', '—'] {
+            let med = |text: &str| text.replace('-', &streck.to_string());
+            assert_eq!(
+                parse_organisationsnummer("SE", &med("556677-8899")),
+                Ok(Some("5566778899".to_owned()))
+            );
+            assert_eq!(
+                parse_organisationsnummer("DE", &med("HRB 1-2")),
+                Ok(Some("HRB 1-2".to_owned()))
+            );
+            assert_eq!(
+                parse_momsregistreringsnummer("SE", &med("SE556677-889901")),
+                Ok(Some("SE556677889901".to_owned()))
+            );
+            assert_eq!(parse_bankgiro(&med("991-2346")), Ok("9912346".to_owned()));
+            assert_eq!(parse_bankgiro(&med("991-2345")), Err(GiroError::CheckDigit));
+            assert_eq!(
+                parse_plusgiro(&med("28 65 43 - 4")),
+                Ok("2865434".to_owned())
+            );
+            assert_eq!(parse_clearingnummer(&med("8123-4")), Ok("81234".to_owned()));
+            assert_eq!(
+                parse_bankkontonummer(&med("123 456-7")),
+                Ok("1234567".to_owned())
+            );
         }
     }
 }
