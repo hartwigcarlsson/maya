@@ -391,7 +391,7 @@
 {
   "phase": "done",
   "now": "Klar. Alla åtta etapper är byggda och provade.",
-  "updated": "2026-12-25 23:16",
+  "updated": "2026-12-25 23:35",
   "steps": {
     "1.1": "done",
     "1.2": "done",
@@ -1816,6 +1816,12 @@
       "stage": 8,
       "kind": "Händelse",
       "text": "Beslut av användaren 2026-12-25, efter slutprovet: ett långt tankstreck översätts till ett vanligt streck. Tankstreck (– och —) läses nu som bindestreck i organisationsnummer, momsregistreringsnummer, bankgiro, plusgiro, bankkonto och i sökningen. Ett utländskt organisationsnummer sparas med bindestreck. V6, V7, V9–V12 och S37 i specen är ändrade. Testet tankstreck i nummer.rs föll före ändringen."
+    },
+    {
+      "at": "2026-12-25 23:35",
+      "stage": 8,
+      "kind": "Avvikelse",
+      "text": "Webbläsartestet A12 föll i fyra av fyra körningar av hela sviten efter slutprovet, eftersom maya.wasm (122 MB i debug) svarade först efter 20,2 s. Det är Chromiums tidsgräns för cachelåset: sidorna före avbröt sin hämtning av samma fil. Felet i P8.5, där fliken ibland inte svarade, har troligen samma orsak, men det är inte omprovat. Löst: utvecklingsbygget svarar no-store för WASM-filen (assets.rs). Release är oförändrat och inte prövat för felet. Därefter 79 av 79 två gånger i rad, och cargo test ger 421 godkända och 1 ignorerat."
     }
   ]
 }
