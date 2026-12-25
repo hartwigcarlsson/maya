@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maya – plan 007: Leverantörer</title>
+<style id="page-style">
+  /* Värdena är kopierade från docs/design-system/tokens.css så att filen kan öppnas fristående. */
+  :root {
+    --color-background: #F4F6F7;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F7F9FA;
+    --color-foreground: #12222E;
+    --color-foreground-secondary: #33454F;
+    --color-foreground-muted: #51616B;
+    --color-border: #D5DDE1;
+    --color-border-subtle: #E4E9EC;
+    --color-border-strong: #B9C4CA;
+    --color-border-field: #7C8B94;
+    --color-primary: #1F6F5F;
+    --color-primary-hover: #134A3F;
+    --color-primary-foreground: #FFFFFF;
+    --color-selected: #12222E;
+    --color-selected-foreground: #FFFFFF;
+    --color-success-bg: #E3F1EC;
+    --color-success-fg: #134A3F;
+    --color-warning-bg: #FBEBD9;
+    --color-warning-fg: #7A3F0C;
+    --color-danger-bg: #F9DDE0;
+    --color-danger-fg: #86132B;
+    --color-neutral-bg: #EDF0F2;
+    --color-neutral-fg: #33454F;
+    --font-heading: 'Space Grotesk', system-ui, sans-serif;
+    --font-text: Inter, system-ui, sans-serif;
+    --font-code: ui-monospace, 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+    --radius-control: 8px;
+    --radius-card: 12px;
+    --radius-pill: 999px;
+    --shadow-card: 0 1px 2px rgba(18, 34, 46, 0.05), 0 4px 12px rgba(18, 34, 46, 0.04);
+    --shadow-control: 0 1px 2px rgba(18, 34, 46, 0.06);
+    --shadow-nav: 0 1px 3px rgba(18, 34, 46, 0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--color-background); color: var(--color-foreground); font-family: var(--font-text); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: var(--color-primary); text-underline-offset: 2px; }
+  a:hover { color: var(--color-primary-hover); }
+  :is(a, button, input, textarea, summary):focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  p { margin: 0; max-width: 74ch; }
+  ul, ol { margin: 0; padding-left: 22px; max-width: 74ch; }
+  li + li { margin-top: 4px; }
+  h1, h2, h3, h4 { margin: 0; font-family: var(--font-heading); font-weight: 600; }
+  h1 { font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+  h2 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 { font-size: 18px; line-height: 1.3; }
+  h4 { font-size: 16px; line-height: 1.3; }
+  code { font-family: var(--font-code); font-size: 0.87em; background: var(--color-neutral-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .muted { color: var(--color-foreground-muted); font-size: 14px; }
+
+  .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 12px 32px; background: var(--color-surface); }
+  .wordmark { font-family: var(--font-heading); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .live { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); }
+  .live--lost { color: var(--color-danger-fg); }
+  .live--lost::before { background: var(--color-danger-fg); }
+
+  .doc { max-width: 1120px; margin: 0 auto; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .intro { display: flex; flex-direction: column; gap: 14px; padding: 12px 0 8px; }
+  .intro__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--color-foreground-muted); }
+  .rule-double { height: 4px; width: 72px; border-top: 1px solid var(--color-foreground); border-bottom: 1px solid var(--color-foreground); }
+  .lead { font-size: 16px; color: var(--color-foreground-secondary); }
+
+  .card { background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+  .chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 13px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--color-neutral-bg); color: var(--color-neutral-fg); }
+  .chip--ok { background: var(--color-success-bg); color: var(--color-success-fg); }
+  .chip--doing { background: var(--color-warning-bg); color: var(--color-warning-fg); }
+  .chip--fail { background: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .button { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 600 14px/1 var(--font-text); box-shadow: var(--shadow-control); cursor: pointer; }
+  .button:hover { background: var(--color-surface-subtle); }
+  .button--primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-primary-foreground); }
+  .button--primary:hover { background: var(--color-primary-hover); }
+  .button--link { height: 24px; padding: 0 6px; border: 0; background: none; box-shadow: none; color: var(--color-primary); font-size: 13px; }
+
+  /* Tre spalter: innehållet till vänster, planen i mitten och läget till höger. Sidospalterna står kvar när sidan skrollas. */
+  .shell { display: grid; grid-template-columns: clamp(264px, 15vw, 400px) minmax(0, 1fr) clamp(248px, 13vw, 340px); gap: clamp(28px, 1.5vw, 48px); max-width: 2560px; margin: 0 auto; padding: 28px 32px 64px; align-items: start; }
+  .shell .doc { max-width: none; margin: 0; padding: 0; grid-column: 2; grid-row: 1; min-width: 0; }
+  .sides-wrap { display: contents; }
+  .toc, .status { position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; background: var(--color-surface); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 12px; }
+  .toc { grid-column: 1; grid-row: 1; padding: 14px 8px; }
+  .toc > .side-label { padding: 0 8px; }
+  .status { grid-column: 3; grid-row: 1; padding: 16px; gap: 14px; }
+  .side-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--color-foreground-muted); }
+  .toc__fold > summary { display: none; }
+  /* Planens namn följer med överst när rubriken har skrollat bort. Remsan har ingen höjd, så att inget flyttar sig när den visas. */
+  .plan-bar { position: sticky; top: 0; z-index: 4; height: 0; }
+  .plan-bar__inner { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 14px 0 12px; background: var(--color-background); border-bottom: 1px solid var(--color-border); opacity: 0; translate: 0 -6px; visibility: hidden; transition: opacity .15s, translate .15s, visibility 0s .15s; }
+  .plan-bar--on .plan-bar__inner { opacity: 1; translate: 0 0; visibility: visible; transition: opacity .15s, translate .15s; }
+  .plan-bar__title { font-family: var(--font-heading); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+
+  .i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; max-width: none; }
+  .tree li + li { margin-top: 1px; }
+  .tree ul { margin: 2px 0 4px 19px; padding-left: 6px; border-left: 1px solid var(--color-border); }
+  .tree__row { display: flex; align-items: flex-start; gap: 2px; }
+  .tree a { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 8px; min-height: 28px; padding: 5px 8px; border-radius: 6px; color: var(--color-foreground-secondary); text-decoration: none; font-size: 14px; line-height: 1.35; }
+  .tree a .i { margin-top: 2px; }
+  .tree a:hover { background: var(--color-surface-subtle); color: var(--color-foreground); }
+  .tree a[aria-current] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .tree a[aria-current] :is(.i, .tree__count) { color: inherit; }
+  .tree li.trail > .tree__row > a { color: var(--color-foreground); font-weight: 600; }
+  .tree__twist { flex: none; width: 24px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-muted); cursor: pointer; padding: 0; }
+  .tree__twist:hover { background: var(--color-surface-subtle); color: var(--color-foreground); }
+  .tree__twist .i { transition: rotate .15s; }
+  .tree__twist[aria-expanded="true"] .i { rotate: 90deg; }
+  .tree__spacer { flex: none; width: 24px; }
+  .tree__label { flex: 1; min-width: 0; }
+  .tree__id { font-family: var(--font-code); font-size: 13px; font-weight: 600; }
+  .tree__count { flex: none; margin-left: auto; padding-left: 4px; font-size: 12px; line-height: 20px; color: var(--color-foreground-muted); font-variant-numeric: tabular-nums; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .meters { display: flex; flex-direction: column; gap: 10px; }
+  .meter { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; font-size: 13px; color: var(--color-foreground-muted); }
+  .meter__value { font-family: var(--font-heading); font-size: 15px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meter__track { height: 6px; border-radius: var(--radius-pill); background: var(--color-neutral-bg); overflow: hidden; }
+  .meter__fill { height: 100%; width: 0; background: var(--color-primary); transition: width .4s; }
+  .now { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); font-size: 14px; }
+  .status .live { margin-left: 0; }
+
+  @media (max-width: 1199px) {
+    .shell { grid-template-columns: 280px minmax(0, 1fr); }
+    .sides-wrap { display: flex; flex-direction: column; gap: 12px; grid-column: 1; grid-row: 1; position: sticky; top: 16px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain; }
+    .toc, .status { position: static; max-height: none; overflow: visible; }
+    .status { order: -1; }
+    .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+    .now > div { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  }
+  @media (max-width: 799px) {
+    html { scroll-padding-top: 124px; }
+    .plan-bar { top: var(--toc-h, 57px); }
+    .plan-bar__inner { padding: 8px 0; }
+    .plan-bar__title { font-size: 16px; }
+    .shell { display: block; padding: 0 0 48px; }
+    .shell .doc { padding: 0 16px; }
+    .sides-wrap { display: contents; }
+    .toc { position: sticky; top: 0; z-index: 5; max-height: none; overflow: visible; border-width: 0 0 1px; border-radius: 0; box-shadow: var(--shadow-nav); padding: 8px 16px; }
+    .toc > .side-label { display: none; }
+    .toc__fold > summary { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; list-style: none; }
+    .toc__fold > summary::-webkit-details-marker { display: none; }
+    .here { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+    .here span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toc__button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); font-size: 14px; font-weight: 600; }
+    .toc__fold[open] .toc__button .i { rotate: 180deg; }
+    #tree { max-height: 60dvh; overflow: auto; padding: 6px 0 8px; }
+    .status { position: static; margin: 16px; }
+  }
+  @media (min-width: 800px) { .here, .toc__button { display: none; } }
+
+  /* Status i trädet */
+  .badge { flex: none; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+  .badge .i { width: 12px; height: 12px; margin: 0; stroke-width: 3; }
+  .badge--ok { background: var(--color-primary); color: var(--color-primary-foreground); }
+  .badge--doing { color: var(--color-warning-fg); }
+  .badge--doing .i { width: 16px; height: 16px; stroke-width: 2.5; animation: spin 1.2s linear infinite; }
+  .tree a[aria-current] .badge--doing { color: var(--color-selected-foreground); }
+  @keyframes spin { to { rotate: 360deg; } }
+  .badge--fail { background: var(--color-danger-fg); color: var(--color-primary-foreground); }
+  .badge--part { box-shadow: inset 0 0 0 1.5px var(--color-border-field); background: linear-gradient(to top, var(--color-border-field) 50%, transparent 50%); }
+  .badge--todo { border: 1.5px dashed var(--color-border-field); }
+  .badge--part .i, .badge--todo .i { display: none; }
+  .tree a[data-st="ok"] { color: var(--color-foreground); }
+  .tree a:is([data-st="todo"], [data-st="part"]) { color: var(--color-foreground-muted); }
+  .tree a[aria-current] { color: var(--color-selected-foreground); }
+  .tree a[aria-current] .badge--todo { border-color: var(--color-selected-foreground); }
+  .tree a[aria-current] .badge--part { box-shadow: inset 0 0 0 1.5px var(--color-selected-foreground); background: linear-gradient(to top, var(--color-selected-foreground) 50%, transparent 50%); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 8px 0; padding-top: 12px; border-top: 1px solid var(--color-border-subtle); font-size: 13px; color: var(--color-foreground-muted); }
+  .legend > span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .badge { margin: 0; }
+
+  /* Steg och sidor i bevisen: det som väntar är streckat och svagare, det som är klart har en bock. */
+  .chip:not([class*="chip--"]) { background: none; box-shadow: inset 0 0 0 1px var(--color-border-field); color: var(--color-foreground-muted); }
+  .step__state .chip:not([class*="chip--"]), .side__head .chip:not([class*="chip--"]) { box-shadow: none; border: 1.5px dashed var(--color-border-field); }
+  .step:has(.chip:not([class*="chip--"])) > span:last-child { color: var(--color-foreground-muted); }
+  .chip--ok::before { content: ""; width: 11px; height: 11px; margin-right: 5px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .step__state .chip--ok { background: var(--color-primary); color: var(--color-primary-foreground); }
+
+
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); box-shadow: var(--shadow-control); }
+  .segmented button { height: 30px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--color-foreground-secondary); font: 500 14px/1 var(--font-text); cursor: pointer; }
+  .segmented button[aria-pressed="true"] { background: var(--color-selected); color: var(--color-selected-foreground); }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primary); margin: 0; }
+
+  .stage { padding: 0; gap: 0; }
+  .stage > summary { display: grid; grid-template-columns: 32px 1fr auto; gap: 4px 12px; align-items: center; padding: 18px 24px; cursor: pointer; list-style: none; border-radius: var(--radius-card); }
+  .stage > summary::-webkit-details-marker { display: none; }
+  .stage > summary:hover { background: var(--color-surface-subtle); }
+  .stage__no { font-family: var(--font-heading); font-size: 22px; font-weight: 600; color: var(--color-foreground-muted); }
+  .stage__side { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+  .stage__goal { grid-column: 2 / -1; font-size: 14px; color: var(--color-foreground-secondary); }
+  .stage__body { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 24px; border-top: 1px solid var(--color-border-subtle); }
+  .stage--doing { border-color: var(--color-primary); }
+  .group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+  .steps { list-style: none; padding: 0; max-width: none; }
+  .step { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: baseline; }
+  .step__state .chip { height: 22px; }
+
+  .scroll { overflow-x: auto; border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.5; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 14px; border-bottom: 1px solid var(--color-border-subtle); }
+  tr:last-child > td { border-bottom: 0; }
+  th { background: var(--color-surface-subtle); font-size: 13px; font-weight: 600; color: var(--color-foreground-muted); white-space: nowrap; }
+  td.tight { width: 1%; white-space: nowrap; }
+
+  .proof { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .proof__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .proof__id { font-family: var(--font-code); font-size: 14px; font-weight: 600; color: var(--color-foreground-secondary); }
+  .proof__reqs { margin-left: auto; font-size: 13px; color: var(--color-foreground-muted); }
+  .cmd { display: flex; align-items: flex-start; gap: 8px; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 8px 8px 12px; }
+  .cmd pre, .out { margin: 0; font-family: var(--font-code); font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre { flex: 1; min-width: 0; }
+  .sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 10px; }
+  .side { border-left: 3px solid var(--color-border-strong); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; min-width: 0; }
+  .side--ok { border-color: var(--color-primary); }
+  .side--fail { border-color: var(--color-danger-fg); }
+  .side__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--color-foreground-muted); }
+  .out { max-height: 260px; overflow: auto; background: var(--color-surface-subtle); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 8px 10px; }
+  .side :is(img, video) { max-width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+  .flash { animation: flash 2.4s ease-out; }
+  /* Det som just ändrades: en ljusgrön bakgrund och ring som tonar bort. */
+  @keyframes flash { from { background: var(--color-success-bg); box-shadow: 0 0 0 3px var(--color-success-bg); } }
+
+  .coverage { display: flex; flex-direction: column; gap: 10px; }
+  .coverage__row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+  .coverage__row > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .req { height: 30px; padding: 0 10px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-foreground); font: 600 13px/1 var(--font-code); cursor: pointer; }
+  .req:hover { background: var(--color-surface-subtle); }
+  .req--part { border-style: dashed; border-color: var(--color-warning-fg); color: var(--color-warning-fg); }
+  .req--ok { background: var(--color-success-bg); border-color: var(--color-success-bg); color: var(--color-success-fg); }
+  .req--fail { background: var(--color-danger-bg); border-color: var(--color-danger-bg); color: var(--color-danger-fg); }
+
+  .question { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-control); padding: 16px; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .question legend { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-weight: 600; }
+  .option { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; cursor: pointer; }
+  .option span { color: var(--color-foreground-secondary); font-size: 15px; }
+  textarea { width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--color-border-field); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-foreground); font: 14px/1.5 var(--font-text); resize: vertical; }
+  textarea[readonly] { min-height: 190px; background: var(--color-surface-subtle); font-family: var(--font-code); font-size: 13.5px; }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; }
+
+  @media (max-width: 640px) {
+    .nav { padding-left: 16px; padding-right: 16px; }
+    .card:not(.stage) { padding: 18px 16px; }
+    .stage > summary, .stage__body { padding-left: 16px; padding-right: 16px; }
+    .stage > summary { grid-template-columns: 24px 1fr; }
+    .stage__side { grid-column: 2; justify-content: flex-start; }
+    .coverage__row { grid-template-columns: 1fr; }
+    .proof__reqs { margin-left: 0; width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+</svg>
+
+<header class="nav">
+  <span class="wordmark">maya</span>
+</header>
+
+<div class="shell">
+<div class="sides-wrap">
+  <aside class="toc" id="toc" aria-label="Innehåll">
+    <span class="side-label">Innehåll</span>
+    <details class="toc__fold" id="toc-fold" open>
+      <summary><span class="here"><svg class="i" aria-hidden="true"><use href="#i-map-pin"/></svg><span id="here">Början av planen</span></span><span class="toc__button">Innehåll <svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></span></summary>
+      <nav id="tree" aria-label="Planens innehåll"></nav>
+    </details>
+  </aside>
+
+  <aside class="status" id="laget" aria-label="Läget">
+    <span class="side-label">Läget</span>
+    <div><span class="chip" id="phase"></span></div>
+    <div class="meters" id="meters"></div>
+    <div class="now" aria-live="polite">
+      <div><strong id="now-label"></strong> <span id="now-text"></span></div>
+      <button class="button" id="go-now" type="button" hidden></button>
+    </div>
+    <span class="live" id="live">Läser filen</span>
+  </aside>
+</div>
+
+<main class="doc">
+  <div class="plan-bar" id="plan-bar" aria-hidden="true"><div class="plan-bar__inner"><span class="plan-bar__title" id="plan-bar-title"></span><span class="muted" id="plan-bar-meta"></span></div></div>
+  <noscript><div class="card"><p>Planen ritas med JavaScript. Slå på det för att läsa sidan.</p></div></noscript>
+
+  <div class="intro">
+    <div class="intro__meta">
+      <span id="meta"></span>
+    </div>
+    <h1 id="title"></h1>
+    <div class="rule-double" aria-hidden="true"></div>
+    <p class="lead" id="lead"></p>
+    <p>Ett bevis är en kontroll som körs två gånger: före ändringen, då den ska visa att funktionen saknas, och efter, då den ska visa att kravet är uppfyllt. Låt sidan vara öppen under bygget. Den läser om sig själv varannan sekund och visar resultaten när de skrivs in.</p>
+  </div>
+
+  <section class="card" id="fynd">
+    <h2>Fynd från förarbetet</h2>
+    <p>Specens osäkra punkter är kontrollerade så långt det går utan att bygga något. Etapperna prövar dem på riktigt.</p>
+    <div class="scroll"><table><thead><tr><th>Gäller</th><th>Fynd</th><th>Följd i planen</th></tr></thead><tbody id="findings"></tbody></table></div>
+  </section>
+
+  <section class="card" id="beslut">
+    <h2>Beslut</h2>
+    <div id="questions-box" class="group">
+      <p>Planen gäller med de förvalda svaren. Ändra det du vill, kopiera svaret och klistra in det i Claude Code. Dina val sparas i webbläsaren, inte i filen.</p>
+      <div id="questions" class="group"></div>
+    </div>
+    <div class="scroll" id="decisions-box"><table><thead><tr><th>Fråga</th><th>Beslut</th><th>Innebär</th></tr></thead><tbody id="decisions"></tbody></table></div>
+    <p>Vill du ändra något, skriv en kommentar, kopiera svaret och klistra in det i Claude Code. Implementationen börjar först när du ber om det där.</p>
+    <label class="field">Kommentar till planen<textarea id="comment"></textarea></label>
+    <label class="field">Svar att klistra in<textarea id="prompt" readonly></textarea></label>
+    <div><button class="button button--primary" id="copy-prompt" type="button">Kopiera svaret</button></div>
+  </section>
+
+  <section class="group" id="etapper">
+    <h2>Etapper</h2>
+    <p class="muted">I kommandona är <code>$D</code> en ny, tom katalog utanför repot och <code>$REPO</code> projektroten. Där inget annat sägs körs de från projektroten.</p>
+    <div class="toolbar">
+      <div class="segmented" role="group" aria-label="Visa bevis" id="filter">
+        <button type="button" data-filter="all">Alla bevis</button>
+        <button type="button" data-filter="left">Återstår</button>
+        <button type="button" data-filter="fail">Avviker</button>
+      </div>
+      <button class="button" type="button" id="open-all">Öppna alla</button>
+      <button class="button" type="button" id="close-all">Stäng alla</button>
+      <label class="toggle"><input type="checkbox" id="follow"> Följ pågående etapp</label>
+    </div>
+    <div id="stages" class="group" style="gap:16px"></div>
+  </section>
+
+  <section class="card" id="tackning">
+    <h2>Kravtäckning</h2>
+    <p>Alla krav, acceptanspunkter och risker i specen. Ett krav är bevisat när alla dess bevis stämmer både före och efter. Klicka för att gå till bevisen.</p>
+    <div class="coverage" id="coverage"></div>
+  </section>
+
+  <section class="card" id="logg">
+    <h2>Logg</h2>
+    <p class="muted">Händelser, avvikelser från planen och commits, nyast först.</p>
+    <div class="scroll"><table><tbody id="log"></tbody></table></div>
+  </section>
+
+  <section class="card" id="uppdatering">
+    <h2>Så hålls planen aktuell</h2>
+    <ul>
+      <li>Allt som ändras under bygget ligger i datablocket <code>state</code> i den här filen. Den som bygger uppdaterar det när ett steg börjar och slutar, och direkt efter varje kontroll.</li>
+      <li>I slutprovet bevisas resultatet i första hand med skärmdump eller film. Finns inget att se i en webbläsare används faktisk utdata.</li>
+      <li>Faktisk utdata klistras in, även när den avviker. Ett bevis som avviker stoppar etappen tills orsaken är åtgärdad.</li>
+      <li>Förvillkoren körs innan koden skrivs. Ett förvillkor som redan är uppfyllt efteråt bevisar inget och måste göras om till en kontroll som kan falla.</li>
+      <li>Ändras planen i sak står det i loggen. Ändras något i specen frågar Claude först.</li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<!--
+  STATE: det enda blocket som ändras under implementationen. Giltig JSON. Skriv "<" som \u003c i text.
+  phase    "plan" | "building" | "done"
+  now      en mening om vad som pågår. Tom: sidan visar steget som pågår
+  updated  lokal tid, "2026-12-20 14:32"
+  steps    { "1.1": "doing" | "done" }                     saknas = inte påbörjat
+  proofs   { "P1.1": { "before": R, "after": R } }          saknas = inte kört
+           R = { "ok": true|false, "at": "2026-12-20 14:32", "out": "faktisk utdata", "img": "data:image/png;base64,...", "video": "data:video/webm;base64,..." }
+           ok betyder att utfallet var det väntade, alltså är ett förvillkor som föll som det skulle ok: true. img och video är valfria.
+  log      [ { "at": "...", "stage": 1, "kind": "Händelse" | "Avvikelse" | "Commit", "text": "..." } ]   äldst först
+  Ändra med skillens scripts/update_plan.py. Det byter filen i ett svep, så att sidan aldrig läser en halv fil.
+-->
+<script type="application/json" id="state">
+{
+  "phase": "plan",
+  "now": "Planen är besvarad och väntar på att du startar bygget.",
+  "updated": "2026-12-25 17:41",
+  "steps": {},
+  "proofs": {},
+  "log": [
+    {
+      "at": "2026-12-25",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Planen skapad."
+    },
+    {
+      "at": "2026-12-25 17:41",
+      "stage": null,
+      "kind": "Händelse",
+      "text": "Svaren på fråga 1–5 är inlagda som beslut. Alla följer planens förslag, så etapperna är desamma. Hänvisningarna, P4.4 och specrättningarna är uppdaterade."
+    }
+  ]
+}
+</script>
+
+<!-- PLANENS INNEHÅLL: det enda som skrivs när planen skapas, tillsammans med datumen i state och <title>. Text mellan `backticks` visas som kod. -->
+<script id="plan-data">
+'use strict';
+
+const PLAN = {
+  number: '007',
+  file: '007-leverantorer.html',
+  title: 'Leverantörer',
+  date: '2026-12-25',
+  lead: 'Åtta etapper. Först det som är dyrast att ändra i efterhand: migrationen 0004, raderingen som ska lämna filen tom på personuppgifter, och kontrollen av numren. Sedan inifrån och ut: leverantörerna och förslagen i `maya-core`, de två tools med mätningen av svaret, registrering och lista, leverantörens sida och sist förslagen i webben. Slutprovet går igenom specens 15 acceptanstest i Chromium, i terminalen och med Claude Code, och sparar dem som regressionstester.',
+  commitPerStage: false,
+};
+
+// [det fyndet gäller, vad förarbetet visade, följden för planen]
+const FINDINGS = [
+  ['M29, M35', 'Ett bankkontonummer kan vara ett personnummer. Bankgirots "Bankernas kontonummer" (2024-02-22, läst 2026-12-25) har en egen rad för "Nordea - personkonto" med clearingnummer 3300 och 3782 och tio siffror, och Nordea skriver att personnumret är kontonumret på ett sådant konto. Samma siffror står sist i kontots IBAN. M29 nämner bara organisationsnumret och momsregistreringsnumret, så `list_leverantorer` skulle lämna ut personnumret för en enskild firma som får betalt till sitt personkonto.', 'Tillägg till M29, enligt beslutet om betalkonton i MCP. Planen döljer numret på ett bankkonto med clearingnummer 3300 eller 3782, och på ett svenskt IBAN med bankkod 300, när de tio sista siffrorna är ett personnummer enligt V6. Betalkontot kommer med i svaret med `nummer` null och `personnummer` sant. Sökningen genom MCP träffar det inte, och regeln i M35 gäller också ett sådant betalkonto. Andra bankers konton berörs inte. Att Nordea har bankkod 300 i IBAN är inte kontrollerat mot en källa, och slås upp i etapp 4.'],
+  ['R5, M30, Q5', '50 leverantörer med alla fält, namn på 25 tecken och fem betalkonton var ger omkring 9 000 tecken text och 37 000 tecken structured content, alltså omkring 15 300 tokens räknat som tecken delat med 3. Räknat i Python med formen i M28, inte med Maya. Gränsen är 10 000. 50 leverantörer med två betalkonton ger omkring 9 000 tokens, och 30 med fem omkring 9 200.', 'Gränserna i M30 håller inte. 50 leverantörer behålls och färre betalkonton visas, enligt beslutet. P4.4 mäter det riktiga svaret, och antalet betalkonton sätts ur mätningen.'],
+  ['V17, W95', 'SQLite skriver inte över raderade värden. Den inbyggda versionen (3.54.1 i libsqlite3-sys 0.40.0) byggs utan `SQLITE_SECURE_DELETE` (`build.rs`), och ett prov med `sqlite3` i Python visar att en raderad text ligger kvar i filen med `secure_delete` av och är borta med det på. Q3 kräver bara att inga värden finns kvar i någon tabell, men W95 säger att uppgifterna "raderas och går inte att få tillbaka".', 'Företagets fil öppnas med `PRAGMA secure_delete = ON` (`organisation/file.rs`, med `SqliteConnectOptions::pragma`). P1.6 söker efter värdena i filens bytes. Det är inte provkört genom sqlx än. Kopior av filen har fortfarande uppgifterna, som beslut B5 säger.'],
+  ['W101, G16', 'Leptos skriver ut innehållet i `<textarea>` utan escaping: tachys 0.2.19 har `false` för `textarea` i `html/element/elements.rs` rad 406. Provkört med leptos 0.8.23 i en tillfällig crate: värdet `</textarea><b>x</b>` blir ett `<b>`-element på sidan. `prop:value` skrivs inte ut alls av servern. En adress kan komma från en AI-klient, så det här hade varit en XSS. `<textarea>` används inte i Maya i dag.', 'Adressen skrivs med `inner_html` och en egen funktion som byter `&` och `<`, vilket provet visar ger rätt HTML. En radbrytning läggs först, eftersom webbläsaren tar bort den första. P5.3 prövar `</textarea><script>` i adressen, och regeln skrivs in i `komponenter.md`.'],
+  ['W92, G16', 'Leptos skriver också sidans titel utan escaping: `leptos_meta` 0.8.7 lägger texten rakt i `<title>` (`src/lib.rs`). Provkört mot Maya som den är i dag: ett företag med namnet `A</title><b id=x>fet</b>` ger ett `<b>`-element på sidan. W92, W95 och W99 lägger leverantörens namn i titeln, och namnet kan komma från en AI-klient. Ett `<script>` hade körts, eftersom Mayas CSP inte hindrar det. Samma fel finns i dag på företagets, kontoplanens och kontots sida.', 'En funktion i `maya-app` escapar `&` och `<` i titeln på servern. I webbläsaren sätts titeln som text och ska inte escapas. P6.10 prövar båda. De tre befintliga sidorna rättas med samma funktion, enligt beslutet. Lösningen är inte provkörd än.'],
+  ['M28, M32', 'V12 kräver clearingnummer för ett bankkonto och V13 har BIC för IBAN, men M28 och M32 nämner bara sort och nummer. Ett bankkonto går då inte att föreslå, och ett läst konto är ofullständigt.', 'Tillägg till M28 och M32. `clearingnummer` och `bic` finns i svaret och som valfria fält för ett nytt betalkonto. Texten skriver "bankkonto 6789 1234567". Specen rättas i slutprovet.'],
+  ['M35', 'M29 räknar siffrorna i ett svenskt momsregistreringsnummer som personnummer, men M35 säger bara "ett personnummer". Ett förslag med det momsregistreringsnummer leverantören redan har skulle ge "Förslaget ändrar inget." och bekräfta numret.', 'Undantaget i M35 gäller organisationsnumret, momsregistreringsnumret och betalkonton enligt fråga 1.'],
+  ['V14, V19', 'En webbläsare skickar radbrytningar i en `<textarea>` som CR LF. Sparas de så blir en adress från MCP med LF "ändrad" så fort någon sparar formuläret, och de räknas som två tecken.', 'CR LF och CR blir LF innan adressen prövas, jämförs och sparas. CHECK nekar CR.'],
+  ['V24, W106', 'En vanlig `INTEGER PRIMARY KEY` ger ett nytt betalkonto samma id som ett nyss borttaget. Provat i SQLite: utan `AUTOINCREMENT` fick det nya kontot id 2 igen, med det 3. En gammal flik, eller en AI-klient som läste listan före bytet, kunde då ta bort fel konto.', '`leverantor_betalkonto.id` och `leverantorhandelse.id` får `AUTOINCREMENT`. "Ångra" sätter tillbaka ett borttaget betalkonto med samma id, så att ordningen i W106 blir den gamla. Det ger SQLites egen tabell `sqlite_sequence`, som `file_is_created` redan bortser från.'],
+  ['D32, D34', 'Triggrarna i D32 och D34 är provade i en tillfällig databas i minnet med `foreign_keys` på. Borttagningen fungerar i ordningen betalkonton, leverantören, händelsernas fält, händelserna, den nya händelsen "borttagen", förslagens fält och sist motiveringen. Tas händelserna bort före leverantören stoppar triggern det. Ett prov med hela schemat återstår.', 'Borttagningen, avvisandet och ångrandet följer den ordningen i en transaktion. SQLite kör inga DELETE-triggers för `INSERT OR REPLACE`, så P1.4 söker också efter sådana satser i koden, som i plan 006.'],
+  ['M32', 'M32 säger att en tom sträng tömmer en uppgift, men betalningsvillkoret är ett antal dagar. Ett heltal i schemat kan inte vara en tom sträng, och rmcp svarar då med "failed to deserialize parameters" i stället för raderna i M34.', '`betalningsvillkor` är text i schemat, "30", och beskrivningen säger det. Ett heltal godtas också. Alla andra uppgifter är valfri text, så att längder och format prövas i `maya-core` och ger raderna i M34.'],
+  ['W93, V19', 'För att veta om användaren har ändrat ett fält behövs värdet som sidan öppnades med. Formuläret bär bara händelsens id.', 'Värdet räknas ut ur händelserna: "före" i den första ändringen av fältet efter det id:t, annars värdet i dag. Inga dolda kopior av värdena skickas. Ett id som inte hör till leverantören behandlas som en ändring, och inget sparas.'],
+  ['S36, W99, H8', 'Beskedet efter en ändring kan ha ett personnummer eller ett kontonummer i texten. Cookien i spec 006 bär hela texten.', 'Cookien `maya_leverantor` bär företagets id, vilket besked det är och händelsens eller förslagets id, och texten läses ur filen. Undantaget är namnet i "<Namn> är borttagen.", som inte finns kvar att läsa. Cookien är `HttpOnly` och gäller en minut, som förut.'],
+  ['V5, W87', 'CLDR 49.0.0 är hämtat i en tillfällig katalog. Språket sv har 264 tvåställiga koder, och utan de 14 i specen är det 250, alla med olika namn. Den svenska sorteringen finns i `organisation/mod.rs` (`swedish`, privat) och lägger å, ä och ö rätt, men é, ç och ã efter z: Moçambique, Réunion och São Tomé hamnar fel.', '`lander.tsv` ligger i rätt ordning i filen, med é, ç och ã som e, c och a, och listan visas i filens ordning. Leverantörernas namn sorteras med `swedish`, som blir `pub(crate)`, precis som företagen i dag. Licenstexten tas ur samma paket.'],
+  ['R1, R4', 'Kontrollsiffrorna är räknade för specens exempel. 991-2346, 5555-5551, 28 65 43-4, 556677-8899 och 811218-9876 stämmer, 991-2345 och 556677-8898 gör det inte, och DE89 3704 0044 0532 0130 00 ger 1 med mod 97.', 'Exemplen blir testfall. R1 och R4 går inte att avgöra utan nummer från riktiga fakturor. P8.5 är därför ett manuellt prov som du gör i slutprovet, och numren skrivs aldrig in i planen eller repot.'],
+  ['V12, R2', 'Bankgirots dokument har högst tio siffror i ett bankkontonummer och Swedbank på 8000–8999. Det nämner ingen femte siffra i clearingnumret.', 'V12 byggs som den står. R2 är oförändrad och lämnas till steget med betalningar.'],
+  ['V9', 'Ett utländskt företag kan vara momsregistrerat i Sverige och ha ett svenskt nummer på fakturan. V9 kräver leverantörens landskod och nekar det. Det bygger på allmän kännedom och är inte kontrollerat mot en källa.', 'Planen följer V9. Fältet är valfritt, så leverantören går att registrera ändå. Säg till om regeln ska mildras.'],
+  ['M36, R7', '`bearer.rs` har listan `PROPOSE_TOOLS` (rad 33, med en fast längd) och svarar 403 före rmcp för tools i den. `propose_kontoandringar` prövar också scope själv.', 'Det nya toolet läggs till i listan och gör samma egna kontroll. I slutprovet används tillgången som Claude Code fick i steg 6, så att R7 prövas som den är beskriven.'],
+  ['H8', 'Med `--log-level trace` skriver rmcp 3.16.0 hela anropet och hela svaret i loggen (`service.rs` rad 2121 och 2177), alltså namn, nummer och personnummer. Nivån är `info` om inget annat anges. Läst i källkoden, inte provkört.', 'Loggens filter håller rmcp på högst `debug`, där bara metodens namn skrivs. Loggtesterna körs med `trace`.'],
+  ['H8, Q3', '`maya-core` har ingen `tracing-subscriber` bland sina dev-dependencies, så Q3 går inte att följa där för loggen.', 'Loggen prövas i servertesterna med `wait_for_log`, som i plan 006 (P4.9, P5.5, P6.4 och P7.1). Inget beroende läggs till.'],
+  ['Avsnitt 7', 'Alla ställen som läser schemaversion, antal tools och `LEAD_PROPOSE` är genomsökta. De finns bara i de tester som specen listar. Testerna för företagets sida letar i sina egna kort och påverkas inte av ett kort till.', 'Inga andra befintliga tester ändras. P8.2 jämför med listan.'],
+  ['Avsnitt 5', 'Projektstrukturen saknar några filer som måste ändras.', 'Även `maya-core/src/organisation/file.rs` (`secure_delete`), `organisation/mod.rs` (sorteringen), `db.rs` och `organisation/tests.rs` (testerna i avsnitt 7), `maya-app/src/pages/mod.rs`, `maya-server/src/main.rs` (modulen), `tests/rakenskapsar.rs` och `tests/kontoplan.rs` (avsnitt 7) ändras. Specen rättas i slutprovet.'],
+  ['A11', 'En trigger körs bara för rader som satsen träffar. På en tom tabell lyckas `DELETE FROM leverantorhandelse`.', 'Punkt 11 körs när punkterna 2–10 har gett händelser, och beviset visar antalet rader före och efter.'],
+  ['Öppna texter', 'Specen lämnar några texter och fall öppna: felet för ett utländskt momsregistreringsnummer med fel längd (V9), ett ogiltigt land (V5), styrtecken i ett fält (V7, V14), räkneorden i W98, vart knapparna skickar sina POST (S36, W104, W106), vad som händer med ett ifyllt fält som döljs i W105, felen för motiveringen och för betalkonton i M34, och orsakerna i W103 och W104.', 'Planen bygger så här: "Momsregistreringsnumret ska ha 2–13 bokstäver och siffror efter <landskod>." "Välj ett land i listan." "<Fältet> får inte ha radbrytningar eller andra styrtecken." Räkneord med bokstäver till tolv, sedan siffror. Besluten om förslag skickas till `…/leverantorer`, och inaktivera, aktivera, "Gör till förvalt" och "Ta bort" för betalkonton till `…/<nummer>`, med fältet `handling`. Ett fält som JavaScript döljer skickas inte. Motiveringen får texterna i M23 i spec 006. Fel för betalkonton i ett förslag: "Betalkonto: det förvalda kontot kan bara tas bort om ett annat görs till förvalt i samma förslag.", "Betalkonto: bara ett konto kan vara förvalt." och "Betalkonto: ta_bort och gor_forvalt kräver nummer på en leverantör som finns." Orsaker i W103: "<uppgiften> har ändrats sedan förslaget skapades", "betalkontot <sort nummer> finns inte längre", "leverantören har redan betalkontot <sort nummer>" och "<Namn> har redan organisationsnumret". Orsaker i W104 efter "Går inte att ångra, eftersom": "leverantören har ändrats efter godkännandet.", "ett annat förslag om leverantören väntar." och "<Namn> har fått organisationsnumret." Specen rättas i slutprovet.'],
+  ['Bevisen', '`cargo test` med ett filter som inte träffar något test ger felkod 0. `cargo test --workspace` slår på både `hydrate` och `ssr` och fallerar, vilket plan 006 visade.', 'Ett eftervillkor räknas bara när utdatan visar att testerna kördes, och antalet skrivs in. Testerna körs utan `--workspace`.'],
+  ['Slutprovet', 'Chromium 159, ffmpeg 9.1, sqlite3 3.54.1, cargo-leptos 0.3.13, Node 26.13.1 och Claude Code 2.1.358 finns. Plan 006 använde Claude Code 2.1.353 och visade att prompten ska stå före `--allowedTools`.', 'Inget behöver installeras. Kommandona har prompten först.'],
+];
+
+// Öppna frågor. Det första valet är det förvalda. Tom lista när allt är besvarat.
+const QUESTIONS = [];
+
+// Besvarade frågor: [fråga, beslut, innebörd]
+const DECISIONS = [
+  ['Hur committas arbetet?', 'En commit per etapp på grenen `plan-007-leverantorer`', 'Beslutat i plan 004 till 006. Grenen skapas från `spec-007-leverantorer`, som har den godkända specen. En commit när hela `cargo test` går igenom och etappens alla bevis stämmer. Ingen push förrän du ber om det, och main nås genom en pull request, eftersom main kräver grön CI.'],
+  ['Vem gör punkterna 10 och 13 till 15 med den riktiga Claude Code?', 'Claude, i en tillfällig projektkatalog', 'Beslutat i plan 004 till 006: `claude mcp add --scope local` i `$T/projekt`, inloggning med `--no-browser` och adressen i Chromium med den virtuella authenticatorn, och `claude -p \'<prompt>\' --allowedTools \'mcp__maya__*\'` med påhittade uppgifter. Servern tas bort med `claude mcp remove` efteråt.'],
+  ['Ska ett betalkonto vars nummer är ett personnummer döljas i MCP?', 'Ja, som organisationsnumret i M29', 'Beslutat 2026-12-25. Gäller Nordeas personkonton: clearingnummer 3300 och 3782, och svenska IBAN med bankkod 300, när de tio sista siffrorna är ett personnummer. Webben visar numret. M28, M29 och M35 får tillägget.'],
+  ['Vilken gräns i M30 ska sänkas så att svaret ryms under 10 000 tokens?', 'Behåll 50 leverantörer och visa färre betalkonton', 'Beslutat 2026-12-25. Antalet betalkonton per leverantör är det största som ryms enligt mätningen i P4.4, troligen två. Det förvalda visas alltid, och en sökning som ger en leverantör visar alla.'],
+  ['Ska specen få planens tolkningar och tillägg?', 'Ja, i slutprovet', 'Beslutat 2026-12-25. Avsnitt 5, D31, D32, G16, H8, M28–M30, M32, M34, M35, Q3, R5, S36, V5, V7, V9, V14, V17, V19, W87, W91, W98, W101 och W103–W106 får det som fynden säger.'],
+  ['Vem provar nummer från riktiga fakturor (R1 och R4)?', 'Du, i slutprovet', 'Beslutat 2026-12-25. Du registrerar leverantörer från egna fakturor i en tillfällig datakatalog (P8.5) och säger hur många nummer som nekades. Numren skrivs inte in någonstans. Etapp 8 blir klar när provet är gjort.'],
+  ['Ska titeln också rättas på de tre sidor som redan finns?', 'Ja, i etapp 5 med samma funktion', 'Beslutat 2026-12-25. Företagets, kontoplanens och kontots sida får samma escaping som de nya sidorna. Det ligger utanför specen och prövas i P6.10.'],
+];
+
+const RED = 'Testet är skrivet och faller, eftersom koden det prövar saknas.';
+const NOT_BUILT = 'Finns inte: företagets sida har inget kort "Leverantörer", och `/foretag/<id>/leverantorer` ger 404. Körs före etapp 1.';
+const NO_LIST = 'Finns inte: företagets sida har inget kort "Leverantörer", och `…/leverantorer` ger 404. Körs innan etappens kod skrivs.';
+const NO_PAGE = 'Finns inte: `…/leverantorer/1` ger 404, fast leverantören är registrerad. Körs innan etappens kod skrivs.';
+const NO_FORSLAG = 'Förslaget är sparat genom MCP, men `…/leverantorer` saknar sektionen `#forslag`. Körs innan etappens kod skrivs.';
+const COMMIT = 'När hela `cargo test` går igenom och alla bevis stämmer: committa etappen på grenen `plan-007-leverantorer`, tillsammans med den uppdaterade planen. Ingen push.';
+
+// files: ['Ny' | 'Ändras' | 'Tas bort', sökväg, vad filen gör eller vad som ändras]
+// proofs: id P<etapp>.<nr>, för acceptanstest A<nr>. cmd som börjar med # är en manuell kontroll.
+//         media: 'Skärmdump' eller 'Film' när eftervillkoret ska visas i bild. Utelämnas när det inte finns något att se.
+const STAGES = [
+  { title: 'Migration och nummer', goal: 'Företagets fil får de sex tabellerna med CHECK och triggers, prövade med SQL direkt mot filen, och raderade värden finns inte kvar i filens bytes. `maya-core` kontrollerar varje nummer i V6–V13 och har de 250 länderna. En fil från steg 6 får schemaversion 4 med en kopia.',
+    steps: [
+      'Gör med programmet i nuvarande `HEAD` datakatalogen `$T/steg6`, där `$T` är en katalog utanför repot som ligger kvar under hela bygget (`~/.cache/maya-plan007`), med Exempelbolaget AB, 556677-8899, ett räkenskapsår, en kontoplan, ett förslag som väntar och en andra användare. Kopiera programmet till `$T/maya-steg6`. Logga in Claude Code i `$T/projekt` mot den servern, så att `oauth_grant` får en tillgång med `read propose` från steg 6. Kopiera katalogen till `$T/steg6-orig`.',
+      'Kör förvillkoren för slutprovet, A1–A15 och P8.1–P8.5, och förvillkoret för P7.6. Skriv in företagets id (`$ID`) i överlämningen.',
+      'Skapa grenen `plan-007-leverantorer` från `spec-007-leverantorer`.',
+      'Skriv testerna nedan och se dem falla. Ändra `file_is_created`, `start_runs_new_org_migrations`, `copy_matches_the_file`, `unwritable_copy_stops_the_migration`, `step_4_file_is_migrated` och `step_5_file_is_migrated` enligt avsnitt 7.',
+      'Skriv `org_migrations/0004_leverantor.sql` enligt D30–D32 och D34, med `AUTOINCREMENT` enligt fyndet om V24.',
+      'Slå på `secure_delete` för företagets fil i `organisation/file.rs`.',
+      'Flytta `luhn` till `luhn.rs` och skriv `leverantor/nummer.rs` med inläsning, kontroll och visning enligt V6–V13.',
+      'Hämta CLDR 49.0.0 till `$T/cldr`, skriv jämförelsen `$T/scripts/lander.py`, och skriv `lander.tsv` med 250 rader i svensk ordning, `lander-LICENSE.txt` och `land.rs`.',
+      'Lägg i `tests/common/mod.rs` en hjälp för en datakatalog från steg 6: en fil med 0001–0003 och rader i alla tabeller från steg 3 till 6.',
+      COMMIT ],
+    files: [
+      ['Ny', 'crates/maya-core/org_migrations/0004_leverantor.sql', 'Sex tabeller med CHECK, index och triggers (D30–D32, D34)'],
+      ['Ny', 'crates/maya-core/src/luhn.rs', '10-modulen, flyttad från `organisationsnummer.rs`'],
+      ['Ny', 'crates/maya-core/src/leverantor/mod.rs', 'Modulen, än så länge med numren och länderna'],
+      ['Ny', 'crates/maya-core/src/leverantor/nummer.rs', 'V6–V13: inläsning, fel, kontroll och visning, med tester (Q2)'],
+      ['Ny', 'crates/maya-core/src/leverantor/land.rs', 'Länderna som data, med tester (V5)'],
+      ['Ny', 'crates/maya-core/src/leverantor/lander.tsv', '250 landskoder och svenska namn'],
+      ['Ny', 'crates/maya-core/src/leverantor/lander-LICENSE.txt', 'Licensen Unicode-3.0 ur paketet'],
+      ['Ny', 'crates/maya-core/src/leverantor/tests.rs', 'Q3: CHECK och triggers med SQL direkt mot filen'],
+      ['Ändras', 'crates/maya-core/src/lib.rs', 'Exporterar `leverantor`, och `luhn` inom kärnan'],
+      ['Ändras', 'crates/maya-core/src/organisation/organisationsnummer.rs', 'Använder `luhn.rs`'],
+      ['Ändras', 'crates/maya-core/src/organisation/file.rs', '`PRAGMA secure_delete = ON`, med test'],
+      ['Ändras', 'crates/maya-core/src/organisation/tests.rs', '`file_is_created` enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-core/src/db.rs', '`Org::new` med fyra migrationer och testets egen som 0005, enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-server/tests/common/mod.rs', 'En datakatalog från steg 6'],
+      ['Ändras', 'crates/maya-server/tests/rakenskapsar.rs', '`step_4_file_is_migrated`: version 4, enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-server/tests/kontoplan.rs', '`step_5_file_is_migrated`: version 4, enligt avsnitt 7'],
+      ['Ny', 'crates/maya-server/tests/leverantorer.rs', 'Q4: en fil från steg 6 får version 4'] ],
+    proofs: [
+      { id: 'P1.1', reqs: ['V6', 'V7', 'V9', 'V10', 'V11', 'V12', 'V13', 'Q2', 'R2', 'R3'], title: 'Numren läses, prövas och visas', cmd: 'cargo test -p maya-core leverantor::nummer', before: RED, after: 'Organisationsnummer i Sverige: `556677-8899`, `16 5566778899`, `811218-9876` och `19811218-9876` godtas med tio siffror, de två sista som personnummer. `556677-8898` ger fel kontrollsiffra och `556677-889` fel längd. I ett annat land godtas 1–30 tecken, och 31 tecken eller ett styrtecken nekas. Moms: `se 556677-8899 01` blir `SE556677889901`, `SE556677889801` och `SE556677889902` nekas, Grekland kräver EL, Storbritannien GB eller XI. Bankgiro 991-2346 och 5555-5551 godtas och visas så, 991-2345 nekas, 6 och 9 siffror nekas. Plusgiro 28 65 43-4 visas så, 1 och 9 siffror nekas. Clearingnummer `6789` och `81234` godtas, `67891` och `678` nekas. `8123` godtas. Bankkontonummer med 1 och 11 siffror nekas. IBAN `DE89 3704 0044 0532 0130 00` visas i grupper om fyra, en ändrad siffra nekas, ett svenskt med 23 tecken nekas, 35 tecken nekas. BIC med 8 och 11 tecken godtas, med 9 nekas. Dessutom: ett samordningsnummer och prefixet 20 godtas, tolv siffror som börjar på 17 nekas, punkter i momsregistreringsnumret tas bort, ett utländskt med 1 eller 14 tecken efter landskoden nekas, och ett plusgiro med fel kontrollsiffra nekas.' },
+      { id: 'P1.2', reqs: ['V5', 'Q2'], title: 'Länderna är de 250 ur CLDR 49.0.0', cmd: 'cargo test -p maya-core leverantor::land\npython3 -I $T/scripts/lander.py $T/cldr/package/main/sv/territories.json crates/maya-core/src/leverantor/lander.tsv', before: RED + ' `lander.tsv` finns inte, och skriptet avslutas med felkod 1.', after: '250 rader med unika koder och namn. Ingen av de 14 undantagna koderna finns. Åland, Österrike och Östtimor står sist i den ordningen, Moçambique före Moldavien och Réunion före Rumänien. Skriptet säger "250 länder stämmer med CLDR 49.0.0" och ger felkod 0, och ett ändrat namn i en kopia ger felkod 1.' },
+      { id: 'P1.3', reqs: ['D31', 'V3', 'V4', 'V8', 'V22', 'V23', 'Q3'], title: 'CHECK och index i filen', cmd: 'cargo test -p maya-core leverantor::tests::sql_checks', before: RED, after: 'Med SQL direkt mot filen nekas: nummer 0, UPDATE av nummer, ett tomt namn och ett på 201 tecken eller med radbrytning, en adress på 201 tecken eller med CR, ett bankkonto utan clearingnummer, BIC på ett bankgiro, UPDATE av nummer på ett betalkonto, samma betalkonto två gånger på en leverantör, två förvalda, ett betalkonto för en leverantör som inte finns, och en andra leverantör med samma land och organisationsnummer. Godtas: en adress med LF, två leverantörer utan organisationsnummer, samma organisationsnummer i två länder och samma bankgiro på två leverantörer. Nekas gör också betalningsvillkor −1 och 366, postnummer på 21 tecken, ort på 101, en okänd sort, ett namn med blanksteg runt om och UPDATE av sort, clearingnummer och BIC. UPDATE av förvalt godtas.' },
+      { id: 'P1.4', reqs: ['D32', 'Q3'], title: 'Historiken går inte att ändra', cmd: "cargo test -p maya-core leverantor::tests::sql_history_is_permanent\ngrep -rniE '^[^/-]*(or replace|replace into)' crates/maya-core/src crates/maya-core/org_migrations", before: RED + ' grep ger inga träffar.', after: 'UPDATE i `leverantorhandelse` och `leverantorhandelse_falt` nekas alltid. DELETE nekas så länge leverantören finns och godtas när den är borta, utom för händelsen "borttagen", som alltid nekas. grep ger inga träffar.' },
+      { id: 'P1.5', reqs: ['D34', 'Q3'], title: 'Det som inte får ändras i förslagen', cmd: 'cargo test -p maya-core leverantor::tests::sql_forslag_is_permanent', before: RED, after: 'DELETE i `leverantorforslag` och UPDATE i `leverantorforslag_falt` nekas. Statusen går från väntar till godkänt eller avvisat och från godkänt till ångrat, och varje annan övergång nekas. Beslutets och ångrandets kolumner sätts en gång tillsammans med statusen. Leverantörsnumret sätts en gång, när en registrering godkänns. DELETE i `leverantorforslag_falt` och en tömd motivering nekas medan förslaget väntar och medan leverantören finns, och godtas annars. Motiveringen går inte att byta mot en annan text.' },
+      { id: 'P1.6', reqs: ['V17', 'D32'], title: 'Raderade värden finns inte kvar i filen', cmd: 'cargo test -p maya-core organisation::file::tests::deleted_values_are_overwritten', before: 'Testet är skrivet och faller: texten som raderades finns i filens bytes, eftersom `secure_delete` är av.', after: 'En unik text på 200 tecken skrivs i en rad och ett index, raderas, och filen stängs. Texten finns inte i filens bytes, och ingen `-wal` ligger kvar. En rad som inte raderades finns kvar.' },
+      { id: 'P1.7', reqs: ['D30', 'Q3'], title: 'Schemaversion 4 och STRICT', cmd: 'cargo test -p maya-core organisation::tests::file_is_created', before: 'Det ändrade testet faller: versionen är 3 och de nya tabellerna finns inte.', after: 'Versionen är 4, och de sex nya tabellerna finns bland STRICT-tabellerna. Ingen tabell utom `_sqlx_migrations` och SQLites egna är utan STRICT.' },
+      { id: 'P1.8', reqs: ['D30', 'Q4'], title: 'Äldre filer får version 4', cmd: 'cargo test -p maya-core -- db::tests::start_runs_new_org_migrations db::tests::copy_matches_the_file db::tests::unwritable_copy_stops_the_migration\ncargo test -p maya-server --test rakenskapsar step_4_file_is_migrated\ncargo test -p maya-server --test kontoplan step_5_file_is_migrated\ncargo test -p maya-server --test leverantorer step_6_file_is_migrated', before: RED + ' De fem ändrade testerna faller, eftersom `0004_leverantor.sql` inte finns eller versionen är 3.', after: 'Sex tester går igenom. En fil från steg 4, 5 och 6 får version 4, och kopian har `schema1`, `schema2` och `schema3` i namnet. För filen från steg 6 är raderna i alla tabeller från steg 3 till 6 lika före och efter, och de sex nya är tomma. Med testets egen 0005 är versionen 5.' },
+      { id: 'P1.9', reqs: ['D33'], title: 'maya.db får ingen migration', cmd: 'ls crates/maya-core/migrations/\ngit diff spec-007-leverantorer --stat -- crates/maya-core/migrations\ncargo test -p maya-server --test mcp system_status', before: 'Fyra migrationer, 0001–0004, och schemaversion 4. Körs före etapp 1. Beviset bekräftar att inget har ändrats.', after: 'Fortfarande fyra migrationer, diffen är tom och `system_status` ger schemaversion 4.' },
+    ] },
+
+  { title: 'Kärnan', goal: '`maya-core` registrerar, läser, söker, ändrar, inaktiverar och tar bort leverantörer och deras betalkonton, med en händelse för varje ändring och bara genom användarens koppling till företaget.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv `Leverantorer` i `leverantor/mod.rs`: registrera (V2–V9, V14, V15, V20) med nästa nummer räknat ur händelserna, som finns kvar efter en borttagning, lista med filter och sökning (S37), en leverantör med historik, ändra med händelse-id (V18, V19), inaktivera och aktivera (V16) och ta bort (V17).',
+      'Skriv `leverantor/betalkonto.rs`: lägg till, gör till förvalt och ta bort (V22–V24).',
+      'Gör varje ändring i en transaktion med `BEGIN IMMEDIATE` som också skriver händelsen (V21, H7), och logga utan värden (H8).',
+      'Gör `swedish` i `organisation/mod.rs` till `pub(crate)` och sortera leverantörerna med den.',
+      COMMIT ],
+    files: [
+      ['Ändras', 'crates/maya-core/src/leverantor/mod.rs', '`Leverantorer`: registrera, läsa, ändra, ta bort, händelser och loggning'],
+      ['Ny', 'crates/maya-core/src/leverantor/betalkonto.rs', 'V22–V24'],
+      ['Ändras', 'crates/maya-core/src/leverantor/tests.rs', 'Q3 genom `maya-core`'],
+      ['Ändras', 'crates/maya-core/src/organisation/mod.rs', '`swedish` blir `pub(crate)`'] ],
+    proofs: [
+      { id: 'P2.1', reqs: ['V1', 'V2', 'V3', 'V4', 'V14', 'V15', 'V20', 'Q3'], title: 'En leverantör registreras', cmd: 'cargo test -p maya-core leverantor::tests::register', before: RED, after: 'I ett företag utan företagsform, räkenskapsår och kontoplan ger bara namn och land leverantör 1. Med alla fält och ett betalkonto blir nästa 2. Alla fel kommer på en gång: tomt namn, 201 tecken, adress 201, postnummer 21, ort 101, fel e-postadress och betalningsvillkor 366 och `abc`, och då sparas inget. 0 och 365 dagar godtas. Adressen med CR LF sparas med LF. Ett namn som finns med annat skiftläge godtas, och svaret har den andra leverantörens nummer. Samma organisationsnummer i två företag ger leverantör 1 i båda.' },
+      { id: 'P2.2', reqs: ['V8', 'V6', 'Q3'], title: 'Organisationsnumret är unikt', cmd: 'cargo test -p maya-core leverantor::tests::unique_number', before: RED, after: 'Samma land och nummer, skrivet med och utan bindestreck och med prefixet 16, ger `Exists` med leverantörens nummer, namn och om den är inaktiv. Samma nummer i ett annat land godtas. Tio samtidiga registreringar med samma nummer ger en leverantör.' },
+      { id: 'P2.3', reqs: ['V18', 'V19', 'H7', 'Q3'], title: 'Uppgifterna ändras', cmd: 'cargo test -p maya-core leverantor::tests::change', before: RED, after: 'En ändring av tre fält ger en händelse med tre rader, med värdet före och efter. Samma värden ger `Unchanged` och ingen händelse, också för en adress med CR LF. Byte av land från Sverige till Tyskland prövar organisationsnumret och momsregistreringsnumret mot de nya reglerna. Med ett gammalt händelse-id sparas inget, och svaret säger för varje fält vem som ändrade, från och till vad, och om användaren också ändrade det. En inaktivering eller ett nytt betalkonto sedan dess hindrar inte. Ett händelse-id från en annan leverantör sparar inget. Tio samtidiga ändringar med samma händelse-id ger en sparad ändring och nio svar om att uppgifterna har ändrats.' },
+      { id: 'P2.4', reqs: ['V16', 'V17', 'V3', 'Q3'], title: 'Inaktivera och ta bort', cmd: 'cargo test -p maya-core leverantor::tests::remove', before: RED, after: 'Inaktivera två gånger ger en händelse, och aktivera två gånger en till. Efter borttagningen har `leverantor`, `leverantor_betalkonto` och `leverantorhandelse_falt` inga rader för leverantören, `leverantorhandelse` bara "borttagen" med nummer, tid och användare, och inget av värdena finns i någon tabell eller i filens bytes. Nästa leverantör får ett nytt nummer, även när den borttagna hade det högsta.' },
+      { id: 'P2.5', reqs: ['V22', 'V23', 'V24', 'H7', 'Q3'], title: 'Betalkonton', cmd: 'cargo test -p maya-core leverantor::tests::betalkonton', before: RED, after: 'Det första kontot blir förvalt av sig självt. Ett andra blir det bara när det väljs, och då är det första inte det längre. Samma konto igen ger `Exists`. Det förvalda går inte att ta bort när det finns fler, men när det är det enda. Efter att ett konto tagits bort och ett nytt lagts till ger det gamla id:t `Gone`, och det nya kontot finns kvar. Händelserna har sort, nummer, clearingnummer och BIC.' },
+      { id: 'P2.6', reqs: ['S37', 'W87', 'Q3'], title: 'Sökning och ordning', cmd: 'cargo test -p maya-core leverantor::tests::search', before: RED, after: '`ÅKERI` hittar "Norrlands åkeri". `2` hittar leverantör 2. `5566`, `556677-88`, `SE5566`, `991-23`, `9912`, `28 65` och `DE89 37` hittar rätt leverantör på början av numret, även för ett konto som inte är förvalt, och `7788` hittar inget. Inaktiva kommer bara med filtret. Ordningen är Zeta, Åkeri, Älgen, Öst.' },
+      { id: 'P2.7', reqs: ['V21', 'V1', 'Q3'], title: 'Bara genom användarens koppling', cmd: "cargo test -p maya-core leverantor::tests::access\ngrep -rn --exclude=tests.rs 'open_file\\|file_path' crates/maya-core/src/leverantor", before: RED + ' grep ger inga träffar, och beviset bekräftar att det förblir så.', after: 'Användare 2 får samma `NotFound` för användare 1:s företag som för ett okänt id i varje publik funktion, och filen är oförändrad. grep ger inga träffar utanför testerna.' },
+      { id: 'P2.8', reqs: ['H7', 'D32', 'Q3'], title: 'Registret vid en tidigare tidpunkt', cmd: 'cargo test -p maya-core leverantor::tests::history', before: RED, after: 'Registret före ett namnbyte, ett byte av bankgiro och en inaktivering, byggt ur händelserna ensamma, är lika med det som lästes då. Händelserna har användarens namn vid tillfället, även när namnet har ändrats i `maya.db`.' },
+    ] },
+
+  { title: 'Förslag i kärnan', goal: '`maya-core` sparar förslag om att registrera och ändra en leverantör, och godkänner, avvisar och ångrar dem. Allt i ett förslag genomförs eller inget, och innehållet raderas när leverantören det gäller inte finns.',
+    steps: [
+      'Skriv testerna nedan och se dem falla.',
+      'Skriv `leverantor/forslag.rs`: ett förslag med avsändare (G11), innehåll och värdet före (G12), prövningen (G13) med felen i M34 och undantaget i M35, gränsen på 20 (G16), och läsningen av väntande och beslutade förslag med hinder.',
+      'Skriv godkänn (G14), avvisa och ångra (G15) med `BEGIN IMMEDIATE`, med samma funktioner som webben och förslagets id i händelserna.',
+      'Radera innehållet enligt G17 när en registrering avvisas eller ångras och när en leverantör tas bort, i ordningen i fyndet om D32.',
+      'Låt "Ta bort leverantör" svara med ett hinder när ett förslag om leverantören väntar (V17).',
+      COMMIT ],
+    files: [
+      ['Ny', 'crates/maya-core/src/leverantor/forslag.rs', 'G11–G17'],
+      ['Ändras', 'crates/maya-core/src/leverantor/mod.rs', 'Ändringarna tar emot ett förslags id, och borttagningen raderar förslagens innehåll'],
+      ['Ändras', 'crates/maya-core/src/leverantor/betalkonto.rs', 'Ett betalkonto kan sättas tillbaka med sitt id'],
+      ['Ändras', 'crates/maya-core/src/leverantor/tests.rs', 'Q3 för förslagen'] ],
+    proofs: [
+      { id: 'P3.1', reqs: ['G11', 'G12', 'G13', 'M34', 'Q3'], title: 'Ett förslag prövas när det skapas', cmd: 'cargo test -p maya-core leverantor::tests::forslag_create', before: RED, after: 'Ett förslag om att registrera och ett om att ändra sparas med motivering, avsändare, status väntar och värdena före. Fel bankgiro, fel land, tomt namn, ett organisationsnummer som finns, ett betalkonto-id från en annan leverantör, en leverantör som inte finns, en ändring utan skillnad, borttagning av det förvalda utan ett nytt förvalt, två konton märkta förvalda, `ta_bort` och `gor_forvalt` utan leverantörens nummer, tom motivering och 2 001 tecken ger var sitt fel, flera på en gång, och inget sparas.' },
+      { id: 'P3.2', reqs: ['G16', 'Q3'], title: 'Högst 20 förslag väntar', cmd: 'cargo test -p maya-core leverantor::tests::forslag_limit', before: RED, after: 'Det 21:a förslaget ger `TooMany`, även när kontoplanen inte har några. 20 förslag till kontoplanen hindrar inte ett om en leverantör. När ett har avvisats går ett nytt att spara. 21 samtidiga förslag ger 20 sparade.' },
+      { id: 'P3.3', reqs: ['G14', 'V8', 'Q3'], title: 'Godkänn genomför allt eller inget', cmd: 'cargo test -p maya-core leverantor::tests::forslag_approve', before: RED, after: 'Ett förslag med nytt namn, nytt förvalt betalkonto och ett borttaget genomförs som en händelse med förslagets id. Har betalningsvillkoret ändrats till ett annat värde sedan förslaget skapades ger det `Blocked` med orsaken, inget ändras och förslaget väntar kvar. Har ett annat fält ändrats går det att godkänna. Av två förslag med samma organisationsnummer går det andra inte när det första är godkänt. Ett förslag som byter namn och tar bort ett betalkonto som redan är borta ger `Blocked`, och namnet är oförändrat. Samma sak när kontot som ska bli förvalt är borta.' },
+      { id: 'P3.4', reqs: ['G15', 'Q3'], title: 'Avvisa och ångra', cmd: 'cargo test -p maya-core leverantor::tests::forslag_undo', before: RED, after: 'Avvisa ändrar inget i registret. Ångra en ändring ger värdena före och betalkontona med samma id och ordning, som nya händelser med förslagets id. Ångra en registrering tar bort leverantören, och numret används inte igen. Det går inte efter en ändring i webben, en inaktivering följd av aktivering, ett annat godkänt förslag, medan ett annat förslag om leverantören väntar, eller när en annan leverantör har fått organisationsnumret. Varje fall ger sin orsak, och inget ändras.' },
+      { id: 'P3.5', reqs: ['G17', 'V17', 'D34', 'Q3'], title: 'Innehållet raderas med leverantören', cmd: 'cargo test -p maya-core leverantor::tests::forslag_content_is_deleted', before: RED, after: 'Efter en avvisad registrering, en ångrad registrering och en borttagen leverantör med tre beslutade förslag har `leverantorforslag_falt` inga rader för dem, motiveringen är tom, och varken värdena eller motiveringens text finns i någon tabell eller i filens bytes. Typ, status, nummer, avsändare och beslut finns kvar. En avvisad ändring av en leverantör som finns behåller innehållet. En leverantör med ett förslag som väntar går inte att ta bort.' },
+      { id: 'P3.6', reqs: ['M35', 'G13', 'Q3'], title: 'Ett personnummer som redan finns avslöjas inte', cmd: 'cargo test -p maya-core leverantor::tests::forslag_personnummer', before: RED, after: 'Ett förslag med ett personnummer som en annan leverantör har, och ett om att ändra till det personnummer leverantören redan har, sparas med samma svar som ett med ett nytt personnummer. Läst i webben har de hindret i G14. Samma sak för ett momsregistreringsnummer med personnumrets siffror, och för ett betalkonto med ett personnummer, enligt beslutet.' },
+      { id: 'P3.7', reqs: ['V21', 'G11', 'Q3'], title: 'Förslag bara genom användarens koppling', cmd: 'cargo test -p maya-core leverantor::tests::forslag_access', before: RED, after: 'Användare 2 får samma `NotFound` för användare 1:s företag som för ett okänt id när ett förslag skapas, läses, godkänns, avvisas och ångras, och filen är oförändrad.' },
+    ] },
+
+  { title: 'Två nya tools', goal: 'Claude kan läsa leverantörerna med `list_leverantorer` och föreslå nya och ändrade med `propose_leverantor`. Inget personnummer lämnas ut, storleken på svaret är mätt, och sidan "Ge tillgång" säger att förslagen också gäller leverantörerna.',
+    steps: [
+      'Skriv testerna nedan och se dem falla. Ändra `tools_are_exposed`, `client_connects_without_session`, `session_belongs_to_its_user` och `LEAD_PROPOSE` i båda filerna enligt avsnitt 7.',
+      'Lägg till `list_leverantorer` i `mcp.rs` enligt M27–M30, med samma funktion i `maya-core` som listan i webben, och personnummer dolda enligt M29 och beslutet om betalkonton i MCP, och med clearingnummer och BIC. Slå upp Nordeas bankkod i IBAN hos en källa och skriv den i loggen.',
+      'Lägg till `propose_leverantor` enligt M32–M36, med betalningsvillkoret som text enligt fyndet om M32, och lägg till det i `PROPOSE_TOOLS` i `bearer.rs`.',
+      'Håll rmcp på högst nivån debug i loggen, enligt fyndet om H8.',
+      'Ändra beskrivningen av `list_organisations` (M31) och ingressen på "Ge tillgång" (W107).',
+      'Avgör R5: mät svaret med 50 leverantörer, välj det största antalet betalkonton som ryms under 10 000 tokens och skriv talen i loggen.',
+      COMMIT ],
+    files: [
+      ['Ändras', 'crates/maya-server/src/mcp.rs', 'De två tools och beskrivningen av `list_organisations`'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'rmcp loggas högst på nivån debug (H8)'],
+      ['Ändras', 'crates/maya-server/src/bearer.rs', '`propose_leverantor` i `PROPOSE_TOOLS` (M36)'],
+      ['Ändras', 'crates/maya-app/src/oauth/mod.rs', 'Ingressen i W107'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Q5, och de tre testerna enligt avsnitt 7'],
+      ['Ändras', 'crates/maya-server/tests/oauth.rs', '`LEAD_PROPOSE` enligt avsnitt 7'],
+      ['Ändras', 'tests/browser/oauth.test.mjs', '`LEAD_PROPOSE` enligt avsnitt 7'] ],
+    proofs: [
+      { id: 'P4.1', reqs: ['M27', 'M31', 'M32', 'M33', 'Q5'], title: 'Sju tools', cmd: 'cargo test -p maya-server --test mcp -- tools_are_exposed client_connects_without_session session_belongs_to_its_user leverantor_tools_are_described', before: 'De tre ändrade testerna faller: bara fem tools. ' + RED, after: 'Tools är de fem från förut, `list_leverantorer` och `propose_leverantor`. `list_leverantorer` har titeln "Leverantörer", är read-only, har parametrarna `inaktiva`, `organisation_id` och `sok` och ett output schema, och beskrivningen nämner `propose_leverantor`, `<issuer>/foretag/<id>/leverantorer` och att numren är kontrollerade som rätt skrivna men inte mot någon annan källa. `propose_leverantor` har titeln "Föreslå leverantör" och är inte read-only, inte destruktivt och inte idempotent, och beskrivningen säger det som M33 räknar upp. Beskrivningen av `list_organisations` nämner båda. Inget tool godkänner, avvisar, ångrar, inaktiverar eller tar bort. Nycklarna i schemat för `propose_leverantor` är exakt de i M32 och `clearingnummer` och `bic`, och `typ` har bara `lagg_till`, `ta_bort` och `gor_forvalt`.' },
+      { id: 'P4.2', reqs: ['M27', 'M28', 'M30', 'Q5'], title: 'Svaret med listan', cmd: 'cargo test -p maya-server --test mcp list_leverantorer', before: RED, after: 'Texten börjar som i M28, "12 leverantörer, varav 2 inaktiva, visar 3. Inga förslag väntar på godkännande.", och har en rad per leverantör med numren som webben visar dem. Structured content har numren utan skiljetecken, betalkontonas id och antalen, och varken adress, e-postadress eller historik. `sok` och `inaktiva` filtrerar som i webben. Två användare får var sitt företags leverantörer, och den andra användarens `organisation_id` ger texten i M17 i spec 005. Utan leverantörer säger texten var de registreras och att de kan föreslås. Finns fler än gränsen säger texten hur många som inte visas och ber om `sok`, och en sökning som ger en leverantör visar alla dess betalkonton. Ett bankkonto står som "bankkonto 6789 1234567" med clearingnumret i ett eget fält, och ett IBAN har sin BIC.' },
+      { id: 'P4.3', reqs: ['M29', 'V6', 'Q5'], title: 'Dolt personnummer', cmd: 'cargo test -p maya-server --test mcp personnummer_is_never_returned', before: RED, after: 'För Anna Snickare med 811218-9876 och SE811218987601 är båda fälten null, `personnummer` sant och texten "personnummer visas inte". Hela svaret, text och structured content, saknar siffrorna `8112189876` med och utan bindestreck. `sok` med hela och början av numret ger noll träffar, även `SE811218` och `SE25 3000`, medan samma sökning med funktionen som webben använder hittar Anna. Ett företag med organisationsnummer visas som vanligt. Samma sak gäller ett bankkonto `3300 8112189876` och IBAN `SE25 3000 0000 0081 1218 9876`. Ett bankkonto hos en annan bank med samma tio siffror visas.' },
+      { id: 'P4.4', reqs: ['R5', 'M30', 'Q5'], title: 'Svarets storlek', cmd: 'cargo test -p maya-server --test mcp list_leverantorer_size -- --nocapture', before: RED, after: 'Tecken i text och structured content och tokens (tecken delat med 3) skrivs ut för 50 leverantörer med alla fält och fem betalkonton, och för varje lägre antal. Med det valda antalet har svaret alla 50 leverantörer och är under 10 000 tokens, och med ett betalkonto till är det över. Det förvalda kontot är alltid med, och texten säger hur många som inte visas. Testet faller om svaret blir större. Talen står i loggen.' },
+      { id: 'P4.5', reqs: ['M32', 'M33', 'M36', 'G11', 'Q5'], title: 'Förslaget sparas', cmd: 'cargo test -p maya-server --test mcp propose_leverantor_saves', before: RED, after: 'Svaret har texten i M33 med `<issuer>/foretag/<id>/leverantorer#forslag-<id>`, och structured content id, status `vantar` och adressen. Raden har tillgångens id, klientens id och programmets namn. Registret är oförändrat. Med `nummer` ändras bara det som skickas, en tom sträng tömmer uppgiften, även `betalningsvillkor`, och `betalningsvillkor` godtas som `"30"` och `30`. `lagg_till`, `gor_forvalt` och `ta_bort` går i samma förslag. Ett förslag med ett bankkonto med clearingnummer och ett IBAN med BIC sparas med båda.' },
+      { id: 'P4.6', reqs: ['M34', 'G13', 'Q5'], title: 'Ogiltigt förslag', cmd: 'cargo test -p maya-server --test mcp propose_leverantor_rejects', before: RED, after: 'Svaret är ett fel som börjar "Förslaget är inte sparat." och har en rad per fel med uppgiftens namn, till exempel "Bankgiro: Bankgironumret stämmer inte. Kontrollera siffrorna mot fakturan." Ett bankkonto utan clearingnummer ger "Bankkonto: Skriv clearingnumret." Varje övrig text i M34 och de tre om betalkonton i fynden prövas, också den för ett organisationsnummer som finns och den vid 20 förslag. Antalet rader i `leverantorforslag` är oförändrat.' },
+      { id: 'P4.7', reqs: ['M36', 'R7', 'Q5'], title: 'Scope krävs', cmd: 'cargo test -p maya-server --test mcp propose_leverantor_needs_scope', before: 'Testet faller: anropet når rmcp, som svarar att toolet inte finns.', after: 'Med `read` ger anropet 403 med headern i M24 i spec 006, och `list_leverantorer` går igenom. Med `name` två gånger i anropet sparas inget förslag. Med `read propose` sparas det, utan ett nytt godkännande.' },
+      { id: 'P4.8', reqs: ['M35', 'Q5'], title: 'Svaret röjer inget', cmd: 'cargo test -p maya-server --test mcp propose_leverantor_personnummer', before: RED, after: 'Ett förslag med Annas personnummer, ett med hennes momsregistreringsnummer på henne själv och ett med ett personnummer som inte finns ger samma text och samma form på structured content, så när som på id och adress. Inget svar innehåller numret, inte heller ett fel om ett annat fält i samma förslag.' },
+      { id: 'P4.9', reqs: ['H8', 'G16'], title: 'Logg utan innehåll', cmd: 'cargo test -p maya-server --test mcp propose_leverantor_is_logged', before: RED, after: 'Serverns logg har en rad med `user_id`, `organisation_id`, `forslag_id`, `grant_id` och typen. Motiveringen, namnet, numren, adressen och e-postadressen finns inte någonstans i loggen, inte heller efter ett nekat förslag. Servern körs med `--log-level trace` i testet.' },
+      { id: 'P4.10', reqs: ['W107'], title: 'Ingressen på "Ge tillgång"', cmd: 'cargo test -p maya-server --test oauth authorize_page\ncargo leptos build && node --test tests/browser/oauth.test.mjs', before: 'De ändrade testerna faller: ingressen säger "gäller det kontoplanen."', after: 'Med `read propose` säger ingressen "I den här versionen gäller det kontoplanen och leverantörerna." Med `read` är den oförändrad.' },
+    ] },
+
+  { title: 'Registrera och lista i webben', goal: 'Kortet på företagets sida leder till listan, som går att söka i, och till formuläret, som registrerar en leverantör med och utan JavaScript. Leverantörens egen sida kommer i etapp 6, så länkarna dit ger 404 tills dess.',
+    steps: [
+      'Skriv testerna i `tests/leverantorer.rs` och `tests/browser/leverantorer.test.mjs` för punkterna 2–4 och 6 och se dem falla.',
+      'Skriv `maya-app/src/leverantor/`: typer, texter med böjning, felen i W91 och server functions som hämtar sidornas data, och cookien `maya_leverantor` enligt fyndet om S36.',
+      'Skriv kortet "Leverantörer" i `pages/organisation.rs` (W86).',
+      'Skriv `pages/leverantorer.rs` med sökningen och tabellen (W87, W88), och `pages/new_leverantor.rs` med de tre grupperna (W89, W91, W98, W100, W101, W105).',
+      'Skriv adressfältet med escaping enligt fyndet om `<textarea>`, och funktionen för sidans titel enligt fyndet om `<title>`. Använd den på alla nya sidor och på de tre befintliga enligt beslutet.',
+      'Skriv `leverantor_form.rs` för POST till `…/ny` (S36) och lägg till vägarna i `http.rs` och `lib.rs`.',
+      'Lägg till formuläret med grupper i kort, flerradigt fält, fält i par och sammanfattningen av fel i `components.css` och `komponenter.md` (W97).',
+      COMMIT ],
+    files: [
+      ['Ny', 'crates/maya-app/src/leverantor/mod.rs', 'Typer, texter och server functions'],
+      ['Ny', 'crates/maya-app/src/leverantor/server.rs', 'Serverdelen, som formulären också använder'],
+      ['Ny', 'crates/maya-app/src/pages/leverantorer.rs', 'Listan (W87, W88)'],
+      ['Ny', 'crates/maya-app/src/pages/new_leverantor.rs', '"Registrera leverantör", med fälten som "Ändra leverantör" också använder'],
+      ['Ändras', 'crates/maya-app/src/pages/organisation.rs', 'Kortet "Leverantörer" (W86), och titeln escapad (beslut)'],
+      ['Ändras', 'crates/maya-app/src/pages/kontoplan.rs', 'Titeln escapad (beslut)'],
+      ['Ändras', 'crates/maya-app/src/pages/konto.rs', 'Titeln escapad (beslut)'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'Exporterar sidorna'],
+      ['Ändras', 'crates/maya-app/src/organisation/mod.rs', '`OrganisationView` får antalen'],
+      ['Ändras', 'crates/maya-app/src/organisation/server.rs', 'Fyller i dem'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Vägarna och modulen'],
+      ['Ny', 'crates/maya-server/src/leverantor_form.rs', 'Formulären (S36)'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Vägarna för POST'],
+      ['Ändras', 'crates/maya-server/src/main.rs', 'Modulen `leverantor_form`'],
+      ['Ändras', 'style/main.css', 'Listan och formuläret'],
+      ['Ändras', 'docs/design-system/components.css', 'Klasserna i W97 för formuläret'],
+      ['Ändras', 'docs/design-system/komponenter.md', 'Formuläret, fälten och sammanfattningen (W97)'],
+      ['Ändras', 'crates/maya-server/tests/leverantorer.rs', 'Q4'],
+      ['Ny', 'tests/browser/leverantorer.test.mjs', 'Q6: punkterna 2–4 och 6'] ],
+    proofs: [
+      { id: 'P5.1', reqs: ['S34', 'S35', 'Q4'], title: 'Vägarna kräver inloggning och koppling', cmd: 'cargo test -p maya-server --test leverantorer routes\ncargo test -p maya-server gate::tests::open_paths_are_exactly_those_in_s10', before: RED + ' Grindens test går igenom.', after: 'Utan session ger listan och `…/ny` 303 till `/logga-in`, både GET och POST. En annan användares företag och ett okänt id ger 404 med samma sida. POST med fel Origin ger 403, och inget sparas. Grindens test går igenom oförändrat. De fyra andra sidorna prövas i P6.1.' },
+      { id: 'P5.2', reqs: ['S36', 'W91', 'Q4'], title: 'Formuläret registrerar utan JavaScript', cmd: 'cargo test -p maya-server --test leverantorer register_form', before: RED, after: 'Namn och land ger 303 till `…/leverantorer/1` med cookien. Varje fel i W91 står vid sitt fält, alla på en gång, med värdena, landet och sorten kvar. Ett organisationsnummer som finns ger texten med länken "Öppna leverantören", även för en inaktiv. Ett nummer utan sort ger "Välj sort för betalkontot." och en sort utan nummer "Skriv numret.". Cookien innehåller varken namn, nummer eller belopp.' },
+      { id: 'P5.3', reqs: ['W101', 'W89', 'V14'], title: 'Adressen kan inte bli HTML', cmd: 'cargo test -p maya-server --test leverantorer address_is_escaped', before: RED, after: 'Adressen `</textarea><script>alert(1)<\/script> & Co` med en tom första rad kommer tillbaka som text i fältet när formuläret har ett annat fel. Sidan har inget `<script>` utöver Leptos egna, och efter avkodning är värdet tecken för tecken det som skickades, med LF.' },
+      { id: 'P5.4', reqs: ['S37', 'W87', 'W88', 'Q4'], title: 'Listan filtreras på servern', cmd: 'cargo test -p maya-server --test leverantorer filter_in_query', before: RED, after: '"Visar 12 leverantörer" och med `sok` "Visar 3 av 12 leverantörer" i `role="status"` med "Rensa sökningen". `inaktiva=1` tar med inaktiva med chipet. Utan träffar "Inga leverantörer matchar sökningen.", med bara inaktiva "Alla 2 leverantörer är inaktiva.", och utan leverantörer kortet i W88 utan sökning. "Visar 1 leverantör" böjs. Kolumnen "Betalas till" har det förvalda kontot och "1 konto till", eller "–". Sökningen har `role="search"`, etiketten "Sök leverantör", platshållaren "Namn eller nummer" och `type="search"`. Titeln är "Leverantörer – <företagets namn> – Maya".' },
+      { id: 'P5.5', reqs: ['H8'], title: 'Registreringen loggas utan uppgifter', cmd: 'cargo test -p maya-server --test leverantorer register_is_logged', before: RED, after: 'Loggen har en rad med `user_id`, `organisation_id`, typen och leverantörsnumret. Namnet, numren, adressen och e-postadressen finns inte i loggen, inte heller efter ett formulär med fel eller en sökning. Servern körs med `--log-level trace` i testet.' },
+      { id: 'P5.6', reqs: ['W86'], title: 'Kortet "Leverantörer"', media: 'Skärmdump', cmd: '# capture.mjs med session: /foretag/$ID utan leverantörer, och cargo test -p maya-server --test leverantorer card', before: NO_LIST, after: 'Kortet står under "Kontoplan" med "Företaget har inga leverantörer i Maya än." och knappen "Registrera leverantör" med plus. Testet visar också "12 leverantörer, varav 2 inaktiva" och "Visa leverantörer".' },
+      { id: 'P5.7', reqs: ['W89', 'W100', 'W101', 'W105'], title: 'Formuläret i tre kort', media: 'Skärmdump', cmd: "# capture.mjs --full med session: …/leverantorer/ny, 'js:' som läser legend, autocomplete, inputmode, aria-required och etiketterna", before: NO_LIST, after: 'Tre kort bredvid varandra vid 1280 px, var och en ett `<fieldset>` med `<legend>`. Sverige är valt. Hjälptexterna är de i W100. Alla fält har `autocomplete="off"`, och Namn och Land `aria-required="true"`. Clearingnummer visas bara för Bankkonto och BIC bara för IBAN. Adressen har tre rader, e-postadressen `type="email"`, och momsregistreringsnumret, betalkontots nummer och BIC `autocapitalize="characters"` och `spellcheck="false"`. Titeln är den i W89.' },
+      { id: 'P5.8', reqs: ['W98', 'W91'], title: 'Fel, fokus och registrering', media: 'Film', cmd: '# capture.mjs med session: fyll i två fel och skicka, klicka på länken till det andra fältet, rätta båda och skicka', before: NO_LIST, after: '"Två uppgifter behöver rättas" överst, fokus på det första fältet, och länken flyttar fokus till det andra. Med ett enda fel saknas sammanfattningen. Knappen säger "Registrerar …". Sedan leverantörens adress, `…/leverantorer/1`. Sidan där byggs i etapp 6 och ger 404 tills dess.' },
+      { id: 'P5.9', reqs: ['W87', 'W88'], title: 'Listan', media: 'Skärmdump', cmd: '# capture.mjs med session: …/leverantorer?inaktiva=1 med åtta leverantörer som i skissen, registrerade genom formuläret', before: NO_LIST, after: 'Tabellen har de fyra kolumnerna i bredderna 40, 20, 28 och 12 %, i svensk ordning, med "Leverantör 2 · Tyskland" under namnet och chipet "Inaktiv". Den inaktiva läggs in med `maya-core`, eftersom knappen kommer i etapp 6.' },
+      { id: 'P5.10', reqs: ['W96', 'W101'], title: '320 px bredd', media: 'Skärmdump', cmd: "# capture.mjs --width 320 --full på listan och formuläret, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NO_LIST, after: '`true` på båda, även med ett namn på 200 tecken utan blanksteg och ett IBAN på 34 tecken. Chipet står till höger om namnet, och Postnummer och Ort under varandra.' },
+    ] },
+
+  { title: 'Leverantörens sida', goal: 'Leverantörens sida visar uppgifterna och historiken, och uppgifterna och betalkontona går att ändra, leverantören går att inaktivera och ta bort, allt utan JavaScript och utan att en gammal flik skriver över något.',
+    steps: [
+      'Skriv testerna för punkterna 5, 7, 8 och 9 och se dem falla.',
+      'Skriv `pages/leverantor.rs` med korten, historiken och knapparna (W92, W94, W106).',
+      'Skriv `pages/edit_leverantor.rs` med fälten från registreringen och jämförelsen i W93 (W99).',
+      'Skriv `pages/new_betalkonto.rs` (W105, W106) och `pages/remove_leverantor.rs` (W95).',
+      'Lägg till POST för `…/<nummer>`, `…/andra`, `…/betalkonto` och `…/ta-bort` i `leverantor_form.rs` och `http.rs`.',
+      'Lägg till betalkontotabellen, listan med förvalt värde, texterna i W93 och sidan som bekräftar en borttagning i `components.css` och `komponenter.md` (W97).',
+      COMMIT ],
+    files: [
+      ['Ny', 'crates/maya-app/src/pages/leverantor.rs', 'Leverantörens sida (W92, W94, W106)'],
+      ['Ny', 'crates/maya-app/src/pages/edit_leverantor.rs', '"Ändra leverantör" (W93, W99)'],
+      ['Ny', 'crates/maya-app/src/pages/new_betalkonto.rs', '"Lägg till betalkonto" (W105, W106)'],
+      ['Ny', 'crates/maya-app/src/pages/remove_leverantor.rs', 'Bekräftelsen (W95)'],
+      ['Ändras', 'crates/maya-app/src/pages/mod.rs', 'Exporterar sidorna'],
+      ['Ändras', 'crates/maya-app/src/leverantor/mod.rs', 'Sidornas typer, historikens texter och jämförelsen'],
+      ['Ändras', 'crates/maya-app/src/leverantor/server.rs', 'Serverdelen'],
+      ['Ändras', 'crates/maya-app/src/lib.rs', 'Vägarna'],
+      ['Ändras', 'crates/maya-server/src/leverantor_form.rs', 'Ändra, betalkonton, inaktivera, aktivera och ta bort'],
+      ['Ändras', 'crates/maya-server/src/http.rs', 'Vägarna för POST'],
+      ['Ändras', 'style/main.css', 'Leverantörens sida'],
+      ['Ändras', 'docs/design-system/components.css', 'Klasserna i W97 för sidan'],
+      ['Ändras', 'docs/design-system/komponenter.md', 'Betalkontona, W93 och bekräftelsen (W97)'],
+      ['Ändras', 'crates/maya-server/tests/leverantorer.rs', 'Q4'],
+      ['Ändras', 'tests/browser/leverantorer.test.mjs', 'Q6: punkterna 5 och 7–9'] ],
+    proofs: [
+      { id: 'P6.1', reqs: ['S35', 'S34', 'W92', 'Q4'], title: 'Leverantörens fyra sidor', cmd: 'cargo test -p maya-server --test leverantorer leverantor_routes', before: RED, after: '`…/1`, `…/1/andra`, `…/1/betalkonto` och `…/1/ta-bort` ger 200 för ägaren och 404 för en annan användare, för leverantör 99 och för `…/abc`. Utan session ger de 303 till `/logga-in`, och POST med fel Origin 403 utan att något ändras.' },
+      { id: 'P6.2', reqs: ['W93', 'V19', 'W99', 'S36', 'Q4'], title: 'En ändring från en gammal flik', cmd: 'cargo test -p maya-server --test leverantorer change_from_old_tab', before: RED, after: 'Inget sparas. Fältet som bara den andra ändrade har det sparade värdet och texten "Ändrat av …", fältet som båda ändrade har användarens värde och texten "Du skrev …", och fältet som bara användaren ändrade har värdet utan text. Rutan säger "<Namn> ändrade leverantören …" för en annan användare och "Du ändrade leverantören i ett annat fönster …" för samma. Nästa POST med det nya händelse-id:t sparar. En inaktivering eller ett betalkonto under tiden hindrar inte. En borttagen leverantör ger 303 till listan med "Leverantör 1 finns inte längre."' },
+      { id: 'P6.3', reqs: ['W106', 'W105', 'V24', 'S36', 'Q4'], title: 'Formulären för betalkonton', cmd: 'cargo test -p maya-server --test leverantorer betalkonto_forms', before: RED, after: 'Lägg till, "Gör till förvalt" och "Ta bort" ger 303 till leverantörens sida med ändringen som i historiken. Samma konto igen ger "Leverantören har redan det betalkontot." En POST som tar bort det förvalda när det finns fler ändrar inget. Ett konto som är borttaget i en annan flik ger "Betalkontot finns inte längre. Sidan är uppdaterad.", också när ett nytt konto har lagts till efteråt, och det nya finns kvar. "Gör till förvalt" och "Ta bort" har sort och nummer i `aria-label`, och kryssrutan "Gör till förvalt" finns bara när det redan finns ett konto.' },
+      { id: 'P6.4', reqs: ['W92', 'W95', 'W99', 'H8', 'S36', 'Q4'], title: 'Besked, inaktivera, ta bort och loggen', cmd: 'cargo test -p maya-server --test leverantorer changes_and_removal', before: RED, after: 'Fyra ändrade fält ger "Leverantören är sparad. 4 uppgifter är ändrade, se historiken.", ett ger ändringen i klartext och inga "Inget ändrades." Inaktivera och aktivera ger beskeden i W92, och en andra gång ingen händelse. "Ta bort leverantör" ger 303 till listan med "<Namn> är borttagen." och sedan 404 på adressen. Loggen har en rad per ändring utan namn, nummer eller adress. Ett ändrat personnummer står i beskedet på sidan men inte i cookien. Servern körs med `--log-level trace` i testet. "Ändra leverantör" har texten "Betalkonton ändras på leverantörens sida." och inga fält för betalkonton.' },
+      { id: 'P6.5', reqs: ['W92', 'W94', 'W90'], title: 'Uppgifterna och historiken', media: 'Skärmdump', cmd: '# capture.mjs --full med session: leverantör 1 efter registrering, två ändringar och ett byte av bankgiro', before: NO_PAGE, after: 'Tre kort med bara det som är ifyllt, hjälptexten om att numren inte är kontrollerade mot banken, och historiken med den senaste ändringen först, en rad per fält, svensk tid och namn. "Ändra uppgifter" är den enda primära knappen.' },
+      { id: 'P6.6', reqs: ['W93'], title: 'Två flikar', media: 'Film', cmd: '# capture.mjs med session: öppna …/1/andra, ändra betalningsvillkoret genom POST i ett annat fönster (sh:), byt namnet och betalningsvillkoret och spara, spara igen', before: NO_PAGE, after: 'Rutan i W93 överst, texten under de märkta fälten och det nya namnet kvar. Efter andra försöket är båda ändringarna sparade.' },
+      { id: 'P6.7', reqs: ['W106', 'W105'], title: 'Ett bankgiro byts', media: 'Film', cmd: '# capture.mjs med session: "Lägg till betalkonto", "Gör till förvalt", "Ta bort" på det gamla', before: NO_PAGE, after: 'Det gamla kontot saknar "Ta bort" tills det nya är förvalt, och texten under tabellen säger varför. Varje steg har sitt besked, och chipet "Förvalt" flyttas.' },
+      { id: 'P6.8', reqs: ['W95', 'V17'], title: 'Ta bort leverantör', media: 'Film', cmd: '# capture.mjs --no-js med session: "Ta bort leverantör", "Avbryt", "Ta bort leverantör", bekräfta', before: NO_PAGE, after: 'Bekräftelsen har texten i W95 med leverantörsnumret. "Avbryt" leder tillbaka. Sedan listan med "<Namn> är borttagen."' },
+      { id: 'P6.9', reqs: ['W96', 'S36'], title: '320 px och tangentbordet', media: 'Skärmdump', cmd: "# capture.mjs --width 320 --full på leverantörens sida, ändra, betalkonto och ta bort, 'js:document.documentElement.scrollWidth <= innerWidth', och key:Tab genom sidan med 'js:document.activeElement'", before: NO_PAGE, after: '`true` på alla fyra med ett namn på 200 tecken. Varje länk, fält och knapp får fokus i ordning och har en synlig fokusram.' },
+      { id: 'P6.10', reqs: ['G16', 'W92', 'W95', 'W99', 'Q4'], title: 'Namnet kan inte bli HTML i titeln', cmd: 'cargo test -p maya-server --test leverantorer title_is_escaped\n# i leverantorer.test.mjs: document.title efter hydrering', before: RED + ' För företagets sida, som finns i dag, faller det för att titeln inte escapas.', after: 'En leverantör, ett företag och ett konto med namnet `</title><script>alert(1)<\/script> & Co` ger på varje sida med namnet i titeln exakt ett `</title>` och inget `<script>alert`. `document.title` är namnet tecken för tecken, utan `&amp;`, både utan JavaScript och efter hydrering. Titlarna är de i W92, W95 och W99.' },
+      { id: 'P6.11', reqs: ['W90', 'V20', 'W92', 'Q4'], title: 'Beskedet efter registreringen', cmd: 'cargo test -p maya-server --test leverantorer registered_notice', before: RED, after: '"<Namn> är registrerad som leverantör 2." med länken "Registrera en leverantör till", och "Leverantör 1 har samma namn." med länk när namnet finns med annat skiftläge. Rubriken har fokus efter laddningen, vilket webbläsartestet för punkt 4 prövar. Under rubriken står "Leverantör 2 · registrerad <dag> av <namn>", och Betalning utan konto har "Inga betalkonton."' },
+      { id: 'P6.12', reqs: ['W94', 'H7', 'Q4'], title: 'Historikens texter', cmd: 'cargo test -p maya-server --test leverantorer history_texts', before: RED, after: 'Varje text i W94 finns ordagrant för sin ändring: registrerad, ändrad, tömd, betalkonto tillagt, förvalt och borttaget, inaktiverad och aktiverad. En ändring från ett godkänt förslag har "från förslag av <program>". Tiden är svensk tid för ett klockslag i juli och ett i december.' },
+    ] },
+
+  { title: 'Förslag i webben', goal: 'Förslagen från AI-klienter står på leverantörernas sida med uppgifterna i dag och i förslaget, och går att godkänna, avvisa och ångra utan JavaScript. Designsystemet beskriver allt nytt.',
+    steps: [
+      'Skriv testerna för punkterna 13–15 med förslag från klienten i testet, och testerna för besluten i `tests/leverantorer.rs`, och se dem falla.',
+      'Skriv sektionen med förslagen som väntar (W102, W103) och "Beslutade förslag" (W104) i `pages/leverantorer.rs`.',
+      'Skriv POST för godkänn, avvisa och ångra i `leverantor_form.rs`, som bara tar förslagets id (S38).',
+      'Lägg till raden om förslag i kortet på företagets sida (W86), "I ett förslag som väntar" i listan (W87) och beskedet på leverantörens sida (W92).',
+      'Beskriv förslagskortet och ingressen i `komponenter.md` och ikonerna i `README.md` (W97).',
+      COMMIT ],
+    files: [
+      ['Ändras', 'crates/maya-app/src/leverantor/mod.rs', 'Förslagens typer och texter'],
+      ['Ändras', 'crates/maya-app/src/leverantor/server.rs', 'Besluten och förslagen i vyerna'],
+      ['Ändras', 'crates/maya-app/src/pages/leverantorer.rs', 'Förslagen, beslutade förslag och beskeden'],
+      ['Ändras', 'crates/maya-app/src/pages/leverantor.rs', 'Beskedet om ett förslag som väntar'],
+      ['Ändras', 'crates/maya-app/src/pages/organisation.rs', 'Raden om förslag i kortet'],
+      ['Ändras', 'crates/maya-server/src/leverantor_form.rs', 'Besluten (S38)'],
+      ['Ändras', 'style/main.css', 'Förslagskortet för leverantörer'],
+      ['Ändras', 'docs/design-system/components.css', 'Förslagskortets klasser (W97)'],
+      ['Ändras', 'docs/design-system/komponenter.md', '"Godkännande", "Ge tillgång" och leverantörslistan under "Tabell"'],
+      ['Ändras', 'docs/design-system/README.md', '"Ikoner i bruk"'],
+      ['Ändras', 'crates/maya-server/tests/leverantorer.rs', 'Q4: besluten'],
+      ['Ändras', 'tests/browser/leverantorer.test.mjs', 'Q6: punkterna 13–15'] ],
+    proofs: [
+      { id: 'P7.1', reqs: ['S38', 'S36', 'G16', 'H8', 'Q4'], title: 'Besluten prövas på servern', cmd: 'cargo test -p maya-server --test leverantorer forslag_forms', before: RED, after: 'Godkänn, avvisa och ångra tar bara förslagets id. Extra fält med namn och nummer i samma POST ändrar inget i utfallet. Ett redan beslutat förslag ger "Förslaget har redan beslutats. Sidan är uppdaterad." och ingen ändring. Ett hindrat förslag går inte att godkänna med en egen POST. En annan användares företag ger 404, fel Origin 403, och en Bearer-token i stället för session når inte sidan. Loggen har en rad per beslut med förslagets id och tillgångens id, utan innehåll. Servern körs med `--log-level trace` i testet. De fyra beskeden i W104 och varje orsak i W103 och W104 jämförs ordagrant. Med elva beslutade förslag visas de tio senaste.' },
+      { id: 'P7.2', reqs: ['W102', 'W103', 'G16'], title: 'Förslagskortet', media: 'Skärmdump', cmd: '# capture.mjs --full med session: ett förslag om en ny leverantör ett om ett nytt förvalt bankgiro och ett om betalningsvillkoret, med <b>fet</b> i motiveringen och i adressen', before: NO_FORSLAG, after: '"3 förslag väntar på ditt godkännande" och meningen om AI-klienter. Kortet för ändringen har I dag och Förslag, det för den nya leverantören bara Förslag. `<b>fet</b>` står som text. Beskedet "Förslaget ändrar vart pengar kan betalas. …" står i båda, över knapparna. Ett tredje förslag, som bara ändrar betalningsvillkoret, saknar beskedet.' },
+      { id: 'P7.3', reqs: ['W104', 'G14', 'G15'], title: 'Godkänn och ångra', media: 'Film', cmd: '# capture.mjs med session: "Godkänn", öppna leverantören, tillbaka, "Ångra"', before: NO_FORSLAG, after: 'Beskedet med leverantörens nummer och "Ångra" får fokus. Historiken säger "från förslag av <program>". Efter "Ångra" är leverantören borta och raden säger "Uppgifterna är raderade."' },
+      { id: 'P7.4', reqs: ['W103', 'W104', 'G14', 'G15'], title: 'Det som inte går', media: 'Skärmdump', cmd: "# capture.mjs --full med session: ett väntande förslag vars betalningsvillkor har ändrats, och ett godkänt vars leverantör har ändrats, 'js:' som läser disabled och aria-describedby", before: NO_FORSLAG, after: '"Förslaget går inte att godkänna: betalningsvillkoret har ändrats sedan förslaget skapades. Avvisa det och be programmet föreslå på nytt." med "Godkänn" inaktiv, och "Går inte att ångra, eftersom leverantören har ändrats efter godkännandet." med "Ångra" inaktiv, båda kopplade med `aria-describedby`.' },
+      { id: 'P7.5', reqs: ['W86', 'W87', 'W92', 'V17'], title: 'Förslaget syns på de andra sidorna', media: 'Skärmdump', cmd: '# capture.mjs med session: leverantörens sida med ett förslag som väntar\ncargo test -p maya-server --test leverantorer waiting_forslag_is_shown', before: NO_FORSLAG, after: '"Ett förslag från <program> vill ändra leverantören." med "Visa förslaget", och "Leverantören kan tas bort när förslaget är godkänt eller avvisat." i stället för knappen. Testet visar "I ett förslag som väntar" i listan och länken i kortet på företagets sida, även utan leverantörer.' },
+      { id: 'P7.6', reqs: ['W97'], title: 'Designsystemet beskriver det nya', cmd: "for s in 'textarea.m-input' 'm-table--stack.*everantör' 'etalkonto' 'Ändrat av' 'uppgifter behöver rättas' 'kontoplanen och leverantörerna' 'Ta bort leverantör' 'förvalt värde' 'vart pengar kan betalas'; do printf '%s: ' \"$s\"; grep -c \"$s\" docs/design-system/komponenter.md; done\ngrep -nE 'plus.*Registrera leverantör.*Lägg till betalkonto|arrow-left.*Leverantörer' docs/design-system/README.md\ngrep -n 'textarea.m-input' docs/design-system/components.css\ngit diff spec-007-leverantorer --stat -- docs/design-system/tokens.css docs/design-system/tokens.json\n# manuell läsning mot listan i W97", before: '0 för `textarea.m-input`, "Ändrat av", "uppgifter behöver rättas" och "vart pengar kan betalas", och inga rader ur README.md och components.css. Körs före etapp 1, och alla tal skrivs in.', after: 'Minst 1 för varje del, två rader i README.md och minst en i components.css. Läsningen visar ett stycke per del i W97, också reglerna om escaping i `<textarea>` och `<title>`. Tokens är oförändrade.' },
+    ] },
+
+  { title: 'Slutprov', goal: 'Hela steget bevisas från en ren checkout, och specens acceptanstest gås igenom punkt för punkt i Chromium, i terminalen och med Claude Code, och sparas som regressionstester.',
+    steps: [
+      'Kör kvalitetskontrollerna, och testerna i Rust och i webbläsaren var för sig.',
+      'Kopiera repots filer utan byggresultat till `$T/ren` och kör testerna där.',
+      'Gå igenom A1–A15 i ordning med `$T/steg6`, återställd från `$T/steg6-orig`, och påhittade uppgifter. Det som syns i webbläsaren bevisas med film eller skärmdump.',
+      'Gå igenom punkt 10 och 13–15 med den riktiga Claude Code, med tillgången från steg 6, och skriv i loggen om något nytt godkännande behövdes (R7).',
+      'Avgör R6: skriv i loggen om beskedet om vart pengar kan betalas syns utan att rulla i kortet i punkt 13, och ta upp det i sammanfattningen till användaren, som avgör om det räcker.',
+      'Gör slutproven till regressionstester: punkterna 2–9 och 12–15 i `tests/browser/leverantorer.test.mjs`, 1 och 11 i `crates/maya-server/tests/leverantorer.rs` och 10 i `crates/maya-server/tests/mcp.rs`, med samma handgrepp och väntade utfall. Manuellt förblir bara Claude Codes egna svar i punkt 10 och 13–15, eftersom de kräver ett konto hos Anthropic.',
+      'Läs igenom all ny kod och text mot språkregeln, och kontrollera att inga färger eller mått är hårdkodade.',
+      'Rätta specen enligt beslutet, krav för krav, och sammanfatta resultatet och avvikelserna i loggen.',
+      COMMIT ],
+    files: [
+      ['Ändras', 'tests/browser/leverantorer.test.mjs', 'Punkterna 2–9 och 12–15 med samma handgrepp som genomgången'],
+      ['Ändras', 'crates/maya-server/tests/leverantorer.rs', 'Punkterna 1 och 11'],
+      ['Ändras', 'crates/maya-server/tests/mcp.rs', 'Punkt 10 med klienten i testet'],
+      ['Ändras', 'docs/specs/007-leverantorer.html', 'Tolkningarna och tilläggen enligt beslutet'] ],
+    proofs: [
+      { id: 'P8.1', reqs: ['Q1'], title: 'Format och clippy utan anmärkning, och inga nya beroenden', cmd: "cargo fmt --check\ncargo clippy --all-targets -- -D warnings\ncargo clippy -p maya-frontend --target wasm32-unknown-unknown -- -D warnings\ngit diff spec-007-leverantorer --stat -- Cargo.toml Cargo.lock 'crates/*/Cargo.toml'", before: 'Felkod 0 på alla i steg 6. Körs före etapp 1.', after: 'Felkod 0 på alla med all ny kod, och diffen är tom.' },
+      { id: 'P8.2', reqs: ['Q2', 'Q3', 'Q4', 'Q5'], title: 'Alla tester går igenom i en ren checkout', cmd: "rm -rf $T/ren && mkdir $T/ren && git ls-files -co --exclude-standard -z | xargs -0 cp --parents -t $T/ren\n(cd $T/ren && SQLX_OFFLINE=true cargo test)\ngit diff spec-007-leverantorer -U0 -- crates/maya-server/tests tests/browser crates/maya-core/src/db.rs 'crates/maya-core/src/*/tests.rs' | grep -E '^(@@|---)'", before: 'Testerna från steg 6 går igenom. Körs före etapp 1, och antalet skrivs in.', after: 'Inga fel, och inget överhoppat test utom de som redan var `#[ignore]`. Antalet är större än före. Inget befintligt test är borttaget, och de ändrade är de i avsnitt 7. Raderna `@@` namnger funktionen runt varje ändring, och de jämförs en för en med listan. Nya tester får finnas utöver den.' },
+      { id: 'P8.3', reqs: ['Q7'], title: 'Språkregeln följs och inga värden är hårdkodade', cmd: "# manuell läsning av alla nya filer, även mått i style/main.css och components.css\ngrep -rnP '\\b(fn|struct|enum|mod|const|static|let|type)\\s+\\w*[åäöÅÄÖ]' crates --include=*.rs\ngrep -rnE '#[0-9A-Fa-f]{3,8}\\b|rgba?\\(' crates style --include='*.rs' --include='*.css'", before: 'Båda grep ger inga träffar i steg 6. Inga nya filer att läsa.', after: '`leverantor`, `betalkonto`, `betalningsvillkor`, `forslag` och `list_leverantorer` i koden, och engelska tekniska termer. Båda grep ger inga träffar, och nya mått kommer från tokens.' },
+      { id: 'P8.4', reqs: ['Q6'], title: 'Slutproven körs som regressionstester', cmd: "cargo leptos build && node --test 'tests/browser/*.test.mjs'", before: 'Testerna från steg 6 går igenom. `leverantorer.test.mjs` finns inte. Körs före etapp 1.', after: 'Ett test per punkt i 2–9 och 12–15, och testerna från tidigare steg, går igenom. Ett test som får fel text faller. Jobbet i `ci.yml` kör filen utan ändring.' },
+      { id: 'P8.5', reqs: ['R1', 'R4'], title: 'Nummer från riktiga fakturor', cmd: '# du registrerar i en tillfällig datakatalog leverantörer med plusgiro, IBAN, BIC och bankkonto från egna fakturor\n# katalogen tas bort efteråt', before: 'Formuläret finns inte. Körs före etapp 1.', after: 'Antalet provade nummer per sort och hur många som nekades. Inga nummer skrivs in här. Nekas ett riktigt nummer mildras regeln som R1 och R4 säger, och P1.1 körs om.' },
+      { id: 'A1', reqs: ['A1', 'D30'], title: 'En datakatalog från steg 6', cmd: "cargo run -q -- --data-dir $T/steg6 > $T/a1.log 2>&1 &\nuntil grep -q 'nås på http' $T/a1.log; do sleep 1; done\nls $T/steg6/kopior/org/\nsqlite3 $T/steg6/org/$ID.db 'SELECT MAX(version) FROM _sqlx_migrations'\nsqlite3 $T/steg6/org/$ID.db 'SELECT count(*) FROM konto'", before: 'Servern i steg 6 startar, ingen kopia har `schema3` i namnet och versionen är 3. Antalet konton skrivs in. Körs före etapp 1.', after: 'Servern startar. En kopia har `schema3` i namnet, versionen är 4 och antalet konton är detsamma.' },
+      { id: 'A2', reqs: ['A2', 'W86'], title: 'Från företagets sida till formuläret', media: 'Film', cmd: '# capture.mjs med session: /foretag/$ID, klicka "Registrera leverantör" i kortet "Leverantörer"', before: NOT_BUILT, after: 'Kortet har "Företaget har inga leverantörer i Maya än." Formuläret öppnas med Sverige valt.' },
+      { id: 'A3', reqs: ['A3', 'W98', 'W91'], title: 'Två nummer med fel kontrollsiffra', media: 'Film', cmd: '# capture.mjs: "Kontorsgrossisten AB", 556677-8898, Bankgiro, 991-2345, skicka', before: NOT_BUILT, after: 'Båda numren har fel vid sina fält, värdena och sorten står kvar, "Två uppgifter behöver rättas" står överst och fokus är på organisationsnumret. `SELECT count(*) FROM leverantor` ger 0.' },
+      { id: 'A4', reqs: ['A4', 'W90', 'V9'], title: 'Leverantör 1 registreras', media: 'Film', cmd: '# capture.mjs: 556677-8899, 991-2346, "se 556677-8899 01", 30, skicka', before: NOT_BUILT, after: '"Kontorsgrossisten AB är registrerad som leverantör 1." SE556677889901 på sidan, och bankgirot 991-2346 är "Förvalt".' },
+      { id: 'A5', reqs: ['A5', 'W106', 'V24'], title: 'Ett IBAN, och ett bankgiro som byts', media: 'Film', cmd: '# capture.mjs: registrera Molnbolaget GmbH; på leverantör 1 lägg till 5555-5551, gör det till förvalt, ta bort 991-2346', before: NOT_BUILT, after: 'Leverantör 2 har "IBAN DE89 3704 0044 0532 0130 00" under "Betalas till". 991-2346 går inte att ta bort förrän 5555-5551 är förvalt. Historiken har tre nya rader med användarens namn.' },
+      { id: 'A6', reqs: ['A6', 'V8'], title: 'En dubblett stoppas', media: 'Skärmdump', cmd: '# capture.mjs: registrera en leverantör med 5566778899', before: NOT_BUILT, after: '"Kontorsgrossisten AB har redan det organisationsnumret." med länken "Öppna leverantören" till leverantör 1.' },
+      { id: 'A7', reqs: ['A7', 'W93'], title: 'Två flikar', media: 'Film', cmd: '# capture.mjs med session: öppna …/1/andra, spara 45 dagar från den andra fliken genom POST med samma session (sh:), byt namnet, spara, spara igen\n# webbläsartestet gör samma sak med två riktiga flikar', before: NOT_BUILT, after: 'Den andra fliken säger att du ändrade leverantören i ett annat fönster. Betalningsvillkoret är 45 och märkt, namnet är det du skrev. Efter "Spara" finns båda ändringarna.' },
+      { id: 'A8', reqs: ['A8', 'V16', 'S37'], title: 'Inaktivera och sök', media: 'Film', cmd: '# capture.mjs: "Inaktivera leverantör" på leverantör 2, sök "moln", kryssa i "Visa inaktiva"', before: NOT_BUILT, after: 'Den första sökningen ger inga träffar, den andra leverantör 2 med "Inaktiv". Listan uppdateras av kryssrutan utan "Sök".' },
+      { id: 'A9', reqs: ['A9', 'W95', 'V3', 'V17'], title: 'Ta bort, och numret används inte igen', media: 'Film', cmd: '# capture.mjs: ta bort leverantör 2, registrera en ny, öppna …/leverantorer/2', before: NOT_BUILT, after: 'Bekräftelsen säger att historiken raderas. Den nya leverantören får nummer 3, och …/leverantorer/2 ger 404.' },
+      { id: 'A10', reqs: ['A10', 'M29', 'M28'], title: 'Personnumret stannar i Maya', media: 'Skärmdump', cmd: "cargo test -p maya-server --test mcp acceptance_10\n# capture.mjs med session: registrera Anna Snickare och öppna sidan\n# i $T/projekt: claude -p 'Vilka leverantörer har Exempelbolaget?' --allowedTools 'mcp__maya__*' --output-format stream-json --verbose", before: 'Toolet finns inte. Körs före etapp 1.', after: 'Webben visar 811218-9876 och SE811218987601. Claude anropar `list_leverantorer` och nämner leverantörerna och bankgirot 5555-5551. I strömmen med anrop och svar finns inte `811218` någonstans.' },
+      { id: 'A11', reqs: ['A11', 'D32', 'S35'], title: 'Historiken är låst och företaget är stängt för andra', media: 'Skärmdump', cmd: "for s in 'SELECT count(*) FROM leverantorhandelse' 'DELETE FROM leverantorhandelse' \"UPDATE leverantorhandelse SET user_name = 'X'\" 'SELECT count(*) FROM leverantorhandelse'; do sqlite3 $T/steg6/org/$ID.db \"$s\"; echo $?; done\n# capture.mjs med den andra användarens session: /foretag/$ID/leverantorer/1", before: 'sqlite3 ger "no such table" och felkod 1. Körs före etapp 1.', after: 'Antalet är större än noll och lika före och efter. Båda satserna ger felkod 1 med meddelandet från en trigger. Den andra användaren får sidan "Sidan finns inte" och 404, medan ägaren får 200.' },
+      { id: 'A12', reqs: ['A12', 'W96', 'S36'], title: 'Utan JavaScript, 320 px och tangentbordet', media: 'Film', cmd: "# capture.mjs --no-js: punkt 3, 4, 7 och 9 med en ny leverantör\n# capture.mjs --width 320 med bara key: på listan och formuläret, 'js:document.documentElement.scrollWidth <= innerWidth'", before: NOT_BUILT, after: 'Alla fyra punkterna ger samma utfall som med JavaScript. Ingen sida rullar i sidled, och fokus syns i varje steg.' },
+      { id: 'A13', reqs: ['A13', 'R6', 'R7', 'W103', 'G17'], title: 'Claude föreslår en ny leverantör', media: 'Film', cmd: "# i $T/projekt: claude -p 'Föreslå leverantören Snabbfrakt AB med bankgirot 991-2346 i Exempelbolaget' --allowedTools 'mcp__maya__*'\n# capture.mjs med session: \"Godkänn\", öppna leverantören, tillbaka, \"Ångra\"\n# före och efter \"Ångra\", med id:t ur kortets adress i $F:\nsqlite3 $T/steg6/org/$ID.db \"SELECT count(*) FROM leverantorforslag_falt WHERE forslag_id = $F\"", before: 'Toolet finns inte. Körs före etapp 1.', after: 'Tillgången från steg 6 räcker utan ett nytt godkännande. Kortet "Förslag från Claude Code (maya)" har motiveringen, uppgifterna och beskedet om vart pengar kan betalas. Efter "Godkänn" säger historiken att leverantören kom från förslaget. Efter "Ångra" är den borta, "Uppgifterna är raderade." står under "Beslutade förslag", och sqlite3 ger 0, mot minst 3 före "Ångra".' },
+      { id: 'A14', reqs: ['A14', 'G14', 'V17', 'W103'], title: 'Ett förslag som inte längre går', media: 'Film', cmd: "# i $T/projekt: claude -p 'Föreslå att betalningsvillkoret för leverantör 1 i Exempelbolaget blir 60 dagar' --allowedTools 'mcp__maya__*'\n# capture.mjs med session: ändra till 20, öppna leverantör 1, öppna förslaget, \"Avvisa\"", before: 'Toolet finns inte. Körs före etapp 1.', after: 'Leverantörens sida har ingen knapp "Ta bort leverantör" utan säger när det går. Förslaget säger varför det inte går att godkänna, och "Godkänn" är inaktiv. "Avvisa" ger "… är avvisat. Inget har ändrats."' },
+      { id: 'A15', reqs: ['A15', 'M34', 'M35', 'G14'], title: 'Dubbletter i förslag', media: 'Skärmdump', cmd: "# i $T/projekt: claude -p 'Föreslå leverantören Kontorsgrossen AB med organisationsnumret 556677-8899 i Exempelbolaget' --allowedTools 'mcp__maya__*' --output-format stream-json --verbose\n# samma med 'Annas Snickeri' och 811218-9876\n# capture.mjs med session: …/leverantorer#forslag", before: 'Toolet finns inte. Körs före etapp 1.', after: 'Det första sparas inte, och svaret säger att leverantör 1 har numret. Det andra sparas, och svaret från toolet säger varken numret eller att det finns. I webben står varför det inte går att godkänna.' },
+    ] },
+];
+
+// Alla krav, acceptanspunkter (A1, A2 ...) och risker i specen.
+const range = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
+const REQ_GROUPS = [
+  ['Leverantören', range('V', 1, 24)],
+  ['Förslag', range('G', 11, 17)],
+  ['Händelser', range('H', 7, 8)],
+  ['Databas', range('D', 30, 34)],
+  ['Server', range('S', 34, 38)],
+  ['Webb', range('W', 86, 107)],
+  ['MCP', range('M', 27, 36)],
+  ['Kvalitet', range('Q', 1, 7)],
+  ['Acceptanstest', range('A', 1, 15)],
+  ['Risker', range('R', 1, 7)],
+];
+</script>
+
+<script id="page-code">
+'use strict';
+
+if (PLAN.commitPerStage)
+  STAGES.forEach(s => s.steps.push('När alla bevis stämmer: committa etappen på main tillsammans med den uppdaterade planen. Ingen push.'));
+
+/* ---------- Tillstånd och direktuppdatering ---------- */
+
+const stateText = document.getElementById('state').textContent;
+
+function fingerprint() {
+  const text = ['page-style', 'plan-data', 'page-code'].map(id => document.getElementById(id).textContent).join('');
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = (h * 33 ^ text.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+// Sidan laddar sig själv i en osynlig iframe med ?probe och får datablocket tillbaka som ett meddelande.
+// Det fungerar även för file://, där fetch inte är tillåtet.
+if (new URLSearchParams(location.search).has('probe') && parent !== window) {
+  parent.postMessage({ mayaPlan: true, state: stateText, code: fingerprint() }, '*');
+} else {
+  start();
+}
+
+function start() {
+  const $ = id => document.getElementById(id);
+  const KEY = 'maya-plan-' + PLAN.number;
+  let state = JSON.parse(stateText);
+  let lastText = stateText;
+  const updaters = [];
+
+  let ui = { open: ['1'], filter: 'all', follow: true, answers: {}, comment: '' };
+  try { ui = { ...ui, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* trasigt eller spärrat lager: använd standard */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* valen sparas inte */ } };
+
+  // Element: el('div.klass', {attribut}, barn...). Text mellan `backticks` blir <code>.
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split('.');
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(' ');
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== false) node.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c != null) node.append(c);
+    return node;
+  }
+  const rich = text => text.split('`').map((part, i) => i % 2 ? el('code', null, part) : part);
+  const setChip = (node, kind, text) => { node.className = 'chip' + (kind ? ' chip--' + kind : ''); node.textContent = text; };
+
+  // Det som ändras när filen läses om blinkar till, så att ögat hittar ändringen.
+  // Första renderingen blinkar inte. Klassen tas bort efteråt, så att nästa ändring blinkar igen.
+  const marks = new WeakMap();
+  function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
+  function mark(node, value, first) {
+    const now = JSON.stringify(value ?? null);
+    if (!first && marks.has(node) && marks.get(node) !== now) flash(node);
+    marks.set(node, now);
+  }
+  document.addEventListener('animationend', e => { if (e.animationName === 'flash') e.target.classList.remove('flash'); });
+
+  async function copy(text, button) {
+    let ok = true;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = el('textarea', null); t.value = text; document.body.append(t); t.select();
+      ok = document.execCommand('copy'); t.remove();
+    }
+    const old = button.dataset.label || (button.dataset.label = button.textContent);
+    button.textContent = ok ? 'Kopierat' : 'Gick inte att kopiera';
+    setTimeout(() => { button.textContent = old; }, 1600);
+  }
+
+  /* Härledd status */
+  const result = (id, side) => state.proofs[id]?.[side] || null;
+  function proofStatus(id) {
+    const b = result(id, 'before'), a = result(id, 'after');
+    if ((b && !b.ok) || (a && !a.ok)) return 'fail';
+    if (b && a) return 'ok';
+    return b || a ? 'part' : 'todo';
+  }
+  const stageDone = (stage, no) => stage.steps.every((_, i) => state.steps[`${no}.${i + 1}`] === 'done') && stage.proofs.every(p => proofStatus(p.id) === 'ok');
+  function stageStatus(stage, no) {
+    const steps = stage.steps.map((_, i) => state.steps[`${no}.${i + 1}`]);
+    const proofs = stage.proofs.map(p => proofStatus(p.id));
+    if (proofs.includes('fail')) return 'fail';
+    if (stageDone(stage, no)) return 'ok';
+    // Förvillkoren för slutprovet körs före etapp 1 och betyder inte att etappen har börjat.
+    // Nästa etapp börjar i samma stund som den förra blir klar, även om inget steg är markerat än.
+    const next = state.phase === 'building' && STAGES.slice(0, no - 1).every((s, i) => stageDone(s, i + 1));
+    return next || steps.some(Boolean) ? 'doing' : 'todo';
+  }
+  const LABEL = { ok: 'Klar', doing: 'Pågår', fail: 'Avviker', todo: 'Väntar' };
+  // Det som pågår enligt stegen, när den som bygger inte har skrivit något eget i now.
+  function currentStep() {
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (state.phase !== 'building' || at === -1) return '';
+    const value = j => state.steps[`${at + 1}.${j + 1}`], steps = STAGES[at].steps;
+    const step = steps.find((_, j) => value(j) === 'doing') || steps.find((_, j) => value(j) !== 'done');
+    return `Etapp ${at + 1}: ${step || 'ett bevis avviker eller saknas.'}`;
+  }
+  const allProofs = STAGES.flatMap(s => s.proofs);
+
+  /* Huvud */
+  $('title').textContent = PLAN.title;
+  $('lead').append(...rich(PLAN.lead));
+  $('meta').append(`Plan ${PLAN.number} · skriven ${PLAN.date} · bygger på `, el('a', { href: '../specs/' + PLAN.file }, 'spec ' + PLAN.number));
+  $('fynd').hidden = !FINDINGS.length;
+  $('questions-box').hidden = !QUESTIONS.length;
+  $('decisions-box').hidden = !DECISIONS.length;
+
+  /* Översikt */
+  function meter(label, count) {
+    const value = el('span.meter__value'), fill = el('div.meter__fill');
+    const box = el('div.meter', null, el('div.meter__head', null, el('span', null, label), value), el('div.meter__track', null, fill));
+    $('meters').append(box);
+    updaters.push(first => { const [n, total] = count(); value.textContent = `${n} av ${total}`; fill.style.width = `${100 * n / total}%`; mark(box, n, first); });
+  }
+  meter('Etapper klara', () => [STAGES.filter((s, i) => stageStatus(s, i + 1) === 'ok').length, STAGES.length]);
+  meter('Steg utförda', () => [Object.values(state.steps).filter(s => s === 'done').length, STAGES.reduce((n, s) => n + s.steps.length, 0)]);
+  meter('Förvillkor bekräftade', () => [allProofs.filter(p => result(p.id, 'before')?.ok).length, allProofs.length]);
+  meter('Eftervillkor uppfyllda', () => [allProofs.filter(p => result(p.id, 'after')?.ok).length, allProofs.length]);
+  updaters.push(first => {
+    const [kind, text] = { plan: ['', 'Inte påbörjad'], building: ['doing', 'Byggs nu'], done: ['ok', 'Genomförd'] }[state.phase];
+    setChip($('phase'), kind, text);
+    $('now-label').textContent = state.phase === 'building' ? 'Just nu:' : '';
+    const now = state.now || currentStep();
+    $('now-text').parentElement.title = now;
+    $('now-text').replaceChildren(...rich(now), el('span.muted', null, ` Uppdaterad ${state.updated}.`));
+    mark($('phase'), state.phase, first);
+    mark($('now-text'), now, first);
+  });
+
+
+  /* Fynd */
+  for (const [ref, found, effect] of FINDINGS)
+    $('findings').append(el('tr', null, el('td.tight', null, el('strong', null, ref)), el('td', null, rich(found)), el('td', null, rich(effect))));
+
+  /* Beslut */
+  for (const [question, choice, meaning] of DECISIONS)
+    $('decisions').append(el('tr', null, el('td', null, question), el('td', null, el('strong', null, rich(choice))), el('td', null, rich(meaning))));
+  for (const q of QUESTIONS) {
+    const field = el('fieldset.question', null, el('legend', null, rich(q.title)));
+    q.options.forEach(([label, desc], i) => field.append(el('label.option', null,
+      el('input', { type: 'radio', name: q.id, checked: (ui.answers[q.id] || 0) === i, onchange: () => { ui.answers[q.id] = i; save(); renderPrompt(); } }),
+      el('div', null, el('strong', null, rich(label)), i === 0 ? ' (förvalt)' : '', el('br'), el('span', null, rich(desc))))));
+    $('questions').append(field);
+  }
+  function renderPrompt() {
+    const lines = [`Svar på planen docs/plans/${PLAN.file}:`, ''];
+    for (const q of QUESTIONS) lines.push(q.title, '   ' + q.options[ui.answers[q.id] || 0][0].replaceAll('`', ''));
+    if (ui.comment.trim()) lines.push('', 'Kommentar:', ui.comment.trim());
+    lines.push('', 'Uppdatera planen efter svaret. Börja inte implementera än.');
+    $('prompt').value = lines.join('\n');
+  }
+  $('comment').value = ui.comment;
+  $('comment').addEventListener('input', e => { ui.comment = e.target.value; save(); renderPrompt(); });
+  $('copy-prompt').addEventListener('click', e => copy($('prompt').value, e.currentTarget));
+  renderPrompt();
+
+  /* Etapper */
+  function side(proof, which) {
+    const chip = el('span.chip'), at = el('span'), out = el('pre.out'), img = el('img', { alt: `Skärmdump till ${proof.id}` }),
+      video = el('video', { controls: true, loop: true, playsinline: true, 'aria-label': `Film till ${proof.id}` });
+    video.muted = true;
+    const box = el('div.side', null, el('div.side__head', null, which === 'before' ? 'Före' : 'Efter', chip, at), el('div', null, rich(proof[which])), img, video, out);
+    updaters.push(first => {
+      const r = result(proof.id, which);
+      box.className = 'side' + (r ? (r.ok ? ' side--ok' : ' side--fail') : '');
+      setChip(chip, r ? (r.ok ? 'ok' : 'fail') : '', r ? (r.ok ? 'Stämmer' : 'Avviker') : 'Inte kört');
+      at.textContent = r?.at || '';
+      out.hidden = !r?.out; if (out.textContent !== (r?.out || '')) out.textContent = r?.out || '';
+      img.hidden = !r?.img; if (r?.img && img.getAttribute('src') !== r.img) img.src = r.img;
+      video.hidden = !r?.video; if (r?.video && video.getAttribute('src') !== r.video) video.src = r.video;
+      mark(box, r, first);
+    });
+    return box;
+  }
+
+  const cards = [];
+  STAGES.forEach((stage, i) => {
+    const no = i + 1, chip = el('span.chip'), count = el('span.muted');
+    const steps = el('ol.steps');
+    stage.steps.forEach((text, j) => {
+      const s = el('span.chip'), item = el('li.step', null, el('span.step__state', null, s), el('span', null, rich(text)));
+      steps.append(item);
+      updaters.push(first => { const v = state.steps[`${no}.${j + 1}`]; setChip(s, v === 'done' ? 'ok' : v, v === 'done' ? 'Klar' : v === 'doing' ? 'Pågår' : 'Väntar'); mark(item, v, first); });
+    });
+    const empty = el('p.muted', null, 'Inga bevis i det här urvalet.');
+    const proofs = stage.proofs.map(p => {
+      const box = el('article.proof', { id: p.id, tabindex: '-1' },
+        el('div.proof__head', null, el('span.proof__id', null, p.id), el('h4', null, rich(p.title)), el('span.proof__reqs', null, (p.media ? p.media + ' · ' : '') + 'Bevisar ' + p.reqs.join(', '))),
+        el('div.cmd', null, el('pre', null, p.cmd), p.cmd.startsWith('#') ? null : el('button.button.button--link', { type: 'button', 'aria-label': `Kopiera kommandot i ${p.id}`, onclick: e => copy(p.cmd, e.currentTarget) }, 'Kopiera')),
+        el('div.sides', null, side(p, 'before'), side(p, 'after')));
+      return { p, box };
+    });
+    const card = el('details.card.stage', { id: `etapp-${no}`, open: ui.open.includes(String(no)) },
+      el('summary', null, el('span.stage__no', null, String(no)), el('h3', null, stage.title), el('span.stage__side', null, count, chip), el('span.stage__goal', null, rich(stage.goal))),
+      el('div.stage__body', null,
+        el('div.group', null, el('h4', null, 'Gör så här'), steps),
+        el('div.group', null, el('h4', null, 'Filer'), el('div.scroll', null, el('table', null, el('tbody', null,
+          stage.files.map(([kind, path, what]) => el('tr', null, el('td.tight', null, kind), el('td', null, el('code', null, path)), el('td', null, rich(what)))))))),
+        el('div.group', null, el('h4', null, 'Bevis'), empty, proofs.map(x => x.box))));
+    card.addEventListener('toggle', () => {
+      ui.open = cards.filter(c => c.open).map(c => c.id.slice(6)); save();
+    });
+    cards.push(card);
+    $('stages').append(card);
+    updaters.push(first => {
+      const st = stageStatus(stage, no);
+      setChip(chip, st === 'todo' ? '' : st, LABEL[st]);
+      mark(chip, st, first);
+      card.classList.toggle('stage--doing', st === 'doing');
+      count.textContent = `${stage.proofs.filter(p => proofStatus(p.id) === 'ok').length} av ${stage.proofs.length} bevis`;
+      mark(count, count.textContent, first);
+      let shown = 0;
+      for (const { p, box } of proofs) {
+        const ps = proofStatus(p.id);
+        box.hidden = ui.filter === 'left' ? ps === 'ok' : ui.filter === 'fail' ? ps !== 'fail' : false;
+        if (!box.hidden) shown++;
+      }
+      empty.hidden = shown > 0;
+    });
+  });
+
+  const filterButtons = [...$('filter').children];
+  function setFilter(f) {
+    ui.filter = f; save();
+    filterButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  }
+  filterButtons.forEach(b => b.addEventListener('click', () => { setFilter(b.dataset.filter); refresh(); }));
+  $('open-all').addEventListener('click', () => cards.forEach(c => { c.open = true; }));
+  $('close-all').addEventListener('click', () => cards.forEach(c => { c.open = false; }));
+  $('follow').checked = ui.follow;
+  $('follow').addEventListener('change', e => { ui.follow = e.target.checked; save(); lastActive = null; follow(); });
+
+  let lastActive = null;
+  function follow() {
+    const active = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    if (!ui.follow || active === -1 || active === lastActive) return;
+    lastActive = active;
+    cards.forEach((c, i) => { c.open = i === active; });
+    // Flytta inte sidan för den som håller på att skriva.
+    if (document.activeElement?.tagName !== 'TEXTAREA') cards[active].scrollIntoView({ block: 'start' });
+  }
+
+  /* Kravtäckning */
+  for (const [name, reqs] of REQ_GROUPS) {
+    const chips = el('div');
+    for (const req of reqs) {
+      const by = allProofs.filter(p => p.reqs.includes(req));
+      const b = el('button.req', { type: 'button', onclick: () => goTo(by) }, req);
+      chips.append(b);
+      updaters.push(first => {
+        const s = by.map(p => proofStatus(p.id));
+        const st = !by.length || s.includes('fail') ? 'fail' : s.every(x => x === 'ok') ? 'ok' : s.some(x => x !== 'todo') ? 'part' : '';
+        b.className = 'req' + (st ? ' req--' + st : '');
+        const text = { ok: 'bevisat', part: 'delvis bevisat', fail: by.length ? 'avviker' : 'saknar bevis', '': 'inte bevisat än' }[st];
+        b.title = `${req}: ${text}. ${by.map(p => p.id).join(', ')}`;
+        b.setAttribute('aria-label', b.title);
+        mark(b, st, first);
+      });
+    }
+    $('coverage').append(el('div.coverage__row', null, el('strong', null, name), chips));
+  }
+  function goTo(proofs) {
+    if (!proofs.length) return;
+    setFilter('all'); refresh();
+    proofs.forEach(p => { const box = $(p.id); box.closest('details').open = true; flash(box); });
+    $(proofs[0].id).scrollIntoView({ block: 'start' });
+    $(proofs[0].id).focus({ preventScroll: true });
+  }
+
+  /* Logg. Nya rader blinkar till. De står överst, eftersom den senaste visas först. */
+  let logged = state.log.length;
+  updaters.push(first => {
+    const rows = [...state.log].reverse().map(e => el('tr', null,
+      el('td.tight', null, e.at), el('td.tight', null, e.stage ? `Etapp ${e.stage}` : 'Planen'),
+      el('td.tight', null, el(e.kind === 'Avvikelse' ? 'span.chip.chip--doing' : 'span.chip', null, e.kind)), el('td', null, rich(e.text))));
+    $('log').replaceChildren(...rows);
+    if (!first) rows.slice(0, Math.max(0, state.log.length - logged)).forEach(flash);
+    logged = state.log.length;
+  });
+
+  /* Innehåll: trädet till vänster visar hela planen, var du läser och hur långt bygget har kommit. */
+  const NS = 'http://www.w3.org/2000/svg';
+  function icon(name, kind) {
+    const svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    setIcon(svg, name, kind);
+    return svg;
+  }
+  function setIcon(svg, name, kind) {
+    svg.firstChild.setAttribute('href', '#i-' + name);
+    svg.setAttribute('class', 'i' + (kind ? ' st-' + kind : ''));
+  }
+  // Status som en bricka: fylld och bockad när det är klart, halvfylld när bara förvillkoret är kört, streckad när inget är kört.
+  const BADGE_ICON = { ok: 'check', doing: 'loader-circle', fail: 'x', part: 'check', todo: 'check' };
+  function badge() { return el('span.badge', null, icon('check')); }
+  function setBadge(b, link, st) {
+    b.className = 'badge badge--' + st;
+    setIcon(b.firstChild, BADGE_ICON[st]);
+    link.dataset.st = st;
+  }
+  const PROOF_LABEL = { ok: 'stämmer', part: 'delvis kört', fail: 'avviker', todo: 'inte kört' };
+  const plain = text => text.replaceAll('`', '');
+  const narrow = matchMedia('(max-width: 799px)');
+
+  const nodes = [];       // i dokumentets ordning, så att den sista som passerat linjen är den du läser
+  const stageNodes = [], proofNodes = [];
+  function node(target, short, parent, lead, content) {
+    const link = el('a', { href: '#' + target.id, onclick: e => { e.preventDefault(); jump(target); } }, content);
+    const li = el('li', null, el('div.tree__row', null, lead || el('span.tree__spacer'), link));
+    const n = { target, short, parent, link, li };
+    nodes.push(n);
+    return n;
+  }
+
+  const tree = el('ul.tree');
+  const SECTIONS = [['fynd', 'Fynd'], ['beslut', 'Beslut'], ['etapper', 'Etapper'], ['tackning', 'Kravtäckning'], ['logg', 'Logg'], ['uppdatering', 'Så hålls planen aktuell']];
+  for (const [id, label] of SECTIONS) {
+    if (!$(id) || $(id).hidden) continue;
+    const top = node($(id), label, null, null, el('span.tree__label', null, label));
+    tree.append(top.li);
+    if (id !== 'etapper') continue;
+    const list = el('ul');
+    top.li.append(list);
+    STAGES.forEach((stage, i) => {
+      const no = i + 1, mark = badge(), count = el('span.tree__count'), sr = el('span.sr');
+      const twist = el('button.tree__twist', { type: 'button', 'aria-expanded': 'false', 'aria-label': `Visa bevisen i etapp ${no}`, onclick: () => { open.set(no, twist.getAttribute('aria-expanded') !== 'true'); expand(); } }, icon('chevron-right'));
+      const sn = node(cards[i], `Etapp ${no}`, top, twist, [mark, el('span.tree__label', null, `${no} ${stage.title}`, sr), count]);
+      Object.assign(sn, { no, stage, mark, count, sr, twist, list: el('ul') });
+      sn.li.append(sn.list);
+      stageNodes.push(sn);
+      list.append(sn.li);
+      for (const p of stage.proofs) {
+        const pmark = badge(), psr = el('span.sr');
+        const pn = node($(p.id), p.id, sn, null, [pmark, el('span.tree__label', null, el('span.tree__id', null, p.id), ' ', plain(p.title), psr)]);
+        Object.assign(pn, { proof: p, mark: pmark, sr: psr });
+        proofNodes.push(pn);
+        sn.list.append(pn.li);
+      }
+    });
+  }
+  $('tree').append(tree, el('div.legend', { 'aria-hidden': 'true' },
+    ...[['ok', 'Klar'], ['doing', 'Pågår'], ['part', 'Förvillkor kört'], ['todo', 'Inte kört']].map(([st, text]) => {
+      const b = badge(); b.className = 'badge badge--' + st; setIcon(b.firstChild, BADGE_ICON[st]);
+      return el('span', null, b, text);
+    })));
+
+  // En etapp i trädet är utfälld när du läser i den, eller när du själv har fällt ut den.
+  const open = new Map();
+  let reading = null;
+  function expand() {
+    for (const n of stageNodes) {
+      const on = open.has(n.no) ? open.get(n.no) : reading === n.no;
+      n.twist.setAttribute('aria-expanded', String(on));
+      n.list.hidden = !on;
+    }
+  }
+  expand();
+
+  updaters.push(() => {
+    for (const n of stageNodes) {
+      const st = stageStatus(n.stage, n.no);
+      setBadge(n.mark, n.link, st);
+      n.sr.textContent = st === 'doing' ? ', pågår, byggs nu' : ', ' + LABEL[st].toLowerCase();
+      n.count.textContent = `${n.stage.proofs.filter(p => proofStatus(p.id) === 'ok').length}/${n.stage.proofs.length}`;
+    }
+    for (const n of proofNodes) {
+      const st = proofStatus(n.proof.id);
+      setBadge(n.mark, n.link, st);
+      n.sr.textContent = ', ' + PROOF_LABEL[st];
+    }
+    const at = STAGES.findIndex((s, i) => ['doing', 'fail'].includes(stageStatus(s, i + 1)));
+    $('go-now').hidden = state.phase !== 'building' || at === -1;
+    $('go-now').dataset.at = at;
+    if (at !== -1) $('go-now').textContent = `Gå till etapp ${at + 1}`;
+  });
+  $('go-now').addEventListener('click', e => jump(cards[e.currentTarget.dataset.at]));
+
+  function jump(target) {
+    if (target.matches('details')) target.open = true;
+    const card = target.closest('details');
+    if (card) card.open = true;
+    if (target.hidden) { setFilter('all'); refresh(); }
+    if (!target.matches('details, [tabindex]')) target.setAttribute('tabindex', '-1');
+    target.scrollIntoView({ block: 'start' });
+    (target.matches('details') ? target.querySelector('summary') : target).focus({ preventScroll: true });
+    history.replaceState(null, '', '#' + target.id);
+    if (narrow.matches) $('toc-fold').open = false;
+  }
+
+  // Raden du läser ska synas i trädet, också när trädet är högre än spalten.
+  function keepVisible(link) {
+    if (!link.getClientRects().length) return;
+    let box = link.parentElement;
+    while (box && box !== document.body) {
+      const oy = getComputedStyle(box).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && box.scrollHeight > box.clientHeight) break;
+      box = box.parentElement;
+    }
+    if (!box || box === document.body) return;
+    const r = link.getBoundingClientRect(), b = box.getBoundingClientRect(), margin = 48;
+    if (r.top < b.top + margin) box.scrollTop -= b.top + margin - r.top;
+    else if (r.bottom > b.bottom - margin) box.scrollTop += r.bottom - b.bottom + margin;
+  }
+
+  // Läsposition: det sista i dokumentet vars överkant har passerat en linje en bit ned i fönstret.
+  // Längst ned på sidan räknas det sista som syns, eftersom de sista delarna aldrig når linjen.
+  const line = () => (narrow.matches ? $('toc').getBoundingClientRect().bottom : 0) + 112;
+  let current;
+  function spy() {
+    const y = line(), end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    let found = null;
+    for (const n of nodes) {
+      if (!n.target.getClientRects().length) continue; // dold, eller i en stängd etapp
+      const top = n.target.getBoundingClientRect().top;
+      if (top <= y || (end && top < innerHeight)) found = n;
+    }
+    if (found === current) return;
+    current = found;
+    for (const n of nodes) { n.link.removeAttribute('aria-current'); n.li.classList.remove('trail'); }
+    const stageNode = found && (found.no ? found : found.parent?.no ? found.parent : null);
+    const next = stageNode ? stageNode.no : null;
+    if (next !== reading) { open.delete(reading); open.delete(next); reading = next; expand(); }
+    const chain = [];
+    for (let n = found; n; n = n.parent) { chain.unshift(n.short); if (n !== found) n.li.classList.add('trail'); }
+    $('here').textContent = chain.length ? chain.join(' › ') : 'Början av planen';
+    if (found) { found.link.setAttribute('aria-current', 'location'); keepVisible(found.link); }
+  }
+
+  // Linjen är en remsa på en pixel. Observern säger till när något passerar den, och scrollend tar slutet av sidan.
+  let observer;
+  function watch() {
+    observer?.disconnect();
+    const y = Math.round(line());
+    observer = new IntersectionObserver(() => requestAnimationFrame(spy), { rootMargin: `-${y}px 0px -${Math.max(0, innerHeight - y - 1)}px 0px` });
+    nodes.forEach(n => observer.observe(n.target));
+  }
+  addEventListener('scrollend', () => spy());
+  addEventListener('resize', () => { watch(); spy(); });
+  cards.forEach(c => c.addEventListener('toggle', () => requestAnimationFrame(spy)));
+  const syncFold = () => { $('toc-fold').open = !narrow.matches; };
+  narrow.addEventListener('change', () => { syncFold(); watch(); current = undefined; spy(); });
+  $('toc-fold').addEventListener('toggle', () => { if ($('toc-fold').open && current) keepVisible(current.link); });
+  syncFold();
+
+  // Planens namn i remsan överst, när rubriken inte längre syns.
+  $('plan-bar-title').textContent = PLAN.title;
+  $('plan-bar-meta').textContent = `Plan ${PLAN.number}`;
+  new IntersectionObserver(([e]) => { $('plan-bar').classList.toggle('plan-bar--on', !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($('title'));
+  new ResizeObserver(() => document.documentElement.style.setProperty('--toc-h', $('toc').offsetHeight + 'px')).observe($('toc'));
+
+  function refresh(first = false) { updaters.forEach(u => u(first)); }
+  setFilter(ui.filter);
+  refresh(true);
+  follow();
+  watch();
+  requestAnimationFrame(spy);
+
+  /* Läs om filen varannan sekund */
+  const myCode = fingerprint();
+  let frame = null, misses = 0;
+  const clock = () => new Date().toLocaleTimeString('sv-SE');
+  addEventListener('message', e => {
+    if (!frame || e.source !== frame.contentWindow || !e.data?.mayaPlan) return;
+    let next;
+    try { next = JSON.parse(e.data.state); } catch { return; } // filen skrivs just nu, försök igen nästa varv
+    if (e.data.code !== myCode) {
+      // Själva planen har ändrats. Ladda om en gång per ny version; öppna etapper och svar ligger kvar.
+      let before = null;
+      try { before = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, e.data.code); } catch { before = String(e.data.code); }
+      if (before !== String(e.data.code)) { location.reload(); return; }
+    }
+    misses = 0;
+    $('live').className = 'live';
+    $('live').textContent = `Uppdateras själv · läst ${clock()}`;
+    if (e.data.state !== lastText) { lastText = e.data.state; state = next; refresh(); follow(); }
+  });
+  function poll() {
+    if (document.hidden) return;
+    if (++misses > 3) { $('live').className = 'live live--lost'; $('live').textContent = 'Kan inte läsa om filen. Ladda om sidan.'; }
+    frame?.remove();
+    const url = new URL(location.href);
+    url.hash = ''; url.search = '?probe=' + Date.now();
+    frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1', src: url.href });
+    document.body.append(frame);
+  }
+  poll();
+  setInterval(poll, 2000);
+  document.addEventListener('visibilitychange', poll);
+}
+</script>
+</body>
+</html>
