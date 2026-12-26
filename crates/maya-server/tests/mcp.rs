@@ -818,8 +818,10 @@ async fn list_rakenskapsar() {
         .as_str()
         .unwrap()
         .to_owned();
+    // Tiden är i UTC. Mellan 00 och 01 svensk tid är det fortfarande den 21 december i UTC.
     assert!(
-        closed_at.starts_with("2026-12-22T") && closed_at.ends_with('Z'),
+        (closed_at.starts_with("2026-12-22T") || closed_at.starts_with("2026-12-21T23:"))
+            && closed_at.ends_with('Z'),
         "{closed_at}"
     );
     assert_eq!(
