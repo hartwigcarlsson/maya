@@ -62,10 +62,30 @@ web-sys = "0.3.107"
 webauthn-rs = { version = "0.6.3", features = ["conditional-ui"] }
 webauthn-rs-proto = "0.6.3"
 
+# Bara radnummer i debuginfo, och ingen alls för beroendena. Med full debuginfo blir varje
+# testprogram upp till 3 GB, och att länka om testerna efter en ändring tar 83 s i stället för 22 s.
+# En panic visar fortfarande fil och rad. För en debugger: CARGO_PROFILE_DEV_DEBUG=full.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# Testerna i maya-core gör mest SQL. Ooptimerad SQLite gör dem ungefär 15 % långsammare.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 3
+
 # I debug räknar servern om sha256 över hela WASM-filen vid varje sidladdning, för ETag. Utan
 # optimering tar det 2,5 s, och webbläsartesterna hinner inte när filerna körs samtidigt.
 [profile.dev.package.sha2]
 opt-level = 3
+
+# WASM-filen i utvecklingsbygget. Utan optimering och med symbolnamn är den 120 MB. Varje sidladdning
+# hämtar den, och då når webbläsartesterna sina tidsgränser när filerna körs samtidigt.
+[profile.wasm-dev]
+inherits = "dev"
+opt-level = 1
+strip = true
 
 [profile.wasm-release]
 inherits = "release"
@@ -81,6 +101,7 @@ bin-package = "maya-server"
 bin-target = "maya"
 bin-exe-name = "maya"
 lib-package = "maya-frontend"
+lib-profile-dev = "wasm-dev"
 lib-profile-release = "wasm-release"
 site-root = "target/site"
 site-pkg-dir = "pkg"

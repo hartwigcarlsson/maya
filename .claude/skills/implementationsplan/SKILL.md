@@ -58,6 +58,7 @@ Kopiera mallen till `docs/plans/` med **samma filnamn som specen**. Fyll i `<tit
 - `before` är utfallet innan koden finns, `after` är utfallet när kravet är uppfyllt. Skillnaden är själva beviset. En kontroll som ger samma svar båda gångerna bevisar inget.
 - Ett automatiskt test skrivs först och ses falla. Använd då konstanten `RED` som förvillkor.
 - Skriv ett väntat utfall som går att jämföra: en felkod, ett tal, en text. "Fungerar" går inte att jämföra.
+- Beviset ska gå fort. Hela testsviten är ett bevis i varje etapp, inte ett per krav: peka på det enskilda testet med `cargo test --lib <namn>` eller `cargo test --test <fil> <namn>`. Ett prov med många värden blir ett test i Rust, inte hundratals sidladdningar i en webbläsare.
 - Kommandot ska gå att köra som det står. Börjar `cmd` med `#` är kontrollen manuell eller görs i webbläsare, och då beskriver texten handgreppet.
 - Ska något *inte* finnas (ett beroende, ett extra tool, ett hårdkodat värde) behövs också ett bevis.
 - Pröva felvägarna, inte bara den lyckliga vägen: upptagen port, trasig databas, nekad behörighet.
@@ -114,6 +115,7 @@ Varje etapp byggs av en egen subagent. Den börjar med ett tomt kontext och har 
    - en uppmaning att läsa `AGENTS.md`, den här skillen från "Bygga en etapp" och framåt, planens `DECISIONS` och `FINDINGS` i sin helhet, och därefter sin egen etapp med steg, filer och bevis
    - att bara den här etappen ska byggas och committas, och sedan inget mer
    - för etapp 1 dessutom att förvillkoren för slutprovet körs först, före koden, eftersom de ska visa utgångsläget
+   - att avsnittet "Håll bygget snabbt" gäller
    - för sista etappen dessutom att den rena checkouten, hela testsviten och `phase done` ingår
    - att den inte frågar användaren själv, se punkt 4
    - vad rapporten ska innehålla: commit-id, bevis som inte är `ok`, avvikelser och hur var och en löstes, frågor till användaren och vad den har lagt till i överlämningen
@@ -126,6 +128,8 @@ Varje etapp byggs av en egen subagent. Den börjar med ett tomt kontext och har 
    - Överlämningen ska ha det som nästa etapp behöver.
    - Varje avvikelse i etappen ska vara löst enligt "Avvikelser löses under bygget", och lösningen ska gå att se i koden, planen eller specen.
    
+   Kör inte om testsviten själv. Subagenten har kört `scripts/kontroll.sh`, och utdatan ligger i `target/kontroll/`.
+
    Saknas något skickar du tillbaka det till samma subagent med SendMessage, så att den har sitt kontext kvar. Du rättar det inte själv.
 4. **Frågor.** En subagent som behöver ett beslut från användaren stannar och skriver frågan i sin rapport. Det gäller en ändring i specen, något utanför repot som planen inte nämner, ett befintligt test som inte står i specens avsnitt 7, eller ett förvillkor som inte stämmer. Du ställer frågan till användaren och skickar svaret till samma subagent med SendMessage, som sedan bygger vidare.
 5. **Nästa etapp** startas först när den förra är kontrollerad. Etapperna körs en i taget och aldrig parallellt, eftersom varje etapp bygger på den förra.
@@ -174,7 +178,7 @@ Så här byggs etappen:
 
 1. Läs `$T/overlamning.md`. Skriv sedan testerna och kör **alla förvillkor innan koden skrivs**. Stämmer ett förvillkor inte, stanna och red ut det: antingen finns funktionen redan eller så mäter kontrollen fel sak.
 2. Gör stegen i ordning. Sätt `doing` när ett steg börjar, innan du gör något annat i det, och `done` när det är klart.
-3. Kör eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
+3. Kör `scripts/kontroll.sh` när etappens kod är klar, före film och bilder, så att de slipper tas om. Kör sedan eftervillkoren och skriv in den **faktiska** utdatan, även när den avviker. Bedöm först, skriv sedan `ok` eller `fail`. Låt aldrig `ok` stå på något du inte har sett.
 4. Avviker något, åtgärda orsaken och kör om beviset. Mjuka inte upp ett villkor för att få det att gå igenom. Är villkoret fel formulerat rättas det i planen och ändringen loggas som avvikelse.
 5. Ändras kod som ett tidigare bevis vilar på, kör om det beviset.
 6. Ändra bara de befintliga tester som specen säger blir inaktuella. Måste ett annat test ändras, logga det som avvikelse och fråga först om det är specen som är fel.
@@ -183,6 +187,18 @@ Så här byggs etappen:
 9. Stoppa de program du har startat, med deras pid. Skriv in det nästa etapp behöver i överlämningen och lämna din rapport till huvudagenten. Börja inte på nästa etapp.
 
 Kräver arbetet en ändring i specen, eller något utanför repot som planen inte nämner, stannar du och skriver frågan i rapporten. Huvudagenten frågar användaren och skickar svaret tillbaka till dig. Utdata hamnar i en fil som committas: ta bort lösenord, nycklar och personuppgifter innan den skrivs in. Detsamma gäller bilder och filmer, så använd påhittade uppgifter när de tas.
+
+### Håll bygget snabbt
+
+I plan 007 gick ungefär 100 minuter av 5,5 timmar åt till att felsöka webbläsartester som föll på en tidsgräns, och mycket av resten till att vänta på byggen. Därför:
+
+- **Medan du skriver kod** kör du bara det som berörs: `cargo test --lib <filter>` för `maya-core` och `maya-app`, `cargo test --test <fil> <filter>` för servern, och en fil i taget av webbläsartesterna. Använd inte `-p`: då byggs beroendena en gång till med andra features.
+- **Hela sviten körs med `scripts/kontroll.sh`**, en gång när etappens kod är klar och igen bara om kod har ändrats efter det. Rör etappen varken `maya-app`, `maya-frontend`, `maya-server` eller `style`, räcker `--utan-webb`. Sista etappen kör alltid allt.
+- **Samla ändringarna.** Gör alla rättningar du känner till före nästa bygge, i stället för ett bygge per rättning.
+- **Kör aldrig ett bygge samtidigt som webbläsartesterna**, och inte två byggen samtidigt i samma `target`. Mätningen blir fel, och testerna faller på tidsgränser.
+- **Vänta en gång.** Kör ett kommando i förgrunden med tillräcklig `timeout`, eller i bakgrunden och vänta på att det blir klart. Titta inte till utdatan var annan minut.
+- **Ett test som faller utan att etappen rör det:** kör om filen ensam en gång. Går det igenom då är det last eller en tidsgräns, och faller det igen är det ett fel. Mät det som är långsamt (filstorlek, svarstid, CPU) före du ändrar kod eller bygger en äldre version. Har du inte hittat orsaken på 15 minuter stannar du och rapporterar det du vet till huvudagenten. Höj aldrig en tidsgräns för att komma vidare.
+- **Den rena checkouten** görs med `git clone` till `~/.cache/maya-ren/repo`, efter att en gammal klon där har tagits bort, och byggs med `CARGO_TARGET_DIR=~/.cache/maya-ren/target`. Beroendena finns då kvar från förra planen. Lägg den inte i `$T`: där har varje plan lämnat 12–32 GB efter sig.
 
 ### Avvikelser löses under bygget
 

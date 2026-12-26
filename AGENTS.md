@@ -25,3 +25,7 @@ Designsystemet finns under `docs/design-system`. Börja i `docs/design-system/RE
 - `komponenter.md` beskriver komponenterna, `components.css` är referens-CSS för dem.
 - Använd tokens i all gränssnittskod, inga hårdkodade färger eller mått.
 - Ikoner hämtas från [Lucide](https://lucide.dev/). Rita inga egna ikoner och använd inga andra ikonbibliotek. Regler och storlekar står under "Ikoner" i `README.md`.
+
+## Kontroller
+
+`scripts/kontroll.sh` kör format, clippy, alla tester och webbläsartesterna, som i CI. `--utan-webb` hoppar över webbygget och webbläsartesterna. Medan koden skrivs räcker det enskilda testet: `cargo test --lib <filter>` eller `cargo test --test <fil> <filter>`.
